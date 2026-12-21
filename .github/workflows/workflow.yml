@@ -34,18 +34,28 @@ jobs:
         run: pnpm run test
 
   database:
-    name: Database security tests (pgTAP)
-    timeout-minutes: 15
+    name: Database security and integration tests
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
-      - name: Start Supabase (database only)
+          # Pinned: the migrations and pgTAP suites are verified with this version.
+          version: 2.107.0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Start Supabase (database, auth and REST only)
         run: supabase start -x studio,imgproxy,logflare,vector,edge-runtime,supavisor,mailpit,realtime,storage-api
       - name: Run pgTAP tests
         run: supabase test db
+      - name: Run ingestion and retrieval integration tests
+        run: pnpm run test:integration
 
   secrets:
     name: Secret scan
@@ -55,6 +65,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # Uses the repository's .gitleaks.toml (default rules plus one documented allow-list entry).
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

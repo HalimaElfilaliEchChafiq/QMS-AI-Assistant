@@ -31,20 +31,11 @@
     "supabase:web:start": "pnpm --filter web supabase:start",
     "supabase:web:stop": "pnpm --filter web supabase:stop",
     "supabase:web:typegen": "pnpm --filter web supabase:typegen",
-    "supabase:web:reset": "pnpm --filter web supabase:reset"
+    "supabase:web:reset": "pnpm --filter web supabase:reset",
+    "test:integration": "pnpm --filter @kit/ingestion test:integration"
   },
   "prettier": "@kit/prettier-config",
   "packageManager": "pnpm@10.18.2",
-  "pnpm": {
-    "overrides": {
-      "react-is": "19.0.0"
-    },
-    "onlyBuiltDependencies": [
-      "@tailwindcss/oxide",
-      "esbuild",
-      "supabase"
-    ]
-  },
   "devDependencies": {
     "@manypkg/cli": "^0.25.1",
     "@supabase/supabase-js": "2.75.0",
