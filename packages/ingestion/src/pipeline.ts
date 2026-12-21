@@ -8,11 +8,16 @@
  */
 import { type SupabaseClient } from '@supabase/supabase-js';
 
-import { type Chunk, chunkText } from './chunking';
+import { type Chunk } from './chunking';
+import { chunkByClause } from './clause-chunking';
 import { EMBEDDING_MODEL_COLUMNS, EmbeddingError, type EmbeddingModelRow, type EmbeddingProvider, createEmbeddingProviderForModel } from './embeddings';
 import { getActiveEmbeddingModel } from './hybrid-search';
 
-export type Chunker = (text: string) => Chunk[];
+/** Splits a document; `title` feeds the breadcrumb of clause-aware chunks. */
+export type Chunker = (text: string, context: { title: string }) => Chunk[];
+
+/** Default chunker: one chunk per numbered clause (docs/adr/0007-clause-aware-chunking.md). */
+export const defaultChunker: Chunker = (text, { title }) => chunkByClause(text, { title });
 export type ProviderFactory = (row: EmbeddingModelRow) => EmbeddingProvider;
 
 /** Chunks re-embedded per round trip by the re-index worker. */
@@ -74,12 +79,14 @@ export async function ingestDocumentText(
   text: string,
   options: { chunker?: Chunker; providerFactory?: ProviderFactory } = {},
 ): Promise<IngestResult> {
-  const chunker = options.chunker ?? ((t: string) => chunkText(t));
+  const chunker = options.chunker ?? defaultChunker;
   const factory = options.providerFactory ?? ((row: EmbeddingModelRow) => createEmbeddingProviderForModel(row));
 
   await setStatus(db, documentId, { ingestion_status: 'processing', ingestion_error: null });
   try {
-    const chunks = chunker(text);
+    const { data: doc, error: docError } = await db.from('documents').select('title').eq('id', documentId).single();
+    if (docError || !doc) throw new IngestionError(`Could not read document ${documentId}`);
+    const chunks = chunker(text, { title: String(doc.title) });
     if (chunks.length === 0) throw new IngestionError('The document contains no extractable text.');
 
     const model = await getActiveEmbeddingModel(db);

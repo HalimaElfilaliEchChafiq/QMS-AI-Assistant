@@ -10,6 +10,7 @@
 import { type SupabaseClient } from '@supabase/supabase-js';
 
 import { type Chunk, chunkText } from '@kit/ingestion/chunking';
+import { chunkByClause } from '@kit/ingestion/clause-chunking';
 import { type EmbeddingProvider, createEmbeddingProviderForModel } from '@kit/ingestion/embeddings';
 import { HybridSearch, getActiveEmbeddingModel } from '@kit/ingestion/hybrid-search';
 import { ingestDocumentText } from '@kit/ingestion/pipeline';
@@ -32,9 +33,11 @@ export type Mode = (typeof MODES)[number];
 /** Results requested per question and mode. */
 export const TOP_K = 10;
 
-export type ChunkerName = 'paragraph';
-export const CHUNKERS: Record<ChunkerName, (text: string) => Chunk[]> = {
+export type ChunkerName = 'paragraph' | 'clause';
+/** Chunkers under evaluation; each receives the document text and title. */
+export const CHUNKERS: Record<ChunkerName, (text: string, title: string) => Chunk[]> = {
   paragraph: (text) => chunkText(text),
+  clause: (text, title) => chunkByClause(text, { title }),
 };
 
 export interface RetrievalRunOptions {
@@ -164,7 +167,7 @@ export async function runRetrievalEval(
       createdDocs.push(rowId);
       docByRowId.set(rowId, doc);
       const result = await ingestDocumentText(admin, rowId, `${doc.title}\n\n${doc.body}`, {
-        chunker: CHUNKERS[options.chunker],
+        chunker: (text) => CHUNKERS[options.chunker](text, `${doc.id} ${doc.title}`),
         providerFactory: () => provider,
       });
       chunkTotal += result.chunkCount;

@@ -20,8 +20,7 @@
 
 import { NextResponse } from 'next/server';
 
-import { chunkText } from '@kit/ingestion/chunking';
-import { ingestDocumentText } from '@kit/ingestion/pipeline';
+import { defaultChunker, ingestDocumentText } from '@kit/ingestion/pipeline';
 import {
   type SharePointConfig,
   type SharePointSyncResult,
@@ -200,8 +199,11 @@ export async function POST() {
         // 3f. Chunk, embed with the active registry model and store (shared pipeline)
         try {
           await ingestDocumentText(adminClient, docRow.id, extracted.text, {
-            chunker: (text) =>
-              chunkText(text, { metadata: { criticality, source: 'sharepoint', document_title: item.name } }),
+            chunker: (text, context) =>
+              defaultChunker(text, context).map((chunk) => ({
+                ...chunk,
+                metadata: { ...chunk.metadata, criticality, source: 'sharepoint', document_title: item.name },
+              })),
           });
         } catch (ingestError) {
           result.errors.push({

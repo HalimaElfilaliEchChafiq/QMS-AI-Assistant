@@ -25,6 +25,10 @@ Limitations: the corpus is small (21 documents, about 50 chunks), so the top 10 
 | nomic-prefixes | dense | 83 | 0.735 [0.64, 0.82] | 0.904 [0.83, 0.96] | 0.952 [0.90, 0.99] | 0.976 [0.94, 1.00] | 0.828 [0.76, 0.89] | 1.000 [1.00, 1.00] | 61 / 103 | 0 / 97 |
 | nomic-prefixes | bm25 | 83 | 0.819 [0.73, 0.89] | 0.940 [0.89, 0.99] | 0.988 [0.96, 1.00] | 1.000 [1.00, 1.00] | 0.888 [0.83, 0.94] | 1.000 [1.00, 1.00] | 28 / 37 | 0 / 97 |
 | nomic-prefixes | tsrank | 83 | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 15 / 22 | 0 / 97 |
+| clause-chunking | hybrid | 83 | 0.892 [0.82, 0.95] | 0.964 [0.92, 1.00] | 0.988 [0.96, 1.00] | 0.988 [0.96, 1.00] | 0.930 [0.88, 0.97] | 0.988 [0.96, 1.00] | 95 / 143 | 0 / 97 |
+| clause-chunking | dense | 83 | 0.867 [0.80, 0.94] | 0.976 [0.94, 1.00] | 0.988 [0.96, 1.00] | 0.988 [0.96, 1.00] | 0.919 [0.87, 0.96] | 0.988 [0.96, 1.00] | 61 / 79 | 0 / 97 |
+| clause-chunking | bm25 | 83 | 0.831 [0.73, 0.90] | 0.916 [0.84, 0.98] | 0.952 [0.90, 0.99] | 0.976 [0.94, 1.00] | 0.882 [0.82, 0.93] | 0.976 [0.94, 1.00] | 17 / 34 | 0 / 97 |
+| clause-chunking | tsrank | 83 | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 16 / 33 | 0 / 97 |
 
 ## Runs
 
@@ -91,4 +95,26 @@ Dense branch: nomic-embed-text now receives the model card's task prefixes (sear
 | bm25 | restricted (10) | 0.900 [0.70, 1.00] | 0.837 [0.60, 1.00] |
 | tsrank | answerable (73) | 0.274 [0.18, 0.38] | 0.274 [0.18, 0.38] |
 | tsrank | restricted (10) | 0.400 [0.10, 0.70] | 0.400 [0.10, 0.70] |
+
+### clause-chunking
+
+Clause-aware chunking (one chunk per numbered clause, breadcrumb first line, tables whole) instead of paragraph packing; prefixed nomic embedder and BM25 unchanged.
+
+- Command: `pnpm --filter @kit/eval eval:retrieval --label clause-chunking --chunker clause --note Clause-aware chunking (one chunk per numbered clause, breadcrumb first line, tables whole) instead of paragraph packing; prefixed nomic embedder and BM25 unchanged.`
+- Commit: `bf9a1b2` (with uncommitted changes); date 2026-12-21T18:38:07.836Z
+- Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
+- Subset: full; chunker `clause`; embedding model `ollama/nomic-embed-text-v1.5-prefixed`
+- Corpus: 21 documents, 169 chunks, ingested in 6.2 s
+- Questions scored: 83; unanswerable: 14; evidence split across chunks (unreachable): none
+
+| Mode | Subset | Recall@5 | MRR@10 |
+|---|---|---|---|
+| hybrid | answerable (73) | 0.986 [0.96, 1.00] | 0.929 [0.88, 0.97] |
+| hybrid | restricted (10) | 1.000 [1.00, 1.00] | 0.933 [0.80, 1.00] |
+| dense | answerable (73) | 0.986 [0.96, 1.00] | 0.918 [0.87, 0.96] |
+| dense | restricted (10) | 1.000 [1.00, 1.00] | 0.925 [0.78, 1.00] |
+| bm25 | answerable (73) | 0.945 [0.89, 0.99] | 0.884 [0.82, 0.94] |
+| bm25 | restricted (10) | 1.000 [1.00, 1.00] | 0.867 [0.67, 1.00] |
+| tsrank | answerable (73) | 0.260 [0.16, 0.37] | 0.260 [0.16, 0.37] |
+| tsrank | restricted (10) | 0.500 [0.20, 0.80] | 0.500 [0.20, 0.80] |
 

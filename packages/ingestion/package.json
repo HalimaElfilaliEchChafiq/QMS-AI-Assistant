@@ -13,6 +13,7 @@
   "prettier": "@kit/prettier-config",
   "exports": {
     "./chunking": "./src/chunking.ts",
+    "./clause-chunking": "./src/clause-chunking.ts",
     "./text-extractor": "./src/text-extractor.ts",
     "./embeddings": "./src/embeddings.ts",
     "./hybrid-search": "./src/hybrid-search.ts",

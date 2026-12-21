@@ -102,6 +102,19 @@ describe.skipIf(!conn)('ingestion pipeline and retrieval (local Supabase)', () =
     expect(hits.map((h) => h.documentId)).toContain(id);
   });
 
+  it('stores one chunk per clause with its path and breadcrumb by default', async () => {
+    const id = await createDocument(`PR-QA-07 Measurement System Analysis ${run}`, 'low');
+    const text = '# PR-QA-07 Measurement System Analysis\n\n## 4 Method\n\n### 4.2 Acceptance criteria\nA total gauge R&R below 10 percent is acceptable.\n\n## 5 Records\nStudies are stored in the register.';
+    const result = await ingestDocumentText(admin, id, text, { providerFactory: factory });
+    expect(result.chunkCount).toBe(2);
+
+    const { data } = await admin.from('document_chunks').select('content, metadata').eq('document_id', id).order('chunk_index');
+    const rows = (data ?? []) as Array<{ content: string; metadata: { clause: string; path: string[] } }>;
+    expect(rows.map((r) => r.metadata.clause)).toEqual(['4.2', '5']);
+    expect(rows[0]!.metadata.path).toEqual(['4 Method', '4.2 Acceptance criteria']);
+    expect(rows[0]!.content.split('\n')[0]).toBe(`PR-QA-07 Measurement System Analysis ${run} > 4 Method > 4.2 Acceptance criteria`);
+  });
+
   it('re-ingesting replaces the previous chunks instead of duplicating them', async () => {
     const id = await createDocument(`Reingest ${run}`, 'low');
     await ingestDocumentText(admin, id, 'First version of the work instruction.', { providerFactory: factory });
