@@ -1,10 +1,11 @@
--- pgTAP: access-control regression tests for findings A.1b.9, A.1b.10, A.1b.12, A.1b.13.
+-- pgTAP: access-control regression tests for findings A.1b.9, A.1b.10, A.1b.12, A.1b.13
+-- and the independent review (trigger, accounts grants, port rule).
 -- Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(22);
+select plan(29);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
@@ -55,6 +56,30 @@ select lives_ok(
 select throws_ok(
   $$ select public.admin_set_user_access(auth.uid(), 'admin', 'high') $$,
   '42501', null, 'admin_set_user_access refuses non-admin callers');
+
+select throws_ok(
+  $$ insert into public.accounts (id, name, email) values (gen_random_uuid(), 'x', 'x@atlas.test') $$,
+  '42501', null, 'user cannot insert account rows');
+select throws_ok(
+  $$ delete from public.accounts where id = auth.uid() $$,
+  '42501', null, 'user cannot delete account rows');
+
+-- The column grants above stop the escalation first. Grant the columns
+-- temporarily to prove the trigger is a second, independent barrier.
+reset role;
+grant update (role, criticality_level) on public.accounts to authenticated;
+select pg_temp.login('00000000-0000-0000-0000-00000000000b');
+select throws_ok(
+  $$ update public.accounts set role = 'admin' where id = auth.uid() $$,
+  '42501', 'role and criticality_level can only be changed by an administrator',
+  'the trigger blocks a role change even when the column is granted');
+select throws_ok(
+  $$ update public.accounts set criticality_level = 'high' where id = auth.uid() $$,
+  '42501', 'role and criticality_level can only be changed by an administrator',
+  'the trigger blocks a clearance change even when the column is granted');
+reset role;
+revoke update (role, criticality_level) on public.accounts from authenticated;
+select pg_temp.login('00000000-0000-0000-0000-00000000000b');
 
 select is((select count(*)::int from public.documents), 1, 'after the attempts the low user still sees one document');
 select is(
@@ -108,6 +133,13 @@ select throws_ok(
 select lives_ok(
   $$ update public.llm_config set local_url = 'http://ollama:11434' where id = 1 $$,
   'the docker service name is accepted');
+select throws_ok(
+  $$ update public.llm_config set local_url = 'http://localhost:5432' where id = 1 $$,
+  '23514', null, 'another port on an allowed host is rejected');
+select throws_ok(
+  $$ update public.llm_config set local_url = 'http://localhost' where id = 1 $$,
+  '23514', null, 'a URL without the Ollama port is rejected');
+select hasnt_column('public', 'llm_config', 'cloud_base_url', 'no stored endpoint can redirect the server key');
 
 reset role;
 select is(

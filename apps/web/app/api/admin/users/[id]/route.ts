@@ -1,121 +1,85 @@
 /**
- * -------------------------------------------------------
- * API Route: Admin User Update
- * Étape 11 — PATCH /api/admin/users/[id]
+ * PATCH /api/admin/users/[id]
  *
- * Updates a user's criticality_level (and optionally role).
- * Server-side admin check. Logs changes to audit_trail.
- * -------------------------------------------------------
+ * Changes a user's role and/or criticality level through the audited
+ * `admin_set_user_access` database function. The function runs with the
+ * caller's identity, re-checks that the caller is an administrator, locks the
+ * admin rows, refuses self-demotion and removal of the last administrator, and
+ * writes the audit-trail entry in the same transaction.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
+import { z } from 'zod';
+
+import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
-const VALID_CRITICALITIES = ['low', 'medium', 'high'] as const;
-const VALID_ROLES = ['admin', 'user'] as const;
+import { AdminAuthError, verifyAdminForApi } from '~/lib/server/verify-admin-api';
 
-async function verifyAdmin() {
-  const userClient = getSupabaseServerClient();
-  const {
-    data: { user },
-    error,
-  } = await userClient.auth.getUser();
-  if (error || !user) return null;
+const bodySchema = z
+  .object({
+    role: z.enum(['admin', 'user']).optional(),
+    criticality_level: z.enum(['low', 'medium', 'high']).optional(),
+  })
+  .strict()
+  .refine((body) => body.role !== undefined || body.criticality_level !== undefined, {
+    message: 'Provide role or criticality_level',
+  });
 
-  const adminClient = getSupabaseServerAdminClient();
-  const { data: account } = await adminClient
-    .from('accounts')
-    .select('role')
-    .eq('id', user.id)
-    .single();
+/** Maps Postgres error codes raised by admin_set_user_access to HTTP responses. */
+const RPC_ERRORS: Record<string, { status: number; message: string }> = {
+  '42501': { status: 403, message: 'Admin access required' },
+  P0002: { status: 404, message: 'User not found' },
+  '22023': { status: 409, message: 'Administrators cannot remove their own admin role' },
+};
 
-  if (!account || account.role !== 'admin') return null;
-  return user;
-}
-
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const logger = await getLogger();
   try {
-    const currentUser = await verifyAdmin();
-    if (!currentUser) {
-      return NextResponse.json(
-        { error: 'Forbidden — admin access required' },
-        { status: 403 },
-      );
-    }
+    await verifyAdminForApi();
 
     const { id: targetUserId } = await params;
-    const body = await request.json();
-
-    // Validate fields
-    if (
-      body.criticality_level &&
-      !VALID_CRITICALITIES.includes(body.criticality_level)
-    ) {
-      return NextResponse.json(
-        { error: 'criticality_level must be one of: low, medium, high' },
-        { status: 400 },
-      );
+    if (!z.string().uuid().safeParse(targetUserId).success) {
+      return NextResponse.json({ error: 'Invalid user id' }, { status: 400 });
     }
 
-    if (body.role && !VALID_ROLES.includes(body.role)) {
-      return NextResponse.json(
-        { error: 'role must be one of: admin, user' },
-        { status: 400 },
-      );
+    const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid body' }, { status: 400 });
     }
 
-    const adminClient = getSupabaseServerAdminClient();
-
-    // Build update
-    const updateData: Record<string, unknown> = {};
-    if (body.criticality_level !== undefined)
-      updateData.criticality_level = body.criticality_level;
-    if (body.role !== undefined) updateData.role = body.role;
-    updateData.updated_at = new Date().toISOString();
-
-    if (Object.keys(updateData).length <= 1) {
-      return NextResponse.json(
-        { error: 'No fields to update' },
-        { status: 400 },
-      );
-    }
-
-    const { data, error } = await adminClient
+    const client = getSupabaseServerClient();
+    const { data: current, error: readError } = await client
       .from('accounts')
-      .update(updateData)
+      .select('role, criticality_level')
       .eq('id', targetUserId)
-      .select('id, name, email, role, criticality_level')
-      .single();
+      .maybeSingle();
+    if (readError) throw readError;
+    if (!current) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
+    const { error } = await client.rpc('admin_set_user_access', {
+      target_user_id: targetUserId,
+      new_role: parsed.data.role ?? current.role,
+      new_criticality: parsed.data.criticality_level ?? current.criticality_level,
+    });
     if (error) {
-      return NextResponse.json(
-        { error: `Update failed: ${error.message}` },
-        { status: 500 },
-      );
+      const mapped = error.code ? RPC_ERRORS[error.code] : undefined;
+      if (mapped) return NextResponse.json({ error: mapped.message }, { status: mapped.status });
+      throw error;
     }
 
-    // Log to audit_trail
-    const changedFields = Object.keys(updateData)
-      .filter((k) => k !== 'updated_at')
-      .join(', ');
-
-    await adminClient.from('audit_trail').insert({
-      user_id: currentUser.id,
-      action: 'role_change',
-      query: `Updated user ${data.email}: ${changedFields} → ${body.criticality_level || ''} ${body.role || ''}`.trim(),
-    });
-
-    return NextResponse.json({ success: true, user: data });
-  } catch (err) {
-    console.error('[API /api/admin/users/[id]] Error:', err);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 },
-    );
+    const { data: user } = await client
+      .from('accounts')
+      .select('id, name, email, role, criticality_level')
+      .eq('id', targetUserId)
+      .single();
+    return NextResponse.json({ success: true, user });
+  } catch (error) {
+    if (error instanceof AdminAuthError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    logger.error({ error }, 'Admin user update failed');
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
-import { type LlmConfigRow, hasCloudKey, resolveProviderSettings } from '../client';
+import { type LlmConfigRow, getDeploymentMode, hasCloudKey, readLlmConfig, resetLlmConfigCache, resolveProviderSettings } from '../client';
 import { DisallowedUrlError } from '../url-allowlist';
 
 const base: LlmConfigRow = {
@@ -9,7 +9,6 @@ const base: LlmConfigRow = {
   local_url: 'http://127.0.0.1:11434',
   cloud_model: 'gpt-4.1-mini',
   cloud_provider: 'openai',
-  cloud_base_url: null,
 };
 
 describe('resolveProviderSettings', () => {
@@ -31,9 +30,22 @@ describe('resolveProviderSettings', () => {
     expect(s.provider).toBe('anthropic');
   });
 
-  it('passes a custom OpenAI-compatible base URL', () => {
-    const s = resolveProviderSettings({ ...base, deployment_mode: 'cloud', cloud_provider: 'openai_compatible', cloud_base_url: 'https://api.groq.com/openai/v1' }, { LLM_API_KEY: 'k' });
+  it('takes the OpenAI-compatible endpoint from the server environment only', () => {
+    const s = resolveProviderSettings(
+      { ...base, deployment_mode: 'cloud', cloud_provider: 'openai_compatible' },
+      { LLM_API_KEY: 'k', LLM_BASE_URL: 'https://api.groq.com/openai/v1' },
+    );
     expect(s.baseUrl).toBe('https://api.groq.com/openai/v1');
+  });
+
+  it('ignores LLM_BASE_URL when the provider is plain OpenAI', () => {
+    const s = resolveProviderSettings({ ...base, deployment_mode: 'cloud' }, { LLM_API_KEY: 'k', LLM_BASE_URL: 'https://elsewhere.example' });
+    expect(s.baseUrl).toBeUndefined();
+  });
+
+  it('ignores any extra column a row might carry (no stored endpoint can redirect the key)', () => {
+    const row = { ...base, deployment_mode: 'cloud' as const, cloud_base_url: 'https://attacker.example' };
+    expect(resolveProviderSettings(row, { LLM_API_KEY: 'k' }).baseUrl).toBeUndefined();
   });
 
   it('falls back to the environment when no row exists', () => {
@@ -45,5 +57,19 @@ describe('hasCloudKey', () => {
   it('reports presence without exposing the value', () => {
     expect(hasCloudKey({ LLM_API_KEY: 'x' })).toBe(true);
     expect(hasCloudKey({})).toBe(false);
+  });
+});
+
+describe('readLlmConfig / getDeploymentMode without database credentials', () => {
+  afterEach(() => resetLlmConfigCache());
+
+  it('returns null when Supabase is not configured', async () => {
+    await expect(readLlmConfig({})).resolves.toBeNull();
+  });
+
+  it('falls back to DEPLOYMENT_MODE, defaulting to local', async () => {
+    await expect(getDeploymentMode({})).resolves.toBe('local');
+    await expect(getDeploymentMode({ DEPLOYMENT_MODE: 'cloud' })).resolves.toBe('cloud');
+    await expect(getDeploymentMode({ DEPLOYMENT_MODE: 'something-else' })).resolves.toBe('local');
   });
 });

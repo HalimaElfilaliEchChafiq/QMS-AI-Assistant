@@ -9,7 +9,7 @@ import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client'
 import { llmConfigSchema } from '~/lib/llm-config.schema';
 import { AdminAuthError, verifyAdminForApi } from '~/lib/server/verify-admin-api';
 
-const CONFIG_COLUMNS = 'deployment_mode, local_model, local_url, cloud_model, cloud_provider, cloud_base_url, updated_at';
+const CONFIG_COLUMNS = 'deployment_mode, local_model, local_url, cloud_model, cloud_provider, updated_at';
 
 function errorResponse(error: unknown) {
   if (error instanceof AdminAuthError) return NextResponse.json({ error: error.message }, { status: error.status });
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
     const local_url = assertAllowedLocalLlmUrl(body.local_url);
     const { data, error } = await getSupabaseServerAdminClient()
       .from('llm_config')
-      .update({ ...body, local_url, cloud_base_url: body.cloud_base_url ?? null, updated_at: new Date().toISOString() })
+      .update({ ...body, local_url, updated_at: new Date().toISOString() })
       .eq('id', 1)
       .select(CONFIG_COLUMNS)
       .single();

@@ -7,6 +7,7 @@ import {
   OllamaProvider,
   OpenAICompatibleProvider,
   ProviderHttpError,
+  ProviderNetworkError,
   createProvider,
   parseJsonAnswer,
   providerSettingsFromEnv,
@@ -147,7 +148,7 @@ describe('retries and metrics', () => {
     expect(sleep.mock.calls.map((c) => c[0])).toEqual([250, 500]);
   });
 
-  it('retries network errors (TypeError)', async () => {
+  it('retries a failed connection as a ProviderNetworkError', async () => {
     let n = 0;
     const fetchImpl: FetchLike = async () => {
       n++;
@@ -155,6 +156,47 @@ describe('retries and metrics', () => {
       return jsonResponse({ message: { content: 'ok' } });
     };
     await expect(new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl, sleep: noSleep }).chat(msgs)).resolves.toMatchObject({ content: 'ok' });
+  });
+
+  it('never puts the upstream response body in the error message', async () => {
+    const { fetchImpl } = recordingFetch(jsonResponse('{"error":"secret upstream detail sk-123"}', 401));
+    const error = await new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl, sleep: noSleep })
+      .chat(msgs)
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ProviderHttpError);
+    expect((error as ProviderHttpError).message).toBe('ollama request failed with HTTP 401');
+    expect((error as ProviderHttpError).detail).toContain('secret upstream detail');
+  });
+
+  it('aborts a request that exceeds the timeout and reports it as timed out', async () => {
+    const hanging: FetchLike = (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+      });
+    const p = new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl: hanging, sleep: noSleep, timeoutMs: 20, maxRetries: 0 });
+    const error = await p.chat(msgs).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ProviderNetworkError);
+    expect((error as ProviderNetworkError).timedOut).toBe(true);
+  });
+
+  it('does not retry when the caller aborted', async () => {
+    const controller = new AbortController();
+    let n = 0;
+    const fetchImpl: FetchLike = async () => {
+      n++;
+      controller.abort();
+      throw new DOMException('aborted', 'AbortError');
+    };
+    const p = new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl, sleep: noSleep });
+    await expect(p.chat(msgs, { signal: controller.signal })).rejects.toThrow();
+    expect(n).toBe(1);
+  });
+
+  it('does not retry programming errors such as a malformed JSON body', async () => {
+    const { calls, fetchImpl } = recordingFetch(jsonResponse('not json'), jsonResponse({ message: { content: 'ok' } }));
+    const p = new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl, sleep: noSleep });
+    await expect(p.chat(msgs)).rejects.toBeInstanceOf(SyntaxError);
+    expect(calls).toHaveLength(1);
   });
 
   it('requires a model', () => {

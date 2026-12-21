@@ -20,7 +20,6 @@ const DEFAULT_CONFIG: LlmConfigInput = {
   local_model: 'qwen3.5:9b',
   cloud_provider: 'openai',
   cloud_model: 'gpt-4.1-mini',
-  cloud_base_url: null,
 };
 
 async function readError(res: Response): Promise<string> {
@@ -35,7 +34,7 @@ export default function AdminSettingsPage() {
   const [status, setStatus] = useState<Status>(null);
   const [hasCloudKey, setHasCloudKey] = useState(false);
   const [config, setConfig] = useState<LlmConfigInput>(DEFAULT_CONFIG);
-  const ids = { url: useId(), model: useId(), provider: useId(), cloudModel: useId(), baseUrl: useId() };
+  const ids = { url: useId(), model: useId(), provider: useId(), cloudModel: useId() };
 
   useEffect(() => {
     let cancelled = false;
@@ -157,19 +156,13 @@ export default function AdminSettingsPage() {
               <Label htmlFor={ids.cloudModel}>Model</Label>
               <Input id={ids.cloudModel} value={config.cloud_model} onChange={(e) => setConfig({ ...config, cloud_model: e.target.value })} />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor={ids.baseUrl}>Base URL (optional)</Label>
-              <Input
-                id={ids.baseUrl}
-                value={config.cloud_base_url ?? ''}
-                placeholder="Provider default"
-                onChange={(e) => setConfig({ ...config, cloud_base_url: e.target.value || null })}
-              />
-            </div>
             <p className="text-sm">
               API key:{' '}
               <Badge variant={hasCloudKey ? 'success' : 'outline'}>{hasCloudKey ? 'configured on the server' : 'not configured'}</Badge>
               {!hasCloudKey && <span className="text-muted-foreground ml-2 text-xs">Set LLM_API_KEY in the server environment.</span>}
+            </p>
+            <p className="text-muted-foreground text-xs">
+              A custom OpenAI-compatible endpoint is set with LLM_BASE_URL in the server environment.
             </p>
           </TabsContent>
         </Tabs>

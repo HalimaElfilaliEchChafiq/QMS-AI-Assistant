@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { resolveProviderSettings } from '@kit/llm/client';
-import { createProvider } from '@kit/llm/providers';
+import { ProviderHttpError, ProviderNetworkError, createProvider } from '@kit/llm/providers';
 import { DisallowedUrlError } from '@kit/llm/url-allowlist';
 
 import { llmConfigSchema } from '~/lib/llm-config.schema';
@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     await verifyAdminForApi();
     const body = llmConfigSchema.parse(await req.json());
     // resolveProviderSettings enforces the local URL allow-list before any request (SSRF guard).
-    const settings = resolveProviderSettings({ ...body, cloud_base_url: body.cloud_base_url ?? null }, process.env);
+    const settings = resolveProviderSettings(body, process.env);
     const response = await createProvider(settings, { maxRetries: 0 }).chat([{ role: 'user', content: 'Ping' }], {
       maxTokens: PING_MAX_TOKENS,
     });
@@ -26,6 +26,10 @@ export async function POST(req: Request) {
     if (error instanceof DisallowedUrlError || error instanceof z.ZodError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Connection test failed' }, { status: 502 });
+    // Only our own messages reach the client; upstream response bodies are never reflected.
+    if (error instanceof ProviderHttpError || error instanceof ProviderNetworkError) {
+      return NextResponse.json({ error: error.message }, { status: 502 });
+    }
+    return NextResponse.json({ error: 'Connection test failed' }, { status: 502 });
   }
 }

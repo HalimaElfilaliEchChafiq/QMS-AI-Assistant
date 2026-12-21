@@ -11,7 +11,8 @@ export const ALLOWED_LOCAL_LLM_HOSTS: readonly string[] = [
   'host.docker.internal',
 ];
 
-const MAX_PORT = 65535;
+/** Ollama's port. Other ports on an allowed host are refused: they would expose other local services. */
+export const ALLOWED_LOCAL_LLM_PORTS: readonly number[] = [11434];
 
 export class DisallowedUrlError extends Error {
   constructor(url: string, reason: string) {
@@ -21,7 +22,11 @@ export class DisallowedUrlError extends Error {
 }
 
 /** Returns the normalised origin, or throws DisallowedUrlError. */
-export function assertAllowedLocalLlmUrl(raw: string, allowedHosts: readonly string[] = ALLOWED_LOCAL_LLM_HOSTS): string {
+export function assertAllowedLocalLlmUrl(
+  raw: string,
+  allowedHosts: readonly string[] = ALLOWED_LOCAL_LLM_HOSTS,
+  allowedPorts: readonly number[] = ALLOWED_LOCAL_LLM_PORTS,
+): string {
   let url: URL;
   try {
     url = new URL(raw);
@@ -40,8 +45,9 @@ export function assertAllowedLocalLlmUrl(raw: string, allowedHosts: readonly str
   if (!allowedHosts.includes(url.hostname.toLowerCase())) {
     throw new DisallowedUrlError(raw, `host must be one of ${allowedHosts.join(', ')}`);
   }
-  if (url.port && Number(url.port) > MAX_PORT) {
-    throw new DisallowedUrlError(raw, 'invalid port');
+  const port = url.port ? Number(url.port) : url.protocol === 'https:' ? 443 : 80;
+  if (!allowedPorts.includes(port)) {
+    throw new DisallowedUrlError(raw, `port must be one of ${allowedPorts.join(', ')}`);
   }
   return url.origin;
 }

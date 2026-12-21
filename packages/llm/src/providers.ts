@@ -59,18 +59,24 @@ export type MetricsSink = (m: CallMetrics) => void;
 
 export const DEFAULT_TEMPERATURE = 0.2;
 export const DEFAULT_MAX_RETRIES = 2;
+/** Default upper bound on one request; a hung endpoint must not hold a route open. */
+export const DEFAULT_TIMEOUT_MS = 60_000;
 const ANTHROPIC_VERSION = '2023-06-01';
 const ANTHROPIC_DEFAULT_MAX_TOKENS = 1024;
 const RETRY_BASE_DELAY_MS = 250;
 const RETRYABLE_STATUS = new Set([408, 429, 500, 502, 503, 504]);
 
+/**
+ * An HTTP error from a provider. The message never contains the response
+ * body, so it is safe to show; the body is kept in `detail` for server logs.
+ */
 export class ProviderHttpError extends Error {
   constructor(
     readonly provider: ProviderName,
     readonly status: number,
-    body: string,
+    readonly detail: string,
   ) {
-    super(`${provider} request failed with HTTP ${status}: ${body.slice(0, 500)}`);
+    super(`${provider} request failed with HTTP ${status}`);
     this.name = 'ProviderHttpError';
   }
   get retryable(): boolean {
@@ -78,29 +84,52 @@ export class ProviderHttpError extends Error {
   }
 }
 
+/** The request never got a response (DNS, refused connection, reset, timeout). */
+export class ProviderNetworkError extends Error {
+  constructor(
+    readonly provider: ProviderName,
+    readonly timedOut: boolean,
+    options?: { cause?: unknown },
+  ) {
+    super(timedOut ? `${provider} did not answer in time` : `${provider} could not be reached`, options);
+    this.name = 'ProviderNetworkError';
+  }
+}
+
 interface BaseConfig {
   model: string;
   fetchImpl?: FetchLike;
   maxRetries?: number;
+  timeoutMs?: number;
   onMetrics?: MetricsSink;
-  sleep?: (ms: number) => Promise<void>;
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
 
-const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const realSleep = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason);
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener('abort', () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    }, { once: true });
+  });
 
 abstract class BaseProvider implements LLMProvider {
   abstract readonly name: ProviderName;
   readonly model: string;
   protected readonly fetchImpl: FetchLike;
   private readonly maxRetries: number;
+  private readonly timeoutMs: number;
   private readonly onMetrics?: MetricsSink;
-  private readonly sleep: (ms: number) => Promise<void>;
+  private readonly sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
 
   constructor(config: BaseConfig) {
     if (!config.model) throw new Error('An LLM model name is required');
     this.model = config.model;
     this.fetchImpl = config.fetchImpl ?? ((input, init) => fetch(input, init));
     this.maxRetries = config.maxRetries ?? DEFAULT_MAX_RETRIES;
+    this.timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.onMetrics = config.onMetrics;
     this.sleep = config.sleep ?? realSleep;
   }
@@ -121,20 +150,28 @@ abstract class BaseProvider implements LLMProvider {
       } catch (error) {
         const latencyMs = performance.now() - started;
         this.onMetrics?.({ provider: this.name, model: this.model, latencyMs, inputTokens: null, outputTokens: null, attempt, ok: false });
-        const retryable = error instanceof ProviderHttpError ? error.retryable : error instanceof TypeError;
+        const retryable =
+          (error instanceof ProviderHttpError && error.retryable) || error instanceof ProviderNetworkError;
         if (!retryable || attempt > this.maxRetries || options.signal?.aborted) throw error;
-        await this.sleep(RETRY_BASE_DELAY_MS * 2 ** (attempt - 1));
+        await this.sleep(RETRY_BASE_DELAY_MS * 2 ** (attempt - 1), options.signal);
       }
     }
   }
 
   protected async postJson(url: string, body: unknown, headers: Record<string, string>, signal?: AbortSignal): Promise<unknown> {
-    const response = await this.fetchImpl(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...headers },
-      body: JSON.stringify(body),
-      signal,
-    });
+    const timeout = AbortSignal.timeout(this.timeoutMs);
+    let response: Response;
+    try {
+      response = await this.fetchImpl(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify(body),
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      });
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new ProviderNetworkError(this.name, timeout.aborted, { cause: error });
+    }
     if (!response.ok) throw new ProviderHttpError(this.name, response.status, await response.text());
     return response.json();
   }

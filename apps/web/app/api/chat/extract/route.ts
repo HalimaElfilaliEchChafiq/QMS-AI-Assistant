@@ -1,205 +1,136 @@
 /**
- * -------------------------------------------------------
- * API Route: File Text Extraction
- * Étape 23 — Phase 6: Multimodal
- *
  * POST /api/chat/extract
  *
- * Receives a file upload (FormData), extracts text content.
- *   - PDF/DOCX: Uses existing extractTextFromBuffer
- *   - Images (cloud): OpenAI Vision API for OCR/description
- *   - Images (local): Fallback with informative message
- *     (no local LLaVA/vision model available)
- *
- * NOTE: These are TEMPORARY files for context enrichment,
- *       NOT permanently ingested into the document base.
- * -------------------------------------------------------
+ * Extracts text from a file attached to a chat message. The text is used as
+ * context for that conversation only; it is not added to the document index.
+ *   - PDF, DOCX, TXT, MD: local text extraction
+ *   - Images: an OpenAI-compatible vision model in cloud mode
+ *     (VISION_BASE_URL, VISION_MODEL, VISION_API_KEY); in local mode a short
+ *     note explains that image analysis needs a vision model.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 
+import { getDeploymentMode } from '@kit/llm/client';
 import { extractTextFromBuffer } from '@kit/ingestion/text-extractor';
+import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
-const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.tiff']);
+const IMAGE_TYPES: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+};
+const DOCUMENT_EXTENSIONS = new Set(['.pdf', '.docx', '.txt', '.md']);
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const VISION_TIMEOUT_MS = 90_000;
+const VISION_MAX_TOKENS = 4096;
+const DEFAULT_VISION_BASE_URL = 'https://api.openai.com/v1';
+const DEFAULT_VISION_MODEL = 'gpt-4o-mini';
+const VISION_PROMPT =
+  'Extract all text from this image. If it is a diagram, also describe its structure and relationships.';
+const LOCAL_IMAGE_NOTE =
+  '[Image attached. Image analysis needs a vision model, which is not configured in local mode. ' +
+  'If the image contains text, upload it as a PDF or DOCX instead.]';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+class ExtractionError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
 
-function getFileExtension(filename: string): string {
-  const idx = filename.lastIndexOf('.');
-  return idx >= 0 ? filename.slice(idx).toLowerCase() : '';
+function extensionOf(filename: string): string {
+  const index = filename.lastIndexOf('.');
+  return index >= 0 ? filename.slice(index).toLowerCase() : '';
 }
 
 export async function POST(request: NextRequest) {
+  const logger = await getLogger();
   try {
-    // 1. Authenticate
     const supabase = getSupabaseServerClient();
     const {
       data: { user },
       error: authError,
     } = await supabase.auth.getUser();
-
     if (authError || !user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 },
-      );
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // 2. Parse FormData
     const formData = await request.formData();
     const file = formData.get('file');
-
-    if (!file || !(file instanceof Blob)) {
-      return NextResponse.json(
-        { error: 'No file provided' },
-        { status: 400 },
-      );
+    if (!(file instanceof File)) {
+      return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      return NextResponse.json({ error: 'File too large (max 10 MB)' }, { status: 413 });
     }
 
-    const fileName =
-      file instanceof File ? file.name : 'unnamed';
-    const ext = getFileExtension(fileName);
+    const ext = extensionOf(file.name);
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const imageType = IMAGE_TYPES[ext];
 
-    // 3. Size check
-    if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json(
-        { error: 'File too large (max 10 MB)' },
-        { status: 400 },
-      );
+    if (imageType) {
+      const text = await describeImage(buffer, imageType, logger);
+      return NextResponse.json({ text, fileType: 'image', fileName: file.name });
     }
+    if (DOCUMENT_EXTENSIONS.has(ext)) {
+      const result = await extractTextFromBuffer(buffer, file.name);
+      return NextResponse.json({ text: result.text, fileType: result.format, fileName: file.name });
+    }
+    return NextResponse.json(
+      { error: `Unsupported file type ${ext || '(none)'}. Supported: .pdf, .docx, .txt, .md, .png, .jpg, .jpeg, .webp` },
+      { status: 400 },
+    );
+  } catch (error) {
+    if (error instanceof ExtractionError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    logger.error({ error }, 'Text extraction failed');
+    return NextResponse.json({ error: 'Text extraction failed' }, { status: 500 });
+  }
+}
 
-    // 4. Extract text based on file type
-    let text: string;
-    let fileType: string;
+async function describeImage(
+  buffer: Buffer,
+  mimeType: string,
+  logger: Awaited<ReturnType<typeof getLogger>>,
+): Promise<string> {
+  const apiKey = process.env.VISION_API_KEY;
+  if ((await getDeploymentMode()) !== 'cloud' || !apiKey) return LOCAL_IMAGE_NOTE;
 
-    if (IMAGE_EXTENSIONS.has(ext)) {
-      // Image file — use vision/OCR
-      const arrayBuffer = await file.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-      const result = await extractTextFromImage(buffer, fileName, ext);
-      text = result.text;
-      fileType = 'image';
-    } else if (ext === '.pdf' || ext === '.docx' || ext === '.txt' || ext === '.md') {
-      // Document file — use existing text extractor
-      const arrayBuffer = await file.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-      const result = await extractTextFromBuffer(buffer, fileName);
-      text = result.text;
-      fileType = result.format;
-    } else {
-      return NextResponse.json(
+  const url = `${(process.env.VISION_BASE_URL || DEFAULT_VISION_BASE_URL).replace(/\/+$/, '')}/chat/completions`;
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model: process.env.VISION_MODEL || DEFAULT_VISION_MODEL,
+      max_tokens: VISION_MAX_TOKENS,
+      messages: [
         {
-          error: `Unsupported file type: ${ext}. Supported: .pdf, .docx, .txt, .md, .png, .jpg, .jpeg, .webp, .tiff`,
+          role: 'user',
+          content: [
+            { type: 'text', text: VISION_PROMPT },
+            { type: 'image_url', image_url: { url: `data:${mimeType};base64,${buffer.toString('base64')}` } },
+          ],
         },
-        { status: 400 },
-      );
-    }
-
-    return NextResponse.json({
-      text,
-      fileType,
-      fileName,
-    });
-  } catch (err) {
-    console.error('[API /api/chat/extract] Error:', err);
-    const message =
-      err instanceof Error ? err.message : 'Text extraction failed';
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
-}
-
-/**
- * Extract text from an image.
- *   - Cloud mode: Uses OpenAI Vision API (GPT-4o) for OCR/description
- *   - Local mode: Provides informative fallback (no LLaVA available)
- */
-async function extractTextFromImage(
-  buffer: Buffer,
-  _fileName: string,
-  _ext: string,
-): Promise<{ text: string }> {
-  const deploymentMode = process.env.DEPLOYMENT_MODE || 'local';
-
-  if (deploymentMode === 'cloud') {
-    return extractImageWithCloudVision(buffer);
-  }
-
-  return extractImageLocalFallback();
-}
-
-/**
- * Cloud Vision: send image to OpenAI GPT-4o for analysis
- */
-async function extractImageWithCloudVision(
-  buffer: Buffer,
-): Promise<{ text: string }> {
-  const apiKey = process.env.CLOUD_LLM_API_KEY;
-  if (!apiKey) {
-    throw new Error('CLOUD_LLM_API_KEY is required for cloud image analysis');
-  }
-
-  const base64 = buffer.toString('base64');
-  const dataUrl = `data:image/png;base64,${base64}`;
-
-  const response = await fetch(
-    'https://api.openai.com/v1/chat/completions',
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: 'gpt-4o',
-        messages: [
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'text',
-                text: 'Extract ALL text from this image/document scan. If it is a diagram or schematic, also describe its structure and relationships. Provide the complete extracted content.',
-              },
-              {
-                type: 'image_url',
-                image_url: { url: dataUrl },
-              },
-            ],
-          },
-        ],
-        max_tokens: 4096,
-      }),
-    },
-  );
+      ],
+    }),
+    signal: AbortSignal.timeout(VISION_TIMEOUT_MS),
+  }).catch((error: unknown) => {
+    logger.warn({ error }, 'Vision service unreachable');
+    throw new ExtractionError('The image analysis service is unreachable', 503);
+  });
 
   if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`OpenAI Vision failed (${response.status}): ${body}`);
+    logger.error({ status: response.status, detail: await response.text() }, 'Vision service error');
+    throw new ExtractionError(`Image analysis service returned HTTP ${response.status}`, 502);
   }
-
-  const data = (await response.json()) as {
-    choices: Array<{ message: { content: string } }>;
-  };
-
-  const content = data.choices[0]?.message?.content;
-  if (!content) {
-    throw new Error('OpenAI Vision returned no content');
-  }
-
-  return { text: content };
-}
-
-/**
- * Local fallback when no vision model is available.
- * Returns an informative message so the user knows what happened.
- */
-function extractImageLocalFallback(): { text: string } {
-  return {
-    text:
-      '[Image attached — full visual analysis requires a vision model (e.g. LLaVA). ' +
-      'Currently running in local mode without a vision model. ' +
-      'To enable image analysis: install LLaVA via Ollama (ollama pull llava) ' +
-      'or switch to DEPLOYMENT_MODE=cloud. ' +
-      'If this image contains text, consider uploading it as a PDF/DOCX instead for automatic text extraction.]',
-  };
+  const data = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
+  const content = data.choices?.[0]?.message?.content;
+  if (!content) throw new ExtractionError('The image analysis service returned no text', 502);
+  return content;
 }

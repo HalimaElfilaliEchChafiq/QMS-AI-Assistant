@@ -8,7 +8,7 @@ describe('assertAllowedLocalLlmUrl', () => {
     ['http://localhost:11434/', 'http://localhost:11434'],
     ['http://ollama:11434', 'http://ollama:11434'],
     ['http://host.docker.internal:11434', 'http://host.docker.internal:11434'],
-    ['https://LOCALHOST', 'https://localhost'],
+    ['https://LOCALHOST:11434', 'https://localhost:11434'],
   ])('accepts %s', (input, origin) => {
     expect(assertAllowedLocalLlmUrl(input)).toBe(origin);
   });
@@ -26,11 +26,19 @@ describe('assertAllowedLocalLlmUrl', () => {
     'gopher://localhost:11434',
     'not a url',
     'http://[::1]:11434',
+    'http://localhost',
+    'https://localhost',
+    'http://127.0.0.1:5432',
+    'http://ollama:54321',
   ])('rejects %s', (input) => {
     expect(() => assertAllowedLocalLlmUrl(input)).toThrow(DisallowedUrlError);
   });
 
   it('accepts a custom allow-list', () => {
     expect(assertAllowedLocalLlmUrl('http://gpu-box:11434', ['gpu-box'])).toBe('http://gpu-box:11434');
+  });
+
+  it('accepts a custom port list', () => {
+    expect(assertAllowedLocalLlmUrl('http://localhost:8080', undefined, [8080])).toBe('http://localhost:8080');
   });
 });
