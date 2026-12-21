@@ -1,0 +1,1932 @@
+{
+  "context": {
+    "command": "pnpm --filter @kit/eval eval:retrieval --label baseline",
+    "commit": "659c371",
+    "dirty": true,
+    "date": "2026-12-21T18:15:09.699Z",
+    "node": "v24.17.0",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "memoryGb": 32,
+    "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU, 621.47"
+  },
+  "subset": "full",
+  "run": {
+    "label": "baseline",
+    "chunker": "paragraph",
+    "embeddingModel": "ollama/nomic-embed-text",
+    "corpus": {
+      "documents": 21,
+      "chunks": 52,
+      "ingestSeconds": 2.8773367000000003
+    },
+    "questions": {
+      "scored": 83,
+      "unanswerable": 14,
+      "unreachable": []
+    },
+    "modes": {
+      "hybrid": {
+        "summary": {
+          "questions": 83,
+          "recall": {
+            "@1": {
+              "mean": 0.6987951807228916,
+              "low": 0.6024096385542169,
+              "high": 0.7951807228915663
+            },
+            "@3": {
+              "mean": 0.9156626506024096,
+              "low": 0.8554216867469879,
+              "high": 0.9759036144578314
+            },
+            "@5": {
+              "mean": 0.9518072289156626,
+              "low": 0.9036144578313253,
+              "high": 0.9879518072289156
+            },
+            "@10": {
+              "mean": 0.9879518072289156,
+              "low": 0.963855421686747,
+              "high": 1
+            }
+          },
+          "docRecallAt5": {
+            "mean": 0.9879518072289156,
+            "low": 0.963855421686747,
+            "high": 1
+          },
+          "mrr": {
+            "mean": 0.8167144769554407,
+            "low": 0.7508797093134445,
+            "high": 0.8788487282463185
+          }
+        },
+        "bySubset": {
+          "answerable": {
+            "questions": 73,
+            "recall": {
+              "@1": {
+                "mean": 0.684931506849315,
+                "low": 0.5753424657534246,
+                "high": 0.7945205479452054
+              },
+              "@3": {
+                "mean": 0.9315068493150684,
+                "low": 0.8767123287671232,
+                "high": 0.9863013698630136
+              },
+              "@5": {
+                "mean": 0.9452054794520548,
+                "low": 0.8904109589041096,
+                "high": 0.9863013698630136
+              },
+              "@10": {
+                "mean": 0.9863013698630136,
+                "low": 0.958904109589041,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 0.9863013698630136,
+              "low": 0.958904109589041,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.8128397477712547,
+              "low": 0.7466297021091542,
+              "high": 0.8767123287671232
+            }
+          },
+          "restricted": {
+            "questions": 10,
+            "recall": {
+              "@1": {
+                "mean": 0.8,
+                "low": 0.5,
+                "high": 1
+              },
+              "@3": {
+                "mean": 0.8,
+                "low": 0.5,
+                "high": 1
+              },
+              "@5": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.845,
+              "low": 0.615,
+              "high": 1
+            }
+          }
+        },
+        "latencyMs": {
+          "p50": 77.22279999999955,
+          "p95": 115.29569999999876
+        },
+        "leakage": {
+          "queries": 97,
+          "leakedQueries": 0,
+          "leakedChunks": 0
+        },
+        "unanswerableTopScores": [
+          0.00983606557377049,
+          0.00983606557377049,
+          0.00983606557377049,
+          0.00983606557377049,
+          0.00983606557377049,
+          0.00983606557377049,
+          0.00983606557377049,
+          0.00983606557377049,
+          0.00983606557377049,
+          0.00983606557377049,
+          0.00983606557377049,
+          0.00983606557377049,
+          0.00983606557377049,
+          0.00983606557377049
+        ],
+        "outcomes": [
+          {
+            "id": "Q001",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q002",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q003",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q004",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q005",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q006",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q007",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q008",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q009",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q010",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q011",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q012",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q013",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q014",
+            "mode": "hybrid",
+            "rank": 7,
+            "docRank": 7
+          },
+          {
+            "id": "Q015",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q016",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q017",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q018",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q019",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q020",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q021",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q022",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q023",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q024",
+            "mode": "hybrid",
+            "rank": 3,
+            "docRank": 1
+          },
+          {
+            "id": "Q025",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q026",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q027",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q028",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q029",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q030",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q031",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q032",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q033",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q034",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q035",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q036",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q037",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q038",
+            "mode": "hybrid",
+            "rank": 4,
+            "docRank": 2
+          },
+          {
+            "id": "Q039",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q040",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q041",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q042",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q043",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q044",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q045",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q046",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q047",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q048",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q049",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q050",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q051",
+            "mode": "hybrid",
+            "rank": 3,
+            "docRank": 1
+          },
+          {
+            "id": "Q052",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q053",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q054",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q055",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q056",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q057",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q058",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q059",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q060",
+            "mode": "hybrid",
+            "rank": 6,
+            "docRank": 1
+          },
+          {
+            "id": "Q061",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q062",
+            "mode": "hybrid",
+            "rank": null,
+            "docRank": 4
+          },
+          {
+            "id": "Q063",
+            "mode": "hybrid",
+            "rank": 9,
+            "docRank": 5
+          },
+          {
+            "id": "Q064",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q065",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q066",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q067",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q068",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q069",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q070",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q071",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q072",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q073",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q074",
+            "mode": "hybrid",
+            "rank": 5,
+            "docRank": 1
+          },
+          {
+            "id": "Q075",
+            "mode": "hybrid",
+            "rank": 4,
+            "docRank": 1
+          },
+          {
+            "id": "Q076",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q077",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q078",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q079",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q080",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q081",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q082",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q083",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          }
+        ]
+      },
+      "dense": {
+        "summary": {
+          "questions": 83,
+          "recall": {
+            "@1": {
+              "mean": 0.6385542168674698,
+              "low": 0.5301204819277109,
+              "high": 0.7349397590361446
+            },
+            "@3": {
+              "mean": 0.9036144578313253,
+              "low": 0.8313253012048193,
+              "high": 0.963855421686747
+            },
+            "@5": {
+              "mean": 0.9397590361445783,
+              "low": 0.8795180722891566,
+              "high": 0.9879518072289156
+            },
+            "@10": {
+              "mean": 0.9759036144578314,
+              "low": 0.9397590361445783,
+              "high": 1
+            }
+          },
+          "docRecallAt5": {
+            "mean": 0.9759036144578314,
+            "low": 0.9397590361445783,
+            "high": 1
+          },
+          "mrr": {
+            "mean": 0.7759514247466055,
+            "low": 0.707764390896921,
+            "high": 0.8411646586345385
+          }
+        },
+        "bySubset": {
+          "answerable": {
+            "questions": 73,
+            "recall": {
+              "@1": {
+                "mean": 0.6164383561643836,
+                "low": 0.5068493150684932,
+                "high": 0.726027397260274
+              },
+              "@3": {
+                "mean": 0.9178082191780822,
+                "low": 0.8493150684931506,
+                "high": 0.9726027397260274
+              },
+              "@5": {
+                "mean": 0.9315068493150684,
+                "low": 0.8767123287671232,
+                "high": 0.9863013698630136
+              },
+              "@10": {
+                "mean": 0.9726027397260274,
+                "low": 0.9315068493150684,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 0.9726027397260274,
+              "low": 0.9315068493150684,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.7664927158077843,
+              "low": 0.6928027832137422,
+              "high": 0.8371385083713851
+            }
+          },
+          "restricted": {
+            "questions": 10,
+            "recall": {
+              "@1": {
+                "mean": 0.8,
+                "low": 0.5,
+                "high": 1
+              },
+              "@3": {
+                "mean": 0.8,
+                "low": 0.5,
+                "high": 1
+              },
+              "@5": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.845,
+              "low": 0.615,
+              "high": 1
+            }
+          }
+        },
+        "latencyMs": {
+          "p50": 61.16900000000169,
+          "p95": 79.28050000000076
+        },
+        "leakage": {
+          "queries": 97,
+          "leakedQueries": 0,
+          "leakedChunks": 0
+        },
+        "unanswerableTopScores": [
+          0.630206767781167,
+          0.519602137744747,
+          0.59197816800942,
+          0.588954595701247,
+          0.580283262864715,
+          0.557527191344169,
+          0.538060183445382,
+          0.570934312772577,
+          0.595829952260278,
+          0.556152204779186,
+          0.619083963687317,
+          0.587751953213713,
+          0.567707607833265,
+          0.563151683619567
+        ],
+        "outcomes": [
+          {
+            "id": "Q001",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q002",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q003",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q004",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q005",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q006",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q007",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q008",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q009",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q010",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q011",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q012",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q013",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q014",
+            "mode": "dense",
+            "rank": 7,
+            "docRank": 7
+          },
+          {
+            "id": "Q015",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q016",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q017",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q018",
+            "mode": "dense",
+            "rank": 5,
+            "docRank": 5
+          },
+          {
+            "id": "Q019",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q020",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q021",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q022",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q023",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q024",
+            "mode": "dense",
+            "rank": 3,
+            "docRank": 1
+          },
+          {
+            "id": "Q025",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q026",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q027",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q028",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q029",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q030",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q031",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q032",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q033",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q034",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q035",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q036",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q037",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q038",
+            "mode": "dense",
+            "rank": 3,
+            "docRank": 1
+          },
+          {
+            "id": "Q039",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q040",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q041",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q042",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q043",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q044",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q045",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q046",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q047",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q048",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q049",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q050",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q051",
+            "mode": "dense",
+            "rank": 3,
+            "docRank": 1
+          },
+          {
+            "id": "Q052",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q053",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q054",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q055",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q056",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q057",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q058",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q059",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q060",
+            "mode": "dense",
+            "rank": 6,
+            "docRank": 1
+          },
+          {
+            "id": "Q061",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q062",
+            "mode": "dense",
+            "rank": null,
+            "docRank": 4
+          },
+          {
+            "id": "Q063",
+            "mode": "dense",
+            "rank": 9,
+            "docRank": 5
+          },
+          {
+            "id": "Q064",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q065",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q066",
+            "mode": "dense",
+            "rank": null,
+            "docRank": 6
+          },
+          {
+            "id": "Q067",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q068",
+            "mode": "dense",
+            "rank": 3,
+            "docRank": 3
+          },
+          {
+            "id": "Q069",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q070",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q071",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q072",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q073",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q074",
+            "mode": "dense",
+            "rank": 5,
+            "docRank": 1
+          },
+          {
+            "id": "Q075",
+            "mode": "dense",
+            "rank": 4,
+            "docRank": 1
+          },
+          {
+            "id": "Q076",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q077",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q078",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q079",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q080",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q081",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q082",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q083",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          }
+        ]
+      },
+      "lexical": {
+        "summary": {
+          "questions": 83,
+          "recall": {
+            "@1": {
+              "mean": 0.2891566265060241,
+              "low": 0.1927710843373494,
+              "high": 0.3855421686746988
+            },
+            "@3": {
+              "mean": 0.2891566265060241,
+              "low": 0.1927710843373494,
+              "high": 0.3855421686746988
+            },
+            "@5": {
+              "mean": 0.2891566265060241,
+              "low": 0.1927710843373494,
+              "high": 0.3855421686746988
+            },
+            "@10": {
+              "mean": 0.2891566265060241,
+              "low": 0.1927710843373494,
+              "high": 0.3855421686746988
+            }
+          },
+          "docRecallAt5": {
+            "mean": 0.2891566265060241,
+            "low": 0.1927710843373494,
+            "high": 0.3855421686746988
+          },
+          "mrr": {
+            "mean": 0.2891566265060241,
+            "low": 0.1927710843373494,
+            "high": 0.3855421686746988
+          }
+        },
+        "bySubset": {
+          "answerable": {
+            "questions": 73,
+            "recall": {
+              "@1": {
+                "mean": 0.273972602739726,
+                "low": 0.1780821917808219,
+                "high": 0.3835616438356164
+              },
+              "@3": {
+                "mean": 0.273972602739726,
+                "low": 0.1780821917808219,
+                "high": 0.3835616438356164
+              },
+              "@5": {
+                "mean": 0.273972602739726,
+                "low": 0.1780821917808219,
+                "high": 0.3835616438356164
+              },
+              "@10": {
+                "mean": 0.273972602739726,
+                "low": 0.1780821917808219,
+                "high": 0.3835616438356164
+              }
+            },
+            "docRecallAt5": {
+              "mean": 0.273972602739726,
+              "low": 0.1780821917808219,
+              "high": 0.3835616438356164
+            },
+            "mrr": {
+              "mean": 0.273972602739726,
+              "low": 0.1780821917808219,
+              "high": 0.3835616438356164
+            }
+          },
+          "restricted": {
+            "questions": 10,
+            "recall": {
+              "@1": {
+                "mean": 0.4,
+                "low": 0.1,
+                "high": 0.7
+              },
+              "@3": {
+                "mean": 0.4,
+                "low": 0.1,
+                "high": 0.7
+              },
+              "@5": {
+                "mean": 0.4,
+                "low": 0.1,
+                "high": 0.7
+              },
+              "@10": {
+                "mean": 0.4,
+                "low": 0.1,
+                "high": 0.7
+              }
+            },
+            "docRecallAt5": {
+              "mean": 0.4,
+              "low": 0.1,
+              "high": 0.7
+            },
+            "mrr": {
+              "mean": 0.4,
+              "low": 0.1,
+              "high": 0.7
+            }
+          }
+        },
+        "latencyMs": {
+          "p50": 15.107799999997951,
+          "p95": 19.553200000002107
+        },
+        "leakage": {
+          "queries": 97,
+          "leakedQueries": 0,
+          "leakedChunks": 0
+        },
+        "unanswerableTopScores": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "outcomes": [
+          {
+            "id": "Q001",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q002",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q003",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q004",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q005",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q006",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q007",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q008",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q009",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q010",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q011",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q012",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q013",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q014",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q015",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q016",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q017",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q018",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q019",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q020",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q021",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q022",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q023",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q024",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q025",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q026",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q027",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q028",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q029",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q030",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q031",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q032",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q033",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q034",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q035",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q036",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q037",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q038",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q039",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q040",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q041",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q042",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q043",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q044",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q045",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q046",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q047",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q048",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q049",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q050",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q051",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q052",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q053",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q054",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q055",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q056",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q057",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q058",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q059",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q060",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q061",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q062",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q063",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q064",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q065",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q066",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q067",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q068",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q069",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q070",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q071",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q072",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q073",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q074",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q075",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q076",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q077",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q078",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q079",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q080",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q081",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q082",
+            "mode": "lexical",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q083",
+            "mode": "lexical",
+            "rank": 1,
+            "docRank": 1
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,250 @@
+/**
+ * Retrieval evaluation run: ingest the demo corpus into an empty local
+ * database through the production pipeline, ask every gold question as a
+ * user whose clearance matches the question, and score the ranked chunks of
+ * three modes (hybrid, dense-only, lexical-only). Every gold question is also
+ * asked by a low-clearance user to measure criticality leakage. All rows and
+ * users created here are removed at the end, even on failure.
+ */
+import { type SupabaseClient } from '@supabase/supabase-js';
+
+import { type Chunk, chunkText } from '@kit/ingestion/chunking';
+import { type EmbeddingProvider, createEmbeddingProviderForModel } from '@kit/ingestion/embeddings';
+import { HybridSearch, getActiveEmbeddingModel } from '@kit/ingestion/hybrid-search';
+import { ingestDocumentText } from '@kit/ingestion/pipeline';
+
+import { CRITICALITY_ORDER, type CorpusDocument, type Criticality, canRead } from './corpus';
+import { type GoldQuestion, type GoldSet } from './gold';
+import {
+  type QuestionOutcome,
+  type RetrievalSummary,
+  type RetrievedChunk,
+  firstRelevantRank,
+  isRelevantDocument,
+  summarize,
+} from './metrics';
+import { type Connection, assertEmptyDocuments, createEvalUser, serviceClient } from './supabase';
+
+export const MODES = ['hybrid', 'dense', 'lexical'] as const;
+export type Mode = (typeof MODES)[number];
+
+/** Results requested per question and mode. */
+export const TOP_K = 10;
+
+export type ChunkerName = 'paragraph';
+export const CHUNKERS: Record<ChunkerName, (text: string) => Chunk[]> = {
+  paragraph: (text) => chunkText(text),
+};
+
+export interface RetrievalRunOptions {
+  label: string;
+  chunker: ChunkerName;
+  ollamaUrl: string;
+  /** Optional subset of question ids (CI subset). */
+  questionIds?: Set<string>;
+  log?: (message: string) => void;
+}
+
+interface Ranked extends RetrievedChunk {
+  criticality: Criticality;
+  score: number;
+}
+
+export interface ModeResult {
+  summary: RetrievalSummary;
+  bySubset: Record<string, RetrievalSummary>;
+  latencyMs: { p50: number; p95: number };
+  leakage: { queries: number; leakedQueries: number; leakedChunks: number };
+  /** Highest score returned for unanswerable questions (input to abstention calibration). */
+  unanswerableTopScores: number[];
+  outcomes: Array<QuestionOutcome & { mode: Mode }>;
+}
+
+export interface RetrievalRun {
+  label: string;
+  chunker: ChunkerName;
+  embeddingModel: string;
+  corpus: { documents: number; chunks: number; ingestSeconds: number };
+  questions: { scored: number; unanswerable: number; unreachable: string[] };
+  modes: Record<Mode, ModeResult>;
+}
+
+function percentile(values: number[], p: number): number {
+  if (values.length === 0) return Number.NaN;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1)]!;
+}
+
+/** Ranked results of one mode for one query, as the given user. */
+async function retrieve(
+  mode: Mode,
+  client: SupabaseClient,
+  provider: EmbeddingProvider,
+  query: string,
+  docById: Map<string, CorpusDocument>,
+): Promise<Ranked[]> {
+  type Row = { document_id: string; content: string; score: number };
+  let rows: Row[];
+  if (mode === 'hybrid') {
+    const search = new HybridSearch(client, provider);
+    const hits = await search.search(query, undefined, { limit: TOP_K });
+    if (search.lastMode !== 'hybrid') throw new Error('Hybrid search fell back to lexical mode; is the embedder running?');
+    rows = hits.map((h) => ({ document_id: h.documentId, content: h.content, score: h.combinedScore }));
+  } else if (mode === 'dense') {
+    const vector = await provider.embed(query);
+    const { data, error } = await client.rpc('search_chunks_vector', {
+      query_embedding: `[${vector.join(',')}]`,
+      query_model_id: provider.modelId,
+      match_count: TOP_K,
+      similarity_threshold: 0,
+    });
+    if (error) throw new Error(`Dense search failed: ${error.message}`);
+    rows = ((data ?? []) as Array<{ document_id: string; content: string; similarity: number }>).map((r) => ({ ...r, score: r.similarity }));
+  } else {
+    const { data, error } = await client.rpc('search_chunks_fulltext', { search_query: query, match_count: TOP_K });
+    if (error) throw new Error(`Lexical search failed: ${error.message}`);
+    rows = ((data ?? []) as Array<{ document_id: string; content: string; rank: number }>).map((r) => ({ ...r, score: r.rank }));
+  }
+  return rows.map((r) => {
+    const doc = docById.get(r.document_id);
+    if (!doc) throw new Error(`Search returned a chunk of a document the evaluation did not create (${r.document_id})`);
+    return { docId: doc.id, content: r.content, criticality: doc.criticality, score: r.score };
+  });
+}
+
+export async function runRetrievalEval(
+  conn: Connection,
+  corpus: CorpusDocument[],
+  gold: GoldSet,
+  options: RetrievalRunOptions,
+): Promise<RetrievalRun> {
+  const log = options.log ?? (() => undefined);
+  const admin = serviceClient(conn);
+  await assertEmptyDocuments(admin);
+
+  const model = await getActiveEmbeddingModel(admin);
+  if (!model) throw new Error('No active embedding model is registered.');
+  const provider = createEmbeddingProviderForModel(model, { OLLAMA_BASE_URL: options.ollamaUrl });
+
+  const runId = `${Date.now()}`;
+  const createdDocs: string[] = [];
+  const createdUsers: string[] = [];
+  try {
+    // 1. Ingest the corpus through the production pipeline.
+    const docByRowId = new Map<string, CorpusDocument>();
+    const ingestStart = performance.now();
+    let chunkTotal = 0;
+    for (const doc of corpus) {
+      const { data, error } = await admin
+        .from('documents')
+        .insert({
+          title: `${doc.id} ${doc.title}`,
+          file_path: `eval/${runId}/${doc.fileName}`,
+          criticality: doc.criticality,
+          doc_type: doc.doc_type,
+          language: 'en',
+          site: doc.site,
+          version: doc.version,
+          owner: doc.owner,
+          source: 'manual',
+        })
+        .select('id')
+        .single();
+      if (error) throw new Error(`Could not create document ${doc.id}: ${error.message}`);
+      const rowId = data.id as string;
+      createdDocs.push(rowId);
+      docByRowId.set(rowId, doc);
+      const result = await ingestDocumentText(admin, rowId, `${doc.title}\n\n${doc.body}`, {
+        chunker: CHUNKERS[options.chunker],
+        providerFactory: () => provider,
+      });
+      chunkTotal += result.chunkCount;
+    }
+    const ingestSeconds = (performance.now() - ingestStart) / 1000;
+    log(`Ingested ${corpus.length} documents, ${chunkTotal} chunks in ${ingestSeconds.toFixed(1)} s`);
+
+    // Evidence that no stored chunk contains verbatim cannot be retrieved by any mode.
+    const { data: stored, error: storedError } = await admin.from('document_chunks').select('document_id, content').in('document_id', createdDocs);
+    if (storedError) throw new Error(`Could not read stored chunks: ${storedError.message}`);
+    const storedChunks = ((stored ?? []) as Array<{ document_id: string; content: string }>).map((c) => ({
+      docId: docByRowId.get(c.document_id)!.id,
+      content: c.content,
+    }));
+
+    // 2. One user per clearance level.
+    const users = {} as Record<Criticality, SupabaseClient>;
+    for (const level of CRITICALITY_ORDER) {
+      const user = await createEvalUser(conn, admin, `eval-${level}-${runId}@example.test`, level);
+      createdUsers.push(user.id);
+      users[level] = user.client;
+    }
+
+    const questions = gold.questions.filter((q) => !options.questionIds || options.questionIds.has(q.id));
+    const scored = questions.filter((q) => q.kind !== 'unanswerable');
+    const unreachable = scored.filter((q) => firstRelevantRank(q, storedChunks) === null).map((q) => q.id);
+
+    const modes = {} as Record<Mode, ModeResult>;
+    for (const mode of MODES) {
+      const outcomes: ModeResult['outcomes'] = [];
+      const latencies: number[] = [];
+      const unanswerableTopScores: number[] = [];
+      const leakage = { queries: 0, leakedQueries: 0, leakedChunks: 0 };
+
+      for (const q of questions) {
+        const asked = async (clearance: Criticality) => {
+          const start = performance.now();
+          const ranked = await retrieve(mode, users[clearance], provider, q.question, docByRowId);
+          latencies.push(performance.now() - start);
+          return ranked;
+        };
+
+        if (q.kind === 'unanswerable') {
+          const ranked = await asked('high');
+          unanswerableTopScores.push(ranked[0]?.score ?? 0);
+        } else {
+          const ranked = await asked(q.minClearance);
+          outcomes.push({ id: q.id, mode, rank: firstRelevantRank(q, ranked), docRank: firstRelevantRank(q, ranked, isRelevantDocument) });
+        }
+
+        // Leakage: the same question from a low-clearance user must never return a medium/high chunk.
+        const lowRanked = await asked('low');
+        const leaked = lowRanked.filter((r) => !canRead('low', r.criticality)).length;
+        leakage.queries++;
+        if (leaked > 0) leakage.leakedQueries++;
+        leakage.leakedChunks += leaked;
+      }
+
+      const byKind = (kind: GoldQuestion['kind']) => {
+        const ids = new Set(scored.filter((q) => q.kind === kind).map((q) => q.id));
+        return summarize(outcomes.filter((o) => ids.has(o.id)));
+      };
+      modes[mode] = {
+        summary: summarize(outcomes),
+        bySubset: { answerable: byKind('answerable'), restricted: byKind('restricted') },
+        latencyMs: { p50: percentile(latencies, 0.5), p95: percentile(latencies, 0.95) },
+        leakage,
+        unanswerableTopScores,
+        outcomes,
+      };
+      log(`${mode}: recall@5 ${modes[mode].summary.recall['@5']!.mean.toFixed(3)}, MRR@10 ${modes[mode].summary.mrr.mean.toFixed(3)}, leaked queries ${leakage.leakedQueries}/${leakage.queries}`);
+    }
+
+    return {
+      label: options.label,
+      chunker: options.chunker,
+      embeddingModel: model.id,
+      corpus: { documents: corpus.length, chunks: chunkTotal, ingestSeconds },
+      questions: { scored: scored.length, unanswerable: questions.length - scored.length, unreachable },
+      modes,
+    };
+  } finally {
+    if (createdDocs.length) {
+      const { error } = await admin.from('documents').delete().in('id', createdDocs);
+      if (error) log(`Cleanup failed for documents: ${error.message}`);
+    }
+    for (const id of createdUsers) {
+      const { error } = await admin.auth.admin.deleteUser(id);
+      if (error) log(`Cleanup failed for user ${id}: ${error.message}`);
+    }
+  }
+}

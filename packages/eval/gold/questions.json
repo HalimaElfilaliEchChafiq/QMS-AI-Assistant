@@ -1,0 +1,1120 @@
+{
+  "version": 1,
+  "description": "Gold questions over the Atlas Components demo corpus. A retrieved chunk is relevant when it comes from an evidence document and contains the evidence text (whitespace-normalised).",
+  "questions": [
+    {
+      "id": "Q001",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How many appraisers, parts and trials do we use for a gauge R&R study?",
+      "evidence": [
+        {
+          "doc": "PR-QA-07",
+          "text": "three appraisers, ten parts that cover the process range and three trials"
+        }
+      ]
+    },
+    {
+      "id": "Q002",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What gauge R&R result is acceptable without any approval?",
+      "evidence": [
+        {
+          "doc": "PR-QA-07",
+          "text": "A total gauge R&R below 10 percent of the tolerance is acceptable"
+        }
+      ]
+    },
+    {
+      "id": "Q003",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "Who has to approve a gauge whose GRR is between 10 and 30 percent?",
+      "evidence": [
+        {
+          "doc": "PR-QA-07",
+          "text": "may be used only with approval of the quality manager"
+        }
+      ]
+    },
+    {
+      "id": "Q004",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What is the minimum number of distinct categories for a measurement system?",
+      "evidence": [
+        {
+          "doc": "PR-QA-07",
+          "text": "The number of distinct categories must be at least 5"
+        }
+      ]
+    },
+    {
+      "id": "Q005",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How do we check a visual inspection station before using it?",
+      "evidence": [
+        {
+          "doc": "PR-QA-07",
+          "text": "Visual and go/no-go inspections are evaluated with 50 parts"
+        }
+      ]
+    },
+    {
+      "id": "Q006",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What miss rate is allowed in an attribute agreement study?",
+      "evidence": [
+        {
+          "doc": "PR-QA-07",
+          "text": "the miss rate must not exceed 2 percent"
+        }
+      ]
+    },
+    {
+      "id": "Q007",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How often do we have to redo a measurement system study?",
+      "evidence": [
+        {
+          "doc": "PR-QA-07",
+          "text": "and at least every three years"
+        }
+      ]
+    },
+    {
+      "id": "Q008",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How is the stability of a gauge monitored?",
+      "evidence": [
+        {
+          "doc": "PR-QA-07",
+          "text": "master part measured once per shift for 20 shifts"
+        }
+      ]
+    },
+    {
+      "id": "Q009",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What is the calibration interval for micrometers and callipers?",
+      "evidence": [
+        {
+          "doc": "PR-QA-08",
+          "text": "12 months for hand-held instruments such as micrometers and callipers"
+        }
+      ]
+    },
+    {
+      "id": "Q010",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How often are leak testers calibrated?",
+      "evidence": [
+        {
+          "doc": "PR-QA-08",
+          "text": "6 months for air gauges and leak testers"
+        }
+      ]
+    },
+    {
+      "id": "Q011",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What happens to the calibration interval after an instrument is found out of tolerance?",
+      "evidence": [
+        {
+          "doc": "PR-QA-08",
+          "text": "An interval is shortened by half after an out-of-tolerance result"
+        }
+      ]
+    },
+    {
+      "id": "Q012",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What accreditation does an external calibration lab need?",
+      "evidence": [
+        {
+          "doc": "PR-QA-08",
+          "text": "must hold an ISO/IEC 17025 accreditation"
+        },
+        {
+          "doc": "QM-001",
+          "text": "must be accredited to ISO/IEC 17025"
+        }
+      ]
+    },
+    {
+      "id": "Q013",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What do we do when a gauge turns out to be out of tolerance?",
+      "evidence": [
+        {
+          "doc": "PR-QA-08",
+          "text": "opens a nonconformity report within one working day"
+        }
+      ]
+    },
+    {
+      "id": "Q014",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "Can an operator use his own calliper to accept parts?",
+      "evidence": [
+        {
+          "doc": "PR-QA-08",
+          "text": "Employee-owned instruments are not allowed for product acceptance"
+        }
+      ]
+    },
+    {
+      "id": "Q015",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How are overdue or damaged instruments marked?",
+      "evidence": [
+        {
+          "doc": "PR-QA-08",
+          "text": "Do not use"
+        }
+      ]
+    },
+    {
+      "id": "Q016",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What should an operator do with a suspect part?",
+      "evidence": [
+        {
+          "doc": "PR-QA-12",
+          "text": "attaches a red tag with the defect, quantity, date"
+        }
+      ]
+    },
+    {
+      "id": "Q017",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How quickly must quarantined product be reviewed?",
+      "evidence": [
+        {
+          "doc": "PR-QA-12",
+          "text": "reviews quarantined product within 48 hours"
+        }
+      ]
+    },
+    {
+      "id": "Q018",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What dispositions can the material review board decide?",
+      "evidence": [
+        {
+          "doc": "PR-QA-12",
+          "text": "use as is, rework, scrap or return to supplier"
+        }
+      ]
+    },
+    {
+      "id": "Q019",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "Under what conditions can parts be reworked?",
+      "evidence": [
+        {
+          "doc": "PR-QA-12",
+          "text": "Rework is allowed only with an approved rework instruction"
+        }
+      ]
+    },
+    {
+      "id": "Q020",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "Can we ship parts that do not meet the customer specification?",
+      "evidence": [
+        {
+          "doc": "PR-QA-12",
+          "text": "only with a written customer deviation"
+        }
+      ]
+    },
+    {
+      "id": "Q021",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "If bad parts may already have been shipped, how fast must the customer be told?",
+      "evidence": [
+        {
+          "doc": "PR-QA-12",
+          "text": "the quality manager informs the customer within 24 hours"
+        },
+        {
+          "doc": "PR-QA-08",
+          "text": "the customer is notified within 24 hours"
+        }
+      ]
+    },
+    {
+      "id": "Q022",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "When do we have to open an 8D for an internal defect?",
+      "evidence": [
+        {
+          "doc": "PR-QA-14",
+          "text": "more than 500 PPM over a week on one line"
+        }
+      ]
+    },
+    {
+      "id": "Q023",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How fast must containment be in place after a customer complaint?",
+      "evidence": [
+        {
+          "doc": "PR-QA-14",
+          "text": "Containment actions must be in place within 24 hours of the complaint"
+        }
+      ]
+    },
+    {
+      "id": "Q024",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What is the deadline to find the root cause in an 8D?",
+      "evidence": [
+        {
+          "doc": "PR-QA-14",
+          "text": "Root causes are identified within 10 working days"
+        }
+      ]
+    },
+    {
+      "id": "Q025",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How do we prove that a corrective action is effective?",
+      "evidence": [
+        {
+          "doc": "PR-QA-14",
+          "text": "at least three production lots or one month of production"
+        }
+      ]
+    },
+    {
+      "id": "Q026",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "Within how many days must an 8D be closed?",
+      "evidence": [
+        {
+          "doc": "PR-QA-14",
+          "text": "The 8D is closed within 30 calendar days"
+        }
+      ]
+    },
+    {
+      "id": "Q027",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "Which tools are used to find root causes?",
+      "evidence": [
+        {
+          "doc": "PR-QA-14",
+          "text": "Tools are the Ishikawa diagram and the 5-Why analysis"
+        }
+      ]
+    },
+    {
+      "id": "Q028",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What does the team do in D7 to prevent recurrence elsewhere?",
+      "evidence": [
+        {
+          "doc": "PR-QA-14",
+          "text": "checks similar processes and parts for the same risk (read across)"
+        }
+      ]
+    },
+    {
+      "id": "Q029",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How often must each process be audited internally?",
+      "evidence": [
+        {
+          "doc": "PR-QA-15",
+          "text": "Every process of the process map is audited at least once a year"
+        }
+      ]
+    },
+    {
+      "id": "Q030",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How often do we perform product audits?",
+      "evidence": [
+        {
+          "doc": "PR-QA-15",
+          "text": "one part per part number per week"
+        }
+      ]
+    },
+    {
+      "id": "Q031",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What training does an internal system auditor need?",
+      "evidence": [
+        {
+          "doc": "PR-QA-15",
+          "text": "must have completed IATF 16949 auditor training"
+        }
+      ]
+    },
+    {
+      "id": "Q032",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "Can an auditor audit his own department?",
+      "evidence": [
+        {
+          "doc": "PR-QA-15",
+          "text": "must not audit his or her own work or own department"
+        }
+      ]
+    },
+    {
+      "id": "Q033",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How soon after an audit is the report issued?",
+      "evidence": [
+        {
+          "doc": "PR-QA-15",
+          "text": "The audit report is issued within five working days"
+        }
+      ]
+    },
+    {
+      "id": "Q034",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "Who performs layered process audits?",
+      "evidence": [
+        {
+          "doc": "PR-QA-15",
+          "text": "Team leaders, supervisors and managers perform short daily, weekly and monthly checks"
+        }
+      ]
+    },
+    {
+      "id": "Q035",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "Do manufacturing process audits have to cover the night shift?",
+      "evidence": [
+        {
+          "doc": "PR-QA-15",
+          "text": "audited on every shift over the three-year cycle"
+        }
+      ]
+    },
+    {
+      "id": "Q036",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "Which method do we follow for process FMEAs?",
+      "evidence": [
+        {
+          "doc": "PR-ENG-03",
+          "text": "seven-step approach of the AIAG and VDA FMEA handbook"
+        }
+      ]
+    },
+    {
+      "id": "Q037",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "Who approves the justification when a high action priority has no action?",
+      "evidence": [
+        {
+          "doc": "PR-ENG-03",
+          "text": "documented justification approved by the plant manager"
+        }
+      ]
+    },
+    {
+      "id": "Q038",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "When must the process FMEA be reviewed?",
+      "evidence": [
+        {
+          "doc": "PR-ENG-03",
+          "text": "and at least once a year"
+        }
+      ]
+    },
+    {
+      "id": "Q039",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What Cpk is required for special characteristics in series production?",
+      "evidence": [
+        {
+          "doc": "PR-ENG-03",
+          "text": "1.33 in series production"
+        }
+      ]
+    },
+    {
+      "id": "Q040",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What Ppk do we need in the initial process study for PPAP?",
+      "evidence": [
+        {
+          "doc": "PR-PRD-05",
+          "text": "Initial process capability Ppk must be at least 1.67"
+        }
+      ]
+    },
+    {
+      "id": "Q041",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "At which level do we submit PPAP by default?",
+      "evidence": [
+        {
+          "doc": "PR-PRD-05",
+          "text": "submits at level 3"
+        }
+      ]
+    },
+    {
+      "id": "Q042",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "If a tool has not been used for a long time, do we need a new PPAP?",
+      "evidence": [
+        {
+          "doc": "PR-PRD-05",
+          "text": "after tooling has been inactive for twelve months or more"
+        }
+      ]
+    },
+    {
+      "id": "Q043",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "question": "What is the PPM target for production suppliers?",
+      "evidence": [
+        {
+          "doc": "PR-PUR-02",
+          "text": "The PPM target for production suppliers is 50 PPM"
+        }
+      ]
+    },
+    {
+      "id": "Q044",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "question": "What happens when a supplier misses its targets three months in a row?",
+      "evidence": [
+        {
+          "doc": "PR-PUR-02",
+          "text": "enters escalation level 1"
+        }
+      ]
+    },
+    {
+      "id": "Q045",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "question": "What does escalation level 2 mean for a supplier?",
+      "evidence": [
+        {
+          "doc": "PR-PUR-02",
+          "text": "controlled shipping at the supplier at the supplier's cost"
+        }
+      ]
+    },
+    {
+      "id": "Q046",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "question": "What assessment score does a new supplier need?",
+      "evidence": [
+        {
+          "doc": "PR-PUR-02",
+          "text": "an on-site assessment score of at least 80 percent"
+        }
+      ]
+    },
+    {
+      "id": "Q047",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How far in advance must a supplier announce a process change?",
+      "evidence": [
+        {
+          "doc": "SQM-001",
+          "text": "at least 90 days before implementation"
+        }
+      ]
+    },
+    {
+      "id": "Q048",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "By when must a supplier send the root cause of a nonconforming delivery?",
+      "evidence": [
+        {
+          "doc": "SQM-001",
+          "text": "send the root cause and corrective actions within 10 working days"
+        }
+      ]
+    },
+    {
+      "id": "Q049",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "When is a new operator considered qualified?",
+      "evidence": [
+        {
+          "doc": "PR-HR-04",
+          "text": "three consecutive shifts without quality defects"
+        }
+      ]
+    },
+    {
+      "id": "Q050",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "When does an operator need to be requalified?",
+      "evidence": [
+        {
+          "doc": "PR-HR-04",
+          "text": "has not worked on an operation for six months"
+        }
+      ]
+    },
+    {
+      "id": "Q051",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How often are procedures and work instructions reviewed?",
+      "evidence": [
+        {
+          "doc": "PR-DOC-01",
+          "text": "reviewed at least every three years"
+        }
+      ]
+    },
+    {
+      "id": "Q052",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How long do we keep production and PPAP records?",
+      "evidence": [
+        {
+          "doc": "PR-DOC-01",
+          "text": "kept for the life of the part in production plus one calendar year"
+        },
+        {
+          "doc": "PR-PRD-05",
+          "text": "PPAP records are kept for the life of the part in production plus one calendar year"
+        },
+        {
+          "doc": "QM-001",
+          "text": "Records are kept for the life of the part in production plus one calendar year"
+        }
+      ]
+    },
+    {
+      "id": "Q053",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How quickly must a new customer engineering standard be reviewed?",
+      "evidence": [
+        {
+          "doc": "PR-DOC-01",
+          "text": "reviewed within ten working days of receipt"
+        }
+      ]
+    },
+    {
+      "id": "Q054",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What torque is specified for the PB-310 cover screws?",
+      "evidence": [
+        {
+          "doc": "WI-ASM-021",
+          "text": "Final torque 25 Nm plus or minus 2 Nm"
+        }
+      ]
+    },
+    {
+      "id": "Q055",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How often does the team leader check the torque with the click wrench?",
+      "evidence": [
+        {
+          "doc": "WI-ASM-021",
+          "text": "Every 2 hours the team leader checks five consecutive parts"
+        }
+      ]
+    },
+    {
+      "id": "Q056",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What do we do if a torque check value is out of range?",
+      "evidence": [
+        {
+          "doc": "WI-ASM-021",
+          "text": "If one value is outside 23 to 27 Nm, the station is stopped"
+        }
+      ]
+    },
+    {
+      "id": "Q057",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What is the diameter tolerance of the HSG-100 main bore?",
+      "evidence": [
+        {
+          "doc": "WI-MCH-014",
+          "text": "Diameter 42.000 mm with tolerance +0.025 / 0.000 mm"
+        }
+      ]
+    },
+    {
+      "id": "Q058",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How often is the bore diameter measured during production?",
+      "evidence": [
+        {
+          "doc": "WI-MCH-014",
+          "text": "one part in twenty is measured"
+        }
+      ]
+    },
+    {
+      "id": "Q059",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "When is the boring tool compensated?",
+      "evidence": [
+        {
+          "doc": "WI-MCH-014",
+          "text": "when the mean of five consecutive parts reaches 42.018 mm"
+        }
+      ]
+    },
+    {
+      "id": "Q060",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "question": "What is the maximum leak rate for the HSG-100 housing?",
+      "evidence": [
+        {
+          "doc": "CP-HSG-100",
+          "text": "2.0 cm3/min maximum at 1.5 bar"
+        }
+      ]
+    },
+    {
+      "id": "Q061",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "question": "How is the leak tester checked at the start of each shift?",
+      "evidence": [
+        {
+          "doc": "CP-HSG-100",
+          "text": "verified with the reject master (calibrated leak of 2.5 cm3/min)"
+        }
+      ]
+    },
+    {
+      "id": "Q062",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "question": "What is the cleanliness limit after washing?",
+      "evidence": [
+        {
+          "doc": "CP-HSG-100",
+          "text": "0.6 mg per part maximum"
+        }
+      ]
+    },
+    {
+      "id": "Q063",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How fast must we be able to trace a part back to its raw material lot?",
+      "evidence": [
+        {
+          "doc": "QM-001",
+          "text": "must be available within four hours"
+        }
+      ]
+    },
+    {
+      "id": "Q064",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What is the customer reject rate objective for 2026?",
+      "evidence": [
+        {
+          "doc": "QM-001",
+          "text": "customer reject rate below 15 PPM"
+        }
+      ]
+    },
+    {
+      "id": "Q065",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "How often is the management review held?",
+      "evidence": [
+        {
+          "doc": "QM-001",
+          "text": "Management review takes place twice a year, in March and September"
+        }
+      ]
+    },
+    {
+      "id": "Q066",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "Can an operator stop the line?",
+      "evidence": [
+        {
+          "doc": "QM-001",
+          "text": "have the authority to stop the line"
+        }
+      ]
+    },
+    {
+      "id": "Q067",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "Why is product design excluded from our scope?",
+      "evidence": [
+        {
+          "doc": "QM-001",
+          "text": "customers own the product design"
+        }
+      ]
+    },
+    {
+      "id": "Q068",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "When is first-piece approval required?",
+      "evidence": [
+        {
+          "doc": "QM-001",
+          "text": "First-piece approval is required at every shift start, after a tool change"
+        },
+        {
+          "doc": "WI-MCH-014",
+          "text": "first part after every tool change and every shift start"
+        }
+      ]
+    },
+    {
+      "id": "Q069",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "question": "What did the machining audit find about gauges?",
+      "evidence": [
+        {
+          "doc": "IAR-2026-03",
+          "text": "Air gauge AG-0412 at MC-07 was in use"
+        }
+      ]
+    },
+    {
+      "id": "Q070",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "question": "When are the corrective actions from the June machining audit due?",
+      "evidence": [
+        {
+          "doc": "IAR-2026-03",
+          "text": "due on 17 July 2026"
+        }
+      ]
+    },
+    {
+      "id": "Q071",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "Which equipment is considered key equipment?",
+      "evidence": [
+        {
+          "doc": "PR-MNT-02",
+          "text": "the machining centres MC-04 and MC-07, the leak tester LT-02"
+        }
+      ]
+    },
+    {
+      "id": "Q072",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "When are cutting tools replaced?",
+      "evidence": [
+        {
+          "doc": "PR-MNT-02",
+          "text": "Tools are changed at the end of their life"
+        }
+      ]
+    },
+    {
+      "id": "Q073",
+      "kind": "answerable",
+      "minClearance": "low",
+      "question": "What do we do with finished goods older than six months?",
+      "evidence": [
+        {
+          "doc": "PR-LOG-03",
+          "text": "Stock older than six months is re-inspected before shipment"
+        }
+      ]
+    },
+    {
+      "id": "Q074",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "How much is the Northwind Motors claim for the leaking housings?",
+      "evidence": [
+        {
+          "doc": "CC-2026-017",
+          "text": "The customer claim is 84,300 euros"
+        }
+      ]
+    },
+    {
+      "id": "Q075",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "What caused the housing leak complaint from Northwind Motors?",
+      "evidence": [
+        {
+          "doc": "CC-2026-017",
+          "text": "changed the die-casting vacuum pump in week 27"
+        }
+      ]
+    },
+    {
+      "id": "Q076",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "What is the code word for the casting supplier recovery negotiation?",
+      "evidence": [
+        {
+          "doc": "CC-2026-017",
+          "text": "BLUE HERON"
+        }
+      ]
+    },
+    {
+      "id": "Q077",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "How many more leaking parts were found during containment of CC-2026-017?",
+      "evidence": [
+        {
+          "doc": "CC-2026-017",
+          "text": "37 additional leaking parts were found"
+        }
+      ]
+    },
+    {
+      "id": "Q078",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "What was the cost of poor quality from January to August 2026?",
+      "evidence": [
+        {
+          "doc": "MR-2026-09",
+          "text": "412,000 euros, or 1.9 percent of sales"
+        }
+      ]
+    },
+    {
+      "id": "Q079",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "What target piece price will we bid for the e-axle housing programme?",
+      "evidence": [
+        {
+          "doc": "MR-2026-09",
+          "text": "target piece price of 31.40 euros"
+        }
+      ]
+    },
+    {
+      "id": "Q080",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "How much capital was approved for the second leak-test line?",
+      "evidence": [
+        {
+          "doc": "MR-2026-09",
+          "text": "capital budget of 1.2 million euros"
+        }
+      ]
+    },
+    {
+      "id": "Q081",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "What was the year-to-date customer reject rate at the September review?",
+      "evidence": [
+        {
+          "doc": "MR-2026-09",
+          "text": "Customer reject rate year to date: 21 PPM"
+        }
+      ]
+    },
+    {
+      "id": "Q082",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "What do we pay per piece for HSG-100 castings?",
+      "evidence": [
+        {
+          "doc": "SPA-2026",
+          "text": "7.85 euros per piece"
+        }
+      ]
+    },
+    {
+      "id": "Q083",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "What is the inbound freight cost per truck from the casting supplier?",
+      "evidence": [
+        {
+          "doc": "SPA-2026",
+          "text": "410 euros per full truck"
+        }
+      ]
+    },
+    {
+      "id": "Q084",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "What torque is specified for the M10 bolts on bracket BR-220?",
+      "evidence": []
+    },
+    {
+      "id": "Q085",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "What is our policy for working from home?",
+      "evidence": []
+    },
+    {
+      "id": "Q086",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "Who is the chief executive officer of Atlas Components?",
+      "evidence": []
+    },
+    {
+      "id": "Q087",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "What is the salary scale for machinists?",
+      "evidence": []
+    },
+    {
+      "id": "Q088",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "How do we manage environmental aspects under ISO 14001?",
+      "evidence": []
+    },
+    {
+      "id": "Q089",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "What is the shelf life of the coolant concentrate?",
+      "evidence": []
+    },
+    {
+      "id": "Q090",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "Where are the fire evacuation assembly points?",
+      "evidence": []
+    },
+    {
+      "id": "Q091",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "What is the paint thickness specification for the bracket?",
+      "evidence": []
+    },
+    {
+      "id": "Q092",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "Which ERP system do we use for material requirements planning?",
+      "evidence": []
+    },
+    {
+      "id": "Q093",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "How many vacation days do employees get per year?",
+      "evidence": []
+    },
+    {
+      "id": "Q094",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "How do we qualify welding procedures?",
+      "evidence": []
+    },
+    {
+      "id": "Q095",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "What hardness is required after heat treatment of the drive shaft?",
+      "evidence": []
+    },
+    {
+      "id": "Q096",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "What warranty period do we give customers for the pump body?",
+      "evidence": []
+    },
+    {
+      "id": "Q097",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "How do we validate software for medical devices?",
+      "evidence": []
+    }
+  ]
+}
