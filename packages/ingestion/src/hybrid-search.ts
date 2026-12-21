@@ -1,6 +1,6 @@
 /**
- * Hybrid retrieval over document chunks: dense (pgvector) + lexical, fused
- * with Reciprocal Rank Fusion in SQL (public.search_chunks_hybrid).
+ * Hybrid retrieval over document chunks: dense (pgvector HNSW) + Okapi BM25,
+ * fused with weighted Reciprocal Rank Fusion in SQL (public.search_chunks_hybrid).
  *
  * Every RPC runs with the caller's Supabase client, so row-level security
  * filters chunks by the user's criticality clearance.
@@ -8,7 +8,7 @@
  * The query is always embedded with the active registry model, so it is only
  * ever compared with vectors from that same model. If no embedder is
  * available (no active model, provider down), the search degrades to
- * lexical-only and says so through `lastMode` instead of failing.
+ * BM25-only and says so through `lastMode` instead of failing.
  */
 import { type SupabaseClient } from '@supabase/supabase-js';
 
@@ -163,8 +163,8 @@ export class HybridSearch {
   }
 
   private async lexicalSearch(query: string, limit: number): Promise<SearchResult[]> {
-    const { data, error } = await this.supabase.rpc('search_chunks_fulltext', { search_query: query, match_count: limit });
-    if (error) throw new Error(`Full-text search failed: ${error.message}`);
+    const { data, error } = await this.supabase.rpc('search_chunks_bm25', { search_query: query, match_count: limit });
+    if (error) throw new Error(`BM25 search failed: ${error.message}`);
     const raw = (data ?? []) as RawFulltextResult[];
     if (raw.length === 0) return [];
 
@@ -188,8 +188,8 @@ export class HybridSearch {
           chunkIndex: r.chunk_index,
           metadata: r.metadata ?? {},
           similarity: 0,
-          fulltextRank: r.rank,
-          combinedScore: r.rank,
+          fulltextRank: r.score,
+          combinedScore: r.score,
           document: {
             title: doc.title,
             criticality: doc.criticality,
@@ -227,7 +227,7 @@ interface RawFulltextResult {
   content: string;
   chunk_index: number;
   metadata: Record<string, unknown> | null;
-  rank: number;
+  score: number;
 }
 
 interface RawDocument {

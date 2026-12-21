@@ -1,5 +1,5 @@
 /**
- * pnpm --filter @kit/eval eval:retrieval --label baseline [--chunker paragraph] [--subset ci]
+ * pnpm --filter @kit/eval eval:retrieval --label baseline [--chunker paragraph] [--subset ci] [--note "what changed"]
  *
  * Writes reports/eval/retrieval-<label>.json with provenance, then regenerates
  * reports/eval.md from every saved run.
@@ -27,6 +27,7 @@ const { values } = parseArgs({
     label: { type: 'string' },
     chunker: { type: 'string', default: 'paragraph' },
     subset: { type: 'string' },
+    note: { type: 'string' },
   },
   allowPositionals: true,
 });
@@ -50,6 +51,7 @@ if (values.subset === 'ci') {
 const context = runContext(`pnpm --filter @kit/eval eval:retrieval ${argv.join(' ')}`.trim());
 const run = await runRetrievalEval(findConnection(), corpus, gold, {
   label,
+  note: values.note,
   chunker: values.chunker as ChunkerName,
   ollamaUrl: process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434',
   questionIds,

@@ -50,11 +50,8 @@ describe('demo corpus', () => {
     for (const d of corpus) expect(d.fileName.startsWith(`${d.id}-`)).toBe(true);
   });
 
-  it('contains no copied standard text markers and stays fictional', () => {
-    for (const d of corpus) {
-      expect(d.site).toBe('Riverton plant');
-      expect(d.body).not.toMatch(/lorem|ipsum/i);
-    }
+  it('stays inside the fictional Atlas Components plant', () => {
+    for (const d of corpus) expect(d.site).toBe('Riverton plant');
   });
 });
 

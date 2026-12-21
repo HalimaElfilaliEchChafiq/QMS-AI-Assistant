@@ -271,6 +271,7 @@ export type Database = {
           embedding_model_id: string | null
           id: string
           metadata: Json | null
+          token_count: number | null
           tsv: unknown
         }
         Insert: {
@@ -281,6 +282,7 @@ export type Database = {
           embedding_model_id?: string | null
           id?: string
           metadata?: Json | null
+          token_count?: number | null
           tsv?: unknown
         }
         Update: {
@@ -291,6 +293,7 @@ export type Database = {
           embedding_model_id?: string | null
           id?: string
           metadata?: Json | null
+          token_count?: number | null
           tsv?: unknown
         }
         Relationships: [
@@ -565,6 +568,22 @@ export type Database = {
         Args: { target_model_id: string }
         Returns: number
       }
+      search_chunks_bm25: {
+        Args: {
+          b?: number
+          k1?: number
+          match_count?: number
+          search_query: string
+        }
+        Returns: {
+          chunk_id: string
+          chunk_index: number
+          content: string
+          document_id: string
+          metadata: Json
+          score: number
+        }[]
+      }
       search_chunks_fulltext: {
         Args: { match_count?: number; search_query: string }
         Returns: {
@@ -619,6 +638,7 @@ export type Database = {
           similarity: number
         }[]
       }
+      tsvector_token_count: { Args: { v: unknown }; Returns: number }
     }
     Enums: {
       app_role: "admin" | "user"

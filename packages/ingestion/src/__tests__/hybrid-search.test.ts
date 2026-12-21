@@ -100,7 +100,7 @@ describe('HybridSearch', () => {
   it('never sends a vector from a different model; it falls back to lexical search and warns', async () => {
     const { client, rpcCalls } = stubClient({
       active: ACTIVE,
-      fulltextRows: [{ chunk_id: 'c1', document_id: 'd1', content: 'x', chunk_index: 0, metadata: null, rank: 0.4 }],
+      fulltextRows: [{ chunk_id: 'c1', document_id: 'd1', content: 'x', chunk_index: 0, metadata: null, score: 0.4 }],
       documents: [{ id: 'd1', title: 'Doc', criticality: 'low', doc_type: null, language: 'en', site: null, version: 'v1' }],
     });
     const warnings: unknown[] = [];
@@ -108,7 +108,7 @@ describe('HybridSearch', () => {
     const results = await search.search('q');
 
     expect(search.lastMode).toBe('lexical');
-    expect(rpcCalls.map((c) => c.fn)).toEqual(['search_chunks_fulltext']);
+    expect(rpcCalls.map((c) => c.fn)).toEqual(['search_chunks_bm25']);
     expect(warnings[0]).toBeInstanceOf(EmbeddingModelMismatchError);
     expect(results[0]).toMatchObject({ similarity: 0, fulltextRank: 0.4, document: { title: 'Doc' } });
   });
@@ -125,8 +125,8 @@ describe('HybridSearch', () => {
     const { client } = stubClient({
       active: null,
       fulltextRows: [
-        { chunk_id: 'c1', document_id: 'visible', content: 'a', chunk_index: 0, metadata: {}, rank: 1 },
-        { chunk_id: 'c2', document_id: 'hidden', content: 'b', chunk_index: 0, metadata: {}, rank: 1 },
+        { chunk_id: 'c1', document_id: 'visible', content: 'a', chunk_index: 0, metadata: {}, score: 1 },
+        { chunk_id: 'c2', document_id: 'hidden', content: 'b', chunk_index: 0, metadata: {}, score: 1 },
       ],
       documents: [{ id: 'visible', title: 'V', criticality: 'low', doc_type: null, language: null, site: null, version: null }],
     });

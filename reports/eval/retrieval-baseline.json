@@ -1293,7 +1293,7 @@
           }
         ]
       },
-      "lexical": {
+      "tsrank": {
         "summary": {
           "questions": 83,
           "recall": {
@@ -1429,504 +1429,505 @@
         "outcomes": [
           {
             "id": "Q001",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q002",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q003",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q004",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q005",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q006",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q007",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q008",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q009",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q010",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q011",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q012",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q013",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q014",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q015",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q016",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q017",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q018",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q019",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q020",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q021",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q022",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q023",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q024",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q025",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q026",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q027",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q028",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q029",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q030",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q031",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q032",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q033",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q034",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q035",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q036",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q037",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q038",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q039",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q040",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q041",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q042",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q043",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q044",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q045",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q046",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q047",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q048",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q049",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q050",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q051",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q052",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q053",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q054",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q055",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q056",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q057",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q058",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q059",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q060",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q061",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q062",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q063",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q064",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q065",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q066",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q067",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q068",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q069",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q070",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q071",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q072",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q073",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q074",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q075",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q076",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q077",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q078",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q079",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q080",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q081",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q082",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": null,
             "docRank": null
           },
           {
             "id": "Q083",
-            "mode": "lexical",
+            "mode": "tsrank",
             "rank": 1,
             "docRank": 1
           }
         ]
       }
-    }
+    },
+    "note": "Measured before migration 20261221000400: the hybrid lexical branch was ts_rank_cd. The mode key \"tsrank\" was named \"lexical\" when this file was written."
   }
 }

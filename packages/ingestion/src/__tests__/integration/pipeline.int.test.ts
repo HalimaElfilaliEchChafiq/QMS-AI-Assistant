@@ -153,11 +153,14 @@ describe.skipIf(!conn)('ingestion pipeline and retrieval (local Supabase)', () =
     const lowLexical = await lowLexicalSearch.search(query);
     expect(lowLexicalSearch.lastMode).toBe('lexical');
     const { data: lowFulltext } = await lowUser.client.rpc('search_chunks_fulltext', { search_query: secretWord, match_count: 50 });
+    const { data: lowBm25, error: bm25Error } = await lowUser.client.rpc('search_chunks_bm25', { search_query: secretWord, match_count: 50 });
+    expect(bm25Error).toBeNull();
     const { data: lowChunks } = await lowUser.client.from('document_chunks').select('id').eq('document_id', id);
 
     expect(lowHybrid.map((r) => r.documentId)).not.toContain(id);
     expect(lowLexical.map((r) => r.documentId)).not.toContain(id);
     expect(lowFulltext ?? []).toHaveLength(0);
+    expect(lowBm25 ?? []).toHaveLength(0);
     expect(lowChunks ?? []).toHaveLength(0);
 
     const highHits = await new HybridSearch(highUser.client, hashEmbedder(DEFAULT_MODEL)).search(query, undefined, { similarityThreshold: 0 });

@@ -32,7 +32,10 @@ export function renderMarkdown(runs: SavedRun[]): string {
     'Gold set: `packages/eval/gold/questions.json` over the fictional Atlas Components corpus in `packages/eval/corpus/`.',
     'A retrieved chunk is relevant when it comes from an evidence document and contains the evidence passage.',
     'Recall@k is the share of questions with a relevant chunk in the top k; brackets are 95 % percentile-bootstrap intervals (2,000 resamples, fixed seed).',
+    'Modes: `hybrid` is the application path (dense + lexical, weighted RRF); `dense` is pgvector cosine only; `bm25` is Okapi BM25 (migration 20261221000400); `tsrank` is the original ts_rank_cd ranking with AND semantics.',
     'Leakage: every gold question is also asked by a low-clearance user; a leaked query returned at least one medium- or high-criticality chunk.',
+    '',
+    'Limitations: the corpus is small (21 documents, about 50 chunks), so the top 10 covers a large share of it and recall@1 and MRR discriminate better than recall@10; the questions were written by the author of the corpus, which favours lexical overlap and therefore BM25.',
     '',
     '## Summary',
     '',
@@ -42,6 +45,7 @@ export function renderMarkdown(runs: SavedRun[]): string {
   for (const { run, subset } of runs) {
     for (const mode of MODES) {
       const m = run.modes[mode];
+      if (!m) continue;
       lines.push(
         `| ${run.label}${subset === 'full' ? '' : ` (${subset})`} | ${mode} | ${m.summary.questions} | ${RECALL_KS.map((k) => fmt(m.summary.recall[`@${k}`]!)).join(' | ')} | ${fmt(m.summary.mrr)} | ${fmt(m.summary.docRecallAt5)} | ${m.latencyMs.p50.toFixed(0)} / ${m.latencyMs.p95.toFixed(0)} | ${m.leakage.leakedQueries} / ${m.leakage.queries} |`,
       );
@@ -52,6 +56,7 @@ export function renderMarkdown(runs: SavedRun[]): string {
     lines.push(
       `### ${run.label}`,
       '',
+      ...(run.note ? [run.note, ''] : []),
       `- Command: \`${context.command}\``,
       `- Commit: \`${context.commit}\`${context.dirty ? ' (with uncommitted changes)' : ''}; date ${context.date}`,
       `- Hardware: ${context.cpu}, ${context.memoryGb} GB RAM, GPU ${context.gpu}; Node ${context.node}`,
@@ -62,7 +67,7 @@ export function renderMarkdown(runs: SavedRun[]): string {
     );
     lines.push('| Mode | Subset | Recall@5 | MRR@10 |', '|---|---|---|---|');
     for (const mode of MODES) {
-      for (const [name, s] of Object.entries(run.modes[mode].bySubset)) {
+      for (const [name, s] of Object.entries(run.modes[mode]?.bySubset ?? {})) {
         lines.push(`| ${mode} | ${name} (${s.questions}) | ${fmt(s.recall['@5']!)} | ${fmt(s.mrr)} |`);
       }
     }

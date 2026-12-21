@@ -2,7 +2,8 @@
  * Retrieval evaluation run: ingest the demo corpus into an empty local
  * database through the production pipeline, ask every gold question as a
  * user whose clearance matches the question, and score the ranked chunks of
- * three modes (hybrid, dense-only, lexical-only). Every gold question is also
+ * each mode: hybrid (dense + BM25, the application path), dense-only,
+ * BM25-only and the legacy ts_rank_cd full-text ranking (baseline). Every gold question is also
  * asked by a low-clearance user to measure criticality leakage. All rows and
  * users created here are removed at the end, even on failure.
  */
@@ -25,7 +26,7 @@ import {
 } from './metrics';
 import { type Connection, assertEmptyDocuments, createEvalUser, serviceClient } from './supabase';
 
-export const MODES = ['hybrid', 'dense', 'lexical'] as const;
+export const MODES = ['hybrid', 'dense', 'bm25', 'tsrank'] as const;
 export type Mode = (typeof MODES)[number];
 
 /** Results requested per question and mode. */
@@ -38,6 +39,7 @@ export const CHUNKERS: Record<ChunkerName, (text: string) => Chunk[]> = {
 
 export interface RetrievalRunOptions {
   label: string;
+  note?: string;
   chunker: ChunkerName;
   ollamaUrl: string;
   /** Optional subset of question ids (CI subset). */
@@ -62,11 +64,14 @@ export interface ModeResult {
 
 export interface RetrievalRun {
   label: string;
+  /** What distinguishes this run (configuration change being measured). */
+  note?: string;
   chunker: ChunkerName;
   embeddingModel: string;
   corpus: { documents: number; chunks: number; ingestSeconds: number };
   questions: { scored: number; unanswerable: number; unreachable: string[] };
-  modes: Record<Mode, ModeResult>;
+  /** Modes measured in this run (older runs predate some modes). */
+  modes: Partial<Record<Mode, ModeResult>>;
 }
 
 function percentile(values: number[], p: number): number {
@@ -100,9 +105,13 @@ async function retrieve(
     });
     if (error) throw new Error(`Dense search failed: ${error.message}`);
     rows = ((data ?? []) as Array<{ document_id: string; content: string; similarity: number }>).map((r) => ({ ...r, score: r.similarity }));
+  } else if (mode === 'bm25') {
+    const { data, error } = await client.rpc('search_chunks_bm25', { search_query: query, match_count: TOP_K });
+    if (error) throw new Error(`BM25 search failed: ${error.message}`);
+    rows = (data ?? []) as Array<{ document_id: string; content: string; score: number }>;
   } else {
     const { data, error } = await client.rpc('search_chunks_fulltext', { search_query: query, match_count: TOP_K });
-    if (error) throw new Error(`Lexical search failed: ${error.message}`);
+    if (error) throw new Error(`Full-text search failed: ${error.message}`);
     rows = ((data ?? []) as Array<{ document_id: string; content: string; rank: number }>).map((r) => ({ ...r, score: r.rank }));
   }
   return rows.map((r) => {
@@ -183,7 +192,7 @@ export async function runRetrievalEval(
     const scored = questions.filter((q) => q.kind !== 'unanswerable');
     const unreachable = scored.filter((q) => firstRelevantRank(q, storedChunks) === null).map((q) => q.id);
 
-    const modes = {} as Record<Mode, ModeResult>;
+    const modes: Partial<Record<Mode, ModeResult>> = {};
     for (const mode of MODES) {
       const outcomes: ModeResult['outcomes'] = [];
       const latencies: number[] = [];
@@ -226,11 +235,13 @@ export async function runRetrievalEval(
         unanswerableTopScores,
         outcomes,
       };
-      log(`${mode}: recall@5 ${modes[mode].summary.recall['@5']!.mean.toFixed(3)}, MRR@10 ${modes[mode].summary.mrr.mean.toFixed(3)}, leaked queries ${leakage.leakedQueries}/${leakage.queries}`);
+      const result = modes[mode]!;
+      log(`${mode}: recall@5 ${result.summary.recall['@5']!.mean.toFixed(3)}, MRR@10 ${result.summary.mrr.mean.toFixed(3)}, leaked queries ${leakage.leakedQueries}/${leakage.queries}`);
     }
 
     return {
       label: options.label,
+      note: options.note,
       chunker: options.chunker,
       embeddingModel: model.id,
       corpus: { documents: corpus.length, chunks: chunkTotal, ingestSeconds },

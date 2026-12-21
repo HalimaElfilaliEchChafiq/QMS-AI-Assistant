@@ -6,7 +6,7 @@ A quality-engineering assistant for manufacturing plants: question answering ove
 
 ## What works today
 
-- **Document search with access control.** Uploaded procedures are chunked, embedded and searchable. Retrieval combines dense vectors (pgvector HNSW) with PostgreSQL full-text ranking (`ts_rank_cd`, not BM25) using Reciprocal Rank Fusion. Row-level security limits every search path to the documents the user's criticality clearance allows; this is covered by SQL tests.
+- **Document search with access control.** Uploaded procedures are chunked, embedded and searchable. Retrieval combines dense vectors (pgvector HNSW) with Okapi BM25 implemented in SQL, using weighted Reciprocal Rank Fusion. On the 97-question gold set, hybrid recall@5 is 0.976 and MRR@10 0.864 (`reports/eval.md`). Row-level security limits every search path to the documents the user's criticality clearance allows; this is covered by SQL tests.
 - **One embedding model at a time.** Each vector records the model that produced it, and queries only compare vectors from the same model. Changing the model queues a re-index job; the new model becomes active only when every chunk has been re-embedded.
 - **Local or cloud language models.** Ollama, any OpenAI-compatible endpoint, or Anthropic, chosen by configuration. Provider keys are read only from server environment variables.
 - **PFMEA rows with deterministic Action Priority.** The model proposes failure chains and severity, occurrence and detection ratings as JSON; every row is validated, and the Action Priority is computed by code, never by the model.

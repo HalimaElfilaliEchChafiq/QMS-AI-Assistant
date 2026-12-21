@@ -40,7 +40,7 @@ Commands run on the baseline commit; full logs in `reports/baseline/`.
 | # | Finding | Status here | Resolution |
 |---|---|---|---|
 | A.1.1 | CI red: lint fails in 3 packages | **Confirmed** (exact output above) | **Fixed.** Flat configs added; all lint errors fixed; `pnpm lint` reports 0 errors. Unit tests run in CI; e2e split into `pnpm test:e2e`. |
-| A.1.2 | "BM25" is `ts_rank_cd` | **Confirmed** (`20250621050000_hybrid_search_functions.sql`) | Open (Phase 3). |
+| A.1.2 | "BM25" is `ts_rank_cd` | **Confirmed** (`20250621050000_hybrid_search_functions.sql`); also AND semantics: lexical recall@5 = 0.289 | **Fixed**: Okapi BM25 in SQL (`20261221000400_bm25.sql`, ADR 0006), pgTAP with hand-computed scores, lexical recall@5 0.988 (`reports/eval.md`). |
 | A.1.3 | Local/cloud switch mixes embedding spaces | **Confirmed** (single `vector(768)`, no model column) | **Fixed.** Migration `20261221000100_embedding_registry.sql`: `embedding_models` registry, `embedding_model_id` per chunk, dimension trigger; search RPCs require `query_model_id`; the query embedder is built from the active registry row, and a mismatched or unreachable embedder degrades to lexical search instead of mixing spaces. Model switch = `request_embedding_model_switch` -> `runReindexJob` worker -> `complete_reindex_job`, which activates only when every chunk uses the new model. Tests: pgTAP `02_embedding_registry.test.sql`, integration `pipeline.int.test.ts` (re-index round trip). |
 | A.1.4 | Anthropic provider missing; Groq chosen by key prefix | **Confirmed** (`client.ts`, `transcribe/route.ts`) | **Fixed.** `packages/llm/src/providers.ts`: Ollama, OpenAI-compatible, Anthropic; chosen by configuration; JSON-schema output; timeouts; retries on network errors and retryable statuses only; latency/token metrics. 59 tests in `@kit/llm`. Streaming: open. |
 | A.1.5 | Uncalibrated confidence | **Confirmed** (`confidence.ts`) | Open (Phase 3). |
@@ -104,7 +104,7 @@ The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was buil
 
 ## Open issues
 
-- Real BM25, reranker, clause-aware chunking, per-document text-search configuration, calibrated abstention, evaluation harness, streaming (phase 3).
+- Reranker, clause-aware chunking, per-document text-search configuration, calibrated abstention, evaluation harness, streaming (phase 3).
 - `nomic-embed-text` expects `search_query:` / `search_document:` prefixes; they are not applied yet (phase 3, measured on the gold set).
 - PFMEA grid and Excel export, audit planner, verifier, 8D (phase 4).
 - N5 (two Supabase folders) and N7 (audit trail forgeable by its own user).
