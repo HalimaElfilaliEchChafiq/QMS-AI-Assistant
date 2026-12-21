@@ -4,879 +4,735 @@ export type Json =
   | boolean
   | null
   | { [key: string]: Json | undefined }
-  | Json[];
+  | Json[]
 
 export type Database = {
   graphql_public: {
     Tables: {
-      [_ in never]: never;
-    };
+      [_ in never]: never
+    }
     Views: {
-      [_ in never]: never;
-    };
+      [_ in never]: never
+    }
     Functions: {
       graphql: {
         Args: {
-          operationName?: string;
-          query?: string;
-          variables?: Json;
-          extensions?: Json;
-        };
-        Returns: Json;
-      };
-    };
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
     Enums: {
-      [_ in never]: never;
-    };
+      [_ in never]: never
+    }
     CompositeTypes: {
-      [_ in never]: never;
-    };
-  };
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       accounts: {
         Row: {
-          created_at: string | null;
-          created_by: string | null;
-          email: string | null;
-          id: string;
-          name: string;
-          picture_url: string | null;
-          public_data: Json;
-          role: Database['public']['Enums']['app_role'];
-          criticality_level: Database['public']['Enums']['criticality_level'];
-          updated_at: string | null;
-          updated_by: string | null;
-        };
+          created_at: string | null
+          created_by: string | null
+          criticality_level: Database["public"]["Enums"]["criticality_level"]
+          email: string | null
+          id: string
+          name: string
+          picture_url: string | null
+          public_data: Json
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at: string | null
+          updated_by: string | null
+        }
         Insert: {
-          created_at?: string | null;
-          created_by?: string | null;
-          email?: string | null;
-          id?: string;
-          name: string;
-          picture_url?: string | null;
-          public_data?: Json;
-          role?: Database['public']['Enums']['app_role'];
-          criticality_level?: Database['public']['Enums']['criticality_level'];
-          updated_at?: string | null;
-          updated_by?: string | null;
-        };
+          created_at?: string | null
+          created_by?: string | null
+          criticality_level?: Database["public"]["Enums"]["criticality_level"]
+          email?: string | null
+          id?: string
+          name: string
+          picture_url?: string | null
+          public_data?: Json
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string | null
+          updated_by?: string | null
+        }
         Update: {
-          created_at?: string | null;
-          created_by?: string | null;
-          email?: string | null;
-          id?: string;
-          name?: string;
-          picture_url?: string | null;
-          public_data?: Json;
-          role?: Database['public']['Enums']['app_role'];
-          criticality_level?: Database['public']['Enums']['criticality_level'];
-          updated_at?: string | null;
-          updated_by?: string | null;
-        };
-        Relationships: [];
-      };
-      documents: {
-        Row: {
-          id: string;
-          title: string;
-          file_path: string;
-          criticality: Database['public']['Enums']['criticality_level'];
-          doc_type: string | null;
-          version: string | null;
-          owner: string | null;
-          site: string | null;
-          language: string | null;
-          source: string;
-          ingested_at: string | null;
-          updated_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          title: string;
-          file_path: string;
-          criticality: Database['public']['Enums']['criticality_level'];
-          doc_type?: string | null;
-          version?: string | null;
-          owner?: string | null;
-          site?: string | null;
-          language?: string | null;
-          source?: string;
-          ingested_at?: string | null;
-          updated_at?: string | null;
-        };
-        Update: {
-          id?: string;
-          title?: string;
-          file_path?: string;
-          criticality?: Database['public']['Enums']['criticality_level'];
-          doc_type?: string | null;
-          version?: string | null;
-          owner?: string | null;
-          site?: string | null;
-          language?: string | null;
-          source?: string;
-          ingested_at?: string | null;
-          updated_at?: string | null;
-        };
-        Relationships: [];
-      };
-      document_chunks: {
-        Row: {
-          id: string;
-          document_id: string;
-          content: string;
-          embedding: string | null;
-          chunk_index: number;
-          tsv: string | null;
-          metadata: Json;
-        };
-        Insert: {
-          id?: string;
-          document_id: string;
-          content: string;
-          embedding?: string | null;
-          chunk_index?: number;
-          metadata?: Json;
-        };
-        Update: {
-          id?: string;
-          document_id?: string;
-          content?: string;
-          embedding?: string | null;
-          chunk_index?: number;
-          metadata?: Json;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'document_chunks_document_id_fkey';
-            columns: ['document_id'];
-            isOneToOne: false;
-            referencedRelation: 'documents';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      audit_trail: {
-        Row: {
-          id: string;
-          user_id: string | null;
-          action: string;
-          document_id: string | null;
-          query: string | null;
-          created_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          user_id?: string | null;
-          action: string;
-          document_id?: string | null;
-          query?: string | null;
-          created_at?: string | null;
-        };
-        Update: {
-          id?: string;
-          user_id?: string | null;
-          action?: string;
-          document_id?: string | null;
-          query?: string | null;
-          created_at?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'audit_trail_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'audit_trail_document_id_fkey';
-            columns: ['document_id'];
-            isOneToOne: false;
-            referencedRelation: 'documents';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      chat_sessions: {
-        Row: {
-          id: string;
-          user_id: string;
-          title: string;
-          language_mode: string;
-          created_at: string | null;
-          updated_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          title?: string;
-          language_mode?: string;
-          created_at?: string | null;
-          updated_at?: string | null;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          title?: string;
-          language_mode?: string;
-          created_at?: string | null;
-          updated_at?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'chat_sessions_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      chat_messages: {
-        Row: {
-          id: string;
-          session_id: string;
-          role: 'user' | 'assistant';
-          content: string;
-          sources: Json | null;
-          confidence_level: 'low' | 'medium' | 'high' | null;
-          created_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          session_id: string;
-          role: 'user' | 'assistant';
-          content: string;
-          sources?: Json | null;
-          confidence_level?: 'low' | 'medium' | 'high' | null;
-          created_at?: string | null;
-        };
-        Update: {
-          id?: string;
-          session_id?: string;
-          role?: 'user' | 'assistant';
-          content?: string;
-          sources?: Json | null;
-          confidence_level?: 'low' | 'medium' | 'high' | null;
-          created_at?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'chat_messages_session_id_fkey';
-            columns: ['session_id'];
-            isOneToOne: false;
-            referencedRelation: 'chat_sessions';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      memory_semantic: {
-        Row: {
-          id: string;
-          user_id: string;
-          fact: string;
-          category: string;
-          created_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          fact: string;
-          category?: string;
-          created_at?: string | null;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          fact?: string;
-          category?: string;
-          created_at?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'memory_semantic_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      pfmea_reports: {
-        Row: {
-          id: string;
-          user_id: string;
-          process: string;
-          product: string;
-          defects: Json;
-          generated_content: string;
-          template_ids: Json;
-          created_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          process: string;
-          product: string;
-          defects?: Json;
-          generated_content?: string;
-          template_ids?: Json;
-          created_at?: string | null;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          process?: string;
-          product?: string;
-          defects?: Json;
-          generated_content?: string;
-          template_ids?: Json;
-          created_at?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'pfmea_reports_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
+          created_at?: string | null
+          created_by?: string | null
+          criticality_level?: Database["public"]["Enums"]["criticality_level"]
+          email?: string | null
+          id?: string
+          name?: string
+          picture_url?: string | null
+          public_data?: Json
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       audit_checklists: {
         Row: {
-          id: string;
-          user_id: string;
-          standard: string;
-          process_scope: string;
-          content: Json;
-          source_document_ids: Json;
-          created_at: string | null;
-        };
+          content: Json
+          created_at: string | null
+          id: string
+          process_scope: string
+          source_document_ids: Json
+          standard: string
+          user_id: string
+        }
         Insert: {
-          id?: string;
-          user_id: string;
-          standard: string;
-          process_scope: string;
-          content?: Json;
-          source_document_ids?: Json;
-          created_at?: string | null;
-        };
+          content?: Json
+          created_at?: string | null
+          id?: string
+          process_scope: string
+          source_document_ids?: Json
+          standard: string
+          user_id: string
+        }
         Update: {
-          id?: string;
-          user_id?: string;
-          standard?: string;
-          process_scope?: string;
-          content?: Json;
-          source_document_ids?: Json;
-          created_at?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'audit_checklists_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
+          content?: Json
+          created_at?: string | null
+          id?: string
+          process_scope?: string
+          source_document_ids?: Json
+          standard?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       audit_plans: {
         Row: {
-          id: string;
-          checklist_id: string;
-          sampling_strategy: string;
-          questions: Json;
-          created_at: string | null;
-        };
+          checklist_id: string
+          created_at: string | null
+          id: string
+          questions: Json
+          sampling_strategy: string
+        }
         Insert: {
-          id?: string;
-          checklist_id: string;
-          sampling_strategy?: string;
-          questions?: Json;
-          created_at?: string | null;
-        };
+          checklist_id: string
+          created_at?: string | null
+          id?: string
+          questions?: Json
+          sampling_strategy?: string
+        }
         Update: {
-          id?: string;
-          checklist_id?: string;
-          sampling_strategy?: string;
-          questions?: Json;
-          created_at?: string | null;
-        };
+          checklist_id?: string
+          created_at?: string | null
+          id?: string
+          questions?: Json
+          sampling_strategy?: string
+        }
         Relationships: [
           {
-            foreignKeyName: 'audit_plans_checklist_id_fkey';
-            columns: ['checklist_id'];
-            isOneToOne: false;
-            referencedRelation: 'audit_checklists';
-            referencedColumns: ['id'];
+            foreignKeyName: "audit_plans_checklist_id_fkey"
+            columns: ["checklist_id"]
+            isOneToOne: false
+            referencedRelation: "audit_checklists"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
+      audit_trail: {
+        Row: {
+          action: string
+          created_at: string | null
+          document_id: string | null
+          id: string
+          query: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string | null
+          document_id?: string | null
+          id?: string
+          query?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string | null
+          document_id?: string | null
+          id?: string
+          query?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_trail_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_messages: {
+        Row: {
+          confidence_level: string | null
+          content: string
+          created_at: string | null
+          id: string
+          role: string
+          session_id: string
+          sources: Json | null
+        }
+        Insert: {
+          confidence_level?: string | null
+          content: string
+          created_at?: string | null
+          id?: string
+          role: string
+          session_id: string
+          sources?: Json | null
+        }
+        Update: {
+          confidence_level?: string | null
+          content?: string
+          created_at?: string | null
+          id?: string
+          role?: string
+          session_id?: string
+          sources?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "chat_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_sessions: {
+        Row: {
+          created_at: string | null
+          id: string
+          language_mode: string
+          title: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          language_mode?: string
+          title?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          language_mode?: string
+          title?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       continuous_improvement_insights: {
         Row: {
-          id: string;
-          recurring_finding: string;
-          linked_documents: Json;
-          recommendation: string;
-          created_at: string | null;
-        };
+          created_at: string | null
+          id: string
+          linked_documents: Json
+          recommendation: string
+          recurring_finding: string
+        }
         Insert: {
-          id?: string;
-          recurring_finding: string;
-          linked_documents?: Json;
-          recommendation?: string;
-          created_at?: string | null;
-        };
+          created_at?: string | null
+          id?: string
+          linked_documents?: Json
+          recommendation: string
+          recurring_finding: string
+        }
         Update: {
-          id?: string;
-          recurring_finding?: string;
-          linked_documents?: Json;
-          recommendation?: string;
-          created_at?: string | null;
-        };
-        Relationships: [];
-      };
-    };
+          created_at?: string | null
+          id?: string
+          linked_documents?: Json
+          recommendation?: string
+          recurring_finding?: string
+        }
+        Relationships: []
+      }
+      document_chunks: {
+        Row: {
+          chunk_index: number
+          content: string
+          document_id: string
+          embedding: string | null
+          embedding_model_id: string | null
+          id: string
+          metadata: Json | null
+          tsv: unknown
+        }
+        Insert: {
+          chunk_index?: number
+          content: string
+          document_id: string
+          embedding?: string | null
+          embedding_model_id?: string | null
+          id?: string
+          metadata?: Json | null
+          tsv?: unknown
+        }
+        Update: {
+          chunk_index?: number
+          content?: string
+          document_id?: string
+          embedding?: string | null
+          embedding_model_id?: string | null
+          id?: string
+          metadata?: Json | null
+          tsv?: unknown
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_chunks_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_chunks_embedding_model_id_fkey"
+            columns: ["embedding_model_id"]
+            isOneToOne: false
+            referencedRelation: "embedding_models"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      documents: {
+        Row: {
+          criticality: Database["public"]["Enums"]["criticality_level"]
+          doc_type: string | null
+          file_path: string
+          id: string
+          ingested_at: string | null
+          language: string | null
+          owner: string | null
+          site: string | null
+          source: string
+          title: string
+          updated_at: string | null
+          version: string | null
+        }
+        Insert: {
+          criticality: Database["public"]["Enums"]["criticality_level"]
+          doc_type?: string | null
+          file_path: string
+          id?: string
+          ingested_at?: string | null
+          language?: string | null
+          owner?: string | null
+          site?: string | null
+          source?: string
+          title: string
+          updated_at?: string | null
+          version?: string | null
+        }
+        Update: {
+          criticality?: Database["public"]["Enums"]["criticality_level"]
+          doc_type?: string | null
+          file_path?: string
+          id?: string
+          ingested_at?: string | null
+          language?: string | null
+          owner?: string | null
+          site?: string | null
+          source?: string
+          title?: string
+          updated_at?: string | null
+          version?: string | null
+        }
+        Relationships: []
+      }
+      embedding_models: {
+        Row: {
+          created_at: string
+          dimension: number
+          id: string
+          is_active: boolean
+          model: string
+          provider: string
+        }
+        Insert: {
+          created_at?: string
+          dimension: number
+          id: string
+          is_active?: boolean
+          model: string
+          provider: string
+        }
+        Update: {
+          created_at?: string
+          dimension?: number
+          id?: string
+          is_active?: boolean
+          model?: string
+          provider?: string
+        }
+        Relationships: []
+      }
+      llm_config: {
+        Row: {
+          cloud_base_url: string | null
+          cloud_model: string
+          cloud_provider: string
+          deployment_mode: string
+          id: number
+          local_model: string
+          local_url: string
+          updated_at: string | null
+        }
+        Insert: {
+          cloud_base_url?: string | null
+          cloud_model?: string
+          cloud_provider?: string
+          deployment_mode?: string
+          id?: number
+          local_model?: string
+          local_url?: string
+          updated_at?: string | null
+        }
+        Update: {
+          cloud_base_url?: string | null
+          cloud_model?: string
+          cloud_provider?: string
+          deployment_mode?: string
+          id?: number
+          local_model?: string
+          local_url?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      memory_semantic: {
+        Row: {
+          category: string
+          created_at: string | null
+          fact: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string | null
+          fact: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string | null
+          fact?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      pfmea_reports: {
+        Row: {
+          created_at: string | null
+          defects: Json
+          generated_content: string
+          id: string
+          process: string
+          product: string
+          template_ids: Json
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          defects?: Json
+          generated_content?: string
+          id?: string
+          process: string
+          product: string
+          template_ids?: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          defects?: Json
+          generated_content?: string
+          id?: string
+          process?: string
+          product?: string
+          template_ids?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reindex_jobs: {
+        Row: {
+          created_at: string
+          done_chunks: number
+          error: string | null
+          id: number
+          status: string
+          target_model_id: string
+          total_chunks: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          done_chunks?: number
+          error?: string | null
+          id?: never
+          status?: string
+          target_model_id: string
+          total_chunks?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          done_chunks?: number
+          error?: string | null
+          id?: never
+          status?: string
+          target_model_id?: string
+          total_chunks?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reindex_jobs_target_model_id_fkey"
+            columns: ["target_model_id"]
+            isOneToOne: false
+            referencedRelation: "embedding_models"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
     Views: {
-      [_ in never]: never;
-    };
+      [_ in never]: never
+    }
     Functions: {
+      activate_embedding_model: {
+        Args: { target_model_id: string }
+        Returns: number
+      }
+      admin_set_user_access: {
+        Args: {
+          new_criticality: Database["public"]["Enums"]["criticality_level"]
+          new_role: Database["public"]["Enums"]["app_role"]
+          target_user_id: string
+        }
+        Returns: undefined
+      }
       criticality_order: {
-        Args: {
-          level: Database['public']['Enums']['criticality_level'];
-        };
-        Returns: number;
-      };
-      current_user_role: {
-        Args: Record<PropertyKey, never>;
-        Returns: Database['public']['Enums']['app_role'];
-      };
+        Args: { level: Database["public"]["Enums"]["criticality_level"] }
+        Returns: number
+      }
       current_user_criticality: {
-        Args: Record<PropertyKey, never>;
-        Returns: Database['public']['Enums']['criticality_level'];
-      };
-    };
+        Args: never
+        Returns: Database["public"]["Enums"]["criticality_level"]
+      }
+      current_user_role: {
+        Args: never
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
+      search_chunks_fulltext: {
+        Args: { match_count?: number; search_query: string }
+        Returns: {
+          chunk_id: string
+          chunk_index: number
+          content: string
+          document_id: string
+          metadata: Json
+          rank: number
+        }[]
+      }
+      search_chunks_hybrid: {
+        Args: {
+          fulltext_weight?: number
+          match_count?: number
+          query_embedding: string
+          query_model_id: string
+          search_query: string
+          similarity_threshold?: number
+          vector_weight?: number
+        }
+        Returns: {
+          chunk_id: string
+          chunk_index: number
+          combined_score: number
+          content: string
+          doc_criticality: Database["public"]["Enums"]["criticality_level"]
+          doc_language: string
+          doc_site: string
+          doc_title: string
+          doc_type: string
+          doc_version: string
+          document_id: string
+          fulltext_rank: number
+          metadata: Json
+          similarity: number
+        }[]
+      }
+      search_chunks_vector: {
+        Args: {
+          match_count?: number
+          query_embedding: string
+          query_model_id: string
+          similarity_threshold?: number
+        }
+        Returns: {
+          chunk_id: string
+          chunk_index: number
+          content: string
+          document_id: string
+          metadata: Json
+          similarity: number
+        }[]
+      }
+    }
     Enums: {
-      app_role: 'admin' | 'user';
-      criticality_level: 'low' | 'medium' | 'high';
-    };
+      app_role: "admin" | "user"
+      criticality_level: "low" | "medium" | "high"
+    }
     CompositeTypes: {
-      [_ in never]: never;
-    };
-  };
-  storage: {
-    Tables: {
-      buckets: {
-        Row: {
-          allowed_mime_types: string[] | null;
-          avif_autodetection: boolean | null;
-          created_at: string | null;
-          file_size_limit: number | null;
-          id: string;
-          name: string;
-          owner: string | null;
-          owner_id: string | null;
-          public: boolean | null;
-          updated_at: string | null;
-        };
-        Insert: {
-          allowed_mime_types?: string[] | null;
-          avif_autodetection?: boolean | null;
-          created_at?: string | null;
-          file_size_limit?: number | null;
-          id: string;
-          name: string;
-          owner?: string | null;
-          owner_id?: string | null;
-          public?: boolean | null;
-          updated_at?: string | null;
-        };
-        Update: {
-          allowed_mime_types?: string[] | null;
-          avif_autodetection?: boolean | null;
-          created_at?: string | null;
-          file_size_limit?: number | null;
-          id?: string;
-          name?: string;
-          owner?: string | null;
-          owner_id?: string | null;
-          public?: boolean | null;
-          updated_at?: string | null;
-        };
-        Relationships: [];
-      };
-      migrations: {
-        Row: {
-          executed_at: string | null;
-          hash: string;
-          id: number;
-          name: string;
-        };
-        Insert: {
-          executed_at?: string | null;
-          hash: string;
-          id: number;
-          name: string;
-        };
-        Update: {
-          executed_at?: string | null;
-          hash?: string;
-          id?: number;
-          name?: string;
-        };
-        Relationships: [];
-      };
-      objects: {
-        Row: {
-          bucket_id: string | null;
-          created_at: string | null;
-          id: string;
-          last_accessed_at: string | null;
-          metadata: Json | null;
-          name: string | null;
-          owner: string | null;
-          owner_id: string | null;
-          path_tokens: string[] | null;
-          updated_at: string | null;
-          user_metadata: Json | null;
-          version: string | null;
-        };
-        Insert: {
-          bucket_id?: string | null;
-          created_at?: string | null;
-          id?: string;
-          last_accessed_at?: string | null;
-          metadata?: Json | null;
-          name?: string | null;
-          owner?: string | null;
-          owner_id?: string | null;
-          path_tokens?: string[] | null;
-          updated_at?: string | null;
-          user_metadata?: Json | null;
-          version?: string | null;
-        };
-        Update: {
-          bucket_id?: string | null;
-          created_at?: string | null;
-          id?: string;
-          last_accessed_at?: string | null;
-          metadata?: Json | null;
-          name?: string | null;
-          owner?: string | null;
-          owner_id?: string | null;
-          path_tokens?: string[] | null;
-          updated_at?: string | null;
-          user_metadata?: Json | null;
-          version?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'objects_bucketId_fkey';
-            columns: ['bucket_id'];
-            isOneToOne: false;
-            referencedRelation: 'buckets';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      s3_multipart_uploads: {
-        Row: {
-          bucket_id: string;
-          created_at: string;
-          id: string;
-          in_progress_size: number;
-          key: string;
-          owner_id: string | null;
-          upload_signature: string;
-          user_metadata: Json | null;
-          version: string;
-        };
-        Insert: {
-          bucket_id: string;
-          created_at?: string;
-          id: string;
-          in_progress_size?: number;
-          key: string;
-          owner_id?: string | null;
-          upload_signature: string;
-          user_metadata?: Json | null;
-          version: string;
-        };
-        Update: {
-          bucket_id?: string;
-          created_at?: string;
-          id?: string;
-          in_progress_size?: number;
-          key?: string;
-          owner_id?: string | null;
-          upload_signature?: string;
-          user_metadata?: Json | null;
-          version?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 's3_multipart_uploads_bucket_id_fkey';
-            columns: ['bucket_id'];
-            isOneToOne: false;
-            referencedRelation: 'buckets';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      s3_multipart_uploads_parts: {
-        Row: {
-          bucket_id: string;
-          created_at: string;
-          etag: string;
-          id: string;
-          key: string;
-          owner_id: string | null;
-          part_number: number;
-          size: number;
-          upload_id: string;
-          version: string;
-        };
-        Insert: {
-          bucket_id: string;
-          created_at?: string;
-          etag: string;
-          id?: string;
-          key: string;
-          owner_id?: string | null;
-          part_number: number;
-          size?: number;
-          upload_id: string;
-          version: string;
-        };
-        Update: {
-          bucket_id?: string;
-          created_at?: string;
-          etag?: string;
-          id?: string;
-          key?: string;
-          owner_id?: string | null;
-          part_number?: number;
-          size?: number;
-          upload_id?: string;
-          version?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 's3_multipart_uploads_parts_bucket_id_fkey';
-            columns: ['bucket_id'];
-            isOneToOne: false;
-            referencedRelation: 'buckets';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 's3_multipart_uploads_parts_upload_id_fkey';
-            columns: ['upload_id'];
-            isOneToOne: false;
-            referencedRelation: 's3_multipart_uploads';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-    };
-    Views: {
-      [_ in never]: never;
-    };
-    Functions: {
-      can_insert_object: {
-        Args: {
-          bucketid: string;
-          name: string;
-          owner: string;
-          metadata: Json;
-        };
-        Returns: undefined;
-      };
-      extension: {
-        Args: {
-          name: string;
-        };
-        Returns: string;
-      };
-      filename: {
-        Args: {
-          name: string;
-        };
-        Returns: string;
-      };
-      foldername: {
-        Args: {
-          name: string;
-        };
-        Returns: string[];
-      };
-      get_size_by_bucket: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          size: number;
-          bucket_id: string;
-        }[];
-      };
-      list_multipart_uploads_with_delimiter: {
-        Args: {
-          bucket_id: string;
-          prefix_param: string;
-          delimiter_param: string;
-          max_keys?: number;
-          next_key_token?: string;
-          next_upload_token?: string;
-        };
-        Returns: {
-          key: string;
-          id: string;
-          created_at: string;
-        }[];
-      };
-      list_objects_with_delimiter: {
-        Args: {
-          bucket_id: string;
-          prefix_param: string;
-          delimiter_param: string;
-          max_keys?: number;
-          start_after?: string;
-          next_token?: string;
-        };
-        Returns: {
-          name: string;
-          id: string;
-          metadata: Json;
-          updated_at: string;
-        }[];
-      };
-      operation: {
-        Args: Record<PropertyKey, never>;
-        Returns: string;
-      };
-      search: {
-        Args: {
-          prefix: string;
-          bucketname: string;
-          limits?: number;
-          levels?: number;
-          offsets?: number;
-          search?: string;
-          sortcolumn?: string;
-          sortorder?: string;
-        };
-        Returns: {
-          name: string;
-          id: string;
-          updated_at: string;
-          created_at: string;
-          last_accessed_at: string;
-          metadata: Json;
-        }[];
-      };
-    };
-    Enums: {
-      [_ in never]: never;
-    };
-    CompositeTypes: {
-      [_ in never]: never;
-    };
-  };
-};
+      [_ in never]: never
+    }
+  }
+}
 
-type PublicSchema = Database[Extract<keyof Database, 'public'>];
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
-  PublicTableNameOrOptions extends
-    | keyof (PublicSchema['Tables'] & PublicSchema['Views'])
-    | { schema: keyof Database },
-  TableName extends PublicTableNameOrOptions extends { schema: keyof Database }
-    ? keyof (Database[PublicTableNameOrOptions['schema']]['Tables'] &
-        Database[PublicTableNameOrOptions['schema']]['Views'])
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never = never,
-> = PublicTableNameOrOptions extends { schema: keyof Database }
-  ? (Database[PublicTableNameOrOptions['schema']]['Tables'] &
-      Database[PublicTableNameOrOptions['schema']]['Views'])[TableName] extends {
-      Row: infer R;
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
     }
     ? R
     : never
-  : PublicTableNameOrOptions extends keyof (PublicSchema['Tables'] &
-        PublicSchema['Views'])
-    ? (PublicSchema['Tables'] &
-        PublicSchema['Views'])[PublicTableNameOrOptions] extends {
-        Row: infer R;
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
       }
       ? R
       : never
-    : never;
+    : never
 
 export type TablesInsert<
-  PublicTableNameOrOptions extends
-    | keyof PublicSchema['Tables']
-    | { schema: keyof Database },
-  TableName extends PublicTableNameOrOptions extends { schema: keyof Database }
-    ? keyof Database[PublicTableNameOrOptions['schema']]['Tables']
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
-> = PublicTableNameOrOptions extends { schema: keyof Database }
-  ? Database[PublicTableNameOrOptions['schema']]['Tables'][TableName] extends {
-      Insert: infer I;
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
     }
     ? I
     : never
-  : PublicTableNameOrOptions extends keyof PublicSchema['Tables']
-    ? PublicSchema['Tables'][PublicTableNameOrOptions] extends {
-        Insert: infer I;
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
       }
       ? I
       : never
-    : never;
+    : never
 
 export type TablesUpdate<
-  PublicTableNameOrOptions extends
-    | keyof PublicSchema['Tables']
-    | { schema: keyof Database },
-  TableName extends PublicTableNameOrOptions extends { schema: keyof Database }
-    ? keyof Database[PublicTableNameOrOptions['schema']]['Tables']
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
-> = PublicTableNameOrOptions extends { schema: keyof Database }
-  ? Database[PublicTableNameOrOptions['schema']]['Tables'][TableName] extends {
-      Update: infer U;
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
     }
     ? U
     : never
-  : PublicTableNameOrOptions extends keyof PublicSchema['Tables']
-    ? PublicSchema['Tables'][PublicTableNameOrOptions] extends {
-        Update: infer U;
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
       }
       ? U
       : never
-    : never;
+    : never
 
 export type Enums<
-  PublicEnumNameOrOptions extends
-    | keyof PublicSchema['Enums']
-    | { schema: keyof Database },
-  EnumName extends PublicEnumNameOrOptions extends { schema: keyof Database }
-    ? keyof Database[PublicEnumNameOrOptions['schema']]['Enums']
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never = never,
-> = PublicEnumNameOrOptions extends { schema: keyof Database }
-  ? Database[PublicEnumNameOrOptions['schema']]['Enums'][EnumName]
-  : PublicEnumNameOrOptions extends keyof PublicSchema['Enums']
-    ? PublicSchema['Enums'][PublicEnumNameOrOptions]
-    : never;
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof PublicSchema['CompositeTypes']
-    | { schema: keyof Database },
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
-    schema: keyof Database;
+    schema: keyof DatabaseWithoutInternals
   }
-    ? keyof Database[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never = never,
-> = PublicCompositeTypeNameOrOptions extends { schema: keyof Database }
-  ? Database[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
-  : PublicCompositeTypeNameOrOptions extends keyof PublicSchema['CompositeTypes']
-    ? PublicSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
-    : never;
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
+  public: {
+    Enums: {
+      app_role: ["admin", "user"],
+      criticality_level: ["low", "medium", "high"],
+    },
+  },
+} as const
+

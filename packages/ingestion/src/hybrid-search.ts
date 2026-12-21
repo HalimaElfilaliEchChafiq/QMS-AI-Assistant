@@ -63,6 +63,31 @@ export interface SearchResult {
   };
 }
 
+export class EmbeddingModelMismatchError extends Error {
+  constructor(
+    readonly queryModelId: string,
+    readonly indexModelId: string | null,
+  ) {
+    super(
+      indexModelId
+        ? `The query embedding model "${queryModelId}" differs from the index model "${indexModelId}". Re-index the documents or switch the embedding model back.`
+        : 'No active embedding model is registered; run the ingestion seed first.',
+    );
+    this.name = 'EmbeddingModelMismatchError';
+  }
+}
+
+/**
+ * Finding A.1.3: a query may only be compared with vectors produced by the
+ * same model. Throws EmbeddingModelMismatchError otherwise.
+ */
+export async function assertQueryModelMatchesIndex(supabase: SupabaseClient, queryModelId: string): Promise<void> {
+  const { data, error } = await supabase.from('embedding_models').select('id').eq('is_active', true).maybeSingle();
+  if (error) throw new Error(`Could not read the active embedding model: ${error.message}`);
+  const active = (data as { id: string } | null)?.id ?? null;
+  if (active !== queryModelId) throw new EmbeddingModelMismatchError(queryModelId, active);
+}
+
 // ---------------------------------------------------------------------------
 // Hybrid Search class
 // ---------------------------------------------------------------------------
@@ -94,7 +119,8 @@ export class HybridSearch {
     const vectorWeight = options?.vectorWeight ?? 0.6;
     const fulltextWeight = options?.fulltextWeight ?? 0.4;
 
-    // 1. Generate embedding for the query
+    // 1. Refuse to mix embedding spaces, then embed the query
+    await assertQueryModelMatchesIndex(this.supabase, this.embeddingProvider.modelId);
     const queryEmbedding = await this.embeddingProvider.embed(query);
 
     // 2. Call the hybrid search SQL function via RPC
@@ -102,6 +128,7 @@ export class HybridSearch {
       'search_chunks_hybrid',
       {
         query_embedding: `[${queryEmbedding.join(',')}]`,
+        query_model_id: this.embeddingProvider.modelId,
         search_query: query,
         match_count: limit,
         similarity_threshold: similarityThreshold,
@@ -139,12 +166,14 @@ export class HybridSearch {
     limit = 10,
     similarityThreshold = 0.3,
   ): Promise<SearchResult[]> {
+    await assertQueryModelMatchesIndex(this.supabase, this.embeddingProvider.modelId);
     const queryEmbedding = await this.embeddingProvider.embed(query);
 
     const { data, error } = await this.supabase.rpc(
       'search_chunks_vector',
       {
         query_embedding: `[${queryEmbedding.join(',')}]`,
+        query_model_id: this.embeddingProvider.modelId,
         match_count: limit,
         similarity_threshold: similarityThreshold,
       },

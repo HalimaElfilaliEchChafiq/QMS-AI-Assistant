@@ -218,6 +218,7 @@ export async function POST() {
           document_id: docRow.id,
           content: chunk.content,
           embedding: JSON.stringify(embeddings[idx]),
+          embedding_model_id: embeddingProvider.modelId,
           chunk_index: chunk.index,
           metadata: (chunk.metadata || {}) as Record<string, string | number | boolean | null>,
         }));

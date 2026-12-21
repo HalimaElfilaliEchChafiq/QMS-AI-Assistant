@@ -24,6 +24,9 @@ export interface EmbeddingProvider {
 
   /** Dimension of the embedding vectors produced */
   readonly dimension: number;
+
+  /** Registry id (public.embedding_models.id) of the model that produces the vectors. */
+  readonly modelId: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -49,7 +52,10 @@ export class OllamaEmbeddingProvider implements EmbeddingProvider {
       'nomic-embed-text';
     // nomic-embed-text produces 768-dim vectors by default
     this.dimension = options?.dimension ?? 768;
+    this.modelId = `ollama/${this.model}`;
   }
+
+  readonly modelId: string;
 
   async embed(text: string): Promise<number[]> {
     const response = await fetch(`${this.baseUrl}/api/embed`, {
@@ -119,6 +125,7 @@ export class CloudEmbeddingProvider implements EmbeddingProvider {
   private readonly apiKey: string;
   private readonly model: string;
   readonly dimension: number;
+  readonly modelId: string;
 
   constructor(options?: {
     provider?: string;
@@ -127,15 +134,16 @@ export class CloudEmbeddingProvider implements EmbeddingProvider {
     dimension?: number;
   }) {
     this.provider =
-      options?.provider || process.env.CLOUD_LLM_PROVIDER || 'openai';
+      options?.provider || process.env.EMBEDDING_PROVIDER || 'openai';
     this.apiKey =
-      options?.apiKey || process.env.CLOUD_LLM_API_KEY || '';
+      options?.apiKey || process.env.LLM_API_KEY || '';
     this.model = options?.model || 'text-embedding-3-small';
     this.dimension = options?.dimension ?? 768;
+    this.modelId = `openai/${this.model}@${this.dimension}`;
 
     if (!this.apiKey) {
       throw new Error(
-        'CLOUD_LLM_API_KEY is required for cloud embedding provider',
+        'LLM_API_KEY is required for the cloud embedding provider',
       );
     }
   }
