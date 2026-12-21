@@ -35,8 +35,8 @@ function stubClient(options: { active?: typeof ACTIVE | null; hybridRows?: unkno
 const provider = (modelId: string): EmbeddingProvider => ({
   modelId,
   dimension: 3,
-  embed: () => Promise.resolve([0.1, 0.2, 0.3]),
-  embedBatch: (texts) => Promise.resolve(texts.map(() => [0.1, 0.2, 0.3])),
+  embedQuery: () => Promise.resolve([0.1, 0.2, 0.3]),
+  embedDocuments: (texts) => Promise.resolve(texts.map(() => [0.1, 0.2, 0.3])),
 });
 
 const hybridRow = {
@@ -115,7 +115,7 @@ describe('HybridSearch', () => {
 
   it('falls back to lexical search when the embedder is down', async () => {
     const { client } = stubClient({ active: ACTIVE });
-    const down: EmbeddingProvider = { ...provider(ACTIVE.id), embed: () => Promise.reject(new Error('connection refused')) };
+    const down: EmbeddingProvider = { ...provider(ACTIVE.id), embedQuery: () => Promise.reject(new Error('connection refused')) };
     const search = new HybridSearch(client, down);
     await expect(search.search('q')).resolves.toEqual([]);
     expect(search.lastMode).toBe('lexical');

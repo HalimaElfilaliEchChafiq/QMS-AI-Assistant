@@ -19,3 +19,10 @@ All vectors lived in one `vector(768)` column without a record of the producing 
 
 ## Consequences
 A wrong-model query returns nothing at the database level and degrades visibly to lexical search at the application level, never to wrong neighbours. The column keeps a fixed `vector(768)` type, so a model with another dimension needs a column-type migration; this will be done once, after the embedding bake-off. Integration tests (`packages/ingestion/src/__tests__/integration/`) cover ingestion, the re-index round trip and the model filter against the local database.
+
+## Amendment (2026-12-21): task prefixes
+`nomic-embed-text` v1.5 requires a task instruction prefix (`search_query: ` for questions, `search_document: ` for passages; model card on Hugging Face, read 2026-12-21, Apache-2.0). Prefixes change the vectors, so they are part of a model's identity:
+- `embedding_models` gained `query_prefix` and `document_prefix`; a trigger makes `provider`, `model`, `dimension` and both prefixes immutable once registered (only `is_active` may change). A different configuration is a new registry row and goes through the re-index job.
+- Providers expose `embedQuery` and `embedDocuments` instead of `embed` and `embedBatch`, so no caller can embed a question as a passage.
+- Migration `20261221000500_embedding_prefixes.sql` registers `ollama/nomic-embed-text-v1.5-prefixed` and makes it the default: activated directly on an empty database, otherwise queued as a re-index job.
+- Effect on the gold set (`reports/eval.md`, run `nomic-prefixes`): dense MRR@10 0.776 to 0.828, hybrid MRR@10 0.864 to 0.885, hybrid recall@5 0.976 to 0.988.

@@ -13,6 +13,7 @@
 import { type SupabaseClient } from '@supabase/supabase-js';
 
 import {
+  EMBEDDING_MODEL_COLUMNS,
   type EmbeddingModelRow,
   type EmbeddingProvider,
   createEmbeddingProviderForModel,
@@ -81,7 +82,7 @@ export class EmbeddingModelMismatchError extends Error {
 export async function getActiveEmbeddingModel(supabase: SupabaseClient): Promise<EmbeddingModelRow | null> {
   const { data, error } = await supabase
     .from('embedding_models')
-    .select('id, provider, model, dimension')
+    .select(EMBEDDING_MODEL_COLUMNS)
     .eq('is_active', true)
     .maybeSingle();
   if (error) throw new Error(`Could not read the active embedding model: ${error.message}`);
@@ -129,7 +130,7 @@ export class HybridSearch {
         if (!active) throw new EmbeddingModelMismatchError('none', null);
         provider = this.providerFactory(active);
       }
-      return { modelId: provider.modelId, vector: await provider.embed(query) };
+      return { modelId: provider.modelId, vector: await provider.embedQuery(query) };
     } catch (error) {
       this.warn('Dense retrieval unavailable; falling back to lexical search', error);
       return null;

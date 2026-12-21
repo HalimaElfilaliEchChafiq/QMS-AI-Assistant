@@ -96,7 +96,7 @@ async function retrieve(
     if (search.lastMode !== 'hybrid') throw new Error('Hybrid search fell back to lexical mode; is the embedder running?');
     rows = hits.map((h) => ({ document_id: h.documentId, content: h.content, score: h.combinedScore }));
   } else if (mode === 'dense') {
-    const vector = await provider.embed(query);
+    const vector = await provider.embedQuery(query);
     const { data, error } = await client.rpc('search_chunks_vector', {
       query_embedding: `[${vector.join(',')}]`,
       query_model_id: provider.modelId,

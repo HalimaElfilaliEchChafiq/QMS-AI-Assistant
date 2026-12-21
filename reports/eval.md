@@ -21,6 +21,10 @@ Limitations: the corpus is small (21 documents, about 50 chunks), so the top 10 
 | bm25 | dense | 83 | 0.639 [0.53, 0.73] | 0.904 [0.83, 0.96] | 0.940 [0.88, 0.99] | 0.976 [0.94, 1.00] | 0.776 [0.71, 0.84] | 0.976 [0.94, 1.00] | 60 / 76 | 0 / 97 |
 | bm25 | bm25 | 83 | 0.819 [0.73, 0.89] | 0.940 [0.89, 0.99] | 0.988 [0.96, 1.00] | 1.000 [1.00, 1.00] | 0.888 [0.83, 0.94] | 1.000 [1.00, 1.00] | 16 / 32 | 0 / 97 |
 | bm25 | tsrank | 83 | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 15 / 24 | 0 / 97 |
+| nomic-prefixes | hybrid | 83 | 0.819 [0.73, 0.89] | 0.940 [0.88, 0.99] | 0.988 [0.95, 1.00] | 1.000 [1.00, 1.00] | 0.885 [0.83, 0.94] | 0.988 [0.95, 1.00] | 89 / 127 | 0 / 97 |
+| nomic-prefixes | dense | 83 | 0.735 [0.64, 0.82] | 0.904 [0.83, 0.96] | 0.952 [0.90, 0.99] | 0.976 [0.94, 1.00] | 0.828 [0.76, 0.89] | 1.000 [1.00, 1.00] | 61 / 103 | 0 / 97 |
+| nomic-prefixes | bm25 | 83 | 0.819 [0.73, 0.89] | 0.940 [0.89, 0.99] | 0.988 [0.96, 1.00] | 1.000 [1.00, 1.00] | 0.888 [0.83, 0.94] | 1.000 [1.00, 1.00] | 28 / 37 | 0 / 97 |
+| nomic-prefixes | tsrank | 83 | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 15 / 22 | 0 / 97 |
 
 ## Runs
 
@@ -61,6 +65,28 @@ Hybrid lexical branch switched from ts_rank_cd (AND semantics) to Okapi BM25 (OR
 | hybrid | restricted (10) | 1.000 [1.00, 1.00] | 0.840 [0.60, 1.00] |
 | dense | answerable (73) | 0.932 [0.88, 0.99] | 0.766 [0.69, 0.84] |
 | dense | restricted (10) | 1.000 [1.00, 1.00] | 0.845 [0.61, 1.00] |
+| bm25 | answerable (73) | 1.000 [1.00, 1.00] | 0.895 [0.84, 0.95] |
+| bm25 | restricted (10) | 0.900 [0.70, 1.00] | 0.837 [0.60, 1.00] |
+| tsrank | answerable (73) | 0.274 [0.18, 0.38] | 0.274 [0.18, 0.38] |
+| tsrank | restricted (10) | 0.400 [0.10, 0.70] | 0.400 [0.10, 0.70] |
+
+### nomic-prefixes
+
+Dense branch: nomic-embed-text now receives the model card's task prefixes (search_query / search_document) via the registry model ollama/nomic-embed-text-v1.5-prefixed. BM25 unchanged.
+
+- Command: `pnpm --filter @kit/eval eval:retrieval --label nomic-prefixes --note Dense branch: nomic-embed-text now receives the model card's task prefixes (search_query / search_document) via the registry model ollama/nomic-embed-text-v1.5-prefixed. BM25 unchanged.`
+- Commit: `4d1988b` (with uncommitted changes); date 2026-12-21T18:34:58.457Z
+- Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
+- Subset: full; chunker `paragraph`; embedding model `ollama/nomic-embed-text-v1.5-prefixed`
+- Corpus: 21 documents, 52 chunks, ingested in 2.9 s
+- Questions scored: 83; unanswerable: 14; evidence split across chunks (unreachable): none
+
+| Mode | Subset | Recall@5 | MRR@10 |
+|---|---|---|---|
+| hybrid | answerable (73) | 0.986 [0.96, 1.00] | 0.891 [0.84, 0.94] |
+| hybrid | restricted (10) | 1.000 [1.00, 1.00] | 0.845 [0.61, 1.00] |
+| dense | answerable (73) | 0.945 [0.89, 0.99] | 0.824 [0.75, 0.89] |
+| dense | restricted (10) | 1.000 [1.00, 1.00] | 0.858 [0.65, 1.00] |
 | bm25 | answerable (73) | 1.000 [1.00, 1.00] | 0.895 [0.84, 0.95] |
 | bm25 | restricted (10) | 0.900 [0.70, 1.00] | 0.837 [0.60, 1.00] |
 | tsrank | answerable (73) | 0.274 [0.18, 0.38] | 0.274 [0.18, 0.38] |

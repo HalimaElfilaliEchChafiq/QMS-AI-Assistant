@@ -8,12 +8,17 @@
  * environment only (EMBEDDING_API_KEY), with no fallback to other keys.
  */
 
+/**
+ * Queries and documents are embedded through separate methods because some
+ * models (nomic-embed-text) need a different task prefix for each; a question
+ * embedded as a passage lands in the wrong region of the space.
+ */
 export interface EmbeddingProvider {
   /** Registry id (public.embedding_models.id) of the model that produces the vectors. */
   readonly modelId: string;
   readonly dimension: number;
-  embed(text: string): Promise<number[]>;
-  embedBatch(texts: string[]): Promise<number[][]>;
+  embedQuery(text: string): Promise<number[]>;
+  embedDocuments(texts: string[]): Promise<number[][]>;
 }
 
 export interface EmbeddingModelRow {
@@ -21,6 +26,44 @@ export interface EmbeddingModelRow {
   provider: string;
   model: string;
   dimension: number;
+  /** Task prefixes from the registry (empty when the model needs none). */
+  query_prefix?: string;
+  document_prefix?: string;
+}
+
+/** Columns every caller must read from public.embedding_models to build a provider. */
+export const EMBEDDING_MODEL_COLUMNS = 'id, provider, model, dimension, query_prefix, document_prefix';
+
+/**
+ * Shared query/document logic: prefixes from the registry row, then one
+ * batched call to the backend.
+ */
+abstract class PrefixedProvider implements EmbeddingProvider {
+  readonly modelId: string;
+  readonly dimension: number;
+  private readonly queryPrefix: string;
+  private readonly documentPrefix: string;
+
+  protected constructor(row: EmbeddingModelRow) {
+    this.modelId = row.id;
+    this.dimension = row.dimension;
+    this.queryPrefix = row.query_prefix ?? '';
+    this.documentPrefix = row.document_prefix ?? '';
+  }
+
+  async embedQuery(text: string): Promise<number[]> {
+    return (await inBatches([`${this.queryPrefix}${text}`], (b) => this.embedRaw(b)))[0]!;
+  }
+
+  embedDocuments(texts: string[]): Promise<number[][]> {
+    return inBatches(
+      texts.map((t) => `${this.documentPrefix}${t}`),
+      (b) => this.embedRaw(b),
+    );
+  }
+
+  /** One backend call for at most EMBEDDING_BATCH_SIZE already-prefixed inputs. */
+  protected abstract embedRaw(batch: string[]): Promise<number[][]>;
 }
 
 type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
@@ -60,76 +103,58 @@ async function inBatches(texts: string[], run: (batch: string[]) => Promise<numb
   return out;
 }
 
-export class OllamaEmbeddingProvider implements EmbeddingProvider {
-  readonly modelId: string;
-  readonly dimension: number;
+export class OllamaEmbeddingProvider extends PrefixedProvider {
   private readonly model: string;
   private readonly baseUrl: string;
   private readonly fetchImpl: FetchLike;
 
   constructor(row: EmbeddingModelRow, options: { baseUrl?: string; fetchImpl?: FetchLike } = {}) {
-    this.modelId = row.id;
+    super(row);
     this.model = row.model;
-    this.dimension = row.dimension;
     this.baseUrl = (options.baseUrl ?? DEFAULT_OLLAMA_URL).replace(/\/+$/, '');
     this.fetchImpl = options.fetchImpl ?? ((u, i) => fetch(u, i));
   }
 
-  async embed(text: string): Promise<number[]> {
-    return (await this.embedBatch([text]))[0]!;
-  }
-
-  embedBatch(texts: string[]): Promise<number[][]> {
-    return inBatches(texts, async (batch) => {
-      const res = await this.fetchImpl(`${this.baseUrl}/api/embed`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: this.model, input: batch }),
-        signal: AbortSignal.timeout(EMBEDDING_TIMEOUT_MS),
-      });
-      if (!res.ok) throw new EmbeddingError(`Ollama embedding failed with HTTP ${res.status}`);
-      const data = (await res.json()) as { embeddings?: unknown };
-      return checkVectors(data.embeddings, batch.length, this.dimension, 'Ollama');
+  protected async embedRaw(batch: string[]): Promise<number[][]> {
+    const res = await this.fetchImpl(`${this.baseUrl}/api/embed`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: this.model, input: batch }),
+      signal: AbortSignal.timeout(EMBEDDING_TIMEOUT_MS),
     });
+    if (!res.ok) throw new EmbeddingError(`Ollama embedding failed with HTTP ${res.status}`);
+    const data = (await res.json()) as { embeddings?: unknown };
+    return checkVectors(data.embeddings, batch.length, this.dimension, 'Ollama');
   }
 }
 
-export class OpenAIEmbeddingProvider implements EmbeddingProvider {
-  readonly modelId: string;
-  readonly dimension: number;
+export class OpenAIEmbeddingProvider extends PrefixedProvider {
   private readonly model: string;
   private readonly apiKey: string;
   private readonly url: string;
   private readonly fetchImpl: FetchLike;
 
   constructor(row: EmbeddingModelRow, options: { apiKey?: string; url?: string; fetchImpl?: FetchLike } = {}) {
+    super(row);
     if (!options.apiKey) throw new EmbeddingError('EMBEDDING_API_KEY is required for the openai embedding provider');
-    this.modelId = row.id;
     this.model = row.model;
-    this.dimension = row.dimension;
     this.apiKey = options.apiKey;
     this.url = options.url ?? OPENAI_EMBEDDINGS_URL;
     this.fetchImpl = options.fetchImpl ?? ((u, i) => fetch(u, i));
   }
 
-  async embed(text: string): Promise<number[]> {
-    return (await this.embedBatch([text]))[0]!;
-  }
-
-  embedBatch(texts: string[]): Promise<number[][]> {
-    return inBatches(texts, async (batch) => {
-      const res = await this.fetchImpl(this.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.apiKey}` },
-        // Only the text-embedding-3 family accepts `dimensions`; older models reject it.
-        body: JSON.stringify({ model: this.model, input: batch, ...(supportsDimensions(this.model) ? { dimensions: this.dimension } : {}) }),
-        signal: AbortSignal.timeout(EMBEDDING_TIMEOUT_MS),
-      });
-      if (!res.ok) throw new EmbeddingError(`OpenAI embedding failed with HTTP ${res.status}`);
-      const data = (await res.json()) as { data?: Array<{ embedding: number[]; index: number }> };
-      const sorted = [...(data.data ?? [])].sort((a, b) => a.index - b.index).map((d) => d.embedding);
-      return checkVectors(sorted, batch.length, this.dimension, 'OpenAI');
+  protected async embedRaw(batch: string[]): Promise<number[][]> {
+    const res = await this.fetchImpl(this.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.apiKey}` },
+      // Only the text-embedding-3 family accepts `dimensions`; older models reject it.
+      body: JSON.stringify({ model: this.model, input: batch, ...(supportsDimensions(this.model) ? { dimensions: this.dimension } : {}) }),
+      signal: AbortSignal.timeout(EMBEDDING_TIMEOUT_MS),
     });
+    if (!res.ok) throw new EmbeddingError(`OpenAI embedding failed with HTTP ${res.status}`);
+    const data = (await res.json()) as { data?: Array<{ embedding: number[]; index: number }> };
+    const sorted = [...(data.data ?? [])].sort((a, b) => a.index - b.index).map((d) => d.embedding);
+    return checkVectors(sorted, batch.length, this.dimension, 'OpenAI');
   }
 }
 

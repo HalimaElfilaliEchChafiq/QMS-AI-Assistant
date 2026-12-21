@@ -25,6 +25,32 @@ function fakeFetch(handler: (url: string, body: Record<string, unknown>, init: R
   return { calls, fetchImpl };
 }
 
+describe('task prefixes from the registry', () => {
+  const prefixedRow: EmbeddingModelRow = { ...ollamaRow, query_prefix: 'search_query: ', document_prefix: 'search_document: ' };
+  const echo = () => fakeFetch((_u, body) => Response.json({ embeddings: (body.input as string[]).map(() => vec(0)) }));
+
+  it('prefixes queries and documents differently (nomic-embed-text needs both)', async () => {
+    const { calls, fetchImpl } = echo();
+    const provider = new OllamaEmbeddingProvider(prefixedRow, { fetchImpl });
+    await provider.embedQuery('gauge R&R');
+    await provider.embedDocuments(['A gauge study', 'Calibration']);
+    expect(calls[0]!.body.input).toEqual(['search_query: gauge R&R']);
+    expect(calls[1]!.body.input).toEqual(['search_document: A gauge study', 'search_document: Calibration']);
+  });
+
+  it('sends text unchanged when the registry row has no prefixes', async () => {
+    const { calls, fetchImpl } = echo();
+    await new OllamaEmbeddingProvider(ollamaRow, { fetchImpl }).embedQuery('gauge R&R');
+    expect(calls[0]!.body.input).toEqual(['gauge R&R']);
+  });
+
+  it('applies the prefixes for the OpenAI provider too', async () => {
+    const { calls, fetchImpl } = fakeFetch(() => Response.json({ data: [{ index: 0, embedding: vec(0) }] }));
+    await new OpenAIEmbeddingProvider({ ...openaiRow, query_prefix: 'q: ' }, { apiKey: 'k', fetchImpl }).embedQuery('x');
+    expect(calls[0]!.body.input).toEqual(['q: x']);
+  });
+});
+
 describe('OllamaEmbeddingProvider', () => {
   it('posts batches to /api/embed with the registry model and keeps input order', async () => {
     const { calls, fetchImpl } = fakeFetch((_u, body) =>
@@ -32,7 +58,7 @@ describe('OllamaEmbeddingProvider', () => {
     );
     const provider = new OllamaEmbeddingProvider(ollamaRow, { baseUrl: 'http://ollama:11434/', fetchImpl });
     const texts = Array.from({ length: EMBEDDING_BATCH_SIZE * 2 + 3 }, (_, i) => String(i));
-    const out = await provider.embedBatch(texts);
+    const out = await provider.embedDocuments(texts);
 
     expect(calls).toHaveLength(3);
     expect(calls[0]!.url).toBe('http://ollama:11434/api/embed');
@@ -50,17 +76,17 @@ describe('OllamaEmbeddingProvider', () => {
 
   it('rejects vectors whose dimension differs from the registry', async () => {
     const { fetchImpl } = fakeFetch(() => Response.json({ embeddings: [[1, 2, 3]] }));
-    await expect(new OllamaEmbeddingProvider(ollamaRow, { fetchImpl }).embed('x')).rejects.toThrow(/3-dimension vector; the registry expects 4/);
+    await expect(new OllamaEmbeddingProvider(ollamaRow, { fetchImpl }).embedQuery('x')).rejects.toThrow(/3-dimension vector; the registry expects 4/);
   });
 
   it('rejects a response with the wrong number of vectors', async () => {
     const { fetchImpl } = fakeFetch(() => Response.json({ embeddings: [vec(1)] }));
-    await expect(new OllamaEmbeddingProvider(ollamaRow, { fetchImpl }).embedBatch(['a', 'b'])).rejects.toThrow(/1 embeddings for 2 inputs/);
+    await expect(new OllamaEmbeddingProvider(ollamaRow, { fetchImpl }).embedDocuments(['a', 'b'])).rejects.toThrow(/1 embeddings for 2 inputs/);
   });
 
   it('reports HTTP errors without the response body', async () => {
     const { fetchImpl } = fakeFetch(() => new Response('model "x" not found, internal path /root/.ollama', { status: 404 }));
-    const error = await new OllamaEmbeddingProvider(ollamaRow, { fetchImpl }).embed('x').catch((e: unknown) => e);
+    const error = await new OllamaEmbeddingProvider(ollamaRow, { fetchImpl }).embedQuery('x').catch((e: unknown) => e);
     expect(error).toBeInstanceOf(EmbeddingError);
     expect((error as Error).message).toBe('Ollama embedding failed with HTTP 404');
   });
@@ -76,7 +102,7 @@ describe('OpenAIEmbeddingProvider', () => {
       Response.json({ data: [{ index: 1, embedding: vec(2) }, { index: 0, embedding: vec(1) }] }),
     );
     const provider = new OpenAIEmbeddingProvider(openaiRow, { apiKey: 'sk-embed', fetchImpl });
-    const out = await provider.embedBatch(['a', 'b']);
+    const out = await provider.embedDocuments(['a', 'b']);
 
     expect(out.map((v) => v[0])).toEqual([1, 2]);
     expect(calls[0]!.body).toMatchObject({ model: 'text-embedding-3-small', dimensions: DIM, input: ['a', 'b'] });

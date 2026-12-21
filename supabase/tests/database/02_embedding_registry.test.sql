@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(16);
+select plan(20);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
@@ -28,8 +28,8 @@ $$;
 
 insert into public.document_chunks (document_id, content, chunk_index, embedding, embedding_model_id)
 values
-  ('20000000-0000-0000-0000-000000000001', 'torque wrench calibration', 0, pg_temp.onehot(1), 'ollama/nomic-embed-text'),
-  ('20000000-0000-0000-0000-000000000002', 'torque wrench secret canary', 0, pg_temp.onehot(1), 'ollama/nomic-embed-text');
+  ('20000000-0000-0000-0000-000000000001', 'torque wrench calibration', 0, pg_temp.onehot(1), 'ollama/nomic-embed-text-v1.5-prefixed'),
+  ('20000000-0000-0000-0000-000000000002', 'torque wrench secret canary', 0, pg_temp.onehot(1), 'ollama/nomic-embed-text-v1.5-prefixed');
 
 -- The query vector is kept in a transaction-local setting so the
 -- authenticated role can use it without access to the temporary function.
@@ -43,7 +43,7 @@ end $$;
 
 -- ------------------------------------------------------------ registry
 select is((select count(*)::int from public.embedding_models where is_active), 1, 'exactly one model is active');
-select is((select id from public.embedding_models where is_active), 'ollama/nomic-embed-text', 'the default model is active on a fresh database');
+select is((select id from public.embedding_models where is_active), 'ollama/nomic-embed-text-v1.5-prefixed', 'the default model is active on a fresh database');
 
 select throws_ok(
   $$ insert into public.document_chunks (document_id, content, chunk_index, embedding)
@@ -61,17 +61,17 @@ select throws_ok(
 reset role;
 select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
 select is(
-  (select count(*)::int from public.search_chunks_vector(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text', 10, 0.5)),
+  (select count(*)::int from public.search_chunks_vector(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text-v1.5-prefixed', 10, 0.5)),
   1, 'vector search returns the low chunk only to a low user');
 select is(
   (select count(*)::int from public.search_chunks_vector(current_setting('test.q')::extensions.vector, 'test/other-1024', 10, 0.5)),
   0, 'vector search with another model id returns nothing');
 select is(
-  (select count(*)::int from public.search_chunks_hybrid(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text', 'torque wrench', 10, 0.5)),
+  (select count(*)::int from public.search_chunks_hybrid(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text-v1.5-prefixed', 'torque wrench', 10, 0.5)),
   1, 'hybrid search hides the high chunk from a low user');
 select is(
   (select count(*)::int
-     from public.search_chunks_hybrid(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text', 'secret canary', 10, 0.5)
+     from public.search_chunks_hybrid(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text-v1.5-prefixed', 'secret canary', 10, 0.5)
     where document_id = '20000000-0000-0000-0000-000000000002'),
   0, 'hybrid search never returns the high canary to a low user');
 
@@ -90,14 +90,32 @@ select throws_ok(
 reset role;
 select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
 select is(
-  (select count(*)::int from public.search_chunks_hybrid(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text', 'torque wrench', 10, 0.5)),
+  (select count(*)::int from public.search_chunks_hybrid(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text-v1.5-prefixed', 'torque wrench', 10, 0.5)),
   2, 'an admin finds both chunks');
 select lives_ok(
   $$ select public.request_embedding_model_switch('test/other-1024') $$,
   'an admin can queue a model switch');
 select is(
-  (select id from public.embedding_models where is_active), 'ollama/nomic-embed-text',
+  (select id from public.embedding_models where is_active), 'ollama/nomic-embed-text-v1.5-prefixed',
   'the active model does not change until the re-index job completes');
+
+
+-- -------------------------------------------- prefixes (migration 20261221000500)
+reset role;
+select is(
+  (select id || '|' || query_prefix || '|' || document_prefix from public.embedding_models
+    where id = 'ollama/nomic-embed-text-v1.5-prefixed'),
+  'ollama/nomic-embed-text-v1.5-prefixed|search_query: |search_document: ',
+  'the prefixed nomic model is registered with the model card''s task prefixes');
+select throws_ok(
+  $$ update public.embedding_models set query_prefix = '' where id = 'ollama/nomic-embed-text-v1.5-prefixed' $$,
+  '42501', null, 'the prefixes of a registered model cannot change (stored vectors depend on them)');
+select throws_ok(
+  $$ update public.embedding_models set dimension = 1024 where id = 'ollama/nomic-embed-text' $$,
+  '42501', null, 'the dimension of a registered model cannot change');
+select lives_ok(
+  $$ update public.embedding_models set is_active = is_active $$,
+  'activation can still change');
 
 select * from finish();
 rollback;

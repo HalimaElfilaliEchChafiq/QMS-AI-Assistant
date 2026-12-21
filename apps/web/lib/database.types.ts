@@ -374,26 +374,32 @@ export type Database = {
         Row: {
           created_at: string
           dimension: number
+          document_prefix: string
           id: string
           is_active: boolean
           model: string
           provider: string
+          query_prefix: string
         }
         Insert: {
           created_at?: string
           dimension: number
+          document_prefix?: string
           id: string
           is_active?: boolean
           model: string
           provider: string
+          query_prefix?: string
         }
         Update: {
           created_at?: string
           dimension?: number
+          document_prefix?: string
           id?: string
           is_active?: boolean
           model?: string
           provider?: string
+          query_prefix?: string
         }
         Relationships: []
       }

@@ -9,7 +9,7 @@
 import { type SupabaseClient } from '@supabase/supabase-js';
 
 import { type Chunk, chunkText } from './chunking';
-import { EmbeddingError, type EmbeddingModelRow, type EmbeddingProvider, createEmbeddingProviderForModel } from './embeddings';
+import { EMBEDDING_MODEL_COLUMNS, EmbeddingError, type EmbeddingModelRow, type EmbeddingProvider, createEmbeddingProviderForModel } from './embeddings';
 import { getActiveEmbeddingModel } from './hybrid-search';
 
 export type Chunker = (text: string) => Chunk[];
@@ -85,7 +85,7 @@ export async function ingestDocumentText(
     const model = await getActiveEmbeddingModel(db);
     if (!model) throw new IngestionError('No active embedding model is registered.');
     const provider = factory(model);
-    const vectors = await provider.embedBatch(chunks.map((c) => c.content));
+    const vectors = await provider.embedDocuments(chunks.map((c) => c.content));
 
     // One transaction: the previous chunks are replaced only if every new chunk is stored.
     const payload = chunks.map((c, i) => ({
@@ -152,7 +152,7 @@ export async function runReindexJob(
   try {
     const { data: model, error: modelError } = await db
       .from('embedding_models')
-      .select('id, provider, model, dimension')
+      .select(EMBEDDING_MODEL_COLUMNS)
       .eq('id', targetModelId)
       .single();
     if (modelError || !model) throw new IngestionError(`Unknown target model ${targetModelId}`);
@@ -175,7 +175,7 @@ export async function runReindexJob(
         const rows = (batch ?? []) as Array<{ id: string; content: string }>;
         if (rows.length === 0) break;
 
-        const vectors = await provider.embedBatch(rows.map((r) => r.content));
+        const vectors = await provider.embedDocuments(rows.map((r) => r.content));
         for (const [k, row] of rows.entries()) {
           const { error: updateError } = await db
             .from('document_chunks')

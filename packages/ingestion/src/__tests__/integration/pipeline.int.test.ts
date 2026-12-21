@@ -17,7 +17,7 @@ import { ingestDocumentText, runReindexJob } from '../../pipeline';
 import { type LocalSupabase, assertDisposableDatabase, createUserClient, localSupabase, serviceClient } from './local-supabase';
 
 const DIM = 768;
-const DEFAULT_MODEL = 'ollama/nomic-embed-text';
+const DEFAULT_MODEL = 'ollama/nomic-embed-text-v1.5-prefixed';
 const ALT_MODEL = `test/hash-embed-${randomUUID().slice(0, 8)}:0.6b`;
 
 /** Bag-of-words hashing embedder: texts sharing words get similar vectors. */
@@ -31,7 +31,7 @@ function hashEmbedder(modelId: string): EmbeddingProvider {
     const norm = Math.hypot(...v) || 1;
     return v.map((x) => x / norm);
   };
-  return { modelId, dimension: DIM, embed: async (t) => embed(t), embedBatch: async (ts) => ts.map(embed) };
+  return { modelId, dimension: DIM, embedQuery: async (t) => embed(t), embedDocuments: async (ts) => ts.map(embed) };
 }
 const factory = (row: EmbeddingModelRow) => hashEmbedder(row.id);
 
@@ -122,7 +122,7 @@ describe.skipIf(!conn)('ingestion pipeline and retrieval (local Supabase)', () =
     const id = await createDocument(`Embedder down ${run}`, 'low');
     const down = (row: EmbeddingModelRow): EmbeddingProvider => ({
       ...hashEmbedder(row.id),
-      embedBatch: () => Promise.reject(new EmbeddingError('Ollama embedding failed with HTTP 503')),
+      embedDocuments: () => Promise.reject(new EmbeddingError('Ollama embedding failed with HTTP 503')),
     });
     await expect(ingestDocumentText(admin, id, 'Some text to index.', { providerFactory: down })).rejects.toThrow(/HTTP 503/);
     const { data: doc } = await admin.from('documents').select('ingestion_status, ingestion_error').eq('id', id).single();
@@ -133,7 +133,7 @@ describe.skipIf(!conn)('ingestion pipeline and retrieval (local Supabase)', () =
     const id = await createDocument(`Bad reply ${run}`, 'low');
     const garbled = (row: EmbeddingModelRow): EmbeddingProvider => ({
       ...hashEmbedder(row.id),
-      embedBatch: () => Promise.reject(new SyntaxError('Unexpected token < in JSON at position 0: <html>internal proxy page</html>')),
+      embedDocuments: () => Promise.reject(new SyntaxError('Unexpected token < in JSON at position 0: <html>internal proxy page</html>')),
     });
     await expect(ingestDocumentText(admin, id, 'Some text to index.', { providerFactory: garbled })).rejects.toThrow(SyntaxError);
     const { data: doc } = await admin.from('documents').select('ingestion_error').eq('id', id).single();
@@ -168,7 +168,7 @@ describe.skipIf(!conn)('ingestion pipeline and retrieval (local Supabase)', () =
   });
 
   it('only compares a query with vectors of the same model (finding A.1.3)', async () => {
-    const vector = `[${(await hashEmbedder(DEFAULT_MODEL).embed('calibration')).join(',')}]`;
+    const vector = `[${(await hashEmbedder(DEFAULT_MODEL).embedQuery('calibration')).join(',')}]`;
     const { data: sameModel, error } = await highUser.client.rpc('search_chunks_vector', {
       query_embedding: vector,
       query_model_id: DEFAULT_MODEL,
