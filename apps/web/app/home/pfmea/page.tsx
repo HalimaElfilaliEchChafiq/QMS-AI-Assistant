@@ -10,7 +10,6 @@ import {
   Loader2,
   Plus,
   ShieldCheck,
-  Trash2,
   X,
 } from 'lucide-react';
 

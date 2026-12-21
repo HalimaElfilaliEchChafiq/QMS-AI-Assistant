@@ -118,7 +118,6 @@ export function ChatInput({
         <FileUploadButton
           attachments={attachments}
           onFileAttached={onFileAttached}
-          onRemoveAttachment={onRemoveAttachment}
           disabled={disabled || attachments.length >= 10}
         />
 

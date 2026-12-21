@@ -1,4 +1,4 @@
-import { BarChart3, ClipboardCheck, FileSearch, FileUp, Home, LineChart, MessageSquare, ScrollText, Settings, Shield, ShieldCheck, User, Users } from 'lucide-react';
+import { ClipboardCheck, FileSearch, FileUp, Home, LineChart, MessageSquare, ScrollText, Settings, ShieldCheck, User, Users } from 'lucide-react';
 import { z } from 'zod';
 
 import { NavigationConfigSchema } from '@kit/ui/navigation-schema';

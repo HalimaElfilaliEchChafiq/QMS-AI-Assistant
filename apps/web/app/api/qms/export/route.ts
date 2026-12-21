@@ -14,7 +14,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  AlignmentType,
   Document,
   HeadingLevel,
   Packer,
@@ -24,7 +23,6 @@ import {
   TableRow,
   TextRun,
   WidthType,
-  BorderStyle,
 } from 'docx';
 import { jsPDF } from 'jspdf';
 

@@ -15,7 +15,6 @@
 
 import type { SearchResult } from '@kit/ingestion/hybrid-search';
 
-import type { ConfidenceLevel } from './confidence';
 import {
   type EpisodicMemory,
   formatEpisodicBlock,

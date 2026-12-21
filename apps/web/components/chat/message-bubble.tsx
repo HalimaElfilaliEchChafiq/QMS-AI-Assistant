@@ -386,7 +386,7 @@ export function MessageBubble({ msg }: { msg: ChatMessage }) {
                           {src.excerpt && (
                             <AccordionContent className="px-3 pb-3 pt-1">
                               <div className="text-xs text-muted-foreground bg-muted/30 p-2 rounded-md italic border-l-2 border-primary/40">
-                                "{src.excerpt}"
+                                &ldquo;{src.excerpt}&rdquo;
                               </div>
                             </AccordionContent>
                           )}

@@ -35,7 +35,6 @@ import {
 import {
   buildSystemPrompt,
   type LanguageMode,
-  type SourceForMessage,
 } from '@kit/llm/prompts';
 
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';

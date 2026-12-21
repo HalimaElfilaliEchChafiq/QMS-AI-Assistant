@@ -56,12 +56,10 @@ export interface AttachedFile {
 export function FileUploadButton({
   onFileAttached,
   attachments,
-  onRemoveAttachment,
   disabled,
 }: {
   onFileAttached: (attached: AttachedFile) => void;
   attachments: AttachedFile[];
-  onRemoveAttachment: (fileName: string) => void;
   disabled?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -168,7 +166,9 @@ export function FileUploadButton({
         {attachments.length < 10 && (
         <button
           onClick={() => inputRef.current?.click()}
-          disabled={disabled}
+          disabled={disabled || extracting}
+          aria-busy={extracting}
+          aria-label="Attach a file"
           className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-all hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           title="Attach file (image, PDF, DOCX) — temporary context, not permanently ingested"
         >

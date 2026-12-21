@@ -42,7 +42,7 @@ interface InsightItem {
 // ---------------------------------------------------------------------------
 // POST /api/qms/insights — Generate new AI insights
 // ---------------------------------------------------------------------------
-export async function POST(request: NextRequest) {
+export async function POST() {
   try {
     const supabase = getSupabaseServerClient();
     const {

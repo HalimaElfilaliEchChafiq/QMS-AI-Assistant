@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState, useTransition } from 'react';
 
 import {
   CheckCircle2,
-  ChevronDown,
   Edit,
   FileUp,
   Loader2,
