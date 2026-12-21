@@ -1,0 +1,140 @@
+/**
+ * PFMEA row schema (AIAG-VDA 7-step structure, steps 2-6 flattened into one
+ * row per failure chain) with validation and deterministic repair.
+ *
+ * The LLM proposes rows as JSON. Rows are validated with Zod; Action
+ * Priority is always recomputed here and any AP value supplied by the model
+ * is discarded.
+ */
+import { z } from 'zod';
+
+import { type ActionPriority, RATING_MAX, RATING_MIN, computeActionPriority } from './action-priority';
+
+const rating = z.number().int().min(RATING_MIN).max(RATING_MAX);
+const text = z.string().trim().min(1);
+
+/** What the model is asked to produce for one failure chain. */
+export const pfmeaDraftRowSchema = z.object({
+  processStep: text,
+  processFunction: text,
+  failureMode: text,
+  failureEffect: text,
+  failureCause: text,
+  preventionControl: z.string().trim().default(''),
+  detectionControl: z.string().trim().default(''),
+  severity: rating,
+  occurrence: rating,
+  detection: rating,
+});
+
+export type PfmeaDraftRow = z.infer<typeof pfmeaDraftRowSchema>;
+
+export interface PfmeaRow extends PfmeaDraftRow {
+  actionPriority: ActionPriority;
+}
+
+export const pfmeaDraftSchema = z.object({ rows: z.array(pfmeaDraftRowSchema).min(1) });
+
+export interface RowIssue {
+  index: number;
+  path: string;
+  message: string;
+}
+
+export interface PfmeaValidationResult {
+  rows: PfmeaRow[];
+  invalid: Array<{ index: number; raw: unknown; issues: RowIssue[] }>;
+  /** Rows that needed a deterministic repair before they validated. */
+  repairedIndexes: number[];
+  /** Share of rows valid without any repair, 0..1. */
+  firstPassValidRate: number;
+}
+
+const RATING_FIELDS = ['severity', 'occurrence', 'detection'] as const;
+const TEXT_FIELDS = ['processStep', 'processFunction', 'failureMode', 'failureEffect', 'failureCause'] as const;
+
+/**
+ * Deterministic, conservative repairs for common model mistakes:
+ * numeric strings ("7") and floats with an integer value (7.0) for ratings,
+ * snake_case keys. Values outside 1..10 are never clamped: they stay invalid
+ * and are flagged so an engineer decides.
+ */
+export function repairDraftRow(raw: unknown): unknown {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  const source = raw as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(source)) {
+    out[key.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())] = value;
+  }
+  for (const field of RATING_FIELDS) {
+    const value = out[field];
+    if (typeof value === 'string' && /^\s*\d+(\.0+)?\s*$/.test(value)) out[field] = Number(value);
+  }
+  for (const field of TEXT_FIELDS) {
+    if (typeof out[field] === 'number') out[field] = String(out[field]);
+  }
+  return out;
+}
+
+function toIssues(index: number, error: z.ZodError): RowIssue[] {
+  return error.issues.map((issue) => ({ index, path: issue.path.join('.'), message: issue.message }));
+}
+
+function finalize(row: PfmeaDraftRow): PfmeaRow {
+  return { ...row, actionPriority: computeActionPriority(row.severity, row.occurrence, row.detection) };
+}
+
+/** Validate model output rows, repairing what can be repaired safely. */
+export function validatePfmeaRows(rawRows: readonly unknown[]): PfmeaValidationResult {
+  const rows: PfmeaRow[] = [];
+  const invalid: PfmeaValidationResult['invalid'] = [];
+  const repairedIndexes: number[] = [];
+  let firstPass = 0;
+
+  rawRows.forEach((raw, index) => {
+    const direct = pfmeaDraftRowSchema.safeParse(raw);
+    if (direct.success) {
+      firstPass++;
+      rows.push(finalize(direct.data));
+      return;
+    }
+    const repaired = pfmeaDraftRowSchema.safeParse(repairDraftRow(raw));
+    if (repaired.success) {
+      repairedIndexes.push(index);
+      rows.push(finalize(repaired.data));
+      return;
+    }
+    invalid.push({ index, raw, issues: toIssues(index, repaired.error) });
+  });
+
+  return {
+    rows,
+    invalid,
+    repairedIndexes,
+    firstPassValidRate: rawRows.length === 0 ? 0 : firstPass / rawRows.length,
+  };
+}
+
+/** JSON schema handed to Ollama / OpenAI-compatible structured output. */
+export const PFMEA_DRAFT_JSON_SCHEMA = {
+  type: 'object',
+  required: ['rows'],
+  properties: {
+    rows: {
+      type: 'array',
+      minItems: 1,
+      items: {
+        type: 'object',
+        required: [...TEXT_FIELDS, 'preventionControl', 'detectionControl', ...RATING_FIELDS],
+        properties: {
+          ...Object.fromEntries(TEXT_FIELDS.map((f) => [f, { type: 'string', minLength: 1 }])),
+          preventionControl: { type: 'string' },
+          detectionControl: { type: 'string' },
+          ...Object.fromEntries(
+            RATING_FIELDS.map((f) => [f, { type: 'integer', minimum: RATING_MIN, maximum: RATING_MAX }]),
+          ),
+        },
+      },
+    },
+  },
+} as const;

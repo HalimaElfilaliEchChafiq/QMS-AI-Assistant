@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+
+import { PFMEA_DRAFT_JSON_SCHEMA, repairDraftRow, validatePfmeaRows } from '../pfmea';
+
+const valid = {
+  processStep: 'OP20 Press-fit bearing',
+  processFunction: 'Press bearing to depth 12.0 +/- 0.1 mm',
+  failureMode: 'Bearing pressed short of depth',
+  failureEffect: 'Axial play at end of line; noise complaint at customer',
+  failureCause: 'Press stroke stop worn',
+  preventionControl: 'Weekly stop-block wear check',
+  detectionControl: '100 % force-displacement monitoring',
+  severity: 7,
+  occurrence: 4,
+  detection: 3,
+};
+
+describe('validatePfmeaRows', () => {
+  it('accepts a valid row and computes AP deterministically', () => {
+    const result = validatePfmeaRows([valid]);
+    expect(result.invalid).toEqual([]);
+    expect(result.rows[0]!.actionPriority).toBe('M');
+    expect(result.firstPassValidRate).toBe(1);
+  });
+
+  it('ignores an AP proposed by the model', () => {
+    const result = validatePfmeaRows([{ ...valid, actionPriority: 'L' }]);
+    expect(result.rows[0]!.actionPriority).toBe('M');
+  });
+
+  it('repairs numeric strings and snake_case keys, and counts them as repaired', () => {
+    const raw = {
+      process_step: valid.processStep,
+      process_function: valid.processFunction,
+      failure_mode: valid.failureMode,
+      failure_effect: valid.failureEffect,
+      failure_cause: valid.failureCause,
+      severity: '9',
+      occurrence: '8.0',
+      detection: 2,
+    };
+    const result = validatePfmeaRows([raw]);
+    expect(result.invalid).toEqual([]);
+    expect(result.repairedIndexes).toEqual([0]);
+    expect(result.rows[0]).toMatchObject({ severity: 9, occurrence: 8, actionPriority: 'H' });
+    expect(result.firstPassValidRate).toBe(0);
+  });
+
+  it('never clamps an out-of-range rating: the row is flagged', () => {
+    const result = validatePfmeaRows([{ ...valid, severity: 11 }, { ...valid, detection: 0 }]);
+    expect(result.rows).toEqual([]);
+    expect(result.invalid.map((i) => i.issues[0]!.path)).toEqual(['severity', 'detection']);
+  });
+
+  it('flags non-integer ratings and empty text fields', () => {
+    const result = validatePfmeaRows([{ ...valid, occurrence: 4.5 }, { ...valid, failureMode: '   ' }]);
+    expect(result.invalid).toHaveLength(2);
+    expect(result.invalid[1]!.issues[0]!.path).toBe('failureMode');
+  });
+
+  it('flags non-object rows without throwing', () => {
+    const result = validatePfmeaRows([null, 'row', [1, 2]]);
+    expect(result.invalid).toHaveLength(3);
+    expect(result.firstPassValidRate).toBe(0);
+  });
+
+  it('defaults missing control fields to empty strings', () => {
+    const { preventionControl: _p, detectionControl: _d, ...rest } = valid;
+    const result = validatePfmeaRows([rest]);
+    expect(result.rows[0]).toMatchObject({ preventionControl: '', detectionControl: '' });
+  });
+
+  it('reports a zero first-pass rate for an empty input', () => {
+    expect(validatePfmeaRows([]).firstPassValidRate).toBe(0);
+  });
+
+  it('computes the first-pass rate over mixed input', () => {
+    const result = validatePfmeaRows([valid, { ...valid, severity: '5' }, { ...valid, severity: 0 }, valid]);
+    expect(result.firstPassValidRate).toBe(0.5);
+    expect(result.rows).toHaveLength(3);
+  });
+});
+
+describe('repairDraftRow', () => {
+  it('returns non-objects unchanged', () => {
+    expect(repairDraftRow(null)).toBeNull();
+    expect(repairDraftRow(3)).toBe(3);
+  });
+  it('does not coerce non-numeric strings', () => {
+    expect(repairDraftRow({ severity: 'high' })).toEqual({ severity: 'high' });
+  });
+  it('converts numeric text fields to strings', () => {
+    expect(repairDraftRow({ processStep: 20 })).toEqual({ processStep: '20' });
+  });
+});
+
+describe('PFMEA_DRAFT_JSON_SCHEMA', () => {
+  it('constrains ratings to integers 1..10', () => {
+    const item = PFMEA_DRAFT_JSON_SCHEMA.properties.rows.items;
+    expect(item.properties).toMatchObject({ severity: { type: 'integer', minimum: 1, maximum: 10 } });
+    expect(item.required).toContain('failureCause');
+  });
+});
