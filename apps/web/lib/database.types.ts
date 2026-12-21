@@ -312,11 +312,15 @@ export type Database = {
       }
       documents: {
         Row: {
+          chunk_count: number
           criticality: Database["public"]["Enums"]["criticality_level"]
           doc_type: string | null
           file_path: string
           id: string
+          indexed_at: string | null
           ingested_at: string | null
+          ingestion_error: string | null
+          ingestion_status: string
           language: string | null
           owner: string | null
           site: string | null
@@ -326,11 +330,15 @@ export type Database = {
           version: string | null
         }
         Insert: {
+          chunk_count?: number
           criticality: Database["public"]["Enums"]["criticality_level"]
           doc_type?: string | null
           file_path: string
           id?: string
+          indexed_at?: string | null
           ingested_at?: string | null
+          ingestion_error?: string | null
+          ingestion_status?: string
           language?: string | null
           owner?: string | null
           site?: string | null
@@ -340,11 +348,15 @@ export type Database = {
           version?: string | null
         }
         Update: {
+          chunk_count?: number
           criticality?: Database["public"]["Enums"]["criticality_level"]
           doc_type?: string | null
           file_path?: string
           id?: string
+          indexed_at?: string | null
           ingested_at?: string | null
+          ingestion_error?: string | null
+          ingestion_status?: string
           language?: string | null
           owner?: string | null
           site?: string | null
@@ -384,7 +396,6 @@ export type Database = {
       }
       llm_config: {
         Row: {
-          cloud_base_url: string | null
           cloud_model: string
           cloud_provider: string
           deployment_mode: string
@@ -394,7 +405,6 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
-          cloud_base_url?: string | null
           cloud_model?: string
           cloud_provider?: string
           deployment_mode?: string
@@ -404,7 +414,6 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
-          cloud_base_url?: string | null
           cloud_model?: string
           cloud_provider?: string
           deployment_mode?: string
@@ -441,32 +450,41 @@ export type Database = {
       }
       pfmea_reports: {
         Row: {
+          ap_table_id: string | null
           created_at: string | null
           defects: Json
           generated_content: string
           id: string
+          invalid_rows: Json
           process: string
           product: string
+          rows: Json
           template_ids: Json
           user_id: string
         }
         Insert: {
+          ap_table_id?: string | null
           created_at?: string | null
           defects?: Json
           generated_content?: string
           id?: string
+          invalid_rows?: Json
           process: string
           product: string
+          rows?: Json
           template_ids?: Json
           user_id: string
         }
         Update: {
+          ap_table_id?: string | null
           created_at?: string | null
           defects?: Json
           generated_content?: string
           id?: string
+          invalid_rows?: Json
           process?: string
           product?: string
+          rows?: Json
           template_ids?: Json
           user_id?: string
         }
@@ -518,10 +536,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      activate_embedding_model: {
-        Args: { target_model_id: string }
-        Returns: number
-      }
       admin_set_user_access: {
         Args: {
           new_criticality: Database["public"]["Enums"]["criticality_level"]
@@ -530,6 +544,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      complete_reindex_job: { Args: { job_id: number }; Returns: undefined }
       criticality_order: {
         Args: { level: Database["public"]["Enums"]["criticality_level"] }
         Returns: number
@@ -541,6 +556,10 @@ export type Database = {
       current_user_role: {
         Args: never
         Returns: Database["public"]["Enums"]["app_role"]
+      }
+      request_embedding_model_switch: {
+        Args: { target_model_id: string }
+        Returns: number
       }
       search_chunks_fulltext: {
         Args: { match_count?: number; search_query: string }

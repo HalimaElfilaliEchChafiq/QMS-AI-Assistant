@@ -1,0 +1,156 @@
+{
+  "id": "aiag-vda-2019-public-reconstruction",
+  "title": "Action Priority (AP) for DFMEA and PFMEA",
+  "statement": "Action Priority follows the AIAG-VDA 2019 logic, reconstructed from public sources.",
+  "status": "reconstructed",
+  "method": "Each cell takes the value most sources agree on. A tie is resolved to the higher priority. Rows are severity band -> occurrence band -> four letters for the detection bands in the order 7-10, 5-6, 2-4, 1. See docs/adr/0005-action-priority-table.md.",
+  "accessed": "2026-12-21",
+  "tieBreak": "higher",
+  "bands": {
+    "severity": [[9, 10], [7, 8], [4, 6], [2, 3], [1, 1]],
+    "occurrence": [[8, 10], [6, 7], [4, 5], [2, 3], [1, 1]],
+    "detection": [[7, 10], [5, 6], [2, 4], [1, 1]]
+  },
+  "rows": {
+    "9-10": { "8-10": "HHHH", "6-7": "HHHH", "4-5": "HHHM", "2-3": "HMLL", "1": "LLLL" },
+    "7-8": { "8-10": "HHHH", "6-7": "HHHM", "4-5": "HMMM", "2-3": "MMLL", "1": "LLLL" },
+    "4-6": { "8-10": "HHMM", "6-7": "MMML", "4-5": "MLLL", "2-3": "LLLL", "1": "LLLL" },
+    "2-3": { "8-10": "MMLL", "6-7": "LLLL", "4-5": "LLLL", "2-3": "LLLL", "1": "LLLL" },
+    "1": { "8-10": "LLLL", "6-7": "LLLL", "4-5": "LLLL", "2-3": "LLLL", "1": "LLLL" }
+  },
+  "sources": [
+    {
+      "id": "relyence",
+      "title": "FMEA AP (Action Priority), Relyence User Guide",
+      "publisher": "Relyence Corporation (FMEA software vendor)",
+      "url": "https://relyence.com/help/user-guide/fmea-ap.html",
+      "kind": "full table",
+      "rows": {
+        "9-10": { "8-10": "HHHH", "6-7": "HHHH", "4-5": "HHHM", "2-3": "HMLL", "1": "LLLL" },
+        "7-8": { "8-10": "HHHH", "6-7": "HHHM", "4-5": "HMMM", "2-3": "MMLL", "1": "LLLL" },
+        "4-6": { "8-10": "HHMM", "6-7": "MMML", "4-5": "MLLL", "2-3": "LLLL", "1": "LLLL" },
+        "2-3": { "8-10": "MMLL", "6-7": "LLLL", "4-5": "LLLL", "2-3": "LLLL", "1": "LLLL" },
+        "1": { "8-10": "LLLL", "6-7": "LLLL", "4-5": "LLLL", "2-3": "LLLL", "1": "LLLL" }
+      }
+    },
+    {
+      "id": "ijser-2021",
+      "title": "Action Priority in new FMEA as factor for Resources Management in Risk Reduction, Table 1",
+      "publisher": "F. Anackovski, I. Kuzmanov, R. Pasic; International Journal of Scientific & Engineering Research 12(4), 2021 (university repository eprints.uklo.edu.mk)",
+      "url": "https://eprints.uklo.edu.mk/id/eprint/6566/1/Action%20Priority%20in%20new%20FMEA%20as%20factor%20for%20Resources%20Management%20in%20Risk%20Reduction.pdf",
+      "kind": "full table",
+      "rows": {
+        "9-10": { "8-10": "HHHH", "6-7": "HHHH", "4-5": "HHHM", "2-3": "HMLL", "1": "LLLL" },
+        "7-8": { "8-10": "HHHH", "6-7": "HHHM", "4-5": "HMMM", "2-3": "MMLL", "1": "LLLL" },
+        "4-6": { "8-10": "HHMM", "6-7": "MMML", "4-5": "MLLL", "2-3": "LLLL", "1": "LLLL" },
+        "2-3": { "8-10": "LLLL", "6-7": "LLLL", "4-5": "LLLL", "2-3": "LLLL", "1": "LLLL" },
+        "1": { "8-10": "LLLL", "6-7": "LLLL", "4-5": "LLLL", "2-3": "LLLL", "1": "LLLL" }
+      }
+    },
+    {
+      "id": "pdfcoffee-copy",
+      "title": "Action Priority Table - AIAG VDA FMEA (uploaded copy)",
+      "publisher": "Third-party upload on pdfcoffee.com, origin unknown",
+      "url": "https://pdfcoffee.com/action-priority-table-aiag-vda-fmea-pdf-free.html",
+      "kind": "partial table; cell letters read in table order, severity 2-3 and 1 not recoverable",
+      "rows": {
+        "9-10": { "8-10": "HHHH", "6-7": "HHHH", "4-5": "HHHM", "2-3": "HMLL", "1": "LLLL" },
+        "7-8": { "8-10": "HHHH", "6-7": "HHHM", "4-5": "HMMM", "2-3": "MMLL", "1": "LLLL" },
+        "4-6": { "8-10": "HHMM", "6-7": "MMML", "4-5": "MLLL", "2-3": "LLLL", "1": "LLLL" },
+        "2-3": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "????", "1": "????" },
+        "1": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "????", "1": "????" }
+      }
+    },
+    {
+      "id": "tacit-ai",
+      "title": "FMEA Severity, Occurrence, Detection Tables and AP vs RPN",
+      "publisher": "Tacit AI, Inc. (FMEA software vendor)",
+      "url": "https://tacitx.ai/blog/fmea-rating-tables-action-priority/",
+      "kind": "rules stated in prose",
+      "rows": {
+        "9-10": { "8-10": "HHHH", "6-7": "HHHH", "4-5": "HHHM", "2-3": "HMLL", "1": "LLLL" },
+        "7-8": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "????", "1": "LLLL" },
+        "4-6": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "????", "1": "LLLL" },
+        "2-3": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "????", "1": "LLLL" },
+        "1": { "8-10": "LLLL", "6-7": "LLLL", "4-5": "LLLL", "2-3": "LLLL", "1": "LLLL" }
+      }
+    },
+    {
+      "id": "vda-qmc-2018-draft",
+      "title": "FMEA Alignment AIAG and VDA, Design FMEA Action Priority (Extract), slide 16",
+      "publisher": "VDA QMC, hosted by SMMT (2018 pre-publication extract; its middle severity bands differ from the 2019 table and are not used)",
+      "url": "https://www.smmtqm.co.uk/wp-content/uploads/sites/6/2018/11/20181120_SMMT-AQMS-FMEA-Alignment-AIAG-and-VDA_en.pdf",
+      "kind": "extract",
+      "rows": {
+        "9-10": { "8-10": "HHHH", "6-7": "HHHH", "4-5": "H???", "2-3": "????", "1": "????" },
+        "7-8": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "????", "1": "????" },
+        "4-6": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "????", "1": "????" },
+        "2-3": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "????", "1": "????" },
+        "1": { "8-10": "LLLL", "6-7": "LLLL", "4-5": "LLLL", "2-3": "LLLL", "1": "LLLL" }
+      }
+    },
+    {
+      "id": "quality-assist",
+      "title": "Action Priority in FMEA (AIAG-VDA Standard), worked examples",
+      "publisher": "Quality Assist (consultancy)",
+      "url": "https://quasist.com/fmea/action-priority-in-fmea/",
+      "kind": "worked examples (S10 O2 D2 H; S10 O2 D3 H; S9 O4 D3 M; S9 O4 D7 H; S5 O6 D6 M; S2 O2 D3 L; S3 O6 D5 L)",
+      "rows": {
+        "9-10": { "8-10": "????", "6-7": "????", "4-5": "H?M?", "2-3": "??H?", "1": "????" },
+        "7-8": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "????", "1": "????" },
+        "4-6": { "8-10": "????", "6-7": "?M??", "4-5": "????", "2-3": "????", "1": "????" },
+        "2-3": { "8-10": "????", "6-7": "?L??", "4-5": "????", "2-3": "??L?", "1": "????" },
+        "1": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "????", "1": "????" }
+      }
+    },
+    {
+      "id": "nextfmea",
+      "title": "Action Priority (AP) vs RPN, worked examples",
+      "publisher": "NextFMEA (FMEA software vendor)",
+      "url": "https://nextfmea.com/resources/action-priority-ap-vs-rpn-why-aiag-vda-made-switch",
+      "kind": "worked examples (S10 O2 D2 H; S6 O4 D4 M; S3 O5 D6 L)",
+      "rows": {
+        "9-10": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "??H?", "1": "????" },
+        "7-8": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "????", "1": "????" },
+        "4-6": { "8-10": "????", "6-7": "????", "4-5": "??M?", "2-3": "????", "1": "????" },
+        "2-3": { "8-10": "????", "6-7": "????", "4-5": "?L??", "2-3": "????", "1": "????" },
+        "1": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "????", "1": "????" }
+      }
+    },
+    {
+      "id": "metricmech",
+      "title": "FMEA Action Priority (AP): AIAG-VDA Tables vs RPN, 'Typical AP' summary",
+      "publisher": "MetricMech (consultancy); simplified rules, not a transcription",
+      "url": "https://metricmech.com/articles/fmea-action-priority",
+      "kind": "simplified rules (S9-10 with O 2 or more: H for any D; S9-10 with O 1 and D 2-10: M)",
+      "rows": {
+        "9-10": { "8-10": "HHHH", "6-7": "HHHH", "4-5": "HHHH", "2-3": "HHHH", "1": "MMM?" },
+        "7-8": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "????", "1": "????" },
+        "4-6": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "????", "1": "????" },
+        "2-3": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "????", "1": "????" },
+        "1": { "8-10": "????", "6-7": "????", "4-5": "????", "2-3": "????", "1": "????" }
+      }
+    }
+  ],
+  "excludedSources": [
+    { "url": "https://fmearatings.com/aiag-vda-fmea-tables", "reason": "Internally inconsistent: its severity-1 rows contain Medium, which contradicts every other source and the definition of severity 1 (no discernible effect)." },
+    { "url": "https://quality-one.com/aiag-vda-fmea/", "reason": "Describes AP but shows no table." },
+    { "url": "https://www.mdpi.com/2076-3417/16/5/2591", "reason": "No S/O/D grid in the article text." },
+    { "url": "https://www.iqasystem.com/support/fmea-studio/risk-evaluation-with-ap-action-priority/", "reason": "Table shown only as screenshots." },
+    { "url": "https://fmea.exiton.net/learn/action-priority-guide.html", "reason": "Host did not resolve on 2026-12-21." },
+    { "url": "https://qhubio.com/fmea-action-priority-guide", "reason": "Connection timed out on 2026-12-21." }
+  ],
+  "cellNotes": [
+    { "severity": "9-10", "occurrence": "2-3", "detection": "2-4", "value": "L", "votes": { "L": 4, "H": 3 }, "note": "The four table sources (Relyence, IJSER, pdfcoffee copy, Tacit AI) give L; two worked-example pages and one simplified summary give H. Majority L. Management review of severity 9-10 effects still applies." },
+    { "severity": "9-10", "occurrence": "2-3", "detection": "5-6", "value": "M", "votes": { "M": 4, "H": 1 }, "note": "Only the simplified MetricMech summary gives H." },
+    { "severity": "9-10", "occurrence": "2-3", "detection": "1", "value": "L", "votes": { "L": 4, "H": 1 }, "note": "Only the simplified MetricMech summary gives H." },
+    { "severity": "9-10", "occurrence": "4-5", "detection": "2-4", "value": "H", "votes": { "H": 5, "M": 1 }, "note": "One Quality Assist example (S9 O4 D3) gives M." },
+    { "severity": "9-10", "occurrence": "4-5", "detection": "1", "value": "M", "votes": { "M": 4, "H": 1 }, "note": "Only the simplified MetricMech summary gives H." },
+    { "severity": "9-10", "occurrence": "1", "detection": "7-10", "value": "L", "votes": { "L": 4, "M": 1 }, "note": "Only the simplified MetricMech summary gives M." },
+    { "severity": "9-10", "occurrence": "1", "detection": "5-6", "value": "L", "votes": { "L": 4, "M": 1 }, "note": "Only the simplified MetricMech summary gives M." },
+    { "severity": "9-10", "occurrence": "1", "detection": "2-4", "value": "L", "votes": { "L": 4, "M": 1 }, "note": "Only the simplified MetricMech summary gives M." },
+    { "severity": "4-6", "occurrence": "4-5", "detection": "2-4", "value": "L", "votes": { "L": 3, "M": 1 }, "note": "One NextFMEA example (S6 O4 D4) gives M." },
+    { "severity": "2-3", "occurrence": "8-10", "detection": "7-10", "value": "M", "votes": { "M": 1, "L": 1 }, "note": "Tie between the two full tables (Relyence M, IJSER L), resolved to the higher priority by the tie-break rule." },
+    { "severity": "2-3", "occurrence": "8-10", "detection": "5-6", "value": "M", "votes": { "M": 1, "L": 1 }, "note": "Tie between the two full tables (Relyence M, IJSER L), resolved to the higher priority by the tie-break rule." }
+  ]
+}

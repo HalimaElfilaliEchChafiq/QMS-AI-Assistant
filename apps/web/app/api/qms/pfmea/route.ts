@@ -1,168 +1,144 @@
 /**
- * -------------------------------------------------------
- * API Route: PFMEA Generation (F3)
- * Étape 18 — Phase 5: Fonctions Métier QMS
+ * POST /api/qms/pfmea  Generate a PFMEA as validated, structured rows.
+ * GET  /api/qms/pfmea  List PFMEA reports (own reports; administrators see all).
  *
- * POST /api/qms/pfmea — Generate a PFMEA report
- * GET  /api/qms/pfmea — List user's PFMEA reports
- * -------------------------------------------------------
+ * The model proposes failure chains as JSON constrained by a JSON schema. The
+ * rows are validated with Zod and repaired deterministically where safe; the
+ * Action Priority of every row is computed by @kit/quality from the configured
+ * AP table (AP_TABLE_PATH or the table reconstructed from public sources). Any
+ * AP the model might produce is ignored.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { createLLMProvider } from '@kit/llm/client';
-import { HybridSearch } from '@kit/ingestion/hybrid-search';
+import { z } from 'zod';
 
-import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
+import { HybridSearch } from '@kit/ingestion/hybrid-search';
+import { createLLMProvider } from '@kit/llm/client';
+import { parseJsonAnswer } from '@kit/llm/providers';
+import { getConfiguredApTable } from '@kit/quality/ap-table-loader';
+import { PFMEA_DRAFT_JSON_SCHEMA, type PfmeaRow, validatePfmeaRows } from '@kit/quality/pfmea';
+import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
-// ---------------------------------------------------------------------------
-// POST /api/qms/pfmea — Generate PFMEA
-// ---------------------------------------------------------------------------
+import type { Json } from '~/lib/database.types';
+
+const REFERENCE_LIMIT = 6;
+const MAX_DEFECTS = 20;
+const MAX_TEXT = 500;
+
+const requestSchema = z.object({
+  process: z.string().trim().min(1, 'Process name is required').max(MAX_TEXT),
+  product: z.string().trim().min(1, 'Product name is required').max(MAX_TEXT),
+  defects: z
+    .array(z.object({ description: z.string().trim().max(MAX_TEXT), severity: z.string().trim().max(MAX_TEXT).optional() }))
+    .transform((defects) => defects.filter((d) => d.description.length > 0))
+    .pipe(z.array(z.any()).min(1, 'At least one defect is required').max(MAX_DEFECTS)),
+});
+
+const SYSTEM_PROMPT = `You are a process quality engineer preparing a PFMEA following the AIAG-VDA seven-step approach.
+For each known defect, describe one or more failure chains: process step, process function, failure mode,
+failure effect, failure cause, current prevention control, current detection control, and integer ratings
+from 1 to 10 for severity, occurrence and detection.
+Use the reference excerpts only as background on the organisation's processes; do not invent document names.
+Do not compute Action Priority or RPN; they are computed by the application.
+Answer with JSON that matches the provided schema.`;
+
+/** Deterministic Markdown summary kept for exports and older clients. */
+function rowsToMarkdown(rows: readonly PfmeaRow[]): string {
+  const header = '| Step | Failure mode | Effect | Cause | Prevention | Detection control | S | O | D | AP |';
+  const divider = '|---|---|---|---|---|---|---|---|---|---|';
+  const escape = (value: string) => value.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+  const body = rows.map((r) =>
+    `| ${[r.processStep, r.failureMode, r.failureEffect, r.failureCause, r.preventionControl, r.detectionControl].map(escape).join(' | ')} | ${r.severity} | ${r.occurrence} | ${r.detection} | ${r.actionPriority} |`,
+  );
+  return [header, divider, ...body].join('\n');
+}
+
 export async function POST(request: NextRequest) {
+  const logger = await getLogger();
   try {
     const supabase = getSupabaseServerClient();
     const {
       data: { user },
       error: authError,
     } = await supabase.auth.getUser();
-
     if (authError || !user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { process: processName, product, defects } = body as {
-      process: string;
-      product: string;
-      defects: Array<{ description: string; severity?: string }>;
-    };
+    const parsed = requestSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 });
+    }
+    const { process: processName, product } = parsed.data;
+    const defects = parsed.data.defects as Array<{ description: string; severity?: string }>;
 
-    // Validation
-    if (!processName?.trim()) {
-      return NextResponse.json(
-        { error: 'Process name is required' },
-        { status: 400 },
-      );
-    }
-    if (!product?.trim()) {
-      return NextResponse.json(
-        { error: 'Product name is required' },
-        { status: 400 },
-      );
-    }
-    if (!defects || !Array.isArray(defects) || defects.length === 0) {
-      return NextResponse.json(
-        { error: 'At least one defect is required' },
-        { status: 400 },
-      );
-    }
-
-    // 1. Search for PFMEA templates in the user's authorized scope
+    // Reference excerpts are searched with the user's own client, so RLS limits
+    // them to documents the user is cleared to read.
     const search = new HybridSearch(supabase);
-    const pfmeaQuery = `PFMEA AMDEC template ${processName} ${product} failure mode effects analysis`;
-    const searchResults = await search.search(pfmeaQuery, undefined, {
-      limit: 6,
-      similarityThreshold: 0.15,
+    const references = await search.search(`PFMEA ${processName} ${product} failure modes controls`, undefined, {
+      limit: REFERENCE_LIMIT,
     });
-
-    // 2. Anti-hallucination: if no relevant templates found, inform user
-    if (searchResults.length === 0) {
-      return NextResponse.json({
-        success: false,
-        noTemplates: true,
-        message:
-          'No relevant PFMEA templates or reference documents were found in your authorized document scope. Please ensure PFMEA templates have been ingested into the document base, or contact an administrator.',
-      });
-    }
-
-    // 3. Build PFMEA-specific LLM prompt
-    const templateContext = searchResults
-      .map(
-        (r, i) =>
-          `### Template ${i + 1}: ${r.document.title} (${r.document.docType || 'N/A'})\n${r.content}`,
-      )
+    const referenceContext = references
+      .map((r, i) => `[${i + 1}] ${r.document.title}\n${r.content}`)
       .join('\n\n');
 
-    const defectsList = defects
-      .map(
-        (d, i) =>
-          `${i + 1}. ${d.description}${d.severity ? ` (Severity: ${d.severity})` : ''}`,
-      )
+    const defectList = defects
+      .map((d, i) => `${i + 1}. ${d.description}${d.severity ? ` (reported severity: ${d.severity})` : ''}`)
       .join('\n');
 
-    const systemPrompt = `You are a QMS (Quality Management System) expert specializing in PFMEA (Process Failure Mode and Effects Analysis) / AMDEC reports.
-
-## Task
-Generate a comprehensive PFMEA report based on the provided context, templates, and defect information.
-
-## Reference Templates from Document Base
-${templateContext}
-
-## Instructions
-1. Use the templates above as structural references for the PFMEA format.
-2. For each defect listed, analyze: potential failure mode, potential effect(s), severity (S), potential cause(s), occurrence (O), current controls, detection (D), and RPN (Risk Priority Number = S × O × D).
-3. Include recommended actions for high-RPN items.
-4. Format the output as a structured PFMEA table in Markdown.
-5. Reference the source template(s) used at the end of the report.
-6. Use a scale of 1-10 for S, O, and D ratings.
-
-## IMPORTANT
-Only use information from the provided templates and the user's input. Do NOT invent procedures or standards not present in the document base.`;
-
-    const userPrompt = `Generate a PFMEA report for:
-
-**Process:** ${processName}
-**Product:** ${product}
-
-**Known Defects:**
-${defectsList}
-
-Please generate a complete, structured PFMEA report.`;
-
-    // 4. Call LLM
     const llm = await createLLMProvider();
-    const llmResponse = await llm.chat([
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userPrompt },
-    ]);
+    const answer = await llm.chat(
+      [
+        { role: 'system', content: SYSTEM_PROMPT },
+        {
+          role: 'user',
+          content: `Process: ${processName}\nProduct: ${product}\n\nKnown defects:\n${defectList}\n\nReference excerpts:\n${referenceContext || '(none found)'}`,
+        },
+      ],
+      { jsonSchema: PFMEA_DRAFT_JSON_SCHEMA },
+    );
 
-    // 5. Save to database
-    const adminClient = getSupabaseServerAdminClient();
-    const templateIds = searchResults.map((r) => ({
-      documentId: r.documentId,
-      title: r.document.title,
-    }));
+    const draft = parseJsonAnswer(answer.content);
+    const rawRows =
+      draft && typeof draft === 'object' && Array.isArray((draft as { rows?: unknown }).rows)
+        ? ((draft as { rows: unknown[] }).rows)
+        : [];
+    const apTable = getConfiguredApTable();
+    const validation = validatePfmeaRows(rawRows, apTable);
 
-    const { data: report, error: insertError } = await adminClient
+    if (validation.rows.length === 0) {
+      logger.warn({ rawRowCount: rawRows.length, issues: validation.invalid.slice(0, 3) }, 'PFMEA generation produced no valid rows');
+      return NextResponse.json(
+        { error: 'The model did not return any valid PFMEA rows. Try again or rephrase the defects.' },
+        { status: 502 },
+      );
+    }
+
+    const templateIds = references.map((r) => ({ documentId: r.documentId, title: r.document.title }));
+    const { data: report, error: insertError } = await supabase
       .from('pfmea_reports')
       .insert({
         user_id: user.id,
-        process: processName.trim(),
-        product: product.trim(),
-        defects: JSON.stringify(defects),
-        generated_content: llmResponse.content,
-        template_ids: JSON.stringify(templateIds),
+        process: processName,
+        product,
+        defects: defects as Json,
+        generated_content: rowsToMarkdown(validation.rows),
+        template_ids: templateIds,
+        rows: validation.rows as unknown as Json,
+        invalid_rows: validation.invalid as unknown as Json,
+        ap_table_id: apTable.id,
       })
       .select('id, created_at')
       .single();
+    if (insertError) throw insertError;
 
-    if (insertError) {
-      return NextResponse.json(
-        { error: `Failed to save report: ${insertError.message}` },
-        { status: 500 },
-      );
-    }
-
-    // 6. Audit trail
-    adminClient
-      .from('audit_trail')
-      .insert({
-        user_id: user.id,
-        action: 'pfmea_generation',
-        query: `PFMEA: ${processName} / ${product}`,
-      })
-      .then(() => {});
+    await supabase.from('audit_trail').insert({
+      user_id: user.id,
+      action: 'pfmea_generation',
+      query: `PFMEA: ${processName} / ${product}`,
+    });
 
     return NextResponse.json({
       success: true,
@@ -171,65 +147,44 @@ Please generate a complete, structured PFMEA report.`;
         process: processName,
         product,
         defects,
-        generatedContent: llmResponse.content,
+        rows: validation.rows,
+        invalidRows: validation.invalid,
+        repairedIndexes: validation.repairedIndexes,
+        firstPassValidRate: validation.firstPassValidRate,
+        apTableId: apTable.id,
+        apStatement: apTable.statement,
         templateIds,
         createdAt: report.created_at,
       },
     });
-  } catch (err) {
-    console.error('[API /api/qms/pfmea POST] Error:', err);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 },
-    );
+  } catch (error) {
+    logger.error({ error }, 'PFMEA generation failed');
+    return NextResponse.json({ error: 'PFMEA generation failed' }, { status: 500 });
   }
 }
 
-// ---------------------------------------------------------------------------
-// GET /api/qms/pfmea — List user's PFMEA reports
-// ---------------------------------------------------------------------------
 export async function GET() {
+  const logger = await getLogger();
   try {
     const supabase = getSupabaseServerClient();
     const {
       data: { user },
       error: authError,
     } = await supabase.auth.getUser();
-
     if (authError || !user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const adminClient = getSupabaseServerAdminClient();
-
-    // Check if admin (sees all) or regular user (sees own)
-    const { data: account } = await adminClient
-      .from('accounts')
-      .select('role')
-      .eq('id', user.id)
-      .single();
-
-    let query = adminClient
+    // RLS returns the user's own reports, and every report for administrators.
+    const { data, error } = await supabase
       .from('pfmea_reports')
-      .select('id, process, product, defects, generated_content, template_ids, created_at')
+      .select('id, process, product, defects, generated_content, template_ids, rows, ap_table_id, created_at')
       .order('created_at', { ascending: false });
+    if (error) throw error;
 
-    if (account?.role !== 'admin') {
-      query = query.eq('user_id', user.id);
-    }
-
-    const { data, error } = await query;
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    return NextResponse.json({ reports: data || [] });
-  } catch (err) {
-    console.error('[API /api/qms/pfmea GET] Error:', err);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 },
-    );
+    return NextResponse.json({ reports: data ?? [], apStatement: getConfiguredApTable().statement });
+  } catch (error) {
+    logger.error({ error }, 'Listing PFMEA reports failed');
+    return NextResponse.json({ error: 'Could not load PFMEA reports' }, { status: 500 });
   }
 }

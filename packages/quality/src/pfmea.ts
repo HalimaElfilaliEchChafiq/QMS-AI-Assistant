@@ -8,7 +8,7 @@
  */
 import { z } from 'zod';
 
-import { type ActionPriority, RATING_MAX, RATING_MIN, computeActionPriority } from './action-priority';
+import { type ActionPriority, type ApTable, DEFAULT_AP_TABLE, RATING_MAX, RATING_MIN, computeActionPriority } from './action-priority';
 
 const rating = z.number().int().min(RATING_MIN).max(RATING_MAX);
 const text = z.string().trim().min(1);
@@ -80,12 +80,12 @@ function toIssues(index: number, error: z.ZodError): RowIssue[] {
   return error.issues.map((issue) => ({ index, path: issue.path.join('.'), message: issue.message }));
 }
 
-function finalize(row: PfmeaDraftRow): PfmeaRow {
-  return { ...row, actionPriority: computeActionPriority(row.severity, row.occurrence, row.detection) };
+function finalize(row: PfmeaDraftRow, table: ApTable): PfmeaRow {
+  return { ...row, actionPriority: computeActionPriority(row.severity, row.occurrence, row.detection, table) };
 }
 
 /** Validate model output rows, repairing what can be repaired safely. */
-export function validatePfmeaRows(rawRows: readonly unknown[]): PfmeaValidationResult {
+export function validatePfmeaRows(rawRows: readonly unknown[], table: ApTable = DEFAULT_AP_TABLE): PfmeaValidationResult {
   const rows: PfmeaRow[] = [];
   const invalid: PfmeaValidationResult['invalid'] = [];
   const repairedIndexes: number[] = [];
@@ -95,13 +95,13 @@ export function validatePfmeaRows(rawRows: readonly unknown[]): PfmeaValidationR
     const direct = pfmeaDraftRowSchema.safeParse(raw);
     if (direct.success) {
       firstPass++;
-      rows.push(finalize(direct.data));
+      rows.push(finalize(direct.data, table));
       return;
     }
     const repaired = pfmeaDraftRowSchema.safeParse(repairDraftRow(raw));
     if (repaired.success) {
       repairedIndexes.push(index);
-      rows.push(finalize(repaired.data));
+      rows.push(finalize(repaired.data, table));
       return;
     }
     invalid.push({ index, raw, issues: toIssues(index, repaired.error) });
@@ -115,24 +115,28 @@ export function validatePfmeaRows(rawRows: readonly unknown[]): PfmeaValidationR
   };
 }
 
-/** JSON schema handed to Ollama / OpenAI-compatible structured output. */
+/**
+ * JSON schema handed to Ollama / OpenAI-compatible structured output.
+ * It stays inside the subset accepted by OpenAI strict mode (every object
+ * closed with additionalProperties: false, every property required, no
+ * length keywords); Zod enforces the remaining rules after parsing.
+ */
 export const PFMEA_DRAFT_JSON_SCHEMA = {
   type: 'object',
+  additionalProperties: false,
   required: ['rows'],
   properties: {
     rows: {
       type: 'array',
-      minItems: 1,
       items: {
         type: 'object',
+        additionalProperties: false,
         required: [...TEXT_FIELDS, 'preventionControl', 'detectionControl', ...RATING_FIELDS],
         properties: {
-          ...Object.fromEntries(TEXT_FIELDS.map((f) => [f, { type: 'string', minLength: 1 }])),
+          ...Object.fromEntries(TEXT_FIELDS.map((f) => [f, { type: 'string' }])),
           preventionControl: { type: 'string' },
           detectionControl: { type: 'string' },
-          ...Object.fromEntries(
-            RATING_FIELDS.map((f) => [f, { type: 'integer', minimum: RATING_MIN, maximum: RATING_MAX }]),
-          ),
+          ...Object.fromEntries(RATING_FIELDS.map((f) => [f, { type: 'integer', minimum: RATING_MIN, maximum: RATING_MAX }])),
         },
       },
     },

@@ -13,6 +13,8 @@ import {
   X,
 } from 'lucide-react';
 
+import { Badge } from '@kit/ui/badge';
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface Defect {
   description: string;
@@ -24,6 +26,29 @@ interface TemplateRef {
   title: string;
 }
 
+type ActionPriority = 'H' | 'M' | 'L';
+
+interface PFMEARow {
+  processStep: string;
+  processFunction: string;
+  failureMode: string;
+  failureEffect: string;
+  failureCause: string;
+  preventionControl: string;
+  detectionControl: string;
+  severity: number;
+  occurrence: number;
+  detection: number;
+  actionPriority: ActionPriority;
+}
+
+const AP_LABEL: Record<ActionPriority, string> = { H: 'High', M: 'Medium', L: 'Low' };
+const AP_VARIANT: Record<ActionPriority, 'destructive' | 'warning' | 'outline'> = {
+  H: 'destructive',
+  M: 'warning',
+  L: 'outline',
+};
+
 interface PFMEAReport {
   id: string;
   process: string;
@@ -31,7 +56,51 @@ interface PFMEAReport {
   defects: Defect[];
   generated_content: string;
   template_ids: TemplateRef[];
+  rows?: PFMEARow[];
+  ap_table_id?: string | null;
   created_at: string;
+}
+
+function PfmeaRowsTable({ rows }: { rows: PFMEARow[] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-left text-xs">
+        <caption className="sr-only">PFMEA failure chains with severity, occurrence, detection and Action Priority</caption>
+        <thead className="text-muted-foreground border-b">
+          <tr>
+            <th scope="col" className="px-2 py-1.5 font-medium">Step</th>
+            <th scope="col" className="px-2 py-1.5 font-medium">Failure mode</th>
+            <th scope="col" className="px-2 py-1.5 font-medium">Effect</th>
+            <th scope="col" className="px-2 py-1.5 font-medium">Cause</th>
+            <th scope="col" className="px-2 py-1.5 font-medium">Prevention</th>
+            <th scope="col" className="px-2 py-1.5 font-medium">Detection control</th>
+            <th scope="col" className="px-2 py-1.5 text-right font-medium">S</th>
+            <th scope="col" className="px-2 py-1.5 text-right font-medium">O</th>
+            <th scope="col" className="px-2 py-1.5 text-right font-medium">D</th>
+            <th scope="col" className="px-2 py-1.5 font-medium">AP</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={`${row.processStep}-${row.failureMode}-${index}`} className="border-b align-top last:border-0">
+              <td className="px-2 py-1.5">{row.processStep}</td>
+              <td className="px-2 py-1.5">{row.failureMode}</td>
+              <td className="px-2 py-1.5">{row.failureEffect}</td>
+              <td className="px-2 py-1.5">{row.failureCause}</td>
+              <td className="px-2 py-1.5">{row.preventionControl}</td>
+              <td className="px-2 py-1.5">{row.detectionControl}</td>
+              <td className="px-2 py-1.5 text-right tabular-nums">{row.severity}</td>
+              <td className="px-2 py-1.5 text-right tabular-nums">{row.occurrence}</td>
+              <td className="px-2 py-1.5 text-right tabular-nums">{row.detection}</td>
+              <td className="px-2 py-1.5">
+                <Badge variant={AP_VARIANT[row.actionPriority]}>{AP_LABEL[row.actionPriority]}</Badge>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 // ─── PFMEA Form Component ────────────────────────────────────────────────────
@@ -319,10 +388,14 @@ function ReportCard({ report }: { report: PFMEAReport }) {
               </div>
             </div>
           )}
-          {/* Report content */}
-          <div className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap text-sm leading-relaxed">
-            {report.generated_content}
-          </div>
+          {/* Report content: structured rows when available, text for older reports */}
+          {report.rows && report.rows.length > 0 ? (
+            <PfmeaRowsTable rows={report.rows} />
+          ) : (
+            <div className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap text-sm leading-relaxed">
+              {report.generated_content}
+            </div>
+          )}
           {/* Export buttons */}
           <div className="mt-4 flex gap-2 border-t border-border/20 pt-3">
             <button
@@ -351,13 +424,17 @@ export default function PFMEAPage() {
   const [reports, setReports] = useState<PFMEAReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(true);
+  const [apStatement, setApStatement] = useState<string | null>(null);
 
   const fetchReports = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch('/api/qms/pfmea');
       const data = await res.json();
-      if (res.ok) setReports(data.reports || []);
+      if (res.ok) {
+        setReports(data.reports || []);
+        setApStatement(typeof data.apStatement === 'string' ? data.apStatement : null);
+      }
     } catch {
       /* ignore */
     } finally {
@@ -378,9 +455,11 @@ export default function PFMEAPage() {
             PFMEA Generator
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Generate Process Failure Mode and Effects Analysis reports powered
-            by your QMS document base.
+            Generate PFMEA failure chains from a process and its known defects.
+            Ratings are proposed by the model; Action Priority is computed by the
+            application.
           </p>
+          {apStatement && <p className="text-muted-foreground mt-1 text-xs">{apStatement}</p>}
         </div>
         <button
           onClick={() => setShowForm(!showForm)}

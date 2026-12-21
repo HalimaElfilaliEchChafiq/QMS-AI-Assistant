@@ -13,12 +13,14 @@
   "prettier": "@kit/prettier-config",
   "exports": {
     "./action-priority": "./src/action-priority.ts",
-    "./pfmea": "./src/pfmea.ts"
+    "./pfmea": "./src/pfmea.ts",
+    "./ap-table-loader": "./src/ap-table-loader.ts"
   },
   "devDependencies": {
     "@kit/eslint-config": "workspace:*",
     "@kit/prettier-config": "workspace:*",
     "@kit/tsconfig": "workspace:*",
+    "@types/node": "^24.7.1",
     "vitest": "^3.2.4"
   },
   "dependencies": {

@@ -100,4 +100,11 @@ describe('PFMEA_DRAFT_JSON_SCHEMA', () => {
     expect(item.properties).toMatchObject({ severity: { type: 'integer', minimum: 1, maximum: 10 } });
     expect(item.required).toContain('failureCause');
   });
+
+  it('closes every object for OpenAI strict mode', () => {
+    expect(PFMEA_DRAFT_JSON_SCHEMA.additionalProperties).toBe(false);
+    expect(PFMEA_DRAFT_JSON_SCHEMA.properties.rows.items.additionalProperties).toBe(false);
+    const item = PFMEA_DRAFT_JSON_SCHEMA.properties.rows.items;
+    expect([...item.required].sort()).toEqual(Object.keys(item.properties).sort());
+  });
 });
