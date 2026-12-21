@@ -52,6 +52,9 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Start Supabase (database, auth and REST only)
         run: supabase start -x studio,imgproxy,logflare,vector,edge-runtime,supavisor,mailpit,realtime,storage-api
+      - name: Export local Supabase connection for the integration tests
+        run: |
+          supabase status -o env | sed -n 's/^API_URL=/SUPABASE_URL=/p; s/^ANON_KEY=/SUPABASE_ANON_KEY=/p; s/^SERVICE_ROLE_KEY=/SUPABASE_SERVICE_ROLE_KEY=/p' | tr -d '"' >> "$GITHUB_ENV"
       - name: Run pgTAP tests
         run: supabase test db
       - name: Run ingestion and retrieval integration tests

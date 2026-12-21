@@ -16,17 +16,18 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { z } from 'zod';
 
-import { ingestDocumentText } from '@kit/ingestion/pipeline';
+import { ingestDocumentText, safeIngestionMessage } from '@kit/ingestion/pipeline';
 import { extractTextFromBuffer } from '@kit/ingestion/text-extractor';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 
+import { DOCUMENTS_BUCKET } from '~/lib/server/documents';
 import { AdminAuthError, verifyAdminForApi } from '~/lib/server/verify-admin-api';
 
 const SUPPORTED_EXTENSIONS = ['.pdf', '.docx', '.txt', '.md'] as const;
 /** Largest accepted upload: procedures and manuals, not scanned archives. */
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
-const STORAGE_BUCKET = 'qms_documents';
+const STORAGE_BUCKET = DOCUMENTS_BUCKET;
 
 const metadataSchema = z.object({
   criticality: z.enum(['low', 'medium', 'high'], {
@@ -146,7 +147,7 @@ export async function POST(request: NextRequest) {
         {
           success: false,
           document: { id: doc.id, title, criticality: m.criticality, ingestion_status: 'failed' },
-          error: `The document was saved but could not be indexed: ${error instanceof Error ? error.message : 'unknown error'}. Fix the cause and re-index it from the documents list.`,
+          error: `The document was saved but could not be indexed: ${safeIngestionMessage(error)} Fix the cause, then re-index it (POST /api/admin/documents/${doc.id}/reindex).`,
         },
         { status: 502 },
       );

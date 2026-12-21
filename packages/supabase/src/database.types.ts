@@ -538,8 +538,8 @@ export type Database = {
     Functions: {
       admin_set_user_access: {
         Args: {
-          new_criticality: Database["public"]["Enums"]["criticality_level"]
-          new_role: Database["public"]["Enums"]["app_role"]
+          new_criticality?: Database["public"]["Enums"]["criticality_level"]
+          new_role?: Database["public"]["Enums"]["app_role"]
           target_user_id: string
         }
         Returns: undefined
@@ -556,6 +556,10 @@ export type Database = {
       current_user_role: {
         Args: never
         Returns: Database["public"]["Enums"]["app_role"]
+      }
+      replace_document_chunks: {
+        Args: { p_chunks: Json; p_document_id: string; p_model_id: string }
+        Returns: number
       }
       request_embedding_model_switch: {
         Args: { target_model_id: string }

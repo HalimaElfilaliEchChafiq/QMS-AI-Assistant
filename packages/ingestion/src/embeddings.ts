@@ -121,7 +121,8 @@ export class OpenAIEmbeddingProvider implements EmbeddingProvider {
       const res = await this.fetchImpl(this.url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.apiKey}` },
-        body: JSON.stringify({ model: this.model, input: batch, dimensions: this.dimension }),
+        // Only the text-embedding-3 family accepts `dimensions`; older models reject it.
+        body: JSON.stringify({ model: this.model, input: batch, ...(supportsDimensions(this.model) ? { dimensions: this.dimension } : {}) }),
         signal: AbortSignal.timeout(EMBEDDING_TIMEOUT_MS),
       });
       if (!res.ok) throw new EmbeddingError(`OpenAI embedding failed with HTTP ${res.status}`);
@@ -130,6 +131,11 @@ export class OpenAIEmbeddingProvider implements EmbeddingProvider {
       return checkVectors(sorted, batch.length, this.dimension, 'OpenAI');
     });
   }
+}
+
+/** OpenAI models that accept the `dimensions` request parameter. */
+export function supportsDimensions(model: string): boolean {
+  return model.startsWith('text-embedding-3');
 }
 
 /** Build the provider that produces vectors for a registry row. */

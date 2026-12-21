@@ -15,10 +15,11 @@ import { z } from 'zod';
 
 import { HybridSearch } from '@kit/ingestion/hybrid-search';
 import { createLLMProvider } from '@kit/llm/client';
-import { parseJsonAnswer } from '@kit/llm/providers';
+import { type LLMProvider, ProviderConfigError, ProviderHttpError, ProviderNetworkError, parseJsonAnswer } from '@kit/llm/providers';
 import { getConfiguredApTable } from '@kit/quality/ap-table-loader';
 import { PFMEA_DRAFT_JSON_SCHEMA, type PfmeaRow, validatePfmeaRows } from '@kit/quality/pfmea';
 import { getLogger } from '@kit/shared/logger';
+import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import type { Json } from '~/lib/database.types';
@@ -26,6 +27,11 @@ import type { Json } from '~/lib/database.types';
 const REFERENCE_LIMIT = 6;
 const MAX_DEFECTS = 20;
 const MAX_TEXT = 500;
+/** Output budget: enough for about three failure chains per defect in JSON. */
+const TOKENS_PER_DEFECT = 900;
+const MIN_OUTPUT_TOKENS = 2_000;
+/** Issues shown to the model when it is asked to repair its answer. */
+const MAX_REPAIR_ISSUES = 10;
 
 const requestSchema = z.object({
   process: z.string().trim().min(1, 'Process name is required').max(MAX_TEXT),
@@ -43,6 +49,52 @@ from 1 to 10 for severity, occurrence and detection.
 Use the reference excerpts only as background on the organisation's processes; do not invent document names.
 Do not compute Action Priority or RPN; they are computed by the application.
 Answer with JSON that matches the provided schema.`;
+
+type ChatMessages = Parameters<LLMProvider['chat']>[0];
+
+function rowsOf(draft: unknown): unknown[] {
+  return draft && typeof draft === 'object' && Array.isArray((draft as { rows?: unknown }).rows) ? (draft as { rows: unknown[] }).rows : [];
+}
+
+/**
+ * Ask for the rows; if the answer is not JSON or contains invalid rows, ask
+ * once more with the parse error or the validation issues (schema repair).
+ */
+async function generateRows(llm: LLMProvider, messages: ChatMessages, maxTokens: number, apTable: ReturnType<typeof getConfiguredApTable>) {
+  const ask = async (msgs: ChatMessages) => {
+    const answer = await llm.chat(msgs, { jsonSchema: PFMEA_DRAFT_JSON_SCHEMA, maxTokens });
+    try {
+      return { content: answer.content, rows: rowsOf(parseJsonAnswer(answer.content)), parseError: null as string | null };
+    } catch (error) {
+      return { content: answer.content, rows: [] as unknown[], parseError: error instanceof Error ? error.message : 'invalid JSON' };
+    }
+  };
+
+  const first = await ask(messages);
+  const firstResult = validatePfmeaRows(first.rows, apTable);
+  if (!first.parseError && firstResult.invalid.length === 0 && firstResult.rows.length > 0) {
+    return { result: firstResult, repaired: false };
+  }
+
+  const problems = first.parseError
+    ? `Your answer was not valid JSON (${first.parseError}).`
+    : firstResult.rows.length === 0
+      ? 'Your answer contained no rows.'
+      : firstResult.invalid
+          .flatMap((row) => row.issues)
+          .slice(0, MAX_REPAIR_ISSUES)
+          .map((issue) => `row ${issue.index + 1}, ${issue.path}: ${issue.message}`)
+          .join('\n');
+  const second = await ask([
+    ...messages,
+    { role: 'assistant', content: first.content.slice(0, 20_000) },
+    { role: 'user', content: `Fix these problems and answer again with the complete JSON object:\n${problems}` },
+  ]);
+  const secondResult = validatePfmeaRows(second.rows, apTable);
+  // Keep whichever attempt produced more valid rows; first-pass validity stays measurable.
+  const best = secondResult.rows.length >= firstResult.rows.length ? secondResult : firstResult;
+  return { result: { ...best, firstPassValidRate: firstResult.firstPassValidRate }, repaired: true };
+}
 
 /** Deterministic Markdown summary kept for exports and older clients. */
 function rowsToMarkdown(rows: readonly PfmeaRow[]): string {
@@ -88,8 +140,10 @@ export async function POST(request: NextRequest) {
       .map((d, i) => `${i + 1}. ${d.description}${d.severity ? ` (reported severity: ${d.severity})` : ''}`)
       .join('\n');
 
+    const apTable = getConfiguredApTable();
     const llm = await createLLMProvider();
-    const answer = await llm.chat(
+    const { result: validation, repaired } = await generateRows(
+      llm,
       [
         { role: 'system', content: SYSTEM_PROMPT },
         {
@@ -97,19 +151,12 @@ export async function POST(request: NextRequest) {
           content: `Process: ${processName}\nProduct: ${product}\n\nKnown defects:\n${defectList}\n\nReference excerpts:\n${referenceContext || '(none found)'}`,
         },
       ],
-      { jsonSchema: PFMEA_DRAFT_JSON_SCHEMA },
+      Math.max(MIN_OUTPUT_TOKENS, defects.length * TOKENS_PER_DEFECT),
+      apTable,
     );
 
-    const draft = parseJsonAnswer(answer.content);
-    const rawRows =
-      draft && typeof draft === 'object' && Array.isArray((draft as { rows?: unknown }).rows)
-        ? ((draft as { rows: unknown[] }).rows)
-        : [];
-    const apTable = getConfiguredApTable();
-    const validation = validatePfmeaRows(rawRows, apTable);
-
     if (validation.rows.length === 0) {
-      logger.warn({ rawRowCount: rawRows.length, issues: validation.invalid.slice(0, 3) }, 'PFMEA generation produced no valid rows');
+      logger.warn({ issues: validation.invalid.slice(0, 3) }, 'PFMEA generation produced no valid rows');
       return NextResponse.json(
         { error: 'The model did not return any valid PFMEA rows. Try again or rephrase the defects.' },
         { status: 502 },
@@ -117,7 +164,9 @@ export async function POST(request: NextRequest) {
     }
 
     const templateIds = references.map((r) => ({ documentId: r.documentId, title: r.document.title }));
-    const { data: report, error: insertError } = await supabase
+    // Reports are written by the server only (users have no INSERT grant), so a
+    // stored Action Priority is always one this code computed.
+    const { data: report, error: insertError } = await getSupabaseServerAdminClient()
       .from('pfmea_reports')
       .insert({
         user_id: user.id,
@@ -151,6 +200,7 @@ export async function POST(request: NextRequest) {
         invalidRows: validation.invalid,
         repairedIndexes: validation.repairedIndexes,
         firstPassValidRate: validation.firstPassValidRate,
+        repairRequested: repaired,
         apTableId: apTable.id,
         apStatement: apTable.statement,
         templateIds,
@@ -158,6 +208,17 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
+    if (error instanceof ProviderConfigError) {
+      logger.error({ error }, 'Language model is not configured');
+      return NextResponse.json({ error: 'The language model is not configured on the server.' }, { status: 503 });
+    }
+    if (error instanceof ProviderNetworkError) {
+      return NextResponse.json({ error: 'The language model did not respond. Try again in a moment.' }, { status: 503 });
+    }
+    if (error instanceof ProviderHttpError) {
+      logger.error({ status: error.status, detail: error.detail }, 'Language model error');
+      return NextResponse.json({ error: `The language model returned HTTP ${error.status}.` }, { status: 502 });
+    }
     logger.error({ error }, 'PFMEA generation failed');
     return NextResponse.json({ error: 'PFMEA generation failed' }, { status: 500 });
   }

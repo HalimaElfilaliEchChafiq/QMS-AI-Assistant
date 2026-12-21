@@ -9,14 +9,19 @@
 import { type SupabaseClient } from '@supabase/supabase-js';
 
 import { type Chunk, chunkText } from './chunking';
-import { type EmbeddingModelRow, type EmbeddingProvider, createEmbeddingProviderForModel } from './embeddings';
+import { EmbeddingError, type EmbeddingModelRow, type EmbeddingProvider, createEmbeddingProviderForModel } from './embeddings';
 import { getActiveEmbeddingModel } from './hybrid-search';
 
 export type Chunker = (text: string) => Chunk[];
 export type ProviderFactory = (row: EmbeddingModelRow) => EmbeddingProvider;
 
-/** Chunks written per insert or update round trip. */
+/** Chunks re-embedded per round trip by the re-index worker. */
 export const WRITE_BATCH_SIZE = 64;
+/** How many times the worker re-scans for chunks written while it was running. */
+export const MAX_COMPLETION_ATTEMPTS = 3;
+/** A running job not updated for this long is treated as abandoned by a crashed worker. */
+export const STALE_JOB_MS = 15 * 60_000;
+const GENERIC_INGESTION_ERROR = 'Indexing failed because of an unexpected error; see the server log.';
 /** Longest error text stored on a document or job. */
 const MAX_ERROR_LENGTH = 1000;
 
@@ -34,6 +39,16 @@ export class IngestionError extends Error {
 }
 
 const toVector = (v: number[]) => `[${v.join(',')}]`;
+
+/**
+ * Text that is safe to store and show to administrators: our own messages
+ * only. Anything else (for example a parser error quoting an upstream reply)
+ * is replaced by a generic message.
+ */
+export function safeIngestionMessage(error: unknown): string {
+  if (error instanceof IngestionError || error instanceof EmbeddingError) return error.message.slice(0, MAX_ERROR_LENGTH);
+  return GENERIC_INGESTION_ERROR;
+}
 
 /**
  * Quotes a value for a PostgREST `or=(...)` filter. Model ids contain
@@ -72,21 +87,19 @@ export async function ingestDocumentText(
     const provider = factory(model);
     const vectors = await provider.embedBatch(chunks.map((c) => c.content));
 
-    const { error: deleteError } = await db.from('document_chunks').delete().eq('document_id', documentId);
-    if (deleteError) throw new IngestionError(`Could not remove previous chunks: ${deleteError.message}`);
-
-    for (let i = 0; i < chunks.length; i += WRITE_BATCH_SIZE) {
-      const rows = chunks.slice(i, i + WRITE_BATCH_SIZE).map((c, j) => ({
-        document_id: documentId,
-        content: c.content,
-        chunk_index: c.index,
-        metadata: c.metadata ?? {},
-        embedding: toVector(vectors[i + j]!),
-        embedding_model_id: provider.modelId,
-      }));
-      const { error } = await db.from('document_chunks').insert(rows);
-      if (error) throw new IngestionError(`Could not store chunks: ${error.message}`);
-    }
+    // One transaction: the previous chunks are replaced only if every new chunk is stored.
+    const payload = chunks.map((c, i) => ({
+      content: c.content,
+      chunk_index: c.index,
+      metadata: c.metadata ?? {},
+      embedding: toVector(vectors[i]!),
+    }));
+    const { error: replaceError } = await db.rpc('replace_document_chunks', {
+      p_document_id: documentId,
+      p_model_id: provider.modelId,
+      p_chunks: payload,
+    });
+    if (replaceError) throw new IngestionError(`Could not store chunks: ${replaceError.message}`);
 
     await setStatus(db, documentId, {
       ingestion_status: 'indexed',
@@ -95,8 +108,7 @@ export async function ingestDocumentText(
     });
     return { documentId, chunkCount: chunks.length, modelId: provider.modelId };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    await setStatus(db, documentId, { ingestion_status: 'failed', ingestion_error: message.slice(0, MAX_ERROR_LENGTH) });
+    await setStatus(db, documentId, { ingestion_status: 'failed', ingestion_error: safeIngestionMessage(error) });
     throw error;
   }
 }
@@ -118,61 +130,79 @@ export async function runReindexJob(
   options: { providerFactory?: ProviderFactory; onProgress?: (p: ReindexProgress) => void } = {},
 ): Promise<ReindexProgress | null> {
   const factory = options.providerFactory ?? ((row: EmbeddingModelRow) => createEmbeddingProviderForModel(row));
-
-  const { data: job, error: jobError } = await db
-    .from('reindex_jobs')
-    .select('id, target_model_id')
-    .in('status', ['queued', 'running'])
-    .maybeSingle();
-  if (jobError) throw new IngestionError(`Could not read re-index jobs: ${jobError.message}`);
-  if (!job) return null;
-  const { id: jobId, target_model_id: targetModelId } = job as { id: number; target_model_id: string };
-
-  const { data: model, error: modelError } = await db
-    .from('embedding_models')
-    .select('id, provider, model, dimension')
-    .eq('id', targetModelId)
-    .single();
-  if (modelError || !model) throw new IngestionError(`Unknown target model ${targetModelId}`);
-
-  const fail = async (message: string) => {
-    await db.from('reindex_jobs').update({ status: 'failed', error: message.slice(0, MAX_ERROR_LENGTH), updated_at: new Date().toISOString() }).eq('id', jobId);
+  const now = () => new Date().toISOString();
+  const check = (error: { message: string } | null, what: string) => {
+    if (error) throw new IngestionError(`${what}: ${error.message}`);
   };
 
+  // Claim the open job atomically: one UPDATE moves it to running, so two
+  // workers never process the same job. A running job that has not reported
+  // progress for STALE_JOB_MS is taken over (its worker crashed).
+  const staleBefore = new Date(Date.now() - STALE_JOB_MS).toISOString();
+  const { data: claimed, error: claimError } = await db
+    .from('reindex_jobs')
+    .update({ status: 'running', updated_at: now() })
+    .or(`status.eq.queued,and(status.eq.running,updated_at.lt.${staleBefore})`)
+    .select('id, target_model_id');
+  check(claimError, 'Could not claim the re-index job');
+  const job = (claimed ?? [])[0] as { id: number; target_model_id: string } | undefined;
+  if (!job) return null;
+  const { id: jobId, target_model_id: targetModelId } = job;
+
   try {
+    const { data: model, error: modelError } = await db
+      .from('embedding_models')
+      .select('id, provider, model, dimension')
+      .eq('id', targetModelId)
+      .single();
+    if (modelError || !model) throw new IngestionError(`Unknown target model ${targetModelId}`);
     const provider = factory(model as EmbeddingModelRow);
-    const { count: total } = await db.from('document_chunks').select('id', { count: 'exact', head: true });
-    await db.from('reindex_jobs').update({ status: 'running', total_chunks: total ?? 0, updated_at: new Date().toISOString() }).eq('id', jobId);
+
+    const { count: total, error: countError } = await db.from('document_chunks').select('id', { count: 'exact', head: true });
+    check(countError, 'Could not count chunks');
+    check((await db.from('reindex_jobs').update({ total_chunks: total ?? 0, updated_at: now() }).eq('id', jobId)).error, 'Could not update the job');
 
     let done = 0;
-    for (;;) {
-      const { data: batch, error } = await db
-        .from('document_chunks')
-        .select('id, content')
-        .or(`embedding_model_id.is.null,embedding_model_id.neq.${quoteFilterValue(targetModelId)}`)
-        .limit(WRITE_BATCH_SIZE);
-      if (error) throw new IngestionError(`Could not read chunks: ${error.message}`);
-      const rows = (batch ?? []) as Array<{ id: string; content: string }>;
-      if (rows.length === 0) break;
-
-      const vectors = await provider.embedBatch(rows.map((r) => r.content));
-      for (const [k, row] of rows.entries()) {
-        const { error: updateError } = await db
+    for (let attempt = 1; ; attempt++) {
+      for (;;) {
+        const { data: batch, error } = await db
           .from('document_chunks')
-          .update({ embedding: toVector(vectors[k]!), embedding_model_id: targetModelId })
-          .eq('id', row.id);
-        if (updateError) throw new IngestionError(`Could not update chunk ${row.id}: ${updateError.message}`);
-      }
-      done += rows.length;
-      await db.from('reindex_jobs').update({ done_chunks: done, updated_at: new Date().toISOString() }).eq('id', jobId);
-      options.onProgress?.({ jobId, targetModelId, done, total: total ?? done });
-    }
+          .select('id, content')
+          .not('embedding', 'is', null)
+          .or(`embedding_model_id.is.null,embedding_model_id.neq.${quoteFilterValue(targetModelId)}`)
+          .limit(WRITE_BATCH_SIZE);
+        check(error, 'Could not read chunks');
+        const rows = (batch ?? []) as Array<{ id: string; content: string }>;
+        if (rows.length === 0) break;
 
-    const { error: completeError } = await db.rpc('complete_reindex_job', { job_id: jobId });
-    if (completeError) throw new IngestionError(`Could not activate ${targetModelId}: ${completeError.message}`);
+        const vectors = await provider.embedBatch(rows.map((r) => r.content));
+        for (const [k, row] of rows.entries()) {
+          const { error: updateError } = await db
+            .from('document_chunks')
+            .update({ embedding: toVector(vectors[k]!), embedding_model_id: targetModelId })
+            .eq('id', row.id);
+          check(updateError, `Could not update chunk ${row.id}`);
+        }
+        done += rows.length;
+        check((await db.from('reindex_jobs').update({ done_chunks: done, updated_at: now() }).eq('id', jobId)).error, 'Could not update the job');
+        options.onProgress?.({ jobId, targetModelId, done, total: total ?? done });
+      }
+
+      // Activation checks, under a lock, that no chunk uses another model. A
+      // document indexed while the worker ran makes it fail with 55000; scan again.
+      const { error: completeError } = await db.rpc('complete_reindex_job', { job_id: jobId });
+      if (!completeError) break;
+      if (completeError.code !== '55000' || attempt >= MAX_COMPLETION_ATTEMPTS) {
+        throw new IngestionError(`Could not activate ${targetModelId}: ${completeError.message}`);
+      }
+    }
     return { jobId, targetModelId, done, total: total ?? done };
   } catch (error) {
-    await fail(error instanceof Error ? error.message : String(error));
+    const { error: failError } = await db
+      .from('reindex_jobs')
+      .update({ status: 'failed', error: safeIngestionMessage(error), updated_at: now() })
+      .eq('id', jobId);
+    if (failError) throw new IngestionError(`Re-index failed and the job status could not be saved: ${failError.message}`);
     throw error;
   }
 }

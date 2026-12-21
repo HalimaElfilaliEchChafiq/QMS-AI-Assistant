@@ -76,6 +76,31 @@ The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was buil
 | Date | Scope | Score | Findings | Outcome |
 |---|---|---|---|---|
 | 2026-12-21 | Phases 1-2 and the first quality package (commits up to `cd1459b`) | 5/10 | 20 (1 critical: the registry migration left only the legacy model active, which broke search and ingestion) | All 20 addressed in `3d20df8`, `bad298f`, `3deb5bf`, `59b1ee2`; see the closure table below |
+| 2026-12-21 | Fixes `cd1459b..59b1ee2` | 6/10 | 15 of the 20 earlier findings closed, 5 partly; 18 new (2 high: the admin users route returned 404 for every other user because RLS hid the pre-read; the re-index integration test re-embedded every chunk of whatever database it ran on) | All 18 addressed in the commit after `6a21368`; table below |
+
+### Second review: findings and resolution
+
+| # | Sev. | Finding | Resolution |
+|---|---|---|---|
+| 1 | High | Admin users route pre-read the target under RLS, so every edit of another user returned 404; read-modify-write could lose updates | `admin_set_user_access` takes NULL for "unchanged" and resolves it under its lock; the route sends only the changed fields; pgTAP `03_review_fixes` (admin edits another user with one field) |
+| 2 | High | Re-index integration test re-embedded every chunk of the database it found, giving fake vectors the real model label | Integration suites refuse to run when the database holds documents they did not create (`assertDisposableDatabase`) |
+| 3 | Med | Ingestion deleted old chunks then inserted in batches (partial documents, empty window) | `replace_document_chunks` replaces all chunks in one transaction; pgTAP proves a failed batch keeps the old chunks |
+| 4 | Med | `complete_reindex_job` counted before locking | Locks `document_chunks` (share row exclusive) before counting; the worker re-scans up to 3 times when uploads arrived during the job |
+| 5 | Med | Nothing ran the re-index worker; upload error pointed to a missing action | `POST /api/admin/embeddings/reindex` (queue switch and run worker), `POST /api/admin/documents/[id]/reindex`; message updated |
+| 6 | Med | One `LLM_API_KEY` still went to whichever vendor was selected | One key per vendor (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `LLM_API_KEY` only with `LLM_BASE_URL`); no fallback between them; tests |
+| 7 | Med | Users could insert PFMEA reports with forged AP | INSERT/UPDATE revoked from `authenticated`; the route writes with the service client after validation; pgTAP |
+| 8 | Med | Anthropic output truncated at 1,024 tokens; no schema-repair loop; outages returned 500 | Output budget sized per defect; one repair re-ask with the parse error or Zod issues; 502/503 mapping |
+| 9 | Med | Integration tests could silently skip in CI | CI exports the Supabase connection; the helper throws in CI when no database is reachable |
+| 10 | Low | Non-admins could take locks on admin rows | Cheap role check before the lock, re-check after |
+| 11 | Low | Committed migrations edited in place | From now on every change is a new migration (`20261221000300_review_fixes.sql`); the branch has never been deployed |
+| 12 | Low | `.env.example` vs seeded `llama3`; ADR claims ahead of code | Seed default `qwen3.5:9b`; env comments and ADRs 0001/0003 corrected |
+| 13 | Low | `tieBreak` unused; relative `AP_TABLE_PATH` undocumented | Documented as provenance only; path resolution documented |
+| 14 | Low | `dimensions` sent to every OpenAI model | Sent only to `text-embedding-3*`. nomic prefixes: phase 3, measured |
+| 15 | Low | Worker updates unchecked; no atomic claim | Atomic claim (also takes over a job idle for 15 minutes), every update checked |
+| 16 | Low | Filters applied after the limit; relaxed HNSW order | Over-fetch x4 when filtering; outer ORDER BY in `search_chunks_vector` |
+| 17 | Low | Raw upstream text stored in `ingestion_error` and returned | Only our own error messages are stored or returned; integration test with a garbled upstream error |
+| 18 | Low | French text in route headers | Translation pass over all remaining files (B.7), separate commit |
+
 
 ## Open issues
 
@@ -83,6 +108,6 @@ The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was buil
 - `nomic-embed-text` expects `search_query:` / `search_document:` prefixes; they are not applied yet (phase 3, measured on the gold set).
 - PFMEA grid and Excel export, audit planner, verifier, 8D (phase 4).
 - N5 (two Supabase folders) and N7 (audit trail forgeable by its own user).
-- `runReindexJob` is a library function exercised by the integration tests; nothing in the app runs it yet, and no admin screen requests a model switch. A runner (script and admin action) comes with the embedding bake-off in phase 3.
-- A chunk ingested after the last re-index batch makes `complete_reindex_job` fail with `55000`; the job is marked failed and must be requested again. Acceptable for now; a retry loop is planned with the background worker.
+- The re-index worker runs inside an admin API request; there is no admin screen for it yet (phase 6).
+- One unexplained failure of the re-index integration test (run right after editing a neighbouring test; output not kept). It did not recur in 7 consecutive runs. Gate logs are now kept in full.
 - Agent skills (B.8) not installed yet.

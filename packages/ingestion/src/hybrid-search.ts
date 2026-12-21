@@ -60,6 +60,8 @@ export const DEFAULT_LIMIT = 10;
 export const DEFAULT_SIMILARITY_THRESHOLD = 0.3;
 export const DEFAULT_VECTOR_WEIGHT = 0.6;
 export const DEFAULT_FULLTEXT_WEIGHT = 0.4;
+/** With metadata filters, fetch this many times the limit so filtering does not leave the result short. */
+export const FILTER_OVERFETCH = 4;
 
 export class EmbeddingModelMismatchError extends Error {
   constructor(
@@ -136,6 +138,7 @@ export class HybridSearch {
 
   async search(query: string, filters?: SearchFilters, options?: SearchOptions): Promise<SearchResult[]> {
     const limit = options?.limit ?? DEFAULT_LIMIT;
+    const fetchCount = filters && Object.values(filters).some(Boolean) ? limit * FILTER_OVERFETCH : limit;
     const embedded = await this.queryEmbedding(query);
 
     let rows: SearchResult[];
@@ -145,7 +148,7 @@ export class HybridSearch {
         query_embedding: `[${embedded.vector.join(',')}]`,
         query_model_id: embedded.modelId,
         search_query: query,
-        match_count: limit,
+        match_count: fetchCount,
         similarity_threshold: options?.similarityThreshold ?? DEFAULT_SIMILARITY_THRESHOLD,
         vector_weight: options?.vectorWeight ?? DEFAULT_VECTOR_WEIGHT,
         fulltext_weight: options?.fulltextWeight ?? DEFAULT_FULLTEXT_WEIGHT,
@@ -154,9 +157,9 @@ export class HybridSearch {
       rows = ((data ?? []) as RawHybridResult[]).map(mapHybrid);
     } else {
       this.mode = 'lexical';
-      rows = await this.lexicalSearch(query, limit);
+      rows = await this.lexicalSearch(query, fetchCount);
     }
-    return filters ? applyFilters(rows, filters) : rows;
+    return (filters ? applyFilters(rows, filters) : rows).slice(0, limit);
   }
 
   private async lexicalSearch(query: string, limit: number): Promise<SearchResult[]> {

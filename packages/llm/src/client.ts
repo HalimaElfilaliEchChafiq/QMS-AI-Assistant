@@ -3,17 +3,20 @@
  *
  * Non-secret choices (local or cloud, model names, cloud provider) come from
  * the admin-only public.llm_config row. Everything that receives or carries a
- * secret comes only from the server environment: LLM_API_KEY and
- * LLM_BASE_URL. An administrator therefore cannot point the server key at an
- * arbitrary host. The local Ollama URL is checked against the allow-list
+ * secret comes only from the server environment, with one key per vendor
+ * (OPENAI_API_KEY, ANTHROPIC_API_KEY, or LLM_API_KEY paired with
+ * LLM_BASE_URL). Choosing another vendor in the settings therefore selects
+ * another key; no key is ever sent to a vendor it was not issued for. The local Ollama URL is checked against the allow-list
  * before any request is made.
  */
 import { createClient } from '@supabase/supabase-js';
 
 import {
+  CLOUD_KEY_VARIABLES,
+  type CloudVendor,
   type LLMProvider,
-  type ProviderName,
   type ProviderSettings,
+  cloudProviderSettings,
   createProvider,
   providerSettingsFromEnv,
 } from './providers';
@@ -28,7 +31,7 @@ export interface LlmConfigRow {
   local_model: string;
   local_url: string;
   cloud_model: string;
-  cloud_provider: 'openai' | 'openai_compatible' | 'anthropic';
+  cloud_provider: CloudVendor;
 }
 
 type Env = Record<string, string | undefined>;
@@ -44,19 +47,16 @@ export function resolveProviderSettings(config: LlmConfigRow | null, env: Env): 
     return { provider: 'ollama', model: config.local_model, baseUrl: assertAllowedLocalLlmUrl(config.local_url) };
   }
 
-  const provider: ProviderName = config.cloud_provider === 'anthropic' ? 'anthropic' : 'openai_compatible';
-  return {
-    provider,
-    model: config.cloud_model,
-    apiKey: env.LLM_API_KEY,
-    // A custom endpoint applies only to the explicit OpenAI-compatible choice.
-    baseUrl: config.cloud_provider === 'openai_compatible' ? env.LLM_BASE_URL || undefined : undefined,
-  };
+  return cloudProviderSettings(config.cloud_provider, config.cloud_model, env);
 }
 
-/** True when a cloud key is configured on the server (the key itself is never exposed). */
-export function hasCloudKey(env: Env = process.env): boolean {
-  return Boolean(env.LLM_API_KEY);
+/** Which cloud vendors have a key configured on the server (the keys themselves are never exposed). */
+export function configuredCloudKeys(env: Env = process.env): Record<CloudVendor, boolean> {
+  return {
+    openai: Boolean(env[CLOUD_KEY_VARIABLES.openai]),
+    openai_compatible: Boolean(env[CLOUD_KEY_VARIABLES.openai_compatible] && env.LLM_BASE_URL),
+    anthropic: Boolean(env[CLOUD_KEY_VARIABLES.anthropic]),
+  };
 }
 
 let cache: { at: number; row: LlmConfigRow | null } | null = null;

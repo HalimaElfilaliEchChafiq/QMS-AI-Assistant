@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { z } from 'zod';
 
-import { hasCloudKey } from '@kit/llm/client';
+import { configuredCloudKeys } from '@kit/llm/client';
 import { DisallowedUrlError, assertAllowedLocalLlmUrl } from '@kit/llm/url-allowlist';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 
@@ -23,7 +23,7 @@ export async function GET() {
     await verifyAdminForApi();
     const { data, error } = await getSupabaseServerAdminClient().from('llm_config').select(CONFIG_COLUMNS).eq('id', 1).maybeSingle();
     if (error) throw error;
-    return NextResponse.json({ ...data, has_cloud_key: hasCloudKey() });
+    return NextResponse.json({ ...data, cloud_keys: configuredCloudKeys() });
   } catch (error) {
     return errorResponse(error);
   }
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
       .select(CONFIG_COLUMNS)
       .single();
     if (error) throw error;
-    return NextResponse.json({ success: true, config: { ...data, has_cloud_key: hasCloudKey() } });
+    return NextResponse.json({ success: true, config: { ...data, cloud_keys: configuredCloudKeys() } });
   } catch (error) {
     return errorResponse(error);
   }

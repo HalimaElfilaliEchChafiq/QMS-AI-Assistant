@@ -215,19 +215,21 @@ describe('createProvider / providerSettingsFromEnv', () => {
     expect(() => createProvider({ provider: 'ollama', model: 'm' })).toThrow(/OLLAMA_BASE_URL/);
   });
 
-  it('reads settings from the environment', () => {
+  it('reads settings from the environment, with one key variable per vendor', () => {
     expect(providerSettingsFromEnv({ LLM_MODEL: 'qwen' })).toEqual({ provider: 'ollama', model: 'qwen', baseUrl: 'http://127.0.0.1:11434' });
-    expect(providerSettingsFromEnv({ LLM_PROVIDER: 'anthropic', LLM_MODEL: 'c', LLM_API_KEY: 'k', LLM_BASE_URL: '' })).toEqual({
+    expect(providerSettingsFromEnv({ LLM_PROVIDER: 'anthropic', LLM_MODEL: 'c', ANTHROPIC_API_KEY: 'k', LLM_API_KEY: 'not-this' })).toEqual({
       provider: 'anthropic',
       model: 'c',
       apiKey: 'k',
-      baseUrl: undefined,
+      baseUrl: 'https://api.anthropic.com',
     });
+    expect(providerSettingsFromEnv({ LLM_PROVIDER: 'openai', LLM_MODEL: 'g', OPENAI_API_KEY: 'sk' })).toMatchObject({ apiKey: 'sk', baseUrl: 'https://api.openai.com/v1' });
   });
 
-  it('rejects unknown providers and a missing model', () => {
+  it('rejects unknown providers, a missing model and a missing vendor key', () => {
     expect(() => providerSettingsFromEnv({ LLM_PROVIDER: 'groq', LLM_MODEL: 'x' })).toThrow(/LLM_PROVIDER/);
     expect(() => providerSettingsFromEnv({})).toThrow(/LLM_MODEL/);
+    expect(() => providerSettingsFromEnv({ LLM_PROVIDER: 'anthropic', LLM_MODEL: 'c', LLM_API_KEY: 'k' })).toThrow(/ANTHROPIC_API_KEY/);
   });
 });
 

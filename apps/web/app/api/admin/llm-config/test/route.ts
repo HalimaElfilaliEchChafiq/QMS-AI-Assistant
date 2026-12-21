@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { resolveProviderSettings } from '@kit/llm/client';
-import { ProviderHttpError, ProviderNetworkError, createProvider } from '@kit/llm/providers';
+import { ProviderConfigError, ProviderHttpError, ProviderNetworkError, createProvider } from '@kit/llm/providers';
 import { DisallowedUrlError } from '@kit/llm/url-allowlist';
 
 import { llmConfigSchema } from '~/lib/llm-config.schema';
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, model: response.model, latencyMs: Math.round(response.latencyMs) });
   } catch (error) {
     if (error instanceof AdminAuthError) return NextResponse.json({ error: error.message }, { status: error.status });
-    if (error instanceof DisallowedUrlError || error instanceof z.ZodError) {
+    if (error instanceof DisallowedUrlError || error instanceof ProviderConfigError || error instanceof z.ZodError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
     // Only our own messages reach the client; upstream response bodies are never reflected.

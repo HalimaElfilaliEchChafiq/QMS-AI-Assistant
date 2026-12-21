@@ -11,10 +11,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import { type SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { type EmbeddingModelRow, type EmbeddingProvider } from '../../embeddings';
+import { EmbeddingError, type EmbeddingModelRow, type EmbeddingProvider } from '../../embeddings';
 import { HybridSearch } from '../../hybrid-search';
 import { ingestDocumentText, runReindexJob } from '../../pipeline';
-import { type LocalSupabase, createUserClient, localSupabase, serviceClient } from './local-supabase';
+import { type LocalSupabase, assertDisposableDatabase, createUserClient, localSupabase, serviceClient } from './local-supabase';
 
 const DIM = 768;
 const DEFAULT_MODEL = 'ollama/nomic-embed-text';
@@ -58,6 +58,7 @@ describe.skipIf(!conn)('ingestion pipeline and retrieval (local Supabase)', () =
 
   beforeAll(async () => {
     admin = serviceClient(conn!);
+    await assertDisposableDatabase(admin);
     lowUser = await createUserClient(conn!, admin, `low-${run}@example.test`, { role: 'user', criticality: 'low' });
     highUser = await createUserClient(conn!, admin, `high-${run}@example.test`, { role: 'user', criticality: 'high' });
     userIds.push(lowUser.id, highUser.id);
@@ -121,11 +122,22 @@ describe.skipIf(!conn)('ingestion pipeline and retrieval (local Supabase)', () =
     const id = await createDocument(`Embedder down ${run}`, 'low');
     const down = (row: EmbeddingModelRow): EmbeddingProvider => ({
       ...hashEmbedder(row.id),
-      embedBatch: () => Promise.reject(new Error('Ollama embedding failed with HTTP 503')),
+      embedBatch: () => Promise.reject(new EmbeddingError('Ollama embedding failed with HTTP 503')),
     });
     await expect(ingestDocumentText(admin, id, 'Some text to index.', { providerFactory: down })).rejects.toThrow(/HTTP 503/);
     const { data: doc } = await admin.from('documents').select('ingestion_status, ingestion_error').eq('id', id).single();
     expect(doc).toMatchObject({ ingestion_status: 'failed', ingestion_error: 'Ollama embedding failed with HTTP 503' });
+  });
+
+  it('never stores upstream text from an unexpected error on the document', async () => {
+    const id = await createDocument(`Bad reply ${run}`, 'low');
+    const garbled = (row: EmbeddingModelRow): EmbeddingProvider => ({
+      ...hashEmbedder(row.id),
+      embedBatch: () => Promise.reject(new SyntaxError('Unexpected token < in JSON at position 0: <html>internal proxy page</html>')),
+    });
+    await expect(ingestDocumentText(admin, id, 'Some text to index.', { providerFactory: garbled })).rejects.toThrow(SyntaxError);
+    const { data: doc } = await admin.from('documents').select('ingestion_error').eq('id', id).single();
+    expect(doc?.ingestion_error).toBe('Indexing failed because of an unexpected error; see the server log.');
   });
 
   it('never returns a high-criticality chunk to a low-clearance user, on any path', async () => {

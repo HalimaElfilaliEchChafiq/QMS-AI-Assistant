@@ -330,21 +330,59 @@ export function createProvider(settings: ProviderSettings, extra: Omit<BaseConfi
   }
 }
 
-const PROVIDER_NAMES: readonly ProviderName[] = ['ollama', 'openai_compatible', 'anthropic'];
+/** Cloud vendors an administrator can choose; each has its own key variable. */
+export type CloudVendor = 'openai' | 'openai_compatible' | 'anthropic';
 
 /**
- * Read provider settings from environment variables. Keys are only ever read
- * from the server environment, never from the database.
+ * The environment variable holding each vendor's key. A key is only ever sent
+ * to the vendor it belongs to: OpenAI keys to api.openai.com, Anthropic keys to
+ * api.anthropic.com, and LLM_API_KEY only to the LLM_BASE_URL set beside it.
+ */
+export const CLOUD_KEY_VARIABLES: Readonly<Record<CloudVendor, string>> = {
+  openai: 'OPENAI_API_KEY',
+  openai_compatible: 'LLM_API_KEY',
+  anthropic: 'ANTHROPIC_API_KEY',
+};
+
+export class ProviderConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ProviderConfigError';
+  }
+}
+
+/** Settings for a cloud vendor, with the key and endpoint read from the server environment only. */
+export function cloudProviderSettings(vendor: CloudVendor, model: string, env: Record<string, string | undefined>): ProviderSettings {
+  const apiKey = env[CLOUD_KEY_VARIABLES[vendor]] || undefined;
+  if (!apiKey) throw new ProviderConfigError(`${CLOUD_KEY_VARIABLES[vendor]} is not set on the server`);
+  switch (vendor) {
+    case 'openai':
+      return { provider: 'openai_compatible', model, apiKey, baseUrl: OPENAI_BASE_URL };
+    case 'anthropic':
+      return { provider: 'anthropic', model, apiKey, baseUrl: ANTHROPIC_BASE_URL };
+    case 'openai_compatible': {
+      const baseUrl = env.LLM_BASE_URL || undefined;
+      if (!baseUrl) throw new ProviderConfigError('LLM_BASE_URL is required with LLM_API_KEY for an OpenAI-compatible endpoint');
+      return { provider: 'openai_compatible', model, apiKey, baseUrl };
+    }
+  }
+}
+
+const ENV_PROVIDERS = ['ollama', 'openai', 'openai_compatible', 'anthropic'] as const;
+
+/**
+ * Read provider settings from environment variables (used when the database
+ * holds no configuration). Keys are only ever read from the server environment.
  */
 export function providerSettingsFromEnv(env: Record<string, string | undefined>): ProviderSettings {
-  const provider = (env.LLM_PROVIDER ?? 'ollama') as ProviderName;
-  if (!PROVIDER_NAMES.includes(provider)) {
-    throw new Error(`LLM_PROVIDER must be one of ${PROVIDER_NAMES.join(', ')}; got "${env.LLM_PROVIDER}"`);
+  const choice = env.LLM_PROVIDER ?? 'ollama';
+  if (!(ENV_PROVIDERS as readonly string[]).includes(choice)) {
+    throw new ProviderConfigError(`LLM_PROVIDER must be one of ${ENV_PROVIDERS.join(', ')}; got "${env.LLM_PROVIDER}"`);
   }
   const model = env.LLM_MODEL;
-  if (!model) throw new Error('LLM_MODEL is required');
-  if (provider === 'ollama') return { provider, model, baseUrl: env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434' };
-  return { provider, model, apiKey: env.LLM_API_KEY, baseUrl: env.LLM_BASE_URL || undefined };
+  if (!model) throw new ProviderConfigError('LLM_MODEL is required');
+  if (choice === 'ollama') return { provider: 'ollama', model, baseUrl: env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434' };
+  return cloudProviderSettings(choice as CloudVendor, model, env);
 }
 
 /** Parse a JSON answer, tolerating a fenced code block around it. */

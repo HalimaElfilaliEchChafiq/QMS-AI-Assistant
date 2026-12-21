@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { type LlmConfigRow, getDeploymentMode, hasCloudKey, readLlmConfig, resetLlmConfigCache, resolveProviderSettings } from '../client';
+import { type LlmConfigRow, getDeploymentMode, configuredCloudKeys, readLlmConfig, resetLlmConfigCache, resolveProviderSettings } from '../client';
 import { DisallowedUrlError } from '../url-allowlist';
 
 const base: LlmConfigRow = {
@@ -20,32 +20,39 @@ describe('resolveProviderSettings', () => {
     expect(() => resolveProviderSettings({ ...base, local_url: 'http://169.254.169.254' }, {})).toThrow(DisallowedUrlError);
   });
 
-  it('reads the cloud key from the environment only', () => {
-    const s = resolveProviderSettings({ ...base, deployment_mode: 'cloud' }, { LLM_API_KEY: 'sk-test' });
-    expect(s).toEqual({ provider: 'openai_compatible', model: 'gpt-4.1-mini', apiKey: 'sk-test', baseUrl: undefined });
+  it('sends an OpenAI key only to the OpenAI endpoint', () => {
+    const s = resolveProviderSettings({ ...base, deployment_mode: 'cloud' }, { OPENAI_API_KEY: 'sk-openai', LLM_API_KEY: 'other', LLM_BASE_URL: 'https://elsewhere.example' });
+    expect(s).toEqual({ provider: 'openai_compatible', model: 'gpt-4.1-mini', apiKey: 'sk-openai', baseUrl: 'https://api.openai.com/v1' });
   });
 
-  it('selects Anthropic by configuration', () => {
-    const s = resolveProviderSettings({ ...base, deployment_mode: 'cloud', cloud_provider: 'anthropic', cloud_model: 'claude-sonnet-5-5' }, { LLM_API_KEY: 'k' });
-    expect(s.provider).toBe('anthropic');
+  it('sends the Anthropic key only to Anthropic', () => {
+    const s = resolveProviderSettings(
+      { ...base, deployment_mode: 'cloud', cloud_provider: 'anthropic', cloud_model: 'claude-sonnet-5-5' },
+      { ANTHROPIC_API_KEY: 'ak', OPENAI_API_KEY: 'sk-openai' },
+    );
+    expect(s).toMatchObject({ provider: 'anthropic', apiKey: 'ak', baseUrl: 'https://api.anthropic.com' });
   });
 
-  it('takes the OpenAI-compatible endpoint from the server environment only', () => {
+  it('never falls back to another vendor key when the selected one is missing', () => {
+    expect(() =>
+      resolveProviderSettings({ ...base, deployment_mode: 'cloud', cloud_provider: 'anthropic' }, { OPENAI_API_KEY: 'sk-openai', LLM_API_KEY: 'x' }),
+    ).toThrow(/ANTHROPIC_API_KEY is not set/);
+  });
+
+  it('pairs LLM_API_KEY with LLM_BASE_URL for an OpenAI-compatible endpoint', () => {
     const s = resolveProviderSettings(
       { ...base, deployment_mode: 'cloud', cloud_provider: 'openai_compatible' },
-      { LLM_API_KEY: 'k', LLM_BASE_URL: 'https://api.groq.com/openai/v1' },
+      { LLM_API_KEY: 'gsk', LLM_BASE_URL: 'https://api.groq.com/openai/v1' },
     );
-    expect(s.baseUrl).toBe('https://api.groq.com/openai/v1');
-  });
-
-  it('ignores LLM_BASE_URL when the provider is plain OpenAI', () => {
-    const s = resolveProviderSettings({ ...base, deployment_mode: 'cloud' }, { LLM_API_KEY: 'k', LLM_BASE_URL: 'https://elsewhere.example' });
-    expect(s.baseUrl).toBeUndefined();
+    expect(s).toMatchObject({ apiKey: 'gsk', baseUrl: 'https://api.groq.com/openai/v1' });
+    expect(() => resolveProviderSettings({ ...base, deployment_mode: 'cloud', cloud_provider: 'openai_compatible' }, { LLM_API_KEY: 'gsk' })).toThrow(
+      /LLM_BASE_URL is required/,
+    );
   });
 
   it('ignores any extra column a row might carry (no stored endpoint can redirect the key)', () => {
     const row = { ...base, deployment_mode: 'cloud' as const, cloud_base_url: 'https://attacker.example' };
-    expect(resolveProviderSettings(row, { LLM_API_KEY: 'k' }).baseUrl).toBeUndefined();
+    expect(resolveProviderSettings(row, { OPENAI_API_KEY: 'k' }).baseUrl).toBe('https://api.openai.com/v1');
   });
 
   it('falls back to the environment when no row exists', () => {
@@ -53,10 +60,11 @@ describe('resolveProviderSettings', () => {
   });
 });
 
-describe('hasCloudKey', () => {
-  it('reports presence without exposing the value', () => {
-    expect(hasCloudKey({ LLM_API_KEY: 'x' })).toBe(true);
-    expect(hasCloudKey({})).toBe(false);
+describe('configuredCloudKeys', () => {
+  it('reports per vendor which key is present without exposing values', () => {
+    expect(configuredCloudKeys({ OPENAI_API_KEY: 'x' })).toEqual({ openai: true, openai_compatible: false, anthropic: false });
+    expect(configuredCloudKeys({ LLM_API_KEY: 'x' }).openai_compatible).toBe(false);
+    expect(configuredCloudKeys({ LLM_API_KEY: 'x', LLM_BASE_URL: 'https://e.example' }).openai_compatible).toBe(true);
   });
 });
 

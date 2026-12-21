@@ -17,6 +17,13 @@ export interface LocalSupabase {
 const REPO_ROOT = resolve(__dirname, '../../../../..');
 
 export function localSupabase(): LocalSupabase | null {
+  const conn = findLocalSupabase();
+  // In CI a missing database is an error, never a silent skip.
+  if (!conn && process.env.CI) throw new Error('Integration tests need SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY in CI');
+  return conn;
+}
+
+function findLocalSupabase(): LocalSupabase | null {
   const env = process.env;
   if (env.SUPABASE_URL && env.SUPABASE_ANON_KEY && env.SUPABASE_SERVICE_ROLE_KEY) {
     return { url: env.SUPABASE_URL, anonKey: env.SUPABASE_ANON_KEY, serviceKey: env.SUPABASE_SERVICE_ROLE_KEY };
@@ -61,4 +68,19 @@ export async function createUserClient(
   const { error: signInError } = await client.auth.signInWithPassword({ email, password });
   if (signInError) throw new Error(`sign-in failed: ${signInError.message}`);
   return { id: data.user.id, client };
+}
+
+/**
+ * The re-index test re-embeds every chunk in the database. Refuse to run
+ * against a database that holds documents these tests did not create, so a
+ * developer's real vectors are never overwritten (`supabase db reset` first).
+ */
+export async function assertDisposableDatabase(admin: SupabaseClient): Promise<void> {
+  const { count, error } = await admin.from('documents').select('id', { count: 'exact', head: true });
+  if (error) throw new Error(`Could not inspect the database: ${error.message}`);
+  if ((count ?? 0) > 0) {
+    throw new Error(
+      `Refusing to run: the database already holds ${count} document(s). Integration tests re-embed every chunk; run them on an empty local database (npx supabase db reset).`,
+    );
+  }
 }

@@ -13,6 +13,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { getLogger } from '@kit/shared/logger';
+import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import { AdminAuthError, verifyAdminForApi } from '~/lib/server/verify-admin-api';
@@ -49,19 +50,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid body' }, { status: 400 });
     }
 
-    const client = getSupabaseServerClient();
-    const { data: current, error: readError } = await client
-      .from('accounts')
-      .select('role, criticality_level')
-      .eq('id', targetUserId)
-      .maybeSingle();
-    if (readError) throw readError;
-    if (!current) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-    const { error } = await client.rpc('admin_set_user_access', {
+    // The function runs as the caller (auth.uid()), re-checks that the caller
+    // is an administrator and fills omitted fields from the current row under
+    // its lock, so concurrent edits of different fields do not overwrite each other.
+    const { error } = await getSupabaseServerClient().rpc('admin_set_user_access', {
       target_user_id: targetUserId,
-      new_role: parsed.data.role ?? current.role,
-      new_criticality: parsed.data.criticality_level ?? current.criticality_level,
+      ...(parsed.data.role ? { new_role: parsed.data.role } : {}),
+      ...(parsed.data.criticality_level ? { new_criticality: parsed.data.criticality_level } : {}),
     });
     if (error) {
       const mapped = error.code ? RPC_ERRORS[error.code] : undefined;
@@ -69,7 +64,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       throw error;
     }
 
-    const { data: user } = await client
+    // Row-level security hides other accounts from the admin's session; read
+    // the result with the service client now that the caller is verified.
+    const { data: user } = await getSupabaseServerAdminClient()
       .from('accounts')
       .select('id, name, email, role, criticality_level')
       .eq('id', targetUserId)

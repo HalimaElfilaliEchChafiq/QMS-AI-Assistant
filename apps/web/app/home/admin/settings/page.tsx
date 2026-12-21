@@ -22,6 +22,16 @@ const DEFAULT_CONFIG: LlmConfigInput = {
   cloud_model: 'gpt-4.1-mini',
 };
 
+type CloudKeys = Record<LlmConfigInput['cloud_provider'], boolean>;
+const NO_KEYS: CloudKeys = { openai: false, openai_compatible: false, anthropic: false };
+
+/** The server variables each vendor needs; keys are never entered in the browser. */
+const KEY_HELP: Record<LlmConfigInput['cloud_provider'], string> = {
+  openai: 'Set OPENAI_API_KEY in the server environment.',
+  openai_compatible: 'Set LLM_BASE_URL and LLM_API_KEY in the server environment.',
+  anthropic: 'Set ANTHROPIC_API_KEY in the server environment.',
+};
+
 async function readError(res: Response): Promise<string> {
   const data = (await res.json().catch(() => ({}))) as { error?: string };
   return data.error ?? `Request failed with HTTP ${res.status}`;
@@ -32,7 +42,7 @@ export default function AdminSettingsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'save' | 'test' | null>(null);
   const [status, setStatus] = useState<Status>(null);
-  const [hasCloudKey, setHasCloudKey] = useState(false);
+  const [cloudKeys, setCloudKeys] = useState<CloudKeys>(NO_KEYS);
   const [config, setConfig] = useState<LlmConfigInput>(DEFAULT_CONFIG);
   const ids = { url: useId(), model: useId(), provider: useId(), cloudModel: useId() };
 
@@ -41,12 +51,12 @@ export default function AdminSettingsPage() {
     fetch('/api/admin/llm-config')
       .then(async (res) => {
         if (!res.ok) throw new Error(await readError(res));
-        return res.json() as Promise<LlmConfigInput & { has_cloud_key: boolean }>;
+        return res.json() as Promise<LlmConfigInput & { cloud_keys: CloudKeys }>;
       })
-      .then(({ has_cloud_key, ...rest }) => {
+      .then(({ cloud_keys, ...rest }) => {
         if (cancelled) return;
         setConfig({ ...DEFAULT_CONFIG, ...rest });
-        setHasCloudKey(has_cloud_key);
+        setCloudKeys(cloud_keys ?? NO_KEYS);
       })
       .catch((e: unknown) => !cancelled && setLoadError(e instanceof Error ? e.message : 'Could not load settings'))
       .finally(() => !cancelled && setLoading(false));
@@ -130,7 +140,7 @@ export default function AdminSettingsPage() {
             <div className="space-y-2">
               <Label htmlFor={ids.url}>Ollama URL</Label>
               <Input id={ids.url} value={config.local_url} onChange={(e) => setConfig({ ...config, local_url: e.target.value })} />
-              <p className="text-muted-foreground text-xs">Allowed hosts: localhost, 127.0.0.1, ollama, host.docker.internal.</p>
+              <p className="text-muted-foreground text-xs">Allowed hosts: localhost, 127.0.0.1, ollama, host.docker.internal, on port 11434.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor={ids.model}>Model</Label>
@@ -158,11 +168,12 @@ export default function AdminSettingsPage() {
             </div>
             <p className="text-sm">
               API key:{' '}
-              <Badge variant={hasCloudKey ? 'success' : 'outline'}>{hasCloudKey ? 'configured on the server' : 'not configured'}</Badge>
-              {!hasCloudKey && <span className="text-muted-foreground ml-2 text-xs">Set LLM_API_KEY in the server environment.</span>}
-            </p>
-            <p className="text-muted-foreground text-xs">
-              A custom OpenAI-compatible endpoint is set with LLM_BASE_URL in the server environment.
+              <Badge variant={cloudKeys[config.cloud_provider] ? 'success' : 'outline'}>
+                {cloudKeys[config.cloud_provider] ? 'configured on the server' : 'not configured'}
+              </Badge>
+              {!cloudKeys[config.cloud_provider] && (
+                <span className="text-muted-foreground ml-2 text-xs">{KEY_HELP[config.cloud_provider]}</span>
+              )}
             </p>
           </TabsContent>
         </Tabs>

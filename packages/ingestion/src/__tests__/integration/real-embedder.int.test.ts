@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type EmbeddingModelRow, createEmbeddingProviderForModel } from '../../embeddings';
 import { HybridSearch, getActiveEmbeddingModel } from '../../hybrid-search';
 import { ingestDocumentText } from '../../pipeline';
-import { createUserClient, localSupabase, serviceClient } from './local-supabase';
+import { assertDisposableDatabase, createUserClient, localSupabase, serviceClient } from './local-supabase';
 
 const OLLAMA_URL = process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434';
 const conn = localSupabase();
@@ -32,6 +32,7 @@ describe.skipIf(!available)('real embedder: upload to searchable with Ollama nom
   let model: EmbeddingModelRow;
 
   beforeAll(async () => {
+    await assertDisposableDatabase(admin);
     const active = await getActiveEmbeddingModel(admin);
     if (!active) throw new Error('no active embedding model');
     model = active;
