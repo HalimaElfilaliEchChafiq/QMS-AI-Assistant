@@ -1,5 +1,5 @@
 /**
- * pnpm --filter @kit/eval eval:retrieval --label baseline [--chunker paragraph] [--subset ci] [--note "what changed"]
+ * pnpm --filter @kit/eval eval:retrieval --label baseline [--chunker paragraph] [--subset ci] [--note "what changed"] [--reranker http://127.0.0.1:8090]
  *
  * Writes reports/eval/retrieval-<label>.json with provenance, then regenerates
  * reports/eval.md from every saved run.
@@ -14,6 +14,7 @@ import { CHUNKERS, type ChunkerName, runRetrievalEval } from '../retrieval';
 import { writeMarkdownReport } from '../report';
 import { runContext } from '../run-context';
 import { REPO_ROOT, findConnection } from '../supabase';
+import { HttpReranker } from '@kit/ingestion/rerank';
 
 /** Every fourth scored question plus every unanswerable one: the CI subset. */
 export const CI_SUBSET_STRIDE = 4;
@@ -28,6 +29,7 @@ const { values } = parseArgs({
     chunker: { type: 'string', default: 'paragraph' },
     subset: { type: 'string' },
     note: { type: 'string' },
+    reranker: { type: 'string' },
   },
   allowPositionals: true,
 });
@@ -55,6 +57,7 @@ const run = await runRetrievalEval(findConnection(), corpus, gold, {
   chunker: values.chunker as ChunkerName,
   ollamaUrl: process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434',
   questionIds,
+  reranker: values.reranker ? new HttpReranker({ baseUrl: values.reranker }) : undefined,
   log: (m) => process.stdout.write(`${m}\n`),
 });
 

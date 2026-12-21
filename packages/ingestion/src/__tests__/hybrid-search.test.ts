@@ -146,3 +146,30 @@ describe('applyFilters', () => {
     expect(applyFilters(rows, {})).toEqual(rows);
   });
 });
+
+describe('HybridSearch with a reranker', () => {
+  const rows = ['first', 'second', 'third'].map((content, i) => ({ ...hybridRow, chunk_id: `c${i}`, content }));
+  const byLength = { name: 'fake', score: (_q: string, passages: string[]) => Promise.resolve(passages.map((p) => p.length)) };
+
+  it('fetches more candidates, re-orders them by cross-encoder score and trims to the limit', async () => {
+    const { client, rpcCalls } = stubClient({ active: ACTIVE, hybridRows: rows });
+    const search = new HybridSearch(client, provider(ACTIVE.id), undefined, undefined, byLength);
+    const results = await search.search('q', undefined, { limit: 2, rerankCandidates: 3 });
+    expect(rpcCalls[0]).toMatchObject({ args: { match_count: 3 } });
+    expect(results.map((r) => r.content)).toEqual(['second', 'first']);
+    expect(results[0]!.rerankScore).toBe(6);
+    expect(search.lastReranked).toBe(true);
+  });
+
+  it('keeps the hybrid order and reports it when the reranker fails', async () => {
+    const warnings: string[] = [];
+    const failing = { name: 'down', score: () => Promise.reject(new Error('connection refused')) };
+    const { client } = stubClient({ active: ACTIVE, hybridRows: rows });
+    const search = new HybridSearch(client, provider(ACTIVE.id), undefined, (m) => warnings.push(m), failing);
+    const results = await search.search('q', undefined, { limit: 3 });
+    expect(results.map((r) => r.content)).toEqual(['first', 'second', 'third']);
+    expect(search.lastReranked).toBe(false);
+    expect(warnings).toHaveLength(1);
+  });
+});
+

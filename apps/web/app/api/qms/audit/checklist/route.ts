@@ -10,7 +10,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createLLMProvider } from '@kit/llm/client';
-import { HybridSearch } from '@kit/ingestion/hybrid-search';
+import { createHybridSearch } from '@kit/ingestion/hybrid-search';
 
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 1. Search for relevant QMS documents
-    const search = new HybridSearch(supabase);
+    const search = createHybridSearch(supabase);
     const standardLabel =
       standard === 'ISO9001' ? 'ISO 9001' : 'IATF 16949';
     const searchQuery = `${standardLabel} audit checklist ${processScope} quality management`;

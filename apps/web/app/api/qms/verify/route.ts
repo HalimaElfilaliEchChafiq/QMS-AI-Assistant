@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createLLMProvider } from '@kit/llm/client';
-import { HybridSearch } from '@kit/ingestion/hybrid-search';
+import { createHybridSearch } from '@kit/ingestion/hybrid-search';
 import { extractTextFromBuffer } from '@kit/ingestion/text-extractor';
 
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 2. Search for relevant QMS rules/procedures in the user's authorized scope
-    const search = new HybridSearch(supabase);
+    const search = createHybridSearch(supabase);
     const searchQuery = `QMS quality management procedure rules requirements compliance ${documentText.slice(0, 200)}`;
     const searchResults = await search.search(searchQuery, undefined, {
       limit: 8,

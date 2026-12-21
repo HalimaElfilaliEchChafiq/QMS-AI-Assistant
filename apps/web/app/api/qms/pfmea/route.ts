@@ -13,7 +13,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { z } from 'zod';
 
-import { HybridSearch } from '@kit/ingestion/hybrid-search';
+import { createHybridSearch } from '@kit/ingestion/hybrid-search';
 import { createLLMProvider } from '@kit/llm/client';
 import { type LLMProvider, ProviderConfigError, ProviderHttpError, ProviderNetworkError, parseJsonAnswer } from '@kit/llm/providers';
 import { getConfiguredApTable } from '@kit/quality/ap-table-loader';
@@ -128,7 +128,7 @@ export async function POST(request: NextRequest) {
 
     // Reference excerpts are searched with the user's own client, so RLS limits
     // them to documents the user is cleared to read.
-    const search = new HybridSearch(supabase);
+    const search = createHybridSearch(supabase);
     const references = await search.search(`PFMEA ${processName} ${product} failure modes controls`, undefined, {
       limit: REFERENCE_LIMIT,
     });

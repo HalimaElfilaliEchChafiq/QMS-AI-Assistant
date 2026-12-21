@@ -18,6 +18,7 @@ import {
   type EmbeddingProvider,
   createEmbeddingProviderForModel,
 } from './embeddings';
+import { type Reranker, orderByScore, rerankerFromEnv } from './rerank';
 
 export interface SearchFilters {
   docType?: string;
@@ -34,6 +35,8 @@ export interface SearchOptions {
   vectorWeight?: number;
   /** RRF weight of the lexical branch (default 0.4). */
   fulltextWeight?: number;
+  /** First-stage candidates passed to the reranker (default 30); ignored without a reranker. */
+  rerankCandidates?: number;
 }
 
 export interface SearchResult {
@@ -45,6 +48,8 @@ export interface SearchResult {
   similarity: number;
   fulltextRank: number;
   combinedScore: number;
+  /** Cross-encoder score when the result was reranked. */
+  rerankScore?: number;
   document: {
     title: string;
     criticality: string;
@@ -63,6 +68,8 @@ export const DEFAULT_VECTOR_WEIGHT = 0.6;
 export const DEFAULT_FULLTEXT_WEIGHT = 0.4;
 /** With metadata filters, fetch this many times the limit so filtering does not leave the result short. */
 export const FILTER_OVERFETCH = 4;
+/** Candidates reranked by the cross-encoder when a reranker is configured. */
+export const DEFAULT_RERANK_CANDIDATES = 30;
 
 export class EmbeddingModelMismatchError extends Error {
   constructor(
@@ -103,6 +110,7 @@ type WarnSink = (message: string, error: unknown) => void;
 
 export class HybridSearch {
   private mode: SearchMode = 'hybrid';
+  private reranked = false;
 
   /**
    * @param embeddingProvider optional fixed provider (tests, ingestion); it is
@@ -113,11 +121,17 @@ export class HybridSearch {
     private readonly embeddingProvider?: EmbeddingProvider,
     private readonly providerFactory: ProviderFactory = (row) => createEmbeddingProviderForModel(row),
     private readonly warn: WarnSink = () => undefined,
+    private readonly reranker: Reranker | null = null,
   ) {}
 
   /** Which retrieval mode the last search used. */
   get lastMode(): SearchMode {
     return this.mode;
+  }
+
+  /** Whether the last search was re-ordered by the cross-encoder. */
+  get lastReranked(): boolean {
+    return this.reranked;
   }
 
   private async queryEmbedding(query: string): Promise<{ modelId: string; vector: number[] } | null> {
@@ -139,7 +153,8 @@ export class HybridSearch {
 
   async search(query: string, filters?: SearchFilters, options?: SearchOptions): Promise<SearchResult[]> {
     const limit = options?.limit ?? DEFAULT_LIMIT;
-    const fetchCount = filters && Object.values(filters).some(Boolean) ? limit * FILTER_OVERFETCH : limit;
+    const firstStage = this.reranker ? Math.max(limit, options?.rerankCandidates ?? DEFAULT_RERANK_CANDIDATES) : limit;
+    const fetchCount = filters && Object.values(filters).some(Boolean) ? firstStage * FILTER_OVERFETCH : firstStage;
     const embedded = await this.queryEmbedding(query);
 
     let rows: SearchResult[];
@@ -160,7 +175,22 @@ export class HybridSearch {
       this.mode = 'lexical';
       rows = await this.lexicalSearch(query, fetchCount);
     }
-    return (filters ? applyFilters(rows, filters) : rows).slice(0, limit);
+    const candidates = (filters ? applyFilters(rows, filters) : rows).slice(0, firstStage);
+    return (await this.rerank(query, candidates)).slice(0, limit);
+  }
+
+  /** Re-orders candidates with the cross-encoder; on failure keeps the first-stage order. */
+  private async rerank(query: string, candidates: SearchResult[]): Promise<SearchResult[]> {
+    this.reranked = false;
+    if (!this.reranker || candidates.length < 2) return candidates;
+    try {
+      const scores = await this.reranker.score(query, candidates.map((c) => c.content));
+      this.reranked = true;
+      return orderByScore(scores).map((i) => ({ ...candidates[i]!, rerankScore: scores[i] }));
+    } catch (error) {
+      this.warn('Reranker unavailable; keeping the hybrid order', error);
+      return candidates;
+    }
   }
 
   private async lexicalSearch(query: string, limit: number): Promise<SearchResult[]> {
@@ -267,4 +297,17 @@ export function applyFilters(results: SearchResult[], filters: SearchFilters): S
   return results.filter(
     (r) => eq(r.document.docType, filters.docType) && eq(r.document.site, filters.site) && eq(r.document.language, filters.language),
   );
+}
+
+/**
+ * The search used by API routes: active registry embedder, and the
+ * cross-encoder reranker when RERANK_URL is set. Degradations (no embedder,
+ * reranker down) are reported through `warn` and never fail the request.
+ */
+export function createHybridSearch(
+  supabase: SupabaseClient,
+  env: Record<string, string | undefined> = process.env,
+  warn: WarnSink = (message, error) => console.warn(`[search] ${message}`, error instanceof Error ? error.message : error),
+): HybridSearch {
+  return new HybridSearch(supabase, undefined, undefined, warn, rerankerFromEnv(env));
 }

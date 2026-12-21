@@ -39,7 +39,7 @@ import {
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
-import { HybridSearch } from '@kit/ingestion/hybrid-search';
+import { createHybridSearch } from '@kit/ingestion/hybrid-search';
 
 // ---------------------------------------------------------------------------
 // POST /api/chat
@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
     });
 
     // 5. Hybrid search (RLS-filtered via user's Supabase client)
-    const search = new HybridSearch(supabase);
+    const search = createHybridSearch(supabase);
     // Fetch a larger pool of candidates to ensure variety
     const searchResultsRaw = await search.search(message, undefined, {
       limit: 30,

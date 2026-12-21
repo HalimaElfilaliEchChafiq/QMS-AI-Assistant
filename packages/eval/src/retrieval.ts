@@ -14,6 +14,7 @@ import { chunkByClause } from '@kit/ingestion/clause-chunking';
 import { type EmbeddingProvider, createEmbeddingProviderForModel } from '@kit/ingestion/embeddings';
 import { HybridSearch, getActiveEmbeddingModel } from '@kit/ingestion/hybrid-search';
 import { ingestDocumentText } from '@kit/ingestion/pipeline';
+import { type Reranker } from '@kit/ingestion/rerank';
 
 import { CRITICALITY_ORDER, type CorpusDocument, type Criticality, canRead } from './corpus';
 import { type GoldQuestion, type GoldSet } from './gold';
@@ -27,7 +28,7 @@ import {
 } from './metrics';
 import { type Connection, assertEmptyDocuments, createEvalUser, serviceClient } from './supabase';
 
-export const MODES = ['hybrid', 'dense', 'bm25', 'tsrank'] as const;
+export const MODES = ['rerank', 'hybrid', 'dense', 'bm25', 'tsrank'] as const;
 export type Mode = (typeof MODES)[number];
 
 /** Results requested per question and mode. */
@@ -45,6 +46,8 @@ export interface RetrievalRunOptions {
   note?: string;
   chunker: ChunkerName;
   ollamaUrl: string;
+  /** Cross-encoder for the `rerank` mode (hybrid first stage); the mode is skipped without one. */
+  reranker?: Reranker;
   /** Optional subset of question ids (CI subset). */
   questionIds?: Set<string>;
   log?: (message: string) => void;
@@ -71,6 +74,7 @@ export interface RetrievalRun {
   note?: string;
   chunker: ChunkerName;
   embeddingModel: string;
+  rerankModel?: string;
   corpus: { documents: number; chunks: number; ingestSeconds: number };
   questions: { scored: number; unanswerable: number; unreachable: string[] };
   /** Modes measured in this run (older runs predate some modes). */
@@ -90,14 +94,16 @@ async function retrieve(
   provider: EmbeddingProvider,
   query: string,
   docById: Map<string, CorpusDocument>,
+  reranker?: Reranker,
 ): Promise<Ranked[]> {
   type Row = { document_id: string; content: string; score: number };
   let rows: Row[];
-  if (mode === 'hybrid') {
-    const search = new HybridSearch(client, provider);
+  if (mode === 'hybrid' || mode === 'rerank') {
+    const search = new HybridSearch(client, provider, undefined, undefined, mode === 'rerank' ? reranker : null);
     const hits = await search.search(query, undefined, { limit: TOP_K });
     if (search.lastMode !== 'hybrid') throw new Error('Hybrid search fell back to lexical mode; is the embedder running?');
-    rows = hits.map((h) => ({ document_id: h.documentId, content: h.content, score: h.combinedScore }));
+    if (mode === 'rerank' && !search.lastReranked) throw new Error('The reranker did not answer; is the service running?');
+    rows = hits.map((h) => ({ document_id: h.documentId, content: h.content, score: h.rerankScore ?? h.combinedScore }));
   } else if (mode === 'dense') {
     const vector = await provider.embedQuery(query);
     const { data, error } = await client.rpc('search_chunks_vector', {
@@ -197,6 +203,7 @@ export async function runRetrievalEval(
 
     const modes: Partial<Record<Mode, ModeResult>> = {};
     for (const mode of MODES) {
+      if (mode === 'rerank' && !options.reranker) continue;
       const outcomes: ModeResult['outcomes'] = [];
       const latencies: number[] = [];
       const unanswerableTopScores: number[] = [];
@@ -205,7 +212,7 @@ export async function runRetrievalEval(
       for (const q of questions) {
         const asked = async (clearance: Criticality) => {
           const start = performance.now();
-          const ranked = await retrieve(mode, users[clearance], provider, q.question, docByRowId);
+          const ranked = await retrieve(mode, users[clearance], provider, q.question, docByRowId, options.reranker);
           latencies.push(performance.now() - start);
           return ranked;
         };
@@ -247,6 +254,7 @@ export async function runRetrievalEval(
       note: options.note,
       chunker: options.chunker,
       embeddingModel: model.id,
+      rerankModel: options.reranker?.name,
       corpus: { documents: corpus.length, chunks: chunkTotal, ingestSeconds },
       questions: { scored: scored.length, unanswerable: questions.length - scored.length, unreachable },
       modes,

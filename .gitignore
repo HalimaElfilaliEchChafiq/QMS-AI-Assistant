@@ -58,3 +58,11 @@ supabase/.temp/
 supabase/.branches/
 supabase/snippets/
 
+
+# Python services
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage

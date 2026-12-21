@@ -19,7 +19,8 @@
     "./hybrid-search": "./src/hybrid-search.ts",
     "./sharepoint-connector": "./src/sharepoint-connector.ts",
     "./sharepoint-permissions": "./src/sharepoint-permissions.ts",
-    "./pipeline": "./src/pipeline.ts"
+    "./pipeline": "./src/pipeline.ts",
+    "./rerank": "./src/rerank.ts"
   },
   "devDependencies": {
     "@kit/eslint-config": "workspace:*",

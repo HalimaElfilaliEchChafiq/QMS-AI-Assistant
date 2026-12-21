@@ -21,7 +21,7 @@ import { z } from 'zod';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import {
-  HybridSearch,
+  createHybridSearch,
   type SearchFilters,
   type SearchOptions,
 } from '@kit/ingestion/hybrid-search';
@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 4. Execute hybrid search
-    const search = new HybridSearch(supabase);
+    const search = createHybridSearch(supabase);
 
     const searchFilters: SearchFilters | undefined = filters
       ? {
