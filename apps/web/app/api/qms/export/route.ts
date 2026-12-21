@@ -1,7 +1,6 @@
 /**
  * -------------------------------------------------------
  * API Route: Document Export — Word (.docx) & PDF
- * Étape 21 — Phase 5: Fonctions Métier QMS
  *
  * POST /api/qms/export
  *   body: { type: 'pfmea' | 'checklist' | 'plan', id: string, format: 'docx' | 'pdf' }
@@ -175,7 +174,7 @@ function generateChecklistDocx(checklist: Record<string, unknown>): Document {
             item.requirement || '—',
             item.question || '—',
             item.expectedEvidence || '—',
-            '☐',
+            '[ ]',
           ].map(
             (val) =>
               new TableCell({
@@ -395,7 +394,7 @@ function generateChecklistPdf(checklist: Record<string, unknown>): jsPDF {
         if (item.expectedEvidence) {
           y = addPdfText(doc, `Evidence: ${item.expectedEvidence}`, y, { indent: 18 });
         }
-        y = addPdfText(doc, 'Status: ☐ Conforming  ☐ Non-conforming  ☐ N/A', y, { indent: 18 });
+        y = addPdfText(doc, 'Status: [ ] Conforming  [ ] Non-conforming  [ ] N/A', y, { indent: 18 });
         y += 3;
       });
     } else {

@@ -1,7 +1,7 @@
 /**
  * -------------------------------------------------------
  * Text Extractor Module
- * Étape 6 — Extracts text from PDF, DOCX, and plain text files.
+ * Extracts text from PDF, DOCX, and plain text files.
  * -------------------------------------------------------
  */
 
@@ -43,7 +43,7 @@ export async function extractText(filePath: string): Promise<ExtractedText> {
 
 /**
  * Extract text from an in-memory buffer.
- * Used by the Verify mode (Étape 19) for temporary document uploads
+ * Used by the Verify mode for temporary document uploads
  * that should NOT be persisted to storage.
  *
  * @param buffer  The raw file bytes

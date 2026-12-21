@@ -1,8 +1,7 @@
 /*
  * -------------------------------------------------------
  * Migration: Documents, document_chunks, audit_trail
- * Étape 3 — Schéma documentaire et journal d'audit
- * Ref: section 3.2 du cahier des charges
+ * Document schema and audit trail
  * -------------------------------------------------------
  */
 
@@ -14,7 +13,7 @@ create table if not exists public.documents (
     title       text not null,
     file_path   text not null,                               -- path in Supabase Storage
     criticality public.criticality_level not null,           -- reuses enum from Step 2
-    doc_type    text,                                        -- e.g. "Procédure", "Instruction", "PFMEA"
+    doc_type    text,                                        -- e.g. "Procedure", "Work instruction", "PFMEA"
     version     text default 'v1',
     owner       text,
     site        text,

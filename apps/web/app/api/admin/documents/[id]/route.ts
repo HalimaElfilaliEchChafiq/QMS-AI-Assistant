@@ -1,7 +1,7 @@
 /**
  * -------------------------------------------------------
  * API Route: Admin Document Edit
- * Étape 10 — PATCH /api/admin/documents/[id]
+ * PATCH /api/admin/documents/[id]
  *
  * Updates document metadata (criticality, doc_type, version,
  * owner, site, language). Server-side admin check.

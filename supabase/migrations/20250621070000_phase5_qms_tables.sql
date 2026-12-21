@@ -1,14 +1,12 @@
 /*
  * -------------------------------------------------------
  * Migration: Phase 5 — QMS Business Function Tables
- * Étapes 18–22 — Phase 5: Fonctions Métier QMS
- * Ref: section 3.4 du cahier des charges
  *
  * Tables:
- *   - pfmea_reports       (Étape 18)
- *   - audit_checklists    (Étape 20)
- *   - audit_plans         (Étape 20)
- *   - continuous_improvement_insights (Étape 22)
+ *   - pfmea_reports
+ *   - audit_checklists
+ *   - audit_plans
+ *   - continuous_improvement_insights
  * -------------------------------------------------------
  */
 

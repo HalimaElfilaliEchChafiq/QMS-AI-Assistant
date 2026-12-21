@@ -1,7 +1,7 @@
 /**
  * -------------------------------------------------------
  * API Route: Admin Users Management
- * Étape 11 — GET + PATCH /api/admin/users
+ * GET + PATCH /api/admin/users
  *
  * GET  — List all users (admin only, uses service_role to bypass RLS)
  * -------------------------------------------------------

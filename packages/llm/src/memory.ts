@@ -1,8 +1,6 @@
 /**
  * -------------------------------------------------------
  * Cognitive Memory Module
- * Étape 15 — Phase 4: Mémoire cognitive
- * Ref: section 7 du cahier des charges
  *
  * Three types of memory:
  *   1. Episodic  — last K messages from current session

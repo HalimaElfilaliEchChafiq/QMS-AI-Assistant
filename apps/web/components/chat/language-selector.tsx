@@ -9,7 +9,6 @@ import type { LanguageMode } from './types';
 /**
  * -------------------------------------------------------
  * Language Selector Component
- * Étape 17 — Phase 4: Sélecteur de comportement linguistique
  *
  * Dropdown allowing the user to switch the AI's language
  * behavior between three modes. Closes on outside click.
@@ -23,17 +22,17 @@ const languageModes: {
 }[] = [
   {
     value: 'english_only',
-    label: '🇬🇧 English Only',
+    label: 'English only',
     description: 'All responses in English',
   },
   {
     value: 'source_language',
-    label: '📄 Source Language',
+    label: 'Source language',
     description: 'Respond in document language',
   },
   {
     value: 'french_with_english_citations',
-    label: '🇫🇷 French + EN Citations',
+    label: 'French with English citations',
     description: 'French text, English quotes',
   },
 ];

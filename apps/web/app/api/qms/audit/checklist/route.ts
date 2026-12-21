@@ -1,7 +1,6 @@
 /**
  * -------------------------------------------------------
  * API Route: Audit Checklist Generation (F4)
- * Étape 20 — Phase 5: Fonctions Métier QMS
  *
  * POST /api/qms/audit/checklist — Generate checklist
  * GET  /api/qms/audit/checklist — List user's checklists
@@ -91,7 +90,7 @@ ${referenceContext}
    - Requirement description
    - Audit question
    - Expected evidence
-   - Status field: ☐ Conforming / ☐ Non-conforming / ☐ N/A
+   - Status field: [ ] Conforming / [ ] Non-conforming / [ ] N/A
 3. Focus on the specified process scope.
 4. Reference any relevant source documents from the QMS base.
 

@@ -1,7 +1,6 @@
 /**
  * -------------------------------------------------------
  * API Route: Document Verify Mode (F3)
- * Étape 19 — Phase 5: Fonctions Métier QMS
  *
  * POST /api/qms/verify
  *
@@ -107,10 +106,10 @@ ${referenceContext}
 ## Output Format
 Provide a structured audit report with the following sections:
 
-### 📋 Compliance Summary
+### Compliance summary
 A brief overall assessment (Compliant / Partially Compliant / Non-Compliant)
 
-### ⚠️ Findings
+### Findings
 For each finding, include:
 - **Finding #N**: [Title]
 - **Type**: Missing Field | Inconsistency | Non-Conformity
@@ -119,7 +118,7 @@ For each finding, include:
 - **Reference**: Which QMS procedure/rule applies
 - **Recommendation**: What action to take
 
-### ✅ Compliant Areas
+### Compliant areas
 List areas where the document meets QMS requirements.
 
 ## IMPORTANT

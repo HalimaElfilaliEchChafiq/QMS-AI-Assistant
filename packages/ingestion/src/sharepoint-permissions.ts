@@ -1,8 +1,6 @@
 /**
  * -------------------------------------------------------
  * SharePoint Permissions → Criticality Mapping
- * Étape 24 — Phase 6: Connecteur SharePoint
- * Ref: section 7.3 du cahier des charges
  *
  * Maps SharePoint permission roles to the QMS
  * criticality_level scale (low / medium / high).

@@ -18,7 +18,6 @@ import {
 /**
  * -------------------------------------------------------
  * Admin SharePoint Page
- * Étape 24 — Phase 6: Connecteur SharePoint
  *
  * Allows administrators to:
  *   - View SharePoint configuration status
@@ -219,7 +218,7 @@ export default function SharePointAdminPage() {
                   )}
                   <code className="text-xs">{key}</code>
                   <span className="text-[10px] text-muted-foreground">
-                    {isSet ? '✓ Set' : '✗ Missing'}
+                    {isSet ? 'Set' : 'Missing'}
                   </span>
                 </div>
               ))}

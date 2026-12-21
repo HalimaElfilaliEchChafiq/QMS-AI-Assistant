@@ -1,8 +1,6 @@
 /*
  * -------------------------------------------------------
  * Migration: Chat Sessions, Messages & Semantic Memory
- * Étape 13 — Phase 4: Cœur du Chat IA
- * Ref: section 3.3 du cahier des charges
  * -------------------------------------------------------
  */
 

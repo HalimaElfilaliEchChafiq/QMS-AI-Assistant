@@ -1,7 +1,7 @@
 /**
  * -------------------------------------------------------
  * API Route: Chat Sessions — List & Create
- * Étape 13 — GET /api/chat/sessions, POST /api/chat/sessions
+ * GET /api/chat/sessions, POST /api/chat/sessions
  * -------------------------------------------------------
  */
 

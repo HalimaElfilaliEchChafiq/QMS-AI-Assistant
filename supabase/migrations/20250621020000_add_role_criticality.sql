@@ -1,7 +1,7 @@
 /*
  * -------------------------------------------------------
  * Migration: Add role and criticality_level to accounts
- * Étape 2 — Modèle de rôles & criticité
+ * Role and criticality model
  * Extends the MakerKit accounts table with QMS-specific columns.
  * -------------------------------------------------------
  */
@@ -53,7 +53,7 @@ begin
             picture_url,
             new.email,
             'user',    -- default role
-            'low'      -- default criticality per cahier des charges
+            'low'      -- default criticality
            );
 
     return new;

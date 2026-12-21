@@ -20,7 +20,6 @@ import type {
 /**
  * -------------------------------------------------------
  * Chat Page — Main orchestrator
- * Phase 4 → Extended in Phase 6 (Étape 23)
  *
  * Composes all chat sub-components and manages:
  *   - Session CRUD (fetch, create, delete)
@@ -209,7 +208,7 @@ export default function ChatPage() {
         const errorMsg: ChatMessage = {
           id: `err-${Date.now()}`,
           role: 'assistant',
-          content: `⚠️ Error: ${data.error || 'Failed to get response'}`,
+          content: `Error: ${data.error || 'Failed to get response'}`,
           sources: [],
           confidenceLevel: 'low',
           createdAt: new Date().toISOString(),
@@ -221,7 +220,7 @@ export default function ChatPage() {
         id: `err-${Date.now()}`,
         role: 'assistant',
         content:
-          '⚠️ Network error. Please check your connection and try again.',
+          'Network error. Check your connection and try again.',
         sources: [],
         confidenceLevel: 'low',
         createdAt: new Date().toISOString(),

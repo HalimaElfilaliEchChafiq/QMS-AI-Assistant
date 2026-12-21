@@ -1,8 +1,6 @@
 /**
  * -------------------------------------------------------
  * Confidence Score Calculator
- * Étape 16 — Phase 4: Score de confiance & anti-hallucination
- * Ref: section 9 du cahier des charges
  *
  * Calculates a confidence level (low/medium/high) based on:
  *   - Average vector similarity of retrieved chunks

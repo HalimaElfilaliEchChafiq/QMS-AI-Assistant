@@ -1,7 +1,6 @@
 /**
  * -------------------------------------------------------
  * API Route: SharePoint Configuration & Connection Test
- * Étape 24 — Phase 6: Connecteur SharePoint
  *
  * GET  /api/admin/sharepoint/config — Check configuration status
  * POST /api/admin/sharepoint/config — Test the connection

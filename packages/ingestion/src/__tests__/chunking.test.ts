@@ -1,7 +1,7 @@
 /**
  * -------------------------------------------------------
  * Unit Tests for Semantic Chunking Module
- * Étape 6 — Validates chunking rules from section 5 of the spec
+ * Validates chunking rules from section 5 of the spec
  * -------------------------------------------------------
  */
 

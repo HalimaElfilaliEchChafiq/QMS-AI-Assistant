@@ -1,7 +1,6 @@
 /**
  * -------------------------------------------------------
  * API Route: Audit Plan Generation (F4)
- * Étape 20 — Phase 5: Fonctions Métier QMS
  *
  * POST /api/qms/audit/plan — Generate audit plan from a checklist
  * GET  /api/qms/audit/plan — List user's audit plans

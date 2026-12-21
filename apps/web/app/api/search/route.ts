@@ -1,7 +1,6 @@
 /**
  * -------------------------------------------------------
  * API Route: Hybrid Search
- * Étape 9 — Ref: section 6 (F2, F3) du cahier des charges
  *
  * POST /api/search
  *

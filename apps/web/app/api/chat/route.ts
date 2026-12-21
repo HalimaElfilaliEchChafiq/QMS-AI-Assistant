@@ -1,7 +1,6 @@
 /**
  * -------------------------------------------------------
  * API Route: Chat — Main Endpoint
- * Étape 13 — Phase 4: Cœur du Chat IA
  *
  * POST /api/chat
  *

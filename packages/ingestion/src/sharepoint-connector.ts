@@ -1,8 +1,6 @@
 /**
  * -------------------------------------------------------
  * SharePoint Connector — Microsoft Graph API Client
- * Étape 24 — Phase 6: Connecteur SharePoint
- * Ref: section 7.3 du cahier des charges
  *
  * Authenticates via OAuth2 client_credentials flow and
  * provides methods to:

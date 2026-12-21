@@ -1,7 +1,6 @@
 /*
  * -------------------------------------------------------
  * Migration: Hybrid search functions (Dense + Sparse)
- * Étape 8 — Ref: section 6 (F2) du cahier des charges
  *
  * Creates SQL functions for:
  *   1. Vector similarity search (cosine distance via pgvector)

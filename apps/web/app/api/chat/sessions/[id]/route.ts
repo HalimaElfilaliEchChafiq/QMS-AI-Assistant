@@ -1,7 +1,7 @@
 /**
  * -------------------------------------------------------
  * API Route: Chat Session Detail
- * Étape 13 — GET /api/chat/sessions/[id] (messages)
+ * GET /api/chat/sessions/[id] (messages)
  *             DELETE /api/chat/sessions/[id]
  * -------------------------------------------------------
  */

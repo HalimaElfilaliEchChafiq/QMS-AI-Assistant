@@ -14,7 +14,6 @@ import type { Source } from './types';
 /**
  * -------------------------------------------------------
  * F1 Drill-Down Panel Component
- * Étape 14 — Phase 4: Synthèse + "Voir l'extrait"
  *
  * Displays a collapsible source reference. On expand, lazily
  * loads the full excerpt from /api/chat/drill-down with

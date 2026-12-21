@@ -7,7 +7,6 @@ import { Loader2, Mic, MicOff, Square } from 'lucide-react';
 /**
  * -------------------------------------------------------
  * Audio Recorder Component
- * Étape 23 — Phase 6: Multimodal
  *
  * Uses the browser MediaRecorder API to capture audio,
  * then sends it to /api/chat/transcribe for STT.

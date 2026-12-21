@@ -1,7 +1,7 @@
 /**
  * -------------------------------------------------------
  * API Route: Admin Audit Trail
- * Étape 12 — GET /api/admin/audit
+ * GET /api/admin/audit
  *
  * Returns audit_trail logs with optional filtering:
  *   - action: filter by action type (e.g. 'document_upload', 'role_change')

@@ -1,7 +1,6 @@
 /**
  * -------------------------------------------------------
  * API Route: SharePoint Synchronization
- * Étape 24 — Phase 6: Connecteur SharePoint
  *
  * POST /api/admin/sharepoint/sync
  *

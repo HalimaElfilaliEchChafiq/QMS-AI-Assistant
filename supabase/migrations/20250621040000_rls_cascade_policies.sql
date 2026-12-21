@@ -1,8 +1,7 @@
 /*
  * -------------------------------------------------------
  * Migration: RLS cascade policies (RBAC documentaire)
- * Étape 4 — Replaces deny-all temp policies with real cascade logic
- * Ref: section 4 du cahier des charges
+ * Replaces deny-all temp policies with real cascade logic
  *
  * Cascade rule:
  *   ADMIN          → sees everything

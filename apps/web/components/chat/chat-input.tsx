@@ -16,7 +16,6 @@ import { FileUploadButton, AttachmentPreview } from './file-upload-button';
 /**
  * -------------------------------------------------------
  * Chat Input Component
- * Phase 4 → Extended in Phase 6 (Étape 23)
  *
  * Features:
  *   - Auto-resize textarea (grows with content, max 120px)
@@ -81,7 +80,7 @@ export function ChatInput({
       {attachments.length > 0 && attachments.some(a => a.extracting) && (
         <div className="mx-auto mb-2 max-w-3xl">
           <span className="text-xs text-muted-foreground">
-            ⏳ Extracting text from{' '}
+            Extracting text from{' '}
             <span className="font-medium">
               {attachments.filter(a => a.extracting).map(a => a.name).join(', ')}
             </span>…
@@ -107,7 +106,7 @@ export function ChatInput({
       {attachments.length > 0 && !attachments.some(a => a.extracting) && (
         <div className="mx-auto mb-2 max-w-3xl">
           <span className="text-[10px] text-muted-foreground/70">
-            📎 {attachments.length} temporary file(s) — these will not be ingested into the
+            {attachments.length} temporary file(s) — these will not be ingested into the
             permanent document base.
           </span>
         </div>

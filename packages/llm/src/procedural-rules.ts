@@ -1,8 +1,6 @@
 /**
  * -------------------------------------------------------
  * Procedural Memory — Constant System Rules
- * Étape 15 — Phase 4: Mémoire Procédurale
- * Ref: section 7 du cahier des charges
  *
  * These rules are injected into EVERY system prompt.
  * They define the AI assistant's identity, tone,

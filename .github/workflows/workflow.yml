@@ -32,6 +32,10 @@ jobs:
         run: pnpm run lint
       - name: Unit tests
         run: pnpm run test
+      - name: No emoji (CLAUDE.md C.5)
+        run: python3 scripts/check_no_emoji.py
+      - name: No banned copy (CLAUDE.md C.5)
+        run: python3 scripts/check_copy.py
 
   database:
     name: Database security and integration tests

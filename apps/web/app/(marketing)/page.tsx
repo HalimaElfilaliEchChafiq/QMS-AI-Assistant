@@ -62,12 +62,13 @@ function Home() {
             heading={
               <>
                 <b className="font-semibold dark:text-white">
-                  The ultimate SaaS Starter Kit
+                  Answers from your own QMS documents
                 </b>
                 .{' '}
                 <span className="text-muted-foreground font-normal">
-                  Unleash your creativity and build your SaaS faster than ever
-                  with Makerkit.
+                  Search procedures with access control by document
+                  criticality, and draft PFMEA rows with a computed Action
+                  Priority.
                 </span>
               </>
             }

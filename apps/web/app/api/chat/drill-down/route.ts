@@ -1,7 +1,7 @@
 /**
  * -------------------------------------------------------
  * API Route: F1 Drill-Down — Detailed Excerpt
- * Étape 14 — POST /api/chat/drill-down
+ * POST /api/chat/drill-down
  *
  * Receives a chunkId + question, returns the full excerpt
  * with document link and surrounding context.

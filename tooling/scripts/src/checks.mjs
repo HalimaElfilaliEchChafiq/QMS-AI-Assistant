@@ -38,7 +38,7 @@ function checkEnvFiles(rootPath) {
               return;
             }
 
-            console.error(`⚠️ Secret key "${secret}" found in ${file} on line ${index + 1}`);
+            console.error(`Secret key "${secret}" found in ${file} on line ${index + 1}`);
 
             hasSecrets = true;
           }
@@ -53,7 +53,7 @@ function checkEnvFiles(rootPath) {
   });
 
   if (hasSecrets) {
-    console.error('\n❌ Error: Secret keys found in environment files');
+    console.error('\nError: Secret keys found in environment files');
 
     console.error(
       '\nPlease remove sensitive information from .env files and store them securely:',
@@ -65,7 +65,7 @@ function checkEnvFiles(rootPath) {
   } else {
     const appName = rootPath.split('/').pop();
 
-    console.log(`✅ No secret keys found in staged environment files for the app ${appName}`);
+    console.log(`No secret keys found in staged environment files for the app ${appName}`);
   }
 }
 

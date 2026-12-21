@@ -14,7 +14,6 @@ import { BookOpen } from 'lucide-react';
 /**
  * -------------------------------------------------------
  * Message Bubble Component
- * Étapes 14-16 — Phase 4
  *
  * Renders a single chat message with:
  *   - Avatar (user / AI gradient)
@@ -246,22 +245,22 @@ export function MessageBubble({ msg }: { msg: ChatMessage }) {
   // Cleanly split markdown for assistant responses
   let cleaned = msg.content;
   if (!isUser) {
-    // 1. Nettoyage du JSON (et des étoiles éventuelles qui le précédaient)
+    // 1. Strip the JSON block (and any asterisks just before it)
     cleaned = cleaned.split('```json:sources')[0]?.trim() || cleaned;
     // Supprime agressivement "DETAILED_SOURCES" et tout ce qui suit
     cleaned = cleaned.replace(/(?:\*\*)?\s*DETAILED_SOURCES[\s\S]*$/i, '').trim();
     // Supprime "SOURCES [" ou "SOURCES\n```json\n[" et tout ce qui suit
     cleaned = cleaned.replace(/(?:\*\*)?\s*SOURCES\s*(?:```[a-z]*\s*)?\[[\s\S]*$/i, '').trim();
-    // Au cas où le LLM omet le crochet "[" mais affiche juste "SOURCES" à la fin
+    // In case the model omits the "[" bracket and only prints "SOURCES" at the end
     cleaned = cleaned.replace(/(?:\*\*)?\s*SOURCES\s*$/i, '').trim();
-    // Au cas où il resterait des étoiles seules à la toute fin du message
+    // Remove asterisks left alone at the very end of the message
     cleaned = cleaned.replace(/\*\*$/, '').trim();
     
-    // 1.5 Nettoyage des étoiles orphelines en début de ligne (si le LLM n'a pas fermé son gras)
+    // 1.5 Remove orphan asterisks at line starts (when the model did not close its bold)
     cleaned = cleaned.replace(/^(\*\*\s*)([^*\n]+)$/gm, '$2');
   }
 
-  // 2. Séparation Synthèse / Détails
+  // 2. Split summary and details
   let summaryText = cleaned;
   let detailText = '';
 
@@ -325,7 +324,7 @@ export function MessageBubble({ msg }: { msg: ChatMessage }) {
                 <Accordion type="single" collapsible className="mt-2 w-full">
                   <AccordionItem value="details" className="border-b-0">
                     <AccordionTrigger className="text-xs font-semibold py-2 text-primary hover:no-underline">
-                      Plus de détails techniques
+                      More technical details
                     </AccordionTrigger>
                     <AccordionContent className="pt-2 text-sm text-foreground/90 bg-muted/20 p-3 rounded-lg mt-1">
                       {details}
@@ -356,7 +355,7 @@ export function MessageBubble({ msg }: { msg: ChatMessage }) {
                 <PopoverContent className="w-80 p-0" align="start">
                   <div className="flex flex-col gap-2 p-3 border-b bg-muted/30">
                     <h4 className="font-medium text-sm">Documents sources</h4>
-                    <p className="text-xs text-muted-foreground">Les informations ont été extraites de ces documents :</p>
+                    <p className="text-xs text-muted-foreground">The information was taken from these documents:</p>
                   </div>
                   <div className="flex flex-col max-h-72 overflow-y-auto">
                     <Accordion type="single" collapsible className="w-full">

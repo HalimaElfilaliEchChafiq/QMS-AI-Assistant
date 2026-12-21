@@ -1,7 +1,6 @@
 /**
  * -------------------------------------------------------
  * Semantic Chunking Module
- * Étape 6 — Ref: section 5 du cahier des charges
  *
  * Rules:
  * - Split by paragraphs (\n\n), then by sentences if chunk > target size

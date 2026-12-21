@@ -169,7 +169,7 @@ function DocumentUploadForm({
             <input
               name="doc_type"
               type="text"
-              placeholder="e.g. Procédure, Instruction"
+              placeholder="e.g. Procedure, Work instruction"
               className="w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary/30"
             />
           </div>

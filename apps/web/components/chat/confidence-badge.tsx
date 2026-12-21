@@ -5,7 +5,6 @@ import { Shield } from 'lucide-react';
 /**
  * -------------------------------------------------------
  * Confidence Badge Component
- * Étape 16 — Phase 4: Score de confiance UI
  *
  * Displays a colored badge (high/medium/low) with Shield icon
  * to indicate the reliability level of the AI response.

@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from 'react';
 
 import {
+  Check,
   FileText,
   Image as ImageIcon,
   Loader2,
@@ -13,7 +14,6 @@ import {
 /**
  * -------------------------------------------------------
  * File Upload Button Component
- * Étape 23 — Phase 6: Multimodal
  *
  * Allows temporary file upload (image/scan/PDF/DOCX)
  * directly into the chat for contextual analysis.
@@ -217,7 +217,7 @@ export function AttachmentPreview({
       ) : attachment.error ? (
         <span className="text-[9px] text-red-400">!</span>
       ) : (
-        <span className="text-[9px] text-green-500">✓</span>
+        <Check className="h-3 w-3 text-green-500" aria-label="Text extracted" />
       )}
 
       {/* Remove button */}

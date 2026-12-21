@@ -1,7 +1,6 @@
 /**
  * -------------------------------------------------------
  * System Prompt Builder
- * Étapes 13-17 — Phase 4
  *
  * Assembles the complete system prompt from:
  *   - Procedural rules (identity, tone, anti-hallucination)
@@ -24,7 +23,7 @@ import {
 import { buildProceduralRulesBlock } from './procedural-rules';
 
 // ---------------------------------------------------------------------------
-// Language modes (Étape 17)
+// Language modes
 // ---------------------------------------------------------------------------
 
 export type LanguageMode =
@@ -42,7 +41,7 @@ const LANGUAGE_INSTRUCTIONS: Record<LanguageMode, string> = {
 };
 
 // ---------------------------------------------------------------------------
-// F1 Drill-down instructions (Étape 14)
+// Drill-down instructions
 // ---------------------------------------------------------------------------
 
 const F1_INSTRUCTIONS = `## Response Format (F1 Drill-Down)

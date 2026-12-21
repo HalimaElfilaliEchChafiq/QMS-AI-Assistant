@@ -2,7 +2,6 @@
  * -------------------------------------------------------
  * Migration: Enable extensions for QMS RAG pipeline
  * Enables pgvector (vector similarity search) and pg_trgm (trigram matching)
- * Required by: Étape 1 — Environnement & extensions Postgres
  * -------------------------------------------------------
  */
 

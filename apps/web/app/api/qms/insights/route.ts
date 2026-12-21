@@ -1,7 +1,6 @@
 /**
  * -------------------------------------------------------
  * API Route: Continuous Improvement Insights (Extension)
- * Étape 22 — Phase 5: Fonctions Métier QMS
  *
  * POST /api/qms/insights     — Generate AI insights from audit data
  * GET  /api/qms/insights     — List existing insights
