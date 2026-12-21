@@ -1,82 +1,44 @@
 # QMS AI Assistant
 
-Plateforme intelligente et modulaire de gestion documentaire qualité (QMS). Conçue avec un système RAG hybride, elle permet une recherche ultra-précise et multimodale dans les documents QMS, la génération automatique d'AMDEC/PFMEA, et la planification d'audits ISO 9001 & IATF 16949.
+A quality-engineering assistant for manufacturing plants: question answering over your QMS documents with access control by document criticality, and structured quality deliverables (PFMEA, audit plans, document verification).
 
-## 🌟 Fonctionnalités Clés
+> Status: the project is being rebuilt on the `revamp/v2` branch. This README describes what works today; the full guide (Docker quick start, results, screenshots) will replace it when the rebuild is finished. Progress and measured results: [docs/PLAN.md](docs/PLAN.md) and [docs/AUDIT.md](docs/AUDIT.md).
 
-- **Chatbot RAG Hybride Multi-sources :** Recherche dense (vectorielle via pgvector) et sparse (BM25) avec l'algorithme RRF pour une précision optimale.
-- **Routage Dynamique (Local/Cloud) :** Bascule instantanée entre des modèles open-source hébergés localement (Ollama) pour une confidentialité totale, et des modèles cloud (OpenAI/Groq) pour des performances de pointe.
-- **Multimodalité Vocale :** Prise en charge des entrées vocales via Whisper (local ou API cloud).
-- **Sécurité et Contrôle d'Accès :** Gestion granulaire des droits avec Row Level Security (RLS) en cascade dans PostgreSQL selon la criticité des documents (Low/Medium/High).
-- **Génération Automatique de Livrables Qualité :** Création à la volée de matrices PFMEA, de plans d'audit, et mode de vérification documentaire (Verify).
-- **Garde Anti-Hallucination :** Score de confiance dynamique limitant strictement les réponses inventées par l'IA en l'absence de sources vérifiées.
+## What works today
 
-## 🏗️ Architecture & Stack Technologique
+- **Document search with access control.** Uploaded procedures are chunked, embedded and searchable. Retrieval combines dense vectors (pgvector HNSW) with PostgreSQL full-text ranking (`ts_rank_cd`, not BM25) using Reciprocal Rank Fusion. Row-level security limits every search path to the documents the user's criticality clearance allows; this is covered by SQL tests.
+- **One embedding model at a time.** Each vector records the model that produced it, and queries only compare vectors from the same model. Changing the model queues a re-index job; the new model becomes active only when every chunk has been re-embedded.
+- **Local or cloud language models.** Ollama, any OpenAI-compatible endpoint, or Anthropic, chosen by configuration. Provider keys are read only from server environment variables.
+- **PFMEA rows with deterministic Action Priority.** The model proposes failure chains and severity, occurrence and detection ratings as JSON; every row is validated, and the Action Priority is computed by code, never by the model.
 
-Ce projet s'appuie sur le framework robuste **MakerKit** et intègre les technologies suivantes :
+Action Priority follows the AIAG-VDA 2019 logic, reconstructed from public sources. It is not an official or certified copy of the handbook table. An organisation with a licensed copy can load its own table with `AP_TABLE_PATH` (see [docs/adr/0005-action-priority-table.md](docs/adr/0005-action-priority-table.md)).
 
-- **Frontend & API :** Next.js 15 (App Router), TypeScript, Tailwind CSS v4.
-- **Base de données & Vecteurs :** Supabase (PostgreSQL), extension `pgvector` pour le stockage sémantique et `pg_trgm` pour la recherche textuelle.
-- **Modèles IA :** Ollama (LLaMA 3, Mistral, nomic-embed-text) pour l'approche On-Premise, Groq / OpenAI pour l'approche Cloud.
-- **Audio & Transcription :** Faster-Whisper (local) ou API OpenAI Whisper.
-- **Ingestion & Parsing :** `pdf-parse`, `mammoth` (Word).
+## Run it locally
 
-## 📋 Prérequis
-
-Avant de démarrer, assurez-vous d'avoir installé les outils suivants sur votre environnement de développement :
-
-- **Node.js** (v18+) et **pnpm** (gestionnaire de paquets recommandé).
-- **Docker Desktop** (nécessaire pour exécuter Supabase localement).
-- **Supabase CLI** (`npm install -g supabase`).
-- **Ollama** (si vous comptez utiliser le mode de déploiement local `local`).
-
-## 🚀 Installation et Lancement
-
-Suivez ces étapes pour installer et lancer la plateforme QMS AI Assistant sur votre machine locale.
-
-### 1. Cloner le projet et installer les dépendances
+Prerequisites: Node.js 20 or later, pnpm 10, Docker Desktop, and optionally [Ollama](https://ollama.com) for local models (`ollama pull nomic-embed-text` for embeddings).
 
 ```bash
-git clone <URL_DU_DEPOT>
-cd <NOM_DU_DOSSIER>
 pnpm install
+npx supabase start          # local database, auth and storage; applies supabase/migrations
+cp .env.example apps/web/.env.local
 ```
 
-### 2. Démarrer Supabase en local
-
-La base de données, l'authentification et le bucket de stockage sont gérés par l'environnement local Supabase.
+Copy the `ANON_KEY` and `SERVICE_ROLE_KEY` values printed by `npx supabase status` into `apps/web/.env.local` (`NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`), then start the app:
 
 ```bash
-npx supabase start
+pnpm dev                    # http://localhost:3000
 ```
 
-*Remarque : Cette commande appliquera automatiquement toutes les migrations (schémas, extensions pgvector, RLS) situées dans `supabase/migrations/`.*
-
-### 3. Configurer les variables d'environnement
-
-Créez un fichier `.env.local` à la racine du projet en vous basant sur l'exemple fourni.
+## Tests
 
 ```bash
-cp .env.example .env.local
+pnpm typecheck
+pnpm lint
+pnpm test                   # unit tests
+npx supabase test db        # pgTAP access-control and embedding-registry tests
+pnpm test:integration       # ingestion and retrieval against the local database
 ```
 
-Remplissez les clés requises dans `.env.local`, notamment les clés de l'API Supabase locale (fournies dans le terminal après le `supabase start`) et votre `OPENAI_API_KEY` (si vous testez le mode cloud).
+## License
 
-### 4. Lancer le serveur de développement
-
-```bash
-pnpm dev
-```
-
-L'application sera accessible sur [http://localhost:3000](http://localhost:3000).
-
-## 🛠️ Build & Compilation
-
-Pour vérifier les types et builder le projet pour la production :
-
-```bash
-pnpm build
-```
-
----
-*Ce projet a été développé dans le cadre de la construction d'un système intelligent et sécurisé dédié à l'industrie 4.0 et au management de la qualité.*
+See [LICENSE](LICENSE).

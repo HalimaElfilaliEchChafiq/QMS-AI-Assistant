@@ -12,7 +12,12 @@ Document access depends on `accounts.role` and `accounts.criticality_level`. Mak
 4. For the key: Supabase Vault or environment variables. Environment variables chosen: the key is only needed by the server, Vault adds a dependency with no benefit here.
 
 ## Decision
-`authenticated` may update only `name`, `picture_url`, `public_data`. A trigger rejects changes to `role` or `criticality_level` made as `authenticated`/`anon`. `admin_set_user_access` checks the caller is admin, refuses self-demotion and writes `audit_trail`. The key column is dropped; `llm_config` is admin-only; the API returns `has_cloud_key`. The local URL is allow-listed in code and by a CHECK constraint.
+- `authenticated` may update only `name`, `picture_url`, `public_data`, and may not insert or delete account rows. A trigger rejects changes to `role` or `criticality_level` made as `authenticated`/`anon`, so the escalation stays blocked even if a column grant is added by mistake (tested by granting the columns temporarily).
+- `admin_set_user_access` locks the administrator rows, then checks that the caller is an administrator, refuses self-demotion (which, with the lock, keeps at least one administrator) and writes `audit_trail` in the same transaction. The admin users API calls this function with the caller's session instead of updating the table with the service role.
+- Secrets live only in server environment variables, one per purpose: `LLM_API_KEY` (chat provider), `EMBEDDING_API_KEY`, `TRANSCRIPTION_API_KEY`, `VISION_API_KEY`. A key is never sent to a vendor other than the one it was issued for.
+- Nothing that receives a secret is stored in the database: the `cloud_key` column is dropped, and the OpenAI-compatible endpoint comes only from `LLM_BASE_URL`, so an administrator account cannot redirect the server key to another host. `llm_config` is admin-only and the API returns `has_cloud_key`.
+- The local Ollama URL is allow-listed in code and by a CHECK constraint: host `localhost`, `127.0.0.1`, `ollama` or `host.docker.internal`, port 11434 only.
+- Upstream error bodies are logged on the server and never returned to the browser.
 
 ## Consequences
-Two layers must be bypassed to escalate. pgTAP tests guard all of it in CI. Changing the key requires a server restart, which is acceptable for a self-hosted tool.
+Two layers must be bypassed to escalate. pgTAP tests guard all of it in CI. Changing a key or the OpenAI-compatible endpoint requires a server restart, which is acceptable for a self-hosted tool.
