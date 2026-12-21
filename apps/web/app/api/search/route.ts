@@ -7,7 +7,7 @@
  *
  * Accepts a JSON body with:
  *   - query: string (required)
- *   - filters: { docType?, site?, language?, dateFrom?, dateTo? }
+ *   - filters: { docType?, site?, language? }
  *   - options: { limit?, similarityThreshold?, vectorWeight?, fulltextWeight? }
  *
  * Returns RLS-filtered results based on the authenticated user's
@@ -41,8 +41,6 @@ const searchRequestSchema = z.object({
       docType: z.string().optional(),
       site: z.string().optional(),
       language: z.string().optional(),
-      dateFrom: z.string().datetime().optional(),
-      dateTo: z.string().datetime().optional(),
     })
     .optional(),
 
@@ -109,8 +107,6 @@ export async function POST(request: NextRequest) {
           docType: filters.docType,
           site: filters.site,
           language: filters.language,
-          dateFrom: filters.dateFrom,
-          dateTo: filters.dateTo,
         }
       : undefined;
 

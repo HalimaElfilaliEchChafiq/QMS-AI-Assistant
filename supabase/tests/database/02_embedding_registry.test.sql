@@ -1,0 +1,103 @@
+-- pgTAP: embedding model registry (finding A.1.3) and re-index queue.
+-- Run with: supabase test db
+begin;
+create extension if not exists pgtap with schema extensions;
+set search_path = public, extensions;
+
+select plan(16);
+
+-- ---------------------------------------------------------------- fixtures
+insert into auth.users (id, email, raw_user_meta_data, aud, role)
+values
+  ('00000000-0000-0000-0000-0000000000a1', 'admin@atlas.test', '{}', 'authenticated', 'authenticated'),
+  ('00000000-0000-0000-0000-0000000000b1', 'low@atlas.test', '{}', 'authenticated', 'authenticated');
+update public.accounts set role = 'admin', criticality_level = 'high' where id = '00000000-0000-0000-0000-0000000000a1';
+
+insert into public.embedding_models (id, provider, model, dimension, is_active)
+values ('test/other-1024', 'test', 'other', 1024, false);
+
+insert into public.documents (id, title, file_path, criticality, language)
+values
+  ('20000000-0000-0000-0000-000000000001', 'Low doc', 'low.pdf', 'low', 'en'),
+  ('20000000-0000-0000-0000-000000000002', 'High doc', 'high.pdf', 'high', 'en');
+
+-- One-hot 768-d vectors: the query below is identical to the first one.
+create or replace function pg_temp.onehot(i int) returns extensions.vector language sql as $$
+  select (select array_agg(case when g = i then 1.0 else 0.0 end order by g) from generate_series(1, 768) g)::extensions.vector
+$$;
+
+insert into public.document_chunks (document_id, content, chunk_index, embedding, embedding_model_id)
+values
+  ('20000000-0000-0000-0000-000000000001', 'torque wrench calibration', 0, pg_temp.onehot(1), 'ollama/nomic-embed-text'),
+  ('20000000-0000-0000-0000-000000000002', 'torque wrench secret canary', 0, pg_temp.onehot(1), 'ollama/nomic-embed-text');
+
+-- The query vector is kept in a transaction-local setting so the
+-- authenticated role can use it without access to the temporary function.
+select set_config('test.q', pg_temp.onehot(1)::text, true);
+
+create or replace function pg_temp.login(uid uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+end $$;
+
+-- ------------------------------------------------------------ registry
+select is((select count(*)::int from public.embedding_models where is_active), 1, 'exactly one model is active');
+select is((select id from public.embedding_models where is_active), 'ollama/nomic-embed-text', 'the default model is active on a fresh database');
+
+select throws_ok(
+  $$ insert into public.document_chunks (document_id, content, chunk_index, embedding)
+     values ('20000000-0000-0000-0000-000000000001', 'x', 1, pg_temp.onehot(2)) $$,
+  '23514', null, 'a vector without a model id is rejected');
+select throws_ok(
+  $$ insert into public.document_chunks (document_id, content, chunk_index, embedding, embedding_model_id)
+     values ('20000000-0000-0000-0000-000000000001', 'x', 1, pg_temp.onehot(2), 'test/other-1024') $$,
+  '22000', null, 'a vector whose dimension differs from its model is rejected');
+select throws_ok(
+  $$ update public.embedding_models set is_active = true where id = 'test/other-1024' $$,
+  '23505', null, 'a second active model is impossible');
+
+-- ------------------------------------------- search filters by model + RLS
+reset role;
+select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
+select is(
+  (select count(*)::int from public.search_chunks_vector(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text', 10, 0.5)),
+  1, 'vector search returns the low chunk only to a low user');
+select is(
+  (select count(*)::int from public.search_chunks_vector(current_setting('test.q')::extensions.vector, 'test/other-1024', 10, 0.5)),
+  0, 'vector search with another model id returns nothing');
+select is(
+  (select count(*)::int from public.search_chunks_hybrid(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text', 'torque wrench', 10, 0.5)),
+  1, 'hybrid search hides the high chunk from a low user');
+select is(
+  (select count(*)::int
+     from public.search_chunks_hybrid(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text', 'secret canary', 10, 0.5)
+    where document_id = '20000000-0000-0000-0000-000000000002'),
+  0, 'hybrid search never returns the high canary to a low user');
+
+select throws_ok(
+  $$ select public.request_embedding_model_switch('test/other-1024') $$,
+  '42501', null, 'a non-admin cannot request a model switch');
+select is((select count(*)::int from public.reindex_jobs), 0, 'a non-admin cannot read the re-index queue');
+select throws_ok(
+  $$ select public.complete_reindex_job(1) $$,
+  '42501', null, 'only the worker role can complete a job');
+select throws_ok(
+  $$ update public.embedding_models set is_active = true where id = 'test/other-1024' $$,
+  '42501', null, 'a user cannot activate a model directly');
+
+-- ---------------------------------------------------------------- admin
+reset role;
+select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
+select is(
+  (select count(*)::int from public.search_chunks_hybrid(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text', 'torque wrench', 10, 0.5)),
+  2, 'an admin finds both chunks');
+select lives_ok(
+  $$ select public.request_embedding_model_switch('test/other-1024') $$,
+  'an admin can queue a model switch');
+select is(
+  (select id from public.embedding_models where is_active), 'ollama/nomic-embed-text',
+  'the active model does not change until the re-index job completes');
+
+select * from finish();
+rollback;

@@ -7,7 +7,8 @@
     "format": "prettier --check \"**/*.{ts,tsx}\"",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "prettier": "@kit/prettier-config",
   "exports": {
@@ -16,7 +17,8 @@
     "./embeddings": "./src/embeddings.ts",
     "./hybrid-search": "./src/hybrid-search.ts",
     "./sharepoint-connector": "./src/sharepoint-connector.ts",
-    "./sharepoint-permissions": "./src/sharepoint-permissions.ts"
+    "./sharepoint-permissions": "./src/sharepoint-permissions.ts",
+    "./pipeline": "./src/pipeline.ts"
   },
   "devDependencies": {
     "@kit/eslint-config": "workspace:*",

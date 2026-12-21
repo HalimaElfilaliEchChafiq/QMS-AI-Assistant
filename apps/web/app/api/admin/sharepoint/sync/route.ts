@@ -22,7 +22,7 @@
 import { NextResponse } from 'next/server';
 
 import { chunkText } from '@kit/ingestion/chunking';
-import { createEmbeddingProvider } from '@kit/ingestion/embeddings';
+import { ingestDocumentText } from '@kit/ingestion/pipeline';
 import {
   type SharePointConfig,
   type SharePointSyncResult,
@@ -89,7 +89,6 @@ export async function POST() {
     }
 
     const adminClient = getSupabaseServerAdminClient();
-    const embeddingProvider = createEmbeddingProvider();
 
     // 1. List all files in SharePoint
     const driveItems = await listDriveItems(config);
@@ -199,38 +198,16 @@ export async function POST() {
           continue;
         }
 
-        // 3f. Chunk text
-        const chunks = chunkText(extracted.text, {
-          metadata: {
-            criticality,
-            doc_type: null,
-            source: 'sharepoint',
-            document_title: item.name,
-          },
-        });
-
-        // 3g. Generate embeddings (batch)
-        const chunkTexts = chunks.map((c) => c.content);
-        const embeddings = await embeddingProvider.embedBatch(chunkTexts);
-
-        // 3h. Insert chunks
-        const chunkRows = chunks.map((chunk, idx) => ({
-          document_id: docRow.id,
-          content: chunk.content,
-          embedding: JSON.stringify(embeddings[idx]),
-          embedding_model_id: embeddingProvider.modelId,
-          chunk_index: chunk.index,
-          metadata: (chunk.metadata || {}) as Record<string, string | number | boolean | null>,
-        }));
-
-        const { error: chunkError } = await adminClient
-          .from('document_chunks')
-          .insert(chunkRows);
-
-        if (chunkError) {
+        // 3f. Chunk, embed with the active registry model and store (shared pipeline)
+        try {
+          await ingestDocumentText(adminClient, docRow.id, extracted.text, {
+            chunker: (text) =>
+              chunkText(text, { metadata: { criticality, source: 'sharepoint', document_title: item.name } }),
+          });
+        } catch (ingestError) {
           result.errors.push({
             fileName: item.name,
-            error: `Chunk insert failed: ${chunkError.message}`,
+            error: `Indexing failed: ${ingestError instanceof Error ? ingestError.message : 'unknown error'}`,
           });
         }
 

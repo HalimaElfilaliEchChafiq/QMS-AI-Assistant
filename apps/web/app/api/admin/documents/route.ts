@@ -1,199 +1,176 @@
 /**
- * -------------------------------------------------------
- * API Route: Admin Document Upload + Ingestion
- * Étape 10 — POST /api/admin/documents
+ * POST /api/admin/documents: upload a QMS document and index it.
+ * GET  /api/admin/documents: list documents with their ingestion status.
  *
- * Accepts multipart/form-data with:
- *   - file: the document file (PDF, DOCX, TXT, MD)
- *   - criticality: 'low' | 'medium' | 'high' (REQUIRED)
+ * POST accepts multipart/form-data:
+ *   - file: PDF, DOCX, TXT or MD (required)
+ *   - criticality: low | medium | high (required)
  *   - title, doc_type, version, owner, site, language (optional)
  *
- * Server-side admin check + double validation on criticality.
- * -------------------------------------------------------
+ * The file is stored, a document row is created, then its text is extracted,
+ * chunked and embedded with the active embedding model so that it becomes
+ * searchable immediately (finding N1). Ingestion status is stored on the
+ * document; a failed ingestion keeps the document and reports the reason.
  */
-
 import { NextRequest, NextResponse } from 'next/server';
 
+import { z } from 'zod';
+
+import { ingestDocumentText } from '@kit/ingestion/pipeline';
+import { extractTextFromBuffer } from '@kit/ingestion/text-extractor';
+import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
-import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
-const VALID_CRITICALITIES = ['low', 'medium', 'high'] as const;
-const SUPPORTED_EXTENSIONS = ['.pdf', '.docx', '.txt', '.md'];
+import { AdminAuthError, verifyAdminForApi } from '~/lib/server/verify-admin-api';
 
-// ---------------------------------------------------------------------------
-// Admin check helper
-// ---------------------------------------------------------------------------
-async function verifyAdmin() {
-  const userClient = getSupabaseServerClient();
-  const { data: { user }, error } = await userClient.auth.getUser();
-  if (error || !user) return null;
+const SUPPORTED_EXTENSIONS = ['.pdf', '.docx', '.txt', '.md'] as const;
+/** Largest accepted upload: procedures and manuals, not scanned archives. */
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+const STORAGE_BUCKET = 'qms_documents';
 
-  const adminClient = getSupabaseServerAdminClient();
-  const { data: account } = await adminClient
-    .from('accounts')
-    .select('role')
-    .eq('id', user.id)
-    .single();
+const metadataSchema = z.object({
+  criticality: z.enum(['low', 'medium', 'high'], {
+    errorMap: () => ({ message: 'Criticality is required and must be one of: low, medium, high' }),
+  }),
+  title: z.string().trim().max(300).optional(),
+  doc_type: z.string().trim().max(100).optional(),
+  version: z.string().trim().max(50).default('v1'),
+  owner: z.string().trim().max(200).optional(),
+  site: z.string().trim().max(200).optional(),
+  language: z.string().trim().min(2).max(10).default('en'),
+});
 
-  if (!account || account.role !== 'admin') return null;
-  return user;
+function field(form: FormData, name: string): string | undefined {
+  const value = form.get(name);
+  return typeof value === 'string' && value.trim() !== '' ? value : undefined;
 }
 
-// ---------------------------------------------------------------------------
-// POST /api/admin/documents — Upload + Ingest
-// ---------------------------------------------------------------------------
+/** Keep letters, digits, dot, dash and underscore; never trust a client file name in a storage path. */
+function safeStorageName(name: string): string {
+  const cleaned = name.normalize('NFKD').replace(/[^\w.-]+/g, '_').replace(/_+/g, '_').replace(/^[._]+/, '');
+  return cleaned.slice(-120) || 'document';
+}
+
+function authError(error: unknown) {
+  return error instanceof AdminAuthError ? NextResponse.json({ error: error.message }, { status: error.status }) : null;
+}
+
 export async function POST(request: NextRequest) {
+  const logger = await getLogger();
   try {
-    const user = await verifyAdmin();
+    const user = await verifyAdminForApi();
+    const form = await request.formData();
+    const file = form.get('file');
 
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Forbidden — admin access required' },
-        { status: 403 },
-      );
+    const meta = metadataSchema.safeParse({
+      criticality: field(form, 'criticality'),
+      title: field(form, 'title'),
+      doc_type: field(form, 'doc_type'),
+      version: field(form, 'version'),
+      owner: field(form, 'owner'),
+      site: field(form, 'site'),
+      language: field(form, 'language'),
+    });
+    if (!meta.success) {
+      return NextResponse.json({ error: meta.error.issues[0]?.message ?? 'Invalid metadata' }, { status: 400 });
+    }
+    if (!(file instanceof File) || file.size === 0) {
+      return NextResponse.json({ error: 'A document file is required' }, { status: 400 });
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json({ error: `The file is larger than ${MAX_UPLOAD_BYTES / 1024 / 1024} MB` }, { status: 413 });
+    }
+    const ext = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
+    if (!(SUPPORTED_EXTENSIONS as readonly string[]).includes(ext)) {
+      return NextResponse.json({ error: `Unsupported file type. Allowed: ${SUPPORTED_EXTENSIONS.join(', ')}` }, { status: 400 });
     }
 
-    const formData = await request.formData();
-    const file = formData.get('file') as File | null;
-    const criticality = formData.get('criticality') as string | null;
-    const title = (formData.get('title') as string) || undefined;
-    const docType = (formData.get('doc_type') as string) || undefined;
-    const version = (formData.get('version') as string) || 'v1';
-    const owner = (formData.get('owner') as string) || undefined;
-    const site = (formData.get('site') as string) || undefined;
-    const language = (formData.get('language') as string) || 'fr';
-
-    // --- Double validation: criticality is mandatory ---
-    if (!criticality || !VALID_CRITICALITIES.includes(criticality as typeof VALID_CRITICALITIES[number])) {
-      return NextResponse.json(
-        { error: 'Criticality is required and must be one of: low, medium, high' },
-        { status: 400 },
-      );
+    const buffer = Buffer.from(await file.arrayBuffer());
+    // Extract first: an unreadable file is rejected before anything is stored.
+    let text: string;
+    try {
+      text = (await extractTextFromBuffer(buffer, file.name)).text;
+    } catch {
+      return NextResponse.json({ error: 'The file could not be read. Check that it is a valid PDF, DOCX, TXT or MD file.' }, { status: 422 });
     }
 
-    if (!file || file.size === 0) {
-      return NextResponse.json(
-        { error: 'A document file is required' },
-        { status: 400 },
-      );
-    }
-
-    // Validate file extension
-    const fileName = file.name;
-    const ext = '.' + fileName.split('.').pop()?.toLowerCase();
-    if (!SUPPORTED_EXTENSIONS.includes(ext)) {
-      return NextResponse.json(
-        { error: `Unsupported file type. Allowed: ${SUPPORTED_EXTENSIONS.join(', ')}` },
-        { status: 400 },
-      );
-    }
-
-    const adminClient = getSupabaseServerAdminClient();
-    const docTitle = title || fileName.replace(/\.[^/.]+$/, '');
-
-    // 1. Upload file to Storage
-    const storagePath = `uploads/${Date.now()}_${fileName}`;
-    const fileBuffer = Buffer.from(await file.arrayBuffer());
-
-    const { error: uploadError } = await adminClient.storage
-      .from('qms_documents')
-      .upload(storagePath, fileBuffer, {
-        contentType: file.type || 'application/octet-stream',
-        upsert: false,
-      });
-
+    const db = getSupabaseServerAdminClient();
+    const storagePath = `uploads/${Date.now()}_${safeStorageName(file.name)}`;
+    const { error: uploadError } = await db.storage
+      .from(STORAGE_BUCKET)
+      .upload(storagePath, buffer, { contentType: file.type || 'application/octet-stream', upsert: false });
     if (uploadError) {
-      return NextResponse.json(
-        { error: `File upload failed: ${uploadError.message}` },
-        { status: 500 },
-      );
+      logger.error({ err: uploadError }, 'Document storage upload failed');
+      return NextResponse.json({ error: 'The file could not be stored. Try again.' }, { status: 500 });
     }
 
-    // 2. Insert document row
-    const { data: docRow, error: docError } = await adminClient
+    const m = meta.data;
+    const title = m.title ?? file.name.replace(/\.[^/.]+$/, '');
+    const { data: doc, error: docError } = await db
       .from('documents')
       .insert({
-        title: docTitle,
+        title,
         file_path: storagePath,
-        criticality: criticality as typeof VALID_CRITICALITIES[number],
-        doc_type: docType || null,
-        version,
-        owner: owner || null,
-        site: site || null,
-        language,
+        criticality: m.criticality,
+        doc_type: m.doc_type ?? null,
+        version: m.version,
+        owner: m.owner ?? null,
+        site: m.site ?? null,
+        language: m.language,
         source: 'manual',
       })
       .select('id')
       .single();
-
-    if (docError) {
-      // Clean up uploaded file on document insert failure
-      await adminClient.storage.from('qms_documents').remove([storagePath]);
-      return NextResponse.json(
-        { error: `Document insert failed: ${docError.message}` },
-        { status: 500 },
-      );
+    if (docError || !doc) {
+      await db.storage.from(STORAGE_BUCKET).remove([storagePath]);
+      logger.error({ err: docError }, 'Document insert failed');
+      return NextResponse.json({ error: 'The document could not be saved. Try again.' }, { status: 500 });
     }
 
-    // 3. Log to audit_trail
-    await adminClient.from('audit_trail').insert({
+    await db.from('audit_trail').insert({
       user_id: user.id,
       action: 'document_upload',
-      document_id: docRow.id,
-      query: `Uploaded: ${docTitle} (${criticality})`,
+      document_id: doc.id,
+      query: `Uploaded: ${title} (${m.criticality})`,
     });
 
-    return NextResponse.json({
-      success: true,
-      document: {
-        id: docRow.id,
-        title: docTitle,
-        criticality,
-        file_path: storagePath,
-      },
-    });
-  } catch (err) {
-    console.error('[API /api/admin/documents] Error:', err);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 },
-    );
+    try {
+      const result = await ingestDocumentText(db, doc.id, text);
+      return NextResponse.json({
+        success: true,
+        document: { id: doc.id, title, criticality: m.criticality, ingestion_status: 'indexed', chunk_count: result.chunkCount },
+      });
+    } catch (error) {
+      logger.warn({ err: error, documentId: doc.id }, 'Document stored but indexing failed');
+      return NextResponse.json(
+        {
+          success: false,
+          document: { id: doc.id, title, criticality: m.criticality, ingestion_status: 'failed' },
+          error: `The document was saved but could not be indexed: ${error instanceof Error ? error.message : 'unknown error'}. Fix the cause and re-index it from the documents list.`,
+        },
+        { status: 502 },
+      );
+    }
+  } catch (error) {
+    const auth = authError(error);
+    if (auth) return auth;
+    logger.error({ err: error }, 'Document upload failed');
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
-// ---------------------------------------------------------------------------
-// GET /api/admin/documents — List all documents
-// ---------------------------------------------------------------------------
 export async function GET() {
   try {
-    const user = await verifyAdmin();
-
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Forbidden — admin access required' },
-        { status: 403 },
-      );
-    }
-
-    const adminClient = getSupabaseServerAdminClient();
-    const { data, error } = await adminClient
+    await verifyAdminForApi();
+    const { data, error } = await getSupabaseServerAdminClient()
       .from('documents')
-      .select('*')
+      .select('id, title, criticality, doc_type, version, owner, site, language, source, ingested_at, updated_at, ingestion_status, chunk_count, ingestion_error, indexed_at')
       .order('ingested_at', { ascending: false });
-
-    if (error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 500 },
-      );
-    }
-
+    if (error) throw error;
     return NextResponse.json({ documents: data });
-  } catch (err) {
-    console.error('[API /api/admin/documents GET] Error:', err);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 },
-    );
+  } catch (error) {
+    const auth = authError(error);
+    if (auth) return auth;
+    return NextResponse.json({ error: 'Could not list documents' }, { status: 500 });
   }
 }

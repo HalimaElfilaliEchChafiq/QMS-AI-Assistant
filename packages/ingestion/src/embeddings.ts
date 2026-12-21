@@ -1,211 +1,149 @@
 /**
- * -------------------------------------------------------
- * Embedding Abstraction Layer
- * Étape 7 — Ref: section 5 du cahier des charges
+ * Embedding providers.
  *
- * Provides a common interface for embedding generation,
- * with two implementations:
- *   - OllamaEmbeddingProvider (mode local)
- *   - CloudEmbeddingProvider  (mode cloud)
- *
- * Selection is driven by the DEPLOYMENT_MODE env var.
- * -------------------------------------------------------
+ * The provider used for a query or for ingestion is always built from a row
+ * of public.embedding_models (the registry), never from the chat LLM mode:
+ * vectors and queries therefore always come from the same model
+ * (docs/adr/0003-embedding-registry.md). Keys are read from the server
+ * environment only (EMBEDDING_API_KEY), with no fallback to other keys.
  */
 
-// ---------------------------------------------------------------------------
-// Common interface
-// ---------------------------------------------------------------------------
 export interface EmbeddingProvider {
-  /** Generate an embedding vector for a single text chunk */
-  embed(text: string): Promise<number[]>;
-
-  /** Generate embeddings for multiple text chunks (batch) */
-  embedBatch(texts: string[]): Promise<number[][]>;
-
-  /** Dimension of the embedding vectors produced */
-  readonly dimension: number;
-
   /** Registry id (public.embedding_models.id) of the model that produces the vectors. */
   readonly modelId: string;
+  readonly dimension: number;
+  embed(text: string): Promise<number[]>;
+  embedBatch(texts: string[]): Promise<number[][]>;
 }
 
-// ---------------------------------------------------------------------------
-// Ollama (local) implementation
-// ---------------------------------------------------------------------------
+export interface EmbeddingModelRow {
+  id: string;
+  provider: string;
+  model: string;
+  dimension: number;
+}
+
+type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
+type Env = Record<string, string | undefined>;
+
+export const DEFAULT_OLLAMA_URL = 'http://127.0.0.1:11434';
+export const OPENAI_EMBEDDINGS_URL = 'https://api.openai.com/v1/embeddings';
+/** Upper bound on one embedding HTTP call; batches of chunks stay well under it on CPU. */
+export const EMBEDDING_TIMEOUT_MS = 120_000;
+/** Inputs per request; keeps request bodies small and lets the server batch on the GPU. */
+export const EMBEDDING_BATCH_SIZE = 32;
+
+export class EmbeddingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'EmbeddingError';
+  }
+}
+
+function checkVectors(vectors: unknown, count: number, dimension: number, who: string): number[][] {
+  if (!Array.isArray(vectors) || vectors.length !== count) {
+    throw new EmbeddingError(`${who} returned ${Array.isArray(vectors) ? vectors.length : 0} embeddings for ${count} inputs`);
+  }
+  for (const v of vectors) {
+    if (!Array.isArray(v) || v.length !== dimension) {
+      throw new EmbeddingError(`${who} returned a ${Array.isArray(v) ? v.length : 0}-dimension vector; the registry expects ${dimension}`);
+    }
+  }
+  return vectors as number[][];
+}
+
+async function inBatches(texts: string[], run: (batch: string[]) => Promise<number[][]>): Promise<number[][]> {
+  const out: number[][] = [];
+  for (let i = 0; i < texts.length; i += EMBEDDING_BATCH_SIZE) {
+    out.push(...(await run(texts.slice(i, i + EMBEDDING_BATCH_SIZE))));
+  }
+  return out;
+}
+
 export class OllamaEmbeddingProvider implements EmbeddingProvider {
+  readonly modelId: string;
+  readonly dimension: number;
+  private readonly model: string;
   private readonly baseUrl: string;
-  private readonly model: string;
-  readonly dimension: number;
+  private readonly fetchImpl: FetchLike;
 
-  constructor(options?: {
-    baseUrl?: string;
-    model?: string;
-    dimension?: number;
-  }) {
-    this.baseUrl =
-      options?.baseUrl ||
-      process.env.OLLAMA_BASE_URL ||
-      'http://127.0.0.1:11434';
-    this.model =
-      options?.model ||
-      process.env.OLLAMA_EMBEDDING_MODEL ||
-      'nomic-embed-text';
-    // nomic-embed-text produces 768-dim vectors by default
-    this.dimension = options?.dimension ?? 768;
-    this.modelId = `ollama/${this.model}`;
+  constructor(row: EmbeddingModelRow, options: { baseUrl?: string; fetchImpl?: FetchLike } = {}) {
+    this.modelId = row.id;
+    this.model = row.model;
+    this.dimension = row.dimension;
+    this.baseUrl = (options.baseUrl ?? DEFAULT_OLLAMA_URL).replace(/\/+$/, '');
+    this.fetchImpl = options.fetchImpl ?? ((u, i) => fetch(u, i));
   }
-
-  readonly modelId: string;
 
   async embed(text: string): Promise<number[]> {
-    const response = await fetch(`${this.baseUrl}/api/embed`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: this.model,
-        input: text,
-      }),
-    });
-
-    if (!response.ok) {
-      const body = await response.text();
-      throw new Error(
-        `Ollama embedding failed (${response.status}): ${body}`,
-      );
-    }
-
-    const data = (await response.json()) as {
-      embeddings: number[][];
-    };
-
-    if (!data.embeddings?.[0]) {
-      throw new Error('Ollama returned empty embeddings');
-    }
-
-    return data.embeddings[0];
+    return (await this.embedBatch([text]))[0]!;
   }
 
-  async embedBatch(texts: string[]): Promise<number[][]> {
-    // Ollama /api/embed supports batch input natively
-    const response = await fetch(`${this.baseUrl}/api/embed`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: this.model,
-        input: texts,
-      }),
+  embedBatch(texts: string[]): Promise<number[][]> {
+    return inBatches(texts, async (batch) => {
+      const res = await this.fetchImpl(`${this.baseUrl}/api/embed`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: this.model, input: batch }),
+        signal: AbortSignal.timeout(EMBEDDING_TIMEOUT_MS),
+      });
+      if (!res.ok) throw new EmbeddingError(`Ollama embedding failed with HTTP ${res.status}`);
+      const data = (await res.json()) as { embeddings?: unknown };
+      return checkVectors(data.embeddings, batch.length, this.dimension, 'Ollama');
     });
-
-    if (!response.ok) {
-      const body = await response.text();
-      throw new Error(
-        `Ollama batch embedding failed (${response.status}): ${body}`,
-      );
-    }
-
-    const data = (await response.json()) as {
-      embeddings: number[][];
-    };
-
-    if (!data.embeddings || data.embeddings.length !== texts.length) {
-      throw new Error(
-        `Ollama returned ${data.embeddings?.length ?? 0} embeddings for ${texts.length} inputs`,
-      );
-    }
-
-    return data.embeddings;
   }
 }
 
-// ---------------------------------------------------------------------------
-// Cloud (OpenAI / Anthropic) implementation
-// ---------------------------------------------------------------------------
-export class CloudEmbeddingProvider implements EmbeddingProvider {
-  private readonly provider: string;
+export class OpenAIEmbeddingProvider implements EmbeddingProvider {
+  readonly modelId: string;
+  readonly dimension: number;
+  private readonly model: string;
   private readonly apiKey: string;
-  private readonly model: string;
-  readonly dimension: number;
-  readonly modelId: string;
+  private readonly url: string;
+  private readonly fetchImpl: FetchLike;
 
-  constructor(options?: {
-    provider?: string;
-    apiKey?: string;
-    model?: string;
-    dimension?: number;
-  }) {
-    this.provider =
-      options?.provider || process.env.EMBEDDING_PROVIDER || 'openai';
-    this.apiKey =
-      options?.apiKey || process.env.LLM_API_KEY || '';
-    this.model = options?.model || 'text-embedding-3-small';
-    this.dimension = options?.dimension ?? 768;
-    this.modelId = `openai/${this.model}@${this.dimension}`;
-
-    if (!this.apiKey) {
-      throw new Error(
-        'LLM_API_KEY is required for the cloud embedding provider',
-      );
-    }
+  constructor(row: EmbeddingModelRow, options: { apiKey?: string; url?: string; fetchImpl?: FetchLike } = {}) {
+    if (!options.apiKey) throw new EmbeddingError('EMBEDDING_API_KEY is required for the openai embedding provider');
+    this.modelId = row.id;
+    this.model = row.model;
+    this.dimension = row.dimension;
+    this.apiKey = options.apiKey;
+    this.url = options.url ?? OPENAI_EMBEDDINGS_URL;
+    this.fetchImpl = options.fetchImpl ?? ((u, i) => fetch(u, i));
   }
 
   async embed(text: string): Promise<number[]> {
-    if (this.provider === 'openai') {
-      return this.openaiEmbed([text]).then((r) => r[0]!);
-    }
-    throw new Error(`Cloud embedding provider '${this.provider}' not yet supported for embeddings`);
+    return (await this.embedBatch([text]))[0]!;
   }
 
-  async embedBatch(texts: string[]): Promise<number[][]> {
-    if (this.provider === 'openai') {
-      return this.openaiEmbed(texts);
-    }
-    throw new Error(`Cloud embedding provider '${this.provider}' not yet supported for embeddings`);
-  }
-
-  private async openaiEmbed(inputs: string[]): Promise<number[][]> {
-    const response = await fetch('https://api.openai.com/v1/embeddings', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: this.model,
-        input: inputs,
-        dimensions: this.dimension,
-      }),
+  embedBatch(texts: string[]): Promise<number[][]> {
+    return inBatches(texts, async (batch) => {
+      const res = await this.fetchImpl(this.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.apiKey}` },
+        body: JSON.stringify({ model: this.model, input: batch, dimensions: this.dimension }),
+        signal: AbortSignal.timeout(EMBEDDING_TIMEOUT_MS),
+      });
+      if (!res.ok) throw new EmbeddingError(`OpenAI embedding failed with HTTP ${res.status}`);
+      const data = (await res.json()) as { data?: Array<{ embedding: number[]; index: number }> };
+      const sorted = [...(data.data ?? [])].sort((a, b) => a.index - b.index).map((d) => d.embedding);
+      return checkVectors(sorted, batch.length, this.dimension, 'OpenAI');
     });
-
-    if (!response.ok) {
-      const body = await response.text();
-      throw new Error(
-        `OpenAI embedding failed (${response.status}): ${body}`,
-      );
-    }
-
-    const data = (await response.json()) as {
-      data: Array<{ embedding: number[]; index: number }>;
-    };
-
-    // Sort by index to guarantee order
-    return data.data
-      .sort((a, b) => a.index - b.index)
-      .map((d) => d.embedding);
   }
 }
 
-// ---------------------------------------------------------------------------
-// Factory: select provider based on DEPLOYMENT_MODE
-// ---------------------------------------------------------------------------
-export function createEmbeddingProvider(
-  mode?: 'local' | 'cloud',
+/** Build the provider that produces vectors for a registry row. */
+export function createEmbeddingProviderForModel(
+  row: EmbeddingModelRow,
+  env: Env = process.env,
+  fetchImpl?: FetchLike,
 ): EmbeddingProvider {
-  const deploymentMode =
-    mode || (process.env.DEPLOYMENT_MODE as 'local' | 'cloud') || 'local';
-
-  if (deploymentMode === 'cloud') {
-    return new CloudEmbeddingProvider();
+  switch (row.provider) {
+    case 'ollama':
+      return new OllamaEmbeddingProvider(row, { baseUrl: env.OLLAMA_BASE_URL, fetchImpl });
+    case 'openai':
+      return new OpenAIEmbeddingProvider(row, { apiKey: env.EMBEDDING_API_KEY, fetchImpl });
+    default:
+      throw new EmbeddingError(`Embedding model ${row.id} has provider "${row.provider}", which cannot embed queries; re-index with a supported model`);
   }
-
-  return new OllamaEmbeddingProvider();
 }

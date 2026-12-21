@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  EMBEDDING_BATCH_SIZE,
+  EmbeddingError,
+  type EmbeddingModelRow,
+  OllamaEmbeddingProvider,
+  OpenAIEmbeddingProvider,
+  createEmbeddingProviderForModel,
+} from '../embeddings';
+
+const DIM = 4;
+const ollamaRow: EmbeddingModelRow = { id: 'ollama/test', provider: 'ollama', model: 'test-embed', dimension: DIM };
+const openaiRow: EmbeddingModelRow = { id: 'openai/test', provider: 'openai', model: 'text-embedding-3-small', dimension: DIM };
+
+const vec = (seed: number) => Array.from({ length: DIM }, (_, i) => seed + i / 10);
+
+function fakeFetch(handler: (url: string, body: Record<string, unknown>, init: RequestInit) => Response) {
+  const calls: Array<{ url: string; body: Record<string, unknown>; init: RequestInit }> = [];
+  const fetchImpl = async (url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    calls.push({ url, body, init });
+    return handler(url, body, init);
+  };
+  return { calls, fetchImpl };
+}
+
+describe('OllamaEmbeddingProvider', () => {
+  it('posts batches to /api/embed with the registry model and keeps input order', async () => {
+    const { calls, fetchImpl } = fakeFetch((_u, body) =>
+      Response.json({ embeddings: (body.input as string[]).map((t) => vec(Number(t))) }),
+    );
+    const provider = new OllamaEmbeddingProvider(ollamaRow, { baseUrl: 'http://ollama:11434/', fetchImpl });
+    const texts = Array.from({ length: EMBEDDING_BATCH_SIZE * 2 + 3 }, (_, i) => String(i));
+    const out = await provider.embedBatch(texts);
+
+    expect(calls).toHaveLength(3);
+    expect(calls[0]!.url).toBe('http://ollama:11434/api/embed');
+    expect(calls[0]!.body.model).toBe('test-embed');
+    expect(calls.map((c) => (c.body.input as string[]).length)).toEqual([EMBEDDING_BATCH_SIZE, EMBEDDING_BATCH_SIZE, 3]);
+    expect(out.map((v) => v[0])).toEqual(texts.map(Number));
+    expect(calls[0]!.init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('exposes the registry id and dimension', () => {
+    const provider = new OllamaEmbeddingProvider(ollamaRow);
+    expect(provider.modelId).toBe('ollama/test');
+    expect(provider.dimension).toBe(DIM);
+  });
+
+  it('rejects vectors whose dimension differs from the registry', async () => {
+    const { fetchImpl } = fakeFetch(() => Response.json({ embeddings: [[1, 2, 3]] }));
+    await expect(new OllamaEmbeddingProvider(ollamaRow, { fetchImpl }).embed('x')).rejects.toThrow(/3-dimension vector; the registry expects 4/);
+  });
+
+  it('rejects a response with the wrong number of vectors', async () => {
+    const { fetchImpl } = fakeFetch(() => Response.json({ embeddings: [vec(1)] }));
+    await expect(new OllamaEmbeddingProvider(ollamaRow, { fetchImpl }).embedBatch(['a', 'b'])).rejects.toThrow(/1 embeddings for 2 inputs/);
+  });
+
+  it('reports HTTP errors without the response body', async () => {
+    const { fetchImpl } = fakeFetch(() => new Response('model "x" not found, internal path /root/.ollama', { status: 404 }));
+    const error = await new OllamaEmbeddingProvider(ollamaRow, { fetchImpl }).embed('x').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(EmbeddingError);
+    expect((error as Error).message).toBe('Ollama embedding failed with HTTP 404');
+  });
+});
+
+describe('OpenAIEmbeddingProvider', () => {
+  it('requires a dedicated key', () => {
+    expect(() => new OpenAIEmbeddingProvider(openaiRow, {})).toThrow(/EMBEDDING_API_KEY/);
+  });
+
+  it('sends the registry dimension and reorders results by index', async () => {
+    const { calls, fetchImpl } = fakeFetch(() =>
+      Response.json({ data: [{ index: 1, embedding: vec(2) }, { index: 0, embedding: vec(1) }] }),
+    );
+    const provider = new OpenAIEmbeddingProvider(openaiRow, { apiKey: 'sk-embed', fetchImpl });
+    const out = await provider.embedBatch(['a', 'b']);
+
+    expect(out.map((v) => v[0])).toEqual([1, 2]);
+    expect(calls[0]!.body).toMatchObject({ model: 'text-embedding-3-small', dimensions: DIM, input: ['a', 'b'] });
+    expect((calls[0]!.init.headers as Record<string, string>).Authorization).toBe('Bearer sk-embed');
+  });
+});
+
+describe('createEmbeddingProviderForModel', () => {
+  it('builds the provider named by the registry row', () => {
+    expect(createEmbeddingProviderForModel(ollamaRow, {})).toBeInstanceOf(OllamaEmbeddingProvider);
+    expect(createEmbeddingProviderForModel(openaiRow, { EMBEDDING_API_KEY: 'k' })).toBeInstanceOf(OpenAIEmbeddingProvider);
+  });
+
+  it('never falls back to the chat key for embeddings', () => {
+    expect(() => createEmbeddingProviderForModel(openaiRow, { LLM_API_KEY: 'chat-key' })).toThrow(/EMBEDDING_API_KEY/);
+  });
+
+  it('refuses rows that cannot embed queries, such as legacy vectors', () => {
+    expect(() =>
+      createEmbeddingProviderForModel({ id: 'legacy/unknown-768', provider: 'legacy', model: 'unknown', dimension: 768 }, {}),
+    ).toThrow(/cannot embed queries/);
+  });
+});

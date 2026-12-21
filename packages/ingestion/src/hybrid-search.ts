@@ -1,46 +1,37 @@
 /**
- * -------------------------------------------------------
- * RAG Hybrid Search Module
- * Étape 8 — Ref: section 6 (F2) du cahier des charges
+ * Hybrid retrieval over document chunks: dense (pgvector) + lexical, fused
+ * with Reciprocal Rank Fusion in SQL (public.search_chunks_hybrid).
  *
- * Combines dense (vector) and sparse (full-text) search
- * via SQL functions defined in the hybrid_search_functions
- * migration. Results are RLS-filtered by user context.
- * -------------------------------------------------------
+ * Every RPC runs with the caller's Supabase client, so row-level security
+ * filters chunks by the user's criticality clearance.
+ *
+ * The query is always embedded with the active registry model, so it is only
+ * ever compared with vectors from that same model. If no embedder is
+ * available (no active model, provider down), the search degrades to
+ * lexical-only and says so through `lastMode` instead of failing.
  */
-
 import { type SupabaseClient } from '@supabase/supabase-js';
 
 import {
-  createEmbeddingProvider,
+  type EmbeddingModelRow,
   type EmbeddingProvider,
+  createEmbeddingProviderForModel,
 } from './embeddings';
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
 export interface SearchFilters {
-  /** Filter by document type (e.g. "Procédure", "PFMEA") */
   docType?: string;
-  /** Filter by site */
   site?: string;
-  /** Filter by language */
   language?: string;
-  /** Filter by date range — start (inclusive) */
-  dateFrom?: string;
-  /** Filter by date range — end (inclusive) */
-  dateTo?: string;
 }
 
 export interface SearchOptions {
-  /** Maximum number of results to return (default: 10) */
+  /** Maximum number of results (default 10). */
   limit?: number;
-  /** Minimum vector similarity threshold (default: 0.3) */
+  /** Minimum cosine similarity for the dense branch (default 0.3). */
   similarityThreshold?: number;
-  /** Weight for vector search (0-1, default: 0.6) */
+  /** RRF weight of the dense branch (default 0.6). */
   vectorWeight?: number;
-  /** Weight for full-text search (0-1, default: 0.4) */
+  /** RRF weight of the lexical branch (default 0.4). */
   fulltextWeight?: number;
 }
 
@@ -63,6 +54,13 @@ export interface SearchResult {
   };
 }
 
+export type SearchMode = 'hybrid' | 'lexical';
+
+export const DEFAULT_LIMIT = 10;
+export const DEFAULT_SIMILARITY_THRESHOLD = 0.3;
+export const DEFAULT_VECTOR_WEIGHT = 0.6;
+export const DEFAULT_FULLTEXT_WEIGHT = 0.4;
+
 export class EmbeddingModelMismatchError extends Error {
   constructor(
     readonly queryModelId: string,
@@ -70,11 +68,22 @@ export class EmbeddingModelMismatchError extends Error {
   ) {
     super(
       indexModelId
-        ? `The query embedding model "${queryModelId}" differs from the index model "${indexModelId}". Re-index the documents or switch the embedding model back.`
-        : 'No active embedding model is registered; run the ingestion seed first.',
+        ? `The query embedding model "${queryModelId}" differs from the index model "${indexModelId}".`
+        : 'No active embedding model is registered.',
     );
     this.name = 'EmbeddingModelMismatchError';
   }
+}
+
+/** Read the active registry model (null when none is active). */
+export async function getActiveEmbeddingModel(supabase: SupabaseClient): Promise<EmbeddingModelRow | null> {
+  const { data, error } = await supabase
+    .from('embedding_models')
+    .select('id, provider, model, dimension')
+    .eq('is_active', true)
+    .maybeSingle();
+  if (error) throw new Error(`Could not read the active embedding model: ${error.message}`);
+  return (data as EmbeddingModelRow | null) ?? null;
 }
 
 /**
@@ -82,207 +91,115 @@ export class EmbeddingModelMismatchError extends Error {
  * same model. Throws EmbeddingModelMismatchError otherwise.
  */
 export async function assertQueryModelMatchesIndex(supabase: SupabaseClient, queryModelId: string): Promise<void> {
-  const { data, error } = await supabase.from('embedding_models').select('id').eq('is_active', true).maybeSingle();
-  if (error) throw new Error(`Could not read the active embedding model: ${error.message}`);
-  const active = (data as { id: string } | null)?.id ?? null;
-  if (active !== queryModelId) throw new EmbeddingModelMismatchError(queryModelId, active);
+  const active = await getActiveEmbeddingModel(supabase);
+  if (active?.id !== queryModelId) throw new EmbeddingModelMismatchError(queryModelId, active?.id ?? null);
 }
 
-// ---------------------------------------------------------------------------
-// Hybrid Search class
-// ---------------------------------------------------------------------------
+type ProviderFactory = (row: EmbeddingModelRow) => EmbeddingProvider;
+type WarnSink = (message: string, error: unknown) => void;
 
 export class HybridSearch {
-  private supabase: SupabaseClient;
-  private embeddingProvider: EmbeddingProvider;
+  private mode: SearchMode = 'hybrid';
 
+  /**
+   * @param embeddingProvider optional fixed provider (tests, ingestion); it is
+   *   checked against the active model before every search.
+   */
   constructor(
-    supabase: SupabaseClient,
-    embeddingProvider?: EmbeddingProvider,
-  ) {
-    this.supabase = supabase;
-    this.embeddingProvider =
-      embeddingProvider ?? createEmbeddingProvider();
+    private readonly supabase: SupabaseClient,
+    private readonly embeddingProvider?: EmbeddingProvider,
+    private readonly providerFactory: ProviderFactory = (row) => createEmbeddingProviderForModel(row),
+    private readonly warn: WarnSink = () => undefined,
+  ) {}
+
+  /** Which retrieval mode the last search used. */
+  get lastMode(): SearchMode {
+    return this.mode;
   }
 
-  /**
-   * Execute a hybrid search combining vector similarity and full-text search.
-   * Results are automatically filtered by the user's RLS policies.
-   */
-  async search(
-    query: string,
-    filters?: SearchFilters,
-    options?: SearchOptions,
-  ): Promise<SearchResult[]> {
-    const limit = options?.limit ?? 10;
-    const similarityThreshold = options?.similarityThreshold ?? 0.3;
-    const vectorWeight = options?.vectorWeight ?? 0.6;
-    const fulltextWeight = options?.fulltextWeight ?? 0.4;
+  private async queryEmbedding(query: string): Promise<{ modelId: string; vector: number[] } | null> {
+    try {
+      let provider = this.embeddingProvider;
+      if (provider) {
+        await assertQueryModelMatchesIndex(this.supabase, provider.modelId);
+      } else {
+        const active = await getActiveEmbeddingModel(this.supabase);
+        if (!active) throw new EmbeddingModelMismatchError('none', null);
+        provider = this.providerFactory(active);
+      }
+      return { modelId: provider.modelId, vector: await provider.embed(query) };
+    } catch (error) {
+      this.warn('Dense retrieval unavailable; falling back to lexical search', error);
+      return null;
+    }
+  }
 
-    // 1. Refuse to mix embedding spaces, then embed the query
-    await assertQueryModelMatchesIndex(this.supabase, this.embeddingProvider.modelId);
-    const queryEmbedding = await this.embeddingProvider.embed(query);
+  async search(query: string, filters?: SearchFilters, options?: SearchOptions): Promise<SearchResult[]> {
+    const limit = options?.limit ?? DEFAULT_LIMIT;
+    const embedded = await this.queryEmbedding(query);
 
-    // 2. Call the hybrid search SQL function via RPC
-    const { data, error } = await this.supabase.rpc(
-      'search_chunks_hybrid',
-      {
-        query_embedding: `[${queryEmbedding.join(',')}]`,
-        query_model_id: this.embeddingProvider.modelId,
+    let rows: SearchResult[];
+    if (embedded) {
+      this.mode = 'hybrid';
+      const { data, error } = await this.supabase.rpc('search_chunks_hybrid', {
+        query_embedding: `[${embedded.vector.join(',')}]`,
+        query_model_id: embedded.modelId,
         search_query: query,
         match_count: limit,
-        similarity_threshold: similarityThreshold,
-        vector_weight: vectorWeight,
-        fulltext_weight: fulltextWeight,
-      },
-    );
-
-    if (error) {
-      throw new Error(`Hybrid search failed: ${error.message}`);
+        similarity_threshold: options?.similarityThreshold ?? DEFAULT_SIMILARITY_THRESHOLD,
+        vector_weight: options?.vectorWeight ?? DEFAULT_VECTOR_WEIGHT,
+        fulltext_weight: options?.fulltextWeight ?? DEFAULT_FULLTEXT_WEIGHT,
+      });
+      if (error) throw new Error(`Hybrid search failed: ${error.message}`);
+      rows = ((data ?? []) as RawHybridResult[]).map(mapHybrid);
+    } else {
+      this.mode = 'lexical';
+      rows = await this.lexicalSearch(query, limit);
     }
-
-    if (!data || data.length === 0) {
-      return [];
-    }
-
-    // 3. Apply post-query filters (doc_type, site, language, date range)
-    //    Note: These filters are applied post-RPC because the SQL function
-    //    doesn't accept dynamic filter parameters. For production, these
-    //    should be moved into the SQL function for better performance.
-    let results = (data as RawHybridResult[]).map(mapToSearchResult);
-
-    if (filters) {
-      results = applyFilters(results, filters);
-    }
-
-    return results;
+    return filters ? applyFilters(rows, filters) : rows;
   }
 
-  /**
-   * Execute a pure vector search (no full-text component).
-   */
-  async vectorSearch(
-    query: string,
-    limit = 10,
-    similarityThreshold = 0.3,
-  ): Promise<SearchResult[]> {
-    await assertQueryModelMatchesIndex(this.supabase, this.embeddingProvider.modelId);
-    const queryEmbedding = await this.embeddingProvider.embed(query);
+  private async lexicalSearch(query: string, limit: number): Promise<SearchResult[]> {
+    const { data, error } = await this.supabase.rpc('search_chunks_fulltext', { search_query: query, match_count: limit });
+    if (error) throw new Error(`Full-text search failed: ${error.message}`);
+    const raw = (data ?? []) as RawFulltextResult[];
+    if (raw.length === 0) return [];
 
-    const { data, error } = await this.supabase.rpc(
-      'search_chunks_vector',
-      {
-        query_embedding: `[${queryEmbedding.join(',')}]`,
-        query_model_id: this.embeddingProvider.modelId,
-        match_count: limit,
-        similarity_threshold: similarityThreshold,
-      },
-    );
-
-    if (error) {
-      throw new Error(`Vector search failed: ${error.message}`);
-    }
-
-    if (!data || data.length === 0) {
-      return [];
-    }
-
-    // Enrich with document metadata
-    const chunkIds = (data as RawVectorResult[]).map((r) => r.document_id);
-    const { data: docs } = await this.supabase
+    const ids = [...new Set(raw.map((r) => r.document_id))];
+    const { data: docs, error: docError } = await this.supabase
       .from('documents')
       .select('id, title, criticality, doc_type, language, site, version')
-      .in('id', chunkIds);
+      .in('id', ids);
+    if (docError) throw new Error(`Document lookup failed: ${docError.message}`);
+    const byId = new Map(((docs ?? []) as RawDocument[]).map((d) => [d.id, d]));
 
-    const docMap = new Map(
-      (docs ?? []).map((d) => [d.id, d]),
-    );
-
-    return (data as RawVectorResult[]).map((r) => {
-      const doc = docMap.get(r.document_id);
-      return {
-        chunkId: r.chunk_id,
-        documentId: r.document_id,
-        content: r.content,
-        chunkIndex: r.chunk_index,
-        metadata: r.metadata ?? {},
-        similarity: r.similarity,
-        fulltextRank: 0,
-        combinedScore: r.similarity,
-        document: {
-          title: doc?.title ?? 'Unknown',
-          criticality: doc?.criticality ?? 'low',
-          docType: doc?.doc_type ?? null,
-          language: doc?.language ?? null,
-          site: doc?.site ?? null,
-          version: doc?.version ?? null,
+    // A chunk whose document is not visible to the caller is dropped (RLS on documents).
+    return raw.flatMap((r) => {
+      const doc = byId.get(r.document_id);
+      if (!doc) return [];
+      return [
+        {
+          chunkId: r.chunk_id,
+          documentId: r.document_id,
+          content: r.content,
+          chunkIndex: r.chunk_index,
+          metadata: r.metadata ?? {},
+          similarity: 0,
+          fulltextRank: r.rank,
+          combinedScore: r.rank,
+          document: {
+            title: doc.title,
+            criticality: doc.criticality,
+            docType: doc.doc_type,
+            language: doc.language,
+            site: doc.site,
+            version: doc.version,
+          },
         },
-      };
-    });
-  }
-
-  /**
-   * Execute a pure full-text search (no vector component).
-   * Useful for exact reference queries like "Procédure QMS-042".
-   */
-  async fulltextSearch(
-    query: string,
-    limit = 10,
-  ): Promise<SearchResult[]> {
-    const { data, error } = await this.supabase.rpc(
-      'search_chunks_fulltext',
-      {
-        search_query: query,
-        match_count: limit,
-      },
-    );
-
-    if (error) {
-      throw new Error(`Full-text search failed: ${error.message}`);
-    }
-
-    if (!data || data.length === 0) {
-      return [];
-    }
-
-    // Enrich with document metadata
-    const chunkIds = (data as RawFulltextResult[]).map((r) => r.document_id);
-    const { data: docs } = await this.supabase
-      .from('documents')
-      .select('id, title, criticality, doc_type, language, site, version')
-      .in('id', chunkIds);
-
-    const docMap = new Map(
-      (docs ?? []).map((d) => [d.id, d]),
-    );
-
-    return (data as RawFulltextResult[]).map((r) => {
-      const doc = docMap.get(r.document_id);
-      return {
-        chunkId: r.chunk_id,
-        documentId: r.document_id,
-        content: r.content,
-        chunkIndex: r.chunk_index,
-        metadata: r.metadata ?? {},
-        similarity: 0,
-        fulltextRank: r.rank,
-        combinedScore: r.rank,
-        document: {
-          title: doc?.title ?? 'Unknown',
-          criticality: doc?.criticality ?? 'low',
-          docType: doc?.doc_type ?? null,
-          language: doc?.language ?? null,
-          site: doc?.site ?? null,
-          version: doc?.version ?? null,
-        },
-      };
+      ];
     });
   }
 }
-
-// ---------------------------------------------------------------------------
-// Internal types for raw RPC responses
-// ---------------------------------------------------------------------------
 
 interface RawHybridResult {
   chunk_id: string;
@@ -301,15 +218,6 @@ interface RawHybridResult {
   doc_version: string | null;
 }
 
-interface RawVectorResult {
-  chunk_id: string;
-  document_id: string;
-  content: string;
-  chunk_index: number;
-  metadata: Record<string, unknown> | null;
-  similarity: number;
-}
-
 interface RawFulltextResult {
   chunk_id: string;
   document_id: string;
@@ -319,11 +227,17 @@ interface RawFulltextResult {
   rank: number;
 }
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
+interface RawDocument {
+  id: string;
+  title: string;
+  criticality: string;
+  doc_type: string | null;
+  language: string | null;
+  site: string | null;
+  version: string | null;
+}
 
-function mapToSearchResult(raw: RawHybridResult): SearchResult {
+function mapHybrid(raw: RawHybridResult): SearchResult {
   return {
     chunkId: raw.chunk_id,
     documentId: raw.document_id,
@@ -344,36 +258,9 @@ function mapToSearchResult(raw: RawHybridResult): SearchResult {
   };
 }
 
-function applyFilters(
-  results: SearchResult[],
-  filters: SearchFilters,
-): SearchResult[] {
-  return results.filter((r) => {
-    if (
-      filters.docType &&
-      r.document.docType?.toLowerCase() !== filters.docType.toLowerCase()
-    ) {
-      return false;
-    }
-
-    if (
-      filters.site &&
-      r.document.site?.toLowerCase() !== filters.site.toLowerCase()
-    ) {
-      return false;
-    }
-
-    if (
-      filters.language &&
-      r.document.language?.toLowerCase() !== filters.language.toLowerCase()
-    ) {
-      return false;
-    }
-
-    // Date range filtering would require ingested_at from the document.
-    // For now, these filters pass through (the API route handles date filtering
-    // by adding a Supabase query constraint before RPC call if needed).
-
-    return true;
-  });
+export function applyFilters(results: SearchResult[], filters: SearchFilters): SearchResult[] {
+  const eq = (a: string | null, b: string | undefined) => !b || a?.toLowerCase() === b.toLowerCase();
+  return results.filter(
+    (r) => eq(r.document.docType, filters.docType) && eq(r.document.site, filters.site) && eq(r.document.language, filters.language),
+  );
 }
