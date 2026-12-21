@@ -1,7 +1,7 @@
 /**
  * -------------------------------------------------------
  * API Route: Audio Transcription
- * Étape 23 — Phase 6: Multimodal
+ * Ã‰tape 23 â€” Phase 6: Multimodal
  *
  * POST /api/chat/transcribe
  *
@@ -46,10 +46,11 @@ export async function POST(request: NextRequest) {
 
     // 3. Fetch dynamic LLM config
     const adminClient = getSupabaseServerAdminClient();
-    const { data: config, error: dbError } = await (adminClient as any).from('llm_config').select('*').eq('id', 1).maybeSingle();
+    const { data: config } = await adminClient.from('llm_config').select('deployment_mode').eq('id', 1).maybeSingle();
 
     const deploymentMode = config?.deployment_mode || process.env.DEPLOYMENT_MODE || 'local';
-    const cloudKey = config?.cloud_key || process.env.OPENAI_API_KEY;
+    // Keys live only in the server environment, never in the database.
+    const cloudKey = process.env.LLM_API_KEY;
 
     let text: string;
 
@@ -77,11 +78,10 @@ async function transcribeWithWhisperCloud(audioBlob: Blob, apiKey: string): Prom
     throw new Error('API key is required for cloud transcription');
   }
 
-  const isGroq = apiKey.startsWith('gsk_');
-  const baseUrl = isGroq 
-    ? 'https://api.groq.com/openai/v1/audio/transcriptions' 
-    : 'https://api.openai.com/v1/audio/transcriptions';
-  const model = isGroq ? 'whisper-large-v3' : 'whisper-1';
+  // Provider chosen by configuration, not by sniffing the key prefix.
+  const apiBase = process.env.TRANSCRIPTION_BASE_URL || 'https://api.openai.com/v1';
+  const baseUrl = `${apiBase.replace(/\/+$/, '')}/audio/transcriptions`;
+  const model = process.env.TRANSCRIPTION_MODEL || 'whisper-1';
 
   const formData = new FormData();
   formData.append('file', audioBlob, 'recording.webm');
@@ -147,10 +147,10 @@ async function transcribeWithWhisperLocal(audioBlob: Blob): Promise<string> {
     }
 
     throw new Error('Empty transcription from local Whisper');
-  } catch (err: any) {
+  } catch (err: unknown) {
     // Fallback: no local STT available
     console.warn(
-      '[Transcribe] Local Whisper not available. Returning fallback message.', err.message
+      '[Transcribe] Local Whisper not available. Returning fallback message.', err instanceof Error ? err.message : err
     );
     throw new Error(
       'Voice transcription is not available in local mode. ' +

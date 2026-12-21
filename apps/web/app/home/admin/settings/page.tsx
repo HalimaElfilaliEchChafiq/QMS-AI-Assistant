@@ -1,170 +1,191 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
-import { PageBody } from '@kit/ui/page';
+import { Badge } from '@kit/ui/badge';
 import { Button } from '@kit/ui/button';
 import { Input } from '@kit/ui/input';
 import { Label } from '@kit/ui/label';
+import { PageBody } from '@kit/ui/page';
+import { Skeleton } from '@kit/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@kit/ui/tabs';
-import { Badge } from '@kit/ui/badge';
+
+import type { LlmConfigInput } from '~/lib/llm-config.schema';
+
+type Status = { kind: 'success' | 'error'; message: string } | null;
+
+const DEFAULT_CONFIG: LlmConfigInput = {
+  deployment_mode: 'local',
+  local_url: 'http://127.0.0.1:11434',
+  local_model: 'qwen3.5:9b',
+  cloud_provider: 'openai',
+  cloud_model: 'gpt-4.1-mini',
+  cloud_base_url: null,
+};
+
+async function readError(res: Response): Promise<string> {
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  return data.error ?? `Request failed with HTTP ${res.status}`;
+}
 
 export default function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [testing, setTesting] = useState(false);
-  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
-
-  const [config, setConfig] = useState({
-    deployment_mode: 'local',
-    local_url: 'http://127.0.0.1:11434',
-    local_model: 'llama3:latest',
-    cloud_key: '',
-    cloud_model: 'gpt-4o',
-  });
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<'save' | 'test' | null>(null);
+  const [status, setStatus] = useState<Status>(null);
+  const [hasCloudKey, setHasCloudKey] = useState(false);
+  const [config, setConfig] = useState<LlmConfigInput>(DEFAULT_CONFIG);
+  const ids = { url: useId(), model: useId(), provider: useId(), cloudModel: useId(), baseUrl: useId() };
 
   useEffect(() => {
+    let cancelled = false;
     fetch('/api/admin/llm-config')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data && !data.error) {
-          setConfig({
-            deployment_mode: data.deployment_mode || 'local',
-            local_url: data.local_url || 'http://127.0.0.1:11434',
-            local_model: data.local_model || 'llama3:latest',
-            cloud_key: data.cloud_key || '',
-            cloud_model: data.cloud_model || 'gpt-4o',
-          });
-        }
+      .then(async (res) => {
+        if (!res.ok) throw new Error(await readError(res));
+        return res.json() as Promise<LlmConfigInput & { has_cloud_key: boolean }>;
       })
-      .finally(() => setLoading(false));
+      .then(({ has_cloud_key, ...rest }) => {
+        if (cancelled) return;
+        setConfig({ ...DEFAULT_CONFIG, ...rest });
+        setHasCloudKey(has_cloud_key);
+      })
+      .catch((e: unknown) => !cancelled && setLoadError(e instanceof Error ? e.message : 'Could not load settings'))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const handleSave = async () => {
-    setSaving(true);
-    setTestResult(null);
+  const send = async (kind: 'save' | 'test') => {
+    setBusy(kind);
+    setStatus(null);
     try {
-      const res = await fetch('/api/admin/llm-config', {
+      const res = await fetch(kind === 'save' ? '/api/admin/llm-config' : '/api/admin/llm-config/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(config),
       });
-      const data = await res.json();
-      if (data.success) {
-        alert('Configuration sauvegardée avec succès !');
-      } else {
-        alert('Erreur lors de la sauvegarde : ' + data.error);
+      if (!res.ok) {
+        setStatus({ kind: 'error', message: await readError(res) });
+        return;
       }
-    } catch (e: any) {
-      alert('Erreur: ' + e.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleTest = async () => {
-    setTesting(true);
-    setTestResult(null);
-    try {
-      const res = await fetch('/api/admin/llm-config/test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(config),
+      const data = (await res.json()) as { model?: string; latencyMs?: number };
+      setStatus({
+        kind: 'success',
+        message: kind === 'save' ? 'Configuration saved.' : `Connected to ${data.model ?? 'the model'} in ${data.latencyMs ?? 0} ms.`,
       });
-      const data = await res.json();
-      if (res.ok) {
-        setTestResult({ success: true, message: `Connecté ! Réponse du modèle: "${data.message}"` });
-      } else {
-        setTestResult({ success: false, message: data.error || 'Erreur de connexion' });
-      }
-    } catch (e: any) {
-      setTestResult({ success: false, message: e.message });
+    } catch (e) {
+      setStatus({ kind: 'error', message: e instanceof Error ? e.message : 'Network error' });
     } finally {
-      setTesting(false);
+      setBusy(null);
     }
   };
 
   if (loading) {
-    return <PageBody>Chargement des paramètres...</PageBody>;
+    return (
+      <PageBody>
+        <div className="flex max-w-2xl flex-col gap-4" aria-busy="true" aria-label="Loading settings">
+          <Skeleton className="h-8 w-64" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+      </PageBody>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <PageBody>
+        <div role="alert" className="max-w-2xl space-y-3">
+          <h1 className="text-lg font-semibold">Settings could not be loaded</h1>
+          <p className="text-muted-foreground text-sm">{loadError}</p>
+          <Button variant="outline" onClick={() => window.location.reload()}>
+            Retry
+          </Button>
+        </div>
+      </PageBody>
+    );
   }
 
   return (
     <PageBody>
-      <div className="flex flex-col gap-6 max-w-2xl">
+      <div className="flex max-w-2xl flex-col gap-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Configuration LLM</h1>
-          <p className="text-muted-foreground">
-            Basculez dynamiquement entre le modèle local (Ollama) et le cloud (OpenAI).
+          <h1 className="text-xl font-semibold tracking-tight">Language model</h1>
+          <p className="text-muted-foreground text-sm">
+            Choose the local model served by Ollama or a cloud provider. API keys are read from the server
+            environment and are never stored in the database.
           </p>
         </div>
 
-        <Tabs 
-          value={config.deployment_mode} 
-          onValueChange={(val) => setConfig({ ...config, deployment_mode: val })}
+        <Tabs
+          value={config.deployment_mode}
+          onValueChange={(val) => setConfig({ ...config, deployment_mode: val as LlmConfigInput['deployment_mode'] })}
         >
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="local">Mode Local (Ollama)</TabsTrigger>
-            <TabsTrigger value="cloud">Mode Cloud (OpenAI)</TabsTrigger>
+            <TabsTrigger value="local">Local (Ollama)</TabsTrigger>
+            <TabsTrigger value="cloud">Cloud</TabsTrigger>
           </TabsList>
 
           <TabsContent value="local" className="mt-4 space-y-4">
             <div className="space-y-2">
-              <Label>Ollama API URL</Label>
-              <Input
-                value={config.local_url}
-                onChange={(e) => setConfig({ ...config, local_url: e.target.value })}
-                placeholder="http://127.0.0.1:11434"
-              />
+              <Label htmlFor={ids.url}>Ollama URL</Label>
+              <Input id={ids.url} value={config.local_url} onChange={(e) => setConfig({ ...config, local_url: e.target.value })} />
+              <p className="text-muted-foreground text-xs">Allowed hosts: localhost, 127.0.0.1, ollama, host.docker.internal.</p>
             </div>
             <div className="space-y-2">
-              <Label>Nom du modèle (ex: llama3:latest)</Label>
-              <Input
-                value={config.local_model}
-                onChange={(e) => setConfig({ ...config, local_model: e.target.value })}
-                placeholder="llama3:latest"
-              />
+              <Label htmlFor={ids.model}>Model</Label>
+              <Input id={ids.model} value={config.local_model} onChange={(e) => setConfig({ ...config, local_model: e.target.value })} />
             </div>
           </TabsContent>
 
           <TabsContent value="cloud" className="mt-4 space-y-4">
             <div className="space-y-2">
-              <Label>OpenAI API Key</Label>
-              <Input
-                type="password"
-                value={config.cloud_key}
-                onChange={(e) => setConfig({ ...config, cloud_key: e.target.value })}
-                placeholder="sk-..."
-              />
-              <p className="text-xs text-muted-foreground">
-                Si vide, le système tentera d'utiliser la clé définie dans le fichier .env.local
-              </p>
+              <Label htmlFor={ids.provider}>Provider</Label>
+              <select
+                id={ids.provider}
+                className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                value={config.cloud_provider}
+                onChange={(e) => setConfig({ ...config, cloud_provider: e.target.value as LlmConfigInput['cloud_provider'] })}
+              >
+                <option value="openai">OpenAI</option>
+                <option value="openai_compatible">OpenAI-compatible endpoint</option>
+                <option value="anthropic">Anthropic</option>
+              </select>
             </div>
             <div className="space-y-2">
-              <Label>Nom du modèle (ex: gpt-4o)</Label>
+              <Label htmlFor={ids.cloudModel}>Model</Label>
+              <Input id={ids.cloudModel} value={config.cloud_model} onChange={(e) => setConfig({ ...config, cloud_model: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor={ids.baseUrl}>Base URL (optional)</Label>
               <Input
-                value={config.cloud_model}
-                onChange={(e) => setConfig({ ...config, cloud_model: e.target.value })}
-                placeholder="gpt-4o"
+                id={ids.baseUrl}
+                value={config.cloud_base_url ?? ''}
+                placeholder="Provider default"
+                onChange={(e) => setConfig({ ...config, cloud_base_url: e.target.value || null })}
               />
             </div>
+            <p className="text-sm">
+              API key:{' '}
+              <Badge variant={hasCloudKey ? 'success' : 'outline'}>{hasCloudKey ? 'configured on the server' : 'not configured'}</Badge>
+              {!hasCloudKey && <span className="text-muted-foreground ml-2 text-xs">Set LLM_API_KEY in the server environment.</span>}
+            </p>
           </TabsContent>
         </Tabs>
 
-        {testResult && (
-          <div className="mt-2">
-            <Badge variant={testResult.success ? 'success' : 'destructive'} className="mr-2">
-              {testResult.success ? 'Succès' : 'Erreur'}
-            </Badge>
-            <span className="text-sm">{testResult.message}</span>
-          </div>
-        )}
+        <div aria-live="polite" className="min-h-6 text-sm">
+          {status && (
+            <span className={status.kind === 'success' ? 'text-success' : 'text-destructive'}>{status.message}</span>
+          )}
+        </div>
 
-        <div className="flex gap-4 pt-4 border-t border-border">
-          <Button variant="outline" onClick={handleTest} disabled={testing || saving}>
-            {testing ? 'Test en cours...' : 'Tester la connexion'}
+        <div className="border-border flex gap-3 border-t pt-4">
+          <Button variant="outline" onClick={() => send('test')} disabled={busy !== null}>
+            {busy === 'test' ? 'Testing...' : 'Test connection'}
           </Button>
-          <Button onClick={handleSave} disabled={saving || testing}>
-            {saving ? 'Enregistrement...' : 'Enregistrer la configuration'}
+          <Button onClick={() => send('save')} disabled={busy !== null}>
+            {busy === 'save' ? 'Saving...' : 'Save'}
           </Button>
         </div>
       </div>

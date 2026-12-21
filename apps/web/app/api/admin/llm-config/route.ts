@@ -1,90 +1,48 @@
 import { NextResponse } from 'next/server';
 
-import { getSupabaseServerClient } from '@kit/supabase/server-client';
+import { z } from 'zod';
+
+import { hasCloudKey } from '@kit/llm/client';
+import { DisallowedUrlError, assertAllowedLocalLlmUrl } from '@kit/llm/url-allowlist';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 
-async function verifyAdmin() {
-  const userClient = getSupabaseServerClient();
-  const { data: { user }, error: authError } = await userClient.auth.getUser();
+import { llmConfigSchema } from '~/lib/llm-config.schema';
+import { AdminAuthError, verifyAdminForApi } from '~/lib/server/verify-admin-api';
 
-  if (authError || !user) {
-    throw new Error('Unauthorized');
-  }
+const CONFIG_COLUMNS = 'deployment_mode, local_model, local_url, cloud_model, cloud_provider, cloud_base_url, updated_at';
 
-  const { data: account } = await userClient
-    .from('accounts')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-
-  if (account?.role !== 'admin') {
-    throw new Error('Forbidden: Admin access required');
-  }
-
-  return user;
+function errorResponse(error: unknown) {
+  if (error instanceof AdminAuthError) return NextResponse.json({ error: error.message }, { status: error.status });
+  if (error instanceof DisallowedUrlError) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (error instanceof z.ZodError) return NextResponse.json({ error: 'Invalid configuration', issues: error.issues }, { status: 400 });
+  return NextResponse.json({ error: 'Failed to process LLM configuration' }, { status: 500 });
 }
 
 export async function GET() {
   try {
-    await verifyAdmin();
-
-    const adminClient = getSupabaseServerAdminClient();
-    const { data, error } = await (adminClient as any)
-      .from('llm_config')
-      .select('*')
-      .eq('id', 1)
-      .maybeSingle();
-
+    await verifyAdminForApi();
+    const { data, error } = await getSupabaseServerAdminClient().from('llm_config').select(CONFIG_COLUMNS).eq('id', 1).maybeSingle();
     if (error) throw error;
-
-    if (!data) {
-      // Fallback if table is empty
-      return NextResponse.json({
-        deployment_mode: process.env.DEPLOYMENT_MODE || 'local',
-        local_model: 'llama3:latest',
-        local_url: 'http://127.0.0.1:11434',
-        cloud_model: process.env.CLOUD_LLM_MODEL || 'gpt-4o',
-        cloud_key: '',
-      });
-    }
-
-    return NextResponse.json(data);
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || 'Failed to fetch LLM config' },
-      { status: error.message === 'Unauthorized' ? 401 : error.message.includes('Forbidden') ? 403 : 500 }
-    );
+    return NextResponse.json({ ...data, has_cloud_key: hasCloudKey() });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
 
 export async function POST(req: Request) {
   try {
-    await verifyAdmin();
-    const body = await req.json();
-
-    const adminClient = getSupabaseServerAdminClient();
-    
-    // We upsert row id=1
-    const { data, error } = await (adminClient as any)
+    await verifyAdminForApi();
+    const body = llmConfigSchema.parse(await req.json());
+    const local_url = assertAllowedLocalLlmUrl(body.local_url);
+    const { data, error } = await getSupabaseServerAdminClient()
       .from('llm_config')
-      .upsert({
-        id: 1,
-        deployment_mode: body.deployment_mode,
-        local_model: body.local_model,
-        local_url: body.local_url,
-        cloud_model: body.cloud_model,
-        cloud_key: body.cloud_key,
-      })
-      .select()
+      .update({ ...body, local_url, cloud_base_url: body.cloud_base_url ?? null, updated_at: new Date().toISOString() })
+      .eq('id', 1)
+      .select(CONFIG_COLUMNS)
       .single();
-
     if (error) throw error;
-
-    return NextResponse.json({ success: true, config: data });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || 'Failed to update LLM config' },
-      { status: error.message === 'Unauthorized' ? 401 : error.message.includes('Forbidden') ? 403 : 500 }
-    );
+    return NextResponse.json({ success: true, config: { ...data, has_cloud_key: hasCloudKey() } });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
