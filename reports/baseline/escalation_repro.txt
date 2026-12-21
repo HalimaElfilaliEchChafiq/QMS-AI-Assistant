@@ -1,0 +1,11 @@
+﻿BEGIN
+INSERT 0 1
+INSERT 0 2
+UPDATE 1
+{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}
+SET
+docs_visible_before = 1
+llm_config_select_privilege = false
+UPDATE 1
+docs_visible_after_self_update = 2
+ROLLBACK
