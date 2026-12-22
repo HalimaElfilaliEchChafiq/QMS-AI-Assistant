@@ -99,3 +99,25 @@ Each screen is captured at 1920x1080 and reviewed twice (C.3), then graded by an
 Round 1 cross-cutting findings, in the order they are fixed: admin screens rebuilt on the shared table, header and button styles; colour kept for AP and status only (criticality and clearance are neutral); page title on the display token; neutral disabled primary buttons; one primary button size; seeded data consistent across screens (people, PFMEAs, 8D reports, audit trail); all screens recaptured from one build.
 
 Round 2 cross-cutting findings: one primary button size; one date formatter ("Sep", never native placeholders); British spelling in all UI copy; accent blue used for status and the heat map (to be separated from the link hue); amber reused for confidence; monospace on emails and placeholders; filter bars placed differently; explicit Save versus autosave; nested scroll containers; people versus roles as owners; no top bar or breadcrumb pattern. No automatic-fail pattern found.
+
+Round 3 fixes (commits from c73340c to df50457), screen by screen:
+- Cockpit: unrated actions show a dash in the AP column, and the AP scale holds High, Medium and Low only, with the 8D and audit actions on a line below it; rows end level; "New 8D report" is the header action.
+- Chat: answers render real lists; locators read "§7.1.5" in tabular sans; session titles are kept to 120 characters.
+- PFMEA list: an "AP mix" header with a tooltip; counts in tabular sans; sort icons always trail the label; the review column shows only when a PFMEA needs review.
+- PFMEA grid: a sticky-column edge shadow; text clamped to two lines; formatted dates that become a date input on focus; the AP stripe only for High; save state shown in place of Save.
+- Audit programme: the coverage matrix follows the calendar's process order and runs full width; an idle auditor gets the reason next to the zero (for example "Not qualified for IATF 16949").
+- Document check: a one-column form beside a sticky result, with no nested scroll.
+- 8D list: a search box and an Open or Closed segment; one pill style; a sortable Age column; the customer's reference sits under the title.
+- 8D root cause and Ishikawa: the diagram is drawn at native size with 13 to 14 px labels; the editor folds away under the diagram.
+- 8D read mode: people who may read a report but not edit it see plain values ("Not recorded" when empty) instead of disabled inputs.
+- Documents: records (complaints, audit reports, minutes, agreements) show a dash for review due; Edit appears on row hover or focus, and always on touch screens. Owners stay as functions on purpose: a QMS assigns documents to a role, so ownership survives staff changes.
+- Users, Audit trail, Insights, SharePoint and Model settings: rebuilt as logged in round 2.
+
+Round 3 cross-cutting fixes:
+- The sidebar wrapper was a bare Tailwind `group`, so every unnamed `group-hover` control (chat delete, insight delete, PFMEA row tools) appeared wherever the mouse was. It is now `group/sidebar-wrapper`, guarded by a unit test.
+- One icon set: Radix icons in the shared primitives and the auth screens are replaced by Lucide and forbidden in lint.
+- One breadcrumb pattern above the title of every detail page.
+- A command palette replaces the promised top bar.
+- One filter-bar pattern (search on the left, then a segment control) on Documents, PFMEA and 8D.
+- Mono only for code.
+- Screens are captured by `apps/e2e/recording/screens.record.ts` from one build.
