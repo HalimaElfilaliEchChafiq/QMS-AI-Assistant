@@ -509,3 +509,70 @@ export async function seedWorkspace(admin: SupabaseClient, creatorId: string, ba
   }
   log(`Seeded ${actions.length} actions, ${reports.length} 8D reports, ${pfmeas.length} PFMEAs (${pfmeas.reduce((n, p) => n + p.rows.length, 0)} rows), 1 audit programme (${program.audits.length} audits) and ${Object.keys(DEMO_REVIEW_DUE).length} review dates.`);
 }
+
+/** One audit-trail entry, written in the format of the route that records `action`. */
+export interface DemoTrailEntry {
+  /** Local part of the demo user's email (see DEMO_USERS in demo-seed.ts). */
+  who: string;
+  action: string;
+  /** The detail text, or a function of the seed date when it names seeded records. */
+  detail: string | ((base: Date) => string);
+  daysAgo: number;
+  /** Local time of day, HH:MM. */
+  at: string;
+}
+
+/**
+ * Two weeks of activity by the demo team, so the audit trail shows several
+ * people and actions. Every action name and detail format matches what the
+ * API routes write (grep "action: '" under apps/web/app/api).
+ */
+export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
+  { who: 'quality.engineer', action: 'chat_query', detail: 'Which gauges need an MSA study before PPAP submission?', daysAgo: 0, at: '09:12' },
+  { who: 'line.operator', action: 'chat_query', detail: 'What do I do when the leak tester reads above the limit twice in a row?', daysAgo: 0, at: '08:41' },
+  { who: 'process.engineer.assembly', action: 'pfmea_edit', detail: 'Saved PFMEA ASM-210 cover assembly / ASM-210 pump cover (6 rows)', daysAgo: 1, at: '16:05' },
+  { who: 'quality.manager', action: 'eight_d_edit', detail: 'Saved 8D 8D-2026-017', daysAgo: 1, at: '14:30' },
+  { who: 'quality.engineer', action: '8d_root_cause', detail: '8D D4: HSG-100 pump housing', daysAgo: 1, at: '11:18' },
+  { who: 'process.engineer.machining', action: 'chat_query', detail: 'How often must the air gauge for the bore diameter be mastered?', daysAgo: 2, at: '10:02' },
+  { who: 'quality.manager', action: 'eight_d_create', detail: 'Opened 8D 8D-2026-021: Burr on bracket mounting hole', daysAgo: 2, at: '08:55' },
+  { who: 'quality.engineer', action: 'verify_document', detail: 'Verify WI-ASM-021-torque-verification.md against 7.1.5, 7.1.5.2, 8.5.1', daysAgo: 3, at: '15:40' },
+  { who: 'production.manager', action: 'chat_query', detail: 'Who approves a deviation to run with a gauge out of calibration?', daysAgo: 3, at: '13:22' },
+  { who: 'process.engineer.machining', action: 'pfmea_edit', detail: 'Saved PFMEA HSG-100 housing line / HSG-100 pump housing (10 rows)', daysAgo: 4, at: '17:10' },
+  { who: 'process.engineer.machining', action: 'export_document', detail: 'Exported PFMEA HSG-100 housing line / HSG-100 pump housing as Excel', daysAgo: 4, at: '17:14' },
+  { who: 'purchasing.manager', action: 'chat_query', detail: 'What must a new resin supplier submit before the first delivery?', daysAgo: 5, at: '11:47' },
+  { who: 'quality.manager', action: 'audit_program_plan', detail: (base) => {
+    const request = demoAuditRequest(base);
+    return `Planned IATF 16949 internal audit programme ${request.startMonth} (${planAuditProgram(request).audits.length} audits)`;
+  }, daysAgo: 6, at: '09:30' },
+  { who: 'quality.manager', action: 'document_reindex', detail: 'Re-indexed: PR-QA-15 Internal Audit', daysAgo: 6, at: '09:05' },
+  { who: 'quality.engineer', action: 'eight_d_edit', detail: 'Saved 8D 8D-2026-019', daysAgo: 7, at: '16:22' },
+  { who: 'hr.coordinator', action: 'chat_query', detail: 'Which training records does an auditor need to check for a new operator?', daysAgo: 7, at: '10:15' },
+  { who: 'process.engineer.assembly', action: 'pfmea_generation', detail: 'PFMEA: PKG-050 packaging and labelling / Shipping packaging, all housings', daysAgo: 8, at: '14:03' },
+  { who: 'quality.manager', action: 'eight_d_edit', detail: 'Saved 8D 8D-2026-014 (closed)', daysAgo: 9, at: '15:51' },
+  { who: 'line.operator', action: 'chat_query', detail: 'Where is the reaction plan for a torque reading below the minimum?', daysAgo: 10, at: '07:58' },
+  { who: 'quality.engineer', action: 'checklist_generation', detail: 'Checklist: IATF 16949 — Machining', daysAgo: 11, at: '13:36' },
+  { who: 'quality.manager', action: 'document_upload', detail: 'Uploaded: MR-2026-09 Management Review Minutes, September 2026 (medium)', daysAgo: 12, at: '10:20' },
+  { who: 'production.manager', action: 'export_document', detail: 'Exported IATF 16949 checklist, Machining as PDF', daysAgo: 13, at: '16:44' },
+];
+
+/** Insert DEMO_AUDIT_TRAIL; `userIds` maps demo emails to user ids. */
+export async function seedAuditTrail(
+  admin: SupabaseClient,
+  userIds: ReadonlyMap<string, string>,
+  emailDomain: string,
+  base: Date,
+  log: (m: string) => void,
+): Promise<void> {
+  const rows = DEMO_AUDIT_TRAIL.map((entry) => {
+    const userId = userIds.get(`${entry.who}@${emailDomain}`);
+    if (!userId) throw new Error(`The audit trail names an unknown demo user: ${entry.who}`);
+    const [hours, minutes] = entry.at.split(':').map(Number);
+    const when = new Date(base.getTime() - entry.daysAgo * MS_PER_DAY);
+    when.setHours(hours ?? 0, minutes ?? 0, 0, 0);
+    const detail = typeof entry.detail === 'function' ? entry.detail(base) : entry.detail;
+    return { user_id: userId, action: entry.action, query: detail, created_at: when.toISOString() };
+  });
+  const { error } = await admin.from('audit_trail').insert(rows);
+  if (error) throw new Error(`Could not seed the audit trail: ${error.message}`);
+  log(`Seeded ${rows.length} audit-trail entries.`);
+}

@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { Button } from '@kit/ui/button';
 import { Input } from '@kit/ui/input';
 import { PageBody, PageHeader } from '@kit/ui/page';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@kit/ui/select';
 import { Skeleton } from '@kit/ui/skeleton';
 
 import { Tag, humanise } from '~/components/quality/pills';
@@ -53,7 +54,28 @@ const ACTION_LABEL: Record<string, string> = {
   insights_generation: 'Insights drafted',
   insight_deleted: 'Insight deleted',
   sharepoint_sync: 'SharePoint sync',
+  sharepoint_sync_complete: 'SharePoint sync finished',
 };
+
+const ALL = 'all';
+const MS_PER_HOUR = 3_600_000;
+
+/** Period presets: hours back from now (an audit question is "what happened this week", not a date pair). */
+const PERIODS = [
+  { value: ALL, label: 'All time', hours: 0 },
+  { value: '24h', label: 'Last 24 hours', hours: 24 },
+  { value: '7d', label: 'Last 7 days', hours: 24 * 7 },
+  { value: '30d', label: 'Last 30 days', hours: 24 * 30 },
+  { value: '90d', label: 'Last 90 days', hours: 24 * 90 },
+] as const;
+
+type PeriodValue = (typeof PERIODS)[number]['value'];
+
+interface Person {
+  id: string;
+  name: string | null;
+  email: string | null;
+}
 
 const actionLabel = (action: string) => ACTION_LABEL[action] ?? humanise(action);
 
@@ -72,9 +94,10 @@ export default function AuditTrailPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [action, setAction] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [action, setAction] = useState<string>(ALL);
+  const [person, setPerson] = useState<string>(ALL);
+  const [period, setPeriod] = useState<PeriodValue>(ALL);
+  const [people, setPeople] = useState<Person[]>([]);
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [now, setNow] = useState(0);
 
@@ -83,9 +106,10 @@ export default function AuditTrailPage() {
       setLoading(true);
       setLoadError(null);
       const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE), sort: direction });
-      if (action) params.set('action', action);
-      if (from) params.set('from', from);
-      if (to) params.set('to', `${to}T23:59:59`);
+      if (action !== ALL) params.set('action', action);
+      if (person !== ALL) params.set('user_id', person);
+      const hours = PERIODS.find((p) => p.value === period)?.hours ?? 0;
+      if (hours > 0) params.set('from', new Date(Date.now() - hours * MS_PER_HOUR).toISOString());
       if (search.trim()) params.set('search', search.trim());
       try {
         const res = await fetch(`/api/admin/audit?${params.toString()}`);
@@ -100,8 +124,16 @@ export default function AuditTrailPage() {
         setLoading(false);
       }
     },
-    [action, direction, from, search, to],
+    [action, direction, period, person, search],
   );
+
+  useEffect(() => {
+    // The person filter lists every account; without it the trail still works.
+    fetch('/api/admin/users')
+      .then((res) => (res.ok ? (res.json() as Promise<{ users?: Person[] }>) : { users: [] }))
+      .then((data) => setPeople([...(data.users ?? [])].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))))
+      .catch(() => setPeople([]));
+  }, []);
 
   useEffect(() => {
     // Debounce typing in the search box; other filters apply at once.
@@ -109,7 +141,7 @@ export default function AuditTrailPage() {
     return () => clearTimeout(timer);
   }, [fetchLogs]);
 
-  const filtered = Boolean(action || from || to || search.trim());
+  const filtered = action !== ALL || person !== ALL || period !== ALL || Boolean(search.trim());
   const first = (pagination.page - 1) * pagination.limit + 1;
   const last = Math.min(pagination.page * pagination.limit, pagination.total);
 
@@ -118,34 +150,49 @@ export default function AuditTrailPage() {
       <PageHeader title="Audit trail" description="Every question asked and every change made, with who and when, for traceability." />
       <PageBody>
         <div className="flex flex-col gap-3 pb-8">
-          <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => e.preventDefault()} aria-label="Filter the audit trail">
+          <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => e.preventDefault()} aria-label="Filter the audit trail">
             <div className="relative w-full max-w-xs">
               <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2" aria-hidden />
               <Input type="search" aria-label="Search details" placeholder="Search details" value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 pl-8" />
             </div>
-            <label className="grid gap-1 text-xs">
-              <span className="text-muted-foreground">Action</span>
-              <select
-                value={action}
-                onChange={(e) => setAction(e.target.value)}
-                className="bg-background focus-visible:ring-ring h-8 rounded-md border px-2 text-sm focus-visible:ring-1 focus-visible:outline-hidden"
-              >
-                <option value="">All actions</option>
-                {Object.entries(ACTION_LABEL).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
+            <Select value={person} onValueChange={setPerson}>
+              <SelectTrigger className="h-8 w-48" aria-label="Person">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>Everyone</SelectItem>
+                {people.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.name ?? p.email ?? 'Unnamed account'}
+                  </SelectItem>
                 ))}
-              </select>
-            </label>
-            <label className="grid gap-1 text-xs">
-              <span className="text-muted-foreground">From</span>
-              <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-8 w-40" />
-            </label>
-            <label className="grid gap-1 text-xs">
-              <span className="text-muted-foreground">To</span>
-              <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-8 w-40" />
-            </label>
+              </SelectContent>
+            </Select>
+            <Select value={action} onValueChange={setAction}>
+              <SelectTrigger className="h-8 w-52" aria-label="Action">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>All actions</SelectItem>
+                {Object.entries(ACTION_LABEL).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={period} onValueChange={(v) => setPeriod(v as PeriodValue)}>
+              <SelectTrigger className="h-8 w-40" aria-label="Period">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PERIODS.map((p) => (
+                  <SelectItem key={p.value} value={p.value}>
+                    {p.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {filtered ? (
               <Button
                 type="button"
@@ -153,16 +200,16 @@ export default function AuditTrailPage() {
                 size="sm"
                 onClick={() => {
                   setSearch('');
-                  setAction('');
-                  setFrom('');
-                  setTo('');
+                  setAction(ALL);
+                  setPerson(ALL);
+                  setPeriod(ALL);
                 }}
               >
                 Clear filters
               </Button>
             ) : null}
-            <p className="text-muted-foreground ml-auto self-center text-sm tabular-nums" aria-live="polite">
-              {loading ? ' ' : pagination.total === 0 ? 'No entries' : `${first}-${last} of ${pagination.total} entries`}
+            <p className="text-muted-foreground ml-auto text-sm tabular-nums" aria-live="polite">
+              {loading ? ' ' : pagination.total === 0 ? 'No entries' : `${first}–${last} of ${pagination.total} entries`}
             </p>
           </form>
 
@@ -201,7 +248,7 @@ export default function AuditTrailPage() {
                 ) : (
                   logs.map((log) => (
                     <Tr key={log.id}>
-                      <Td className="font-mono text-xs whitespace-nowrap tabular-nums">
+                      <Td className="whitespace-nowrap tabular-nums">
                         <time dateTime={log.created_at} title={relative(log.created_at, now)}>
                           {formatDateTime(log.created_at)}
                         </time>

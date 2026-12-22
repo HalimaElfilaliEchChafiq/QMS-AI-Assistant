@@ -4,8 +4,9 @@ import { planAuditProgram } from '@kit/quality/audit-program';
 import { validatePfmeaRows } from '@kit/quality/pfmea';
 import { EightDReportSchema, checkEightD } from '@kit/quality/eight-d';
 
-import { DEMO_ACTIONS, DEMO_EIGHT_DS, DEMO_PFMEAS, DEMO_REVIEW_DUE, withPlannedActions, demoAuditRequest, isoDay, isoMonth } from '../demo-workspace';
+import { DEMO_ACTIONS, DEMO_AUDIT_TRAIL, DEMO_EIGHT_DS, seedAuditTrail, DEMO_PFMEAS, DEMO_REVIEW_DUE, withPlannedActions, demoAuditRequest, isoDay, isoMonth } from '../demo-workspace';
 import { loadCorpus } from '../corpus';
+import { DEMO_EMAIL_DOMAIN, DEMO_USERS } from '../demo-seed';
 
 const BASE = new Date('2026-12-22T15:00:00Z');
 
@@ -100,5 +101,58 @@ describe('demo PFMEAs', () => {
   it('show every Action Priority level across the workspace', () => {
     const levels = new Set([...results.values()].flatMap((r) => r.rows.map((row) => row.actionPriority)));
     expect(levels).toEqual(new Set(['H', 'M', 'L']));
+  });
+});
+
+describe('demo audit trail', () => {
+  const ids = new Map(DEMO_USERS.map((u, i) => [u.email, `user-${i}`]));
+
+  function fakeAdmin(error: { message: string } | null = null) {
+    const inserted: Record<string, unknown>[][] = [];
+    const admin = {
+      from: (table: string) => ({
+        insert: async (rows: Record<string, unknown>[]) => {
+          expect(table).toBe('audit_trail');
+          inserted.push(rows);
+          return { error };
+        },
+      }),
+    };
+    return { admin: admin as never, inserted };
+  }
+
+  it('names only demo users, several of them, at valid local times', () => {
+    const emails = new Set(DEMO_USERS.map((u) => u.email));
+    for (const e of DEMO_AUDIT_TRAIL) {
+      expect(emails.has(`${e.who}@${DEMO_EMAIL_DOMAIN}`)).toBe(true);
+      expect(e.at).toMatch(/^([01]\d|2[0-3]):[0-5]\d$/);
+      expect(e.daysAgo).toBeGreaterThanOrEqual(0);
+    }
+    expect(new Set(DEMO_AUDIT_TRAIL.map((e) => e.who)).size).toBeGreaterThanOrEqual(5);
+  });
+
+  it('inserts one row per entry with its user, local time and detail', async () => {
+    const { admin, inserted } = fakeAdmin();
+    await seedAuditTrail(admin, ids, DEMO_EMAIL_DOMAIN, BASE, () => {});
+    const rows = inserted[0]!;
+    expect(rows).toHaveLength(DEMO_AUDIT_TRAIL.length);
+    const first = DEMO_AUDIT_TRAIL[0]!;
+    const when = new Date(rows[0]!.created_at as string);
+    expect(rows[0]!.user_id).toBe(ids.get(`${first.who}@${DEMO_EMAIL_DOMAIN}`));
+    expect(`${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`).toBe(first.at);
+    expect(rows[0]!.query).toBe(first.detail);
+  });
+
+  it('describes the seeded programme with its real title and audit count', async () => {
+    const { admin, inserted } = fakeAdmin();
+    await seedAuditTrail(admin, ids, DEMO_EMAIL_DOMAIN, BASE, () => {});
+    const request = demoAuditRequest(BASE);
+    const planned = inserted[0]!.find((r) => r.action === 'audit_program_plan');
+    expect(planned?.query).toBe(`Planned IATF 16949 internal audit programme ${request.startMonth} (${planAuditProgram(request).audits.length} audits)`);
+  });
+
+  it('fails on an unknown user and on an insert error', async () => {
+    await expect(seedAuditTrail(fakeAdmin().admin, new Map(), DEMO_EMAIL_DOMAIN, BASE, () => {})).rejects.toThrow(/unknown demo user/);
+    await expect(seedAuditTrail(fakeAdmin({ message: 'boom' }).admin, ids, DEMO_EMAIL_DOMAIN, BASE, () => {})).rejects.toThrow(/boom/);
   });
 });

@@ -64,6 +64,9 @@ export async function removeDemo(admin: SupabaseClient, log: (m: string) => void
     if (listError) throw new Error(`Could not list users: ${listError.message}`);
     const demo = data.users.filter((u) => u.email?.endsWith(`@${DEMO_EMAIL_DOMAIN}`));
     for (const user of demo) {
+      // audit_trail.user_id has no ON DELETE rule: the user's entries go first.
+      const { error: trailError } = await admin.from('audit_trail').delete().eq('user_id', user.id);
+      if (trailError) throw new Error(`Could not remove the audit trail of ${user.email}: ${trailError.message}`);
       const { error: userError } = await admin.auth.admin.deleteUser(user.id);
       if (userError) throw new Error(`Could not remove ${user.email}: ${userError.message}`);
       removedUsers++;

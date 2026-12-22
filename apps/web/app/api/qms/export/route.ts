@@ -36,6 +36,8 @@ import { formatDateTime } from '~/components/quality/format';
 
 const EXPORT_FORMAT_LABEL = { xlsx: 'Excel', docx: 'Word', pdf: 'PDF' } as const;
 
+const standardName = (code: unknown) => (code === 'ISO9001' ? 'ISO 9001' : 'IATF 16949');
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -153,7 +155,7 @@ function generatePFMEADocx(report: Record<string, unknown>): Document {
 function generateChecklistDocx(checklist: Record<string, unknown>): Document {
   const items = parseJsonSafe<ChecklistItem[]>(checklist.content);
   const sources = parseJsonSafe<Array<{ title: string }>>(checklist.source_document_ids);
-  const standardLabel = checklist.standard === 'ISO9001' ? 'ISO 9001' : 'IATF 16949';
+  const standardLabel = standardName(checklist.standard);
 
   const children: Paragraph[] = [
     createDocxParagraph(`Audit Checklist — ${standardLabel}`, { heading: HeadingLevel.HEADING_1 }),
@@ -378,7 +380,7 @@ function generateChecklistPdf(checklist: Record<string, unknown>): jsPDF {
   const doc = new jsPDF();
   const items = parseJsonSafe<ChecklistItem[]>(checklist.content);
   const sources = parseJsonSafe<Array<{ title: string }>>(checklist.source_document_ids);
-  const standardLabel = checklist.standard === 'ISO9001' ? 'ISO 9001' : 'IATF 16949';
+  const standardLabel = standardName(checklist.standard);
 
   let y = 20;
   y = addPdfTitle(doc, `Audit Checklist — ${standardLabel}`, y);
@@ -577,7 +579,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
       record = data;
-      subject = `${data.standard} checklist, ${sanitizeText(data.process_scope)}`;
+      subject = `${standardName(data.standard)} checklist, ${sanitizeText(data.process_scope)}`;
       filename = `Checklist_${data.standard}_${sanitizeText(data.process_scope)}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60);
     } else if (type === 'plan') {
       const { data, error } = await adminClient
