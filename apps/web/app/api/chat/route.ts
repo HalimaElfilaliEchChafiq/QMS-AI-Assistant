@@ -32,8 +32,10 @@ import {
   getSemanticMemory,
 } from '@kit/llm/memory';
 import {
+  ABSTENTION_MESSAGE,
   buildSystemPrompt,
   type LanguageMode,
+  selectContext,
 } from '@kit/llm/prompts';
 
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
@@ -137,20 +139,8 @@ export async function POST(request: NextRequest) {
       similarityThreshold: 0.15,
     });
 
-    // Diversify sources: limit maximum chunks per document
-    const chunksPerDoc = new Map<string, number>();
-    const searchResults = [];
-    const MAX_CHUNKS_PER_DOC = 3;
-    const MAX_TOTAL_CHUNKS = 12;
-
-    for (const r of searchResultsRaw) {
-      const docCount = chunksPerDoc.get(r.documentId) || 0;
-      if (docCount < MAX_CHUNKS_PER_DOC) {
-        searchResults.push(r);
-        chunksPerDoc.set(r.documentId, docCount + 1);
-      }
-      if (searchResults.length >= MAX_TOTAL_CHUNKS) break;
-    }
+    // Diversify sources: cap passages per document and in total
+    const searchResults = selectContext(searchResultsRaw);
 
     // 6-7. Calibrated abstention (reports/abstention.md): features come from
     // the raw ranking, as at fit time, not from the diversified list.
@@ -183,7 +173,8 @@ export async function POST(request: NextRequest) {
       finalSystemPrompt += `\n\n## ${attachLabel} (Temporary Context — NOT from the permanent document base)\nThe user has attached a file for contextual analysis. Use the following extracted content to help answer their question, but clearly distinguish it from the permanent QMS document sources:\n\n${attachmentContext.slice(0, 8000)}`;
     }
 
-    // 10. Call LLM
+    // 10. Call LLM (skipped when calibrated abstention refused: the fixed
+    // abstention message is the answer, so nothing can be hallucinated)
     const llm = await createLLMProvider();
     const llmMessages = [
       { role: 'system' as const, content: finalSystemPrompt },
@@ -242,12 +233,17 @@ export async function POST(request: NextRequest) {
           });
           try {
             let content = '';
-            for await (const e of llm.chatStream(llmMessages, { signal: request.signal })) {
-              if (e.type === 'delta') {
-                content += e.text;
-                send({ event: 'delta', data: { text: e.text } });
-              } else {
-                content = e.response.content;
+            if (!guardPassed) {
+              content = ABSTENTION_MESSAGE;
+              send({ event: 'delta', data: { text: content } });
+            } else {
+              for await (const e of llm.chatStream(llmMessages, { signal: request.signal })) {
+                if (e.type === 'delta') {
+                  content += e.text;
+                  send({ event: 'delta', data: { text: e.text } });
+                } else {
+                  content = e.response.content;
+                }
               }
             }
             const stored = await finish(content);
@@ -267,8 +263,8 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const llmResponse = await llm.chat(llmMessages);
-    const assistantMsg = await finish(llmResponse.content);
+    const answer = guardPassed ? (await llm.chat(llmMessages)).content : ABSTENTION_MESSAGE;
+    const assistantMsg = await finish(answer);
 
     // 14. Return response
     return NextResponse.json({
@@ -276,7 +272,7 @@ export async function POST(request: NextRequest) {
       message: {
         id: assistantMsg?.id,
         role: 'assistant',
-        content: llmResponse.content,
+        content: answer,
         sources,
         confidenceLevel: confidenceResult.level,
         confidenceScore: confidenceResult.score,
