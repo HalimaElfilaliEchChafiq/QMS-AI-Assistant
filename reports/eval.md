@@ -49,6 +49,11 @@ Limitations: the corpus is small (21 documents; 52 paragraph chunks or 169 claus
 | ci-subset (ci) | dense | 21 | 0.857 [0.67, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 0.929 [0.83, 1.00] | 0.947 [0.88, 1.00] | 1.000 [1.00, 1.00] | 61 / 79 | 0 / 35 |
 | ci-subset (ci) | bm25 | 21 | 0.810 [0.62, 0.95] | 0.905 [0.76, 1.00] | 0.952 [0.86, 1.00] | 1.000 [1.00, 1.00] | 0.875 [0.75, 0.98] | 0.905 [0.81, 0.98] | 1.000 [1.00, 1.00] | 16 / 26 | 0 / 35 |
 | ci-subset (ci) | tsrank | 21 | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 17 / 32 | 0 / 35 |
+| bge-m3 | rerank | 83 | 0.928 [0.87, 0.98] | 0.988 [0.96, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 0.959 [0.92, 0.99] | 0.969 [0.94, 0.99] | 1.000 [1.00, 1.00] | 199 / 313 | 0 / 97 |
+| bge-m3 | hybrid | 83 | 0.904 [0.84, 0.96] | 0.988 [0.96, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 0.941 [0.90, 0.98] | 0.956 [0.93, 0.98] | 1.000 [1.00, 1.00] | 95 / 125 | 0 / 97 |
+| bge-m3 | dense | 83 | 0.904 [0.84, 0.96] | 0.988 [0.96, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 0.947 [0.91, 0.98] | 0.960 [0.93, 0.98] | 1.000 [1.00, 1.00] | 74 / 106 | 0 / 97 |
+| bge-m3 | bm25 | 83 | 0.831 [0.73, 0.90] | 0.916 [0.84, 0.98] | 0.952 [0.90, 0.99] | 0.976 [0.94, 1.00] | 0.882 [0.82, 0.93] | 0.905 [0.85, 0.95] | 0.976 [0.94, 1.00] | 16 / 25 | 0 / 97 |
+| bge-m3 | tsrank | 83 | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 16 / 20 | 0 / 97 |
 
 ## Runs
 
@@ -57,7 +62,7 @@ Limitations: the corpus is small (21 documents; 52 paragraph chunks or 169 claus
 Measured before migration 20261221000400: the hybrid lexical branch was ts_rank_cd. The mode key "tsrank" was named "lexical" when this file was written.
 
 - Command: `pnpm --filter @kit/eval eval:retrieval --label baseline`
-- Commit: `659c371` (with uncommitted changes); date 2026-12-21T18:15:09.699Z
+- Commit: `659c371` (with uncommitted changes, diff not recorded); date 2026-12-21T18:15:09.699Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
 - Subset: full; chunker `paragraph`; embedding model `ollama/nomic-embed-text`
 - Corpus: 21 documents, 52 chunks, ingested in 2.9 s
@@ -77,7 +82,7 @@ Measured before migration 20261221000400: the hybrid lexical branch was ts_rank_
 Hybrid lexical branch switched from ts_rank_cd (AND semantics) to Okapi BM25 (OR semantics); chunker and embedder unchanged.
 
 - Command: `pnpm --filter @kit/eval eval:retrieval --label bm25 --note Hybrid lexical branch switched from ts_rank_cd (AND semantics) to Okapi BM25 (OR semantics); chunker and embedder unchanged.`
-- Commit: `5c26137` (with uncommitted changes); date 2026-12-21T18:29:41.371Z
+- Commit: `5c26137` (with uncommitted changes, diff not recorded); date 2026-12-21T18:29:41.371Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
 - Subset: full; chunker `paragraph`; embedding model `ollama/nomic-embed-text`
 - Corpus: 21 documents, 52 chunks, ingested in 3.0 s
@@ -99,7 +104,7 @@ Hybrid lexical branch switched from ts_rank_cd (AND semantics) to Okapi BM25 (OR
 Dense branch: nomic-embed-text now receives the model card's task prefixes (search_query / search_document) via the registry model ollama/nomic-embed-text-v1.5-prefixed. BM25 unchanged.
 
 - Command: `pnpm --filter @kit/eval eval:retrieval --label nomic-prefixes --note Dense branch: nomic-embed-text now receives the model card's task prefixes (search_query / search_document) via the registry model ollama/nomic-embed-text-v1.5-prefixed. BM25 unchanged.`
-- Commit: `4d1988b` (with uncommitted changes); date 2026-12-21T18:34:58.457Z
+- Commit: `4d1988b` (with uncommitted changes, diff not recorded); date 2026-12-21T18:34:58.457Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
 - Subset: full; chunker `paragraph`; embedding model `ollama/nomic-embed-text-v1.5-prefixed`
 - Corpus: 21 documents, 52 chunks, ingested in 2.9 s
@@ -121,7 +126,7 @@ Dense branch: nomic-embed-text now receives the model card's task prefixes (sear
 Clause-aware chunking (one chunk per numbered clause, breadcrumb first line, tables whole) instead of paragraph packing; prefixed nomic embedder and BM25 unchanged.
 
 - Command: `pnpm --filter @kit/eval eval:retrieval --label clause-chunking --chunker clause --note Clause-aware chunking (one chunk per numbered clause, breadcrumb first line, tables whole) instead of paragraph packing; prefixed nomic embedder and BM25 unchanged.`
-- Commit: `bf9a1b2` (with uncommitted changes); date 2026-12-21T18:38:07.836Z
+- Commit: `bf9a1b2` (with uncommitted changes, diff not recorded); date 2026-12-21T18:38:07.836Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
 - Subset: full; chunker `clause`; embedding model `ollama/nomic-embed-text-v1.5-prefixed`
 - Corpus: 21 documents, 169 chunks, ingested in 6.2 s
@@ -143,7 +148,7 @@ Clause-aware chunking (one chunk per numbered clause, breadcrumb first line, tab
 Cross-encoder BAAI/bge-reranker-v2-m3 (revision 953dc6f6f85a, device auto) over the top 30 hybrid candidates; clause chunker, prefixed nomic embedder.
 
 - Command: `pnpm --filter @kit/eval eval:retrieval --label rerank-bge-reranker-v2-m3 --chunker clause --reranker http://127.0.0.1:8090 --note Cross-encoder BAAI/bge-reranker-v2-m3 (revision 953dc6f6f85a, device auto) over the top 30 hybrid candidates; clause chunker, prefixed nomic embedder.`
-- Commit: `d174423` (with uncommitted changes); date 2026-12-22T01:03:50.637Z
+- Commit: `d174423` (with uncommitted changes, diff not recorded); date 2026-12-22T01:03:50.637Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
 - Subset: full; chunker `clause`; embedding model `ollama/nomic-embed-text-v1.5-prefixed`; reranker `BAAI/bge-reranker-v2-m3`
 - Corpus: 21 documents, 169 chunks, ingested in 4.9 s
@@ -167,7 +172,7 @@ Cross-encoder BAAI/bge-reranker-v2-m3 (revision 953dc6f6f85a, device auto) over 
 Cross-encoder Qwen/Qwen3-Reranker-0.6B (revision e61197ed4502, device auto) over the top 30 hybrid candidates; clause chunker, prefixed nomic embedder.
 
 - Command: `pnpm --filter @kit/eval eval:retrieval --label rerank-qwen3-reranker-0.6b --chunker clause --reranker http://127.0.0.1:8090 --note Cross-encoder Qwen/Qwen3-Reranker-0.6B (revision e61197ed4502, device auto) over the top 30 hybrid candidates; clause chunker, prefixed nomic embedder.`
-- Commit: `d174423` (with uncommitted changes); date 2026-12-22T01:05:50.971Z
+- Commit: `d174423` (with uncommitted changes, diff not recorded); date 2026-12-22T01:05:50.971Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
 - Subset: full; chunker `clause`; embedding model `ollama/nomic-embed-text-v1.5-prefixed`; reranker `Qwen/Qwen3-Reranker-0.6B`
 - Corpus: 21 documents, 169 chunks, ingested in 4.6 s
@@ -191,7 +196,7 @@ Cross-encoder Qwen/Qwen3-Reranker-0.6B (revision e61197ed4502, device auto) over
 Cross-encoder mixedbread-ai/mxbai-rerank-large-v2 (revision ca7e1ee484c3, device auto) over the top 30 hybrid candidates; clause chunker, prefixed nomic embedder.
 
 - Command: `pnpm --filter @kit/eval eval:retrieval --label rerank-mxbai-rerank-large-v2 --chunker clause --reranker http://127.0.0.1:8090 --note Cross-encoder mixedbread-ai/mxbai-rerank-large-v2 (revision ca7e1ee484c3, device auto) over the top 30 hybrid candidates; clause chunker, prefixed nomic embedder.`
-- Commit: `d3082c1` (with uncommitted changes); date 2026-12-22T01:09:01.874Z
+- Commit: `d3082c1` (with uncommitted changes, diff not recorded); date 2026-12-22T01:09:01.874Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
 - Subset: full; chunker `clause`; embedding model `ollama/nomic-embed-text-v1.5-prefixed`; reranker `mixedbread-ai/mxbai-rerank-large-v2`
 - Corpus: 21 documents, 169 chunks, ingested in 4.8 s
@@ -215,7 +220,7 @@ Cross-encoder mixedbread-ai/mxbai-rerank-large-v2 (revision ca7e1ee484c3, device
 CI subset (every fourth question plus every unanswerable one); hybrid without reranker, as in the CI job.
 
 - Command: `pnpm --filter @kit/eval eval:retrieval --label ci-subset --subset ci --chunker clause --gate --note CI subset (every fourth question plus every unanswerable one); hybrid without reranker, as in the CI job.`
-- Commit: `d3082c1` (with uncommitted changes); date 2026-12-22T01:21:24.315Z
+- Commit: `d3082c1` (with uncommitted changes, diff not recorded); date 2026-12-22T01:21:24.315Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
 - Subset: ci; chunker `clause`; embedding model `ollama/nomic-embed-text-v1.5-prefixed`
 - Corpus: 21 documents, 169 chunks, ingested in 5.0 s
@@ -231,4 +236,28 @@ CI subset (every fourth question plus every unanswerable one); hybrid without re
 | bm25 | restricted (2) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
 | tsrank | answerable (19) | 0.211 [0.05, 0.42] | 0.211 [0.05, 0.42] |
 | tsrank | restricted (2) | 0.000 [0.00, 0.00] | 0.000 [0.00, 0.00] |
+
+### bge-m3
+
+Clause chunker, BGE-M3 embedder (ollama/bge-m3, 1,024-d), cross-encoder BAAI/bge-reranker-v2-m3 over the top 30 hybrid candidates.
+
+- Command: `pnpm --filter @kit/eval eval:retrieval --label bge-m3 --chunker clause --reranker http://127.0.0.1:8090 --note Clause chunker, BGE-M3 embedder (ollama/bge-m3, 1,024-d), cross-encoder BAAI/bge-reranker-v2-m3 over the top 30 hybrid candidates.`
+- Commit: `7941e7b`; date 2026-12-22T05:26:24.543Z
+- Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
+- Subset: full; chunker `clause`; embedding model `ollama/bge-m3`; reranker `BAAI/bge-reranker-v2-m3`
+- Corpus: 21 documents, 169 chunks, ingested in 6.3 s
+- Questions scored: 83; unanswerable: 14; evidence split across chunks (unreachable): none
+
+| Mode | Subset | Recall@5 | MRR@10 |
+|---|---|---|---|
+| rerank | answerable (73) | 1.000 [1.00, 1.00] | 0.953 [0.91, 0.99] |
+| rerank | restricted (10) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
+| hybrid | answerable (73) | 1.000 [1.00, 1.00] | 0.952 [0.91, 0.98] |
+| hybrid | restricted (10) | 1.000 [1.00, 1.00] | 0.858 [0.65, 1.00] |
+| dense | answerable (73) | 1.000 [1.00, 1.00] | 0.959 [0.92, 0.99] |
+| dense | restricted (10) | 1.000 [1.00, 1.00] | 0.858 [0.65, 1.00] |
+| bm25 | answerable (73) | 0.945 [0.89, 0.99] | 0.884 [0.82, 0.94] |
+| bm25 | restricted (10) | 1.000 [1.00, 1.00] | 0.867 [0.67, 1.00] |
+| tsrank | answerable (73) | 0.260 [0.16, 0.37] | 0.260 [0.16, 0.37] |
+| tsrank | restricted (10) | 0.500 [0.20, 0.80] | 0.500 [0.20, 0.80] |
 

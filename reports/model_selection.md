@@ -39,7 +39,28 @@ Measured miss: bge needs 271 ms p50 for 50 candidates, not 150 ms. Open options,
 
 ## Embeddings
 
-Rule (A.2b): best recall@5 on the gold set; Qwen3-Embedding-4B only if VRAM allows next to the LLM. Not yet run: the current model is `nomic-embed-text` v1.5 with task prefixes (recall@5 0.988 hybrid, 0.988 dense).
+Rule, written before the run: best recall@5 on the gold set, then MRR@10, among models with a permissive licence that fit in VRAM next to the LLM and the reranker. Qwen3-Embedding-4B was to be tried only if VRAM allowed; it does not (Gemma 4 E4B takes 4,546 MiB, the reranker about 1,200 MiB, the desktop about 2,000 MiB of 8,151 MiB), so it was not run.
+
+Source: `reports/embeddings.md` (commit `ba03684`, `pnpm --filter @kit/eval eval:embeddings`). Dense retrieval only, exact cosine in memory over the same clause chunks for every model, 83 scored questions, 95 % bootstrap intervals over questions.
+
+| Model | Licence | Dim. | Recall@5 | MRR@10 | Index chunks/s | Query p50 ms | VRAM (nvidia-smi delta) |
+|---|---|---|---|---|---|---|---|
+| nomic-embed-text v1.5 (prefixed, previous default) | Apache-2.0 | 768 | 0.988 [0.96, 1.00] | 0.919 [0.87, 0.96] | 69.6 | 47 | 470 MiB |
+| Qwen3-Embedding-0.6B | Apache-2.0 | 1,024 | 0.976 [0.94, 1.00] | 0.868 [0.81, 0.93] | 50.8 | 51 | 1,283 MiB |
+| BGE-M3 | MIT | 1,024 | 1.000 [1.00, 1.00] | 0.947 [0.91, 0.98] | 46.8 | 53 | 812 MiB |
+| EmbeddingGemma-300m | Gemma Terms of Use | 768 | 0.988 [0.96, 1.00] | 0.915 [0.87, 0.96] | 59.4 | 48 | 805 MiB |
+
+Decision: BGE-M3 (ADR 0013). It is first on both criteria, but the margin is small: it finds the one question nomic misses at rank 5, and the intervals overlap. EmbeddingGemma is under the Gemma Terms of Use, which add use restrictions; it would have been excluded by the licence clause had it won. Cost: indexing is 33 % slower than nomic (46.8 against 69.6 chunks/s) and it uses 342 MiB more VRAM.
+
+End to end through the database after adoption (`reports/eval/retrieval-bge-m3.json`, commit `7941e7b`, HNSW index, row-level security, clause chunker), against the last nomic run (`reports/eval/retrieval-rerank-bge-reranker-v2-m3.json`, commit `d174423` with uncommitted changes):
+
+| Mode | nomic recall@5 | nomic MRR@10 | BGE-M3 recall@5 | BGE-M3 MRR@10 |
+|---|---|---|---|---|
+| Dense | 0.988 | 0.919 [0.87, 0.96] | 1.000 | 0.947 [0.91, 0.98] |
+| Hybrid (dense + BM25, RRF) | 0.988 | 0.930 [0.88, 0.97] | 1.000 | 0.941 [0.90, 0.98] |
+| Hybrid + reranker (the application's path) | 0.988 | 0.947 [0.90, 0.98] | 1.000 | 0.959 [0.92, 0.99] |
+
+The dense numbers through HNSW equal the in-memory exact-cosine numbers, so the index loses nothing on this corpus. Leaked queries: 0 of 97 in every mode.
 
 ## Local LLM
 
