@@ -1,7 +1,7 @@
 /**
  * -------------------------------------------------------
  * API Route: Admin Users Management
- * GET + PATCH /api/admin/users
+ * GET /api/admin/users (PATCH is /api/admin/users/:id)
  *
  * GET  — List all users (admin only, uses service_role to bypass RLS)
  * -------------------------------------------------------
@@ -10,41 +10,18 @@ import { NextResponse } from 'next/server';
 
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
-import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import { laterOf } from '~/components/quality/format';
+import { adminOrResponse } from '~/lib/server/verify-admin-api';
 
 /** One page of the auth admin API; a plant QMS has far fewer accounts. */
 const MAX_LISTED_USERS = 1000;
 
-async function verifyAdmin() {
-  const userClient = getSupabaseServerClient();
-  const {
-    data: { user },
-    error,
-  } = await userClient.auth.getUser();
-  if (error || !user) return null;
-
-  const adminClient = getSupabaseServerAdminClient();
-  const { data: account } = await adminClient
-    .from('accounts')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-
-  if (!account || account.role !== 'admin') return null;
-  return user;
-}
-
 export async function GET() {
   try {
-    const user = await verifyAdmin();
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Forbidden — admin access required' },
-        { status: 403 },
-      );
-    }
+    const admin = await adminOrResponse();
+    if (admin.response) return admin.response;
+    const user = admin.user;
 
     const adminClient = getSupabaseServerAdminClient();
     const { data, error } = await adminClient
@@ -64,25 +41,22 @@ export async function GET() {
       auth.users.map((u) => [u.id, u.last_sign_in_at ?? null]),
     );
     // Sessions last for weeks, so the latest audited action says more about
-    // activity than the sign-in alone; one indexed lookup per account.
-    const lastAction = await Promise.all(
-      data.map(async (account) => {
-        const { data: entry, error: trailError } = await adminClient
-          .from('audit_trail')
-          .select('created_at')
-          .eq('user_id', account.id)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (trailError) throw trailError;
-        return entry?.created_at ?? null;
-      }),
+    // activity than the sign-in alone; one grouped query for every account.
+    const { data: activity, error: trailError } = await adminClient.rpc(
+      'last_audit_activity',
+    );
+    if (trailError) throw trailError;
+    const lastAction = new Map(
+      (activity ?? []).map((row) => [row.user_id, row.last_at]),
     );
 
     return NextResponse.json({
-      users: data.map((account, i) => ({
+      users: data.map((account) => ({
         ...account,
-        last_active_at: laterOf(lastSignIn.get(account.id), lastAction[i]),
+        last_active_at: laterOf(
+          lastSignIn.get(account.id),
+          lastAction.get(account.id),
+        ),
       })),
       currentUserId: user.id,
     });

@@ -32,23 +32,10 @@ import {
 } from '@kit/ingestion/text-extractor';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
-import { getSupabaseServerClient } from '@kit/supabase/server-client';
+
+import { adminOrResponse } from '~/lib/server/verify-admin-api';
 
 const STORAGE_BUCKET = 'qms_documents';
-
-async function verifyAdmin() {
-  const {
-    data: { user },
-    error,
-  } = await getSupabaseServerClient().auth.getUser();
-  if (error || !user) return null;
-  const { data: account } = await getSupabaseServerAdminClient()
-    .from('accounts')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-  return account?.role === 'admin' ? user : null;
-}
 
 function databaseStore(): SharePointSyncStore {
   const db = getSupabaseServerAdminClient();
@@ -114,12 +101,9 @@ function databaseStore(): SharePointSyncStore {
 }
 
 export async function POST() {
-  const user = await verifyAdmin();
-  if (!user)
-    return NextResponse.json(
-      { error: 'Forbidden: administrator access required' },
-      { status: 403 },
-    );
+  const admin = await adminOrResponse();
+  if (admin.response) return admin.response;
+  const user = admin.user;
 
   // Configuration errors stop the sync before any document is touched.
   let config: SharePointConfig;

@@ -11,43 +11,20 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
-import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import { recordAudit } from '~/lib/audit-trail';
+import { adminOrResponse } from '~/lib/server/verify-admin-api';
 
 const VALID_CRITICALITIES = ['low', 'medium', 'high'] as const;
-
-async function verifyAdmin() {
-  const userClient = getSupabaseServerClient();
-  const {
-    data: { user },
-    error,
-  } = await userClient.auth.getUser();
-  if (error || !user) return null;
-
-  const adminClient = getSupabaseServerAdminClient();
-  const { data: account } = await adminClient
-    .from('accounts')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-
-  if (!account || account.role !== 'admin') return null;
-  return user;
-}
 
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await verifyAdmin();
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Forbidden — admin access required' },
-        { status: 403 },
-      );
-    }
+    const admin = await adminOrResponse();
+    if (admin.response) return admin.response;
+    const user = admin.user;
 
     const { id } = await params;
     const body = await request.json();

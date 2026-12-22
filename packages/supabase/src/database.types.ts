@@ -713,6 +713,13 @@ export type Database = {
         Args: never;
         Returns: Database['public']['Enums']['app_role'];
       };
+      last_audit_activity: {
+        Args: never;
+        Returns: {
+          last_at: string;
+          user_id: string;
+        }[];
+      };
       open_quality_actions: {
         Args: never;
         Returns: {

@@ -21,42 +21,19 @@ import {
 } from '@kit/ingestion/sharepoint-permissions';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
-import { getSupabaseServerClient } from '@kit/supabase/server-client';
+
+import { adminOrResponse } from '~/lib/server/verify-admin-api';
 
 // ---------------------------------------------------------------------------
 // Admin check (same pattern as other admin routes)
 // ---------------------------------------------------------------------------
-async function verifyAdmin() {
-  const userClient = getSupabaseServerClient();
-  const {
-    data: { user },
-    error,
-  } = await userClient.auth.getUser();
-  if (error || !user) return null;
-
-  const adminClient = getSupabaseServerAdminClient();
-  const { data: account } = await adminClient
-    .from('accounts')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-
-  if (!account || account.role !== 'admin') return null;
-  return user;
-}
-
 // ---------------------------------------------------------------------------
 // GET /api/admin/sharepoint/config — Configuration status
 // ---------------------------------------------------------------------------
 export async function GET() {
   try {
-    const user = await verifyAdmin();
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Forbidden — admin access required' },
-        { status: 403 },
-      );
-    }
+    const admin = await adminOrResponse();
+    if (admin.response) return admin.response;
 
     const configured = isSharePointConfigured();
     const { policy, description } = describeAudiencePolicy();
@@ -103,13 +80,8 @@ export async function GET() {
 // ---------------------------------------------------------------------------
 export async function POST() {
   try {
-    const user = await verifyAdmin();
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Forbidden — admin access required' },
-        { status: 403 },
-      );
-    }
+    const admin = await adminOrResponse();
+    if (admin.response) return admin.response;
 
     if (!isSharePointConfigured()) {
       return NextResponse.json(

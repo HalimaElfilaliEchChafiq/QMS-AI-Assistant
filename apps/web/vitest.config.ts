@@ -8,6 +8,12 @@ export default defineConfig({
     // Mirrors the "paths" of tsconfig.json: ~/lib, ~/components and ~/config are
     // top-level folders; every other ~/ import is under app/.
     alias: [
+      {
+        find: /^server-only$/,
+        replacement: fileURLToPath(
+          new URL('./tests/unit/server-only-stub.ts', import.meta.url),
+        ),
+      },
       ...['lib', 'components', 'config'].map((dir) => ({
         find: new RegExp(`^~/${dir}/`),
         replacement: `${fileURLToPath(new URL(`./${dir}`, import.meta.url))}/`,

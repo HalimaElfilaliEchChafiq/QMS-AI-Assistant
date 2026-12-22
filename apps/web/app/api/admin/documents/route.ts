@@ -20,7 +20,10 @@ import {
   ingestDocumentText,
   safeIngestionMessage,
 } from '@kit/ingestion/pipeline';
-import { extractTextFromBuffer } from '@kit/ingestion/text-extractor';
+import {
+  UNREADABLE_FILE_MESSAGE,
+  extractTextFromBuffer,
+} from '@kit/ingestion/text-extractor';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 
@@ -124,10 +127,7 @@ export async function POST(request: NextRequest) {
       text = (await extractTextFromBuffer(buffer, file.name)).text;
     } catch {
       return NextResponse.json(
-        {
-          error:
-            'The file could not be read. Check that it is a valid PDF, DOCX, TXT or MD file.',
-        },
+        { error: UNREADABLE_FILE_MESSAGE },
         { status: 422 },
       );
     }

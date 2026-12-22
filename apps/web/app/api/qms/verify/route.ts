@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import {
+  UNREADABLE_FILE_MESSAGE,
   UnsupportedFormatError,
   extractTextFromBuffer,
 } from '@kit/ingestion/text-extractor';
@@ -167,7 +168,12 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof UnsupportedFormatError)
       return NextResponse.json({ error: error.message }, { status: 400 });
-    throw error;
+    // A damaged or password-protected file: the parser's own message is not shown.
+    (await getLogger()).warn({ error, file: file.name }, 'Unreadable file');
+    return NextResponse.json(
+      { error: UNREADABLE_FILE_MESSAGE },
+      { status: 422 },
+    );
   }
   if (!text.trim()) {
     return NextResponse.json(

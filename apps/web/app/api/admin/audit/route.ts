@@ -13,17 +13,17 @@
  *   - format: 'csv' returns every matching entry (up to CSV_MAX_ROWS) as a
  *     CSV download instead of a JSON page, and records the export itself
  *
- * Server-side admin check via verifyAdmin().
+ * Server-side admin check via adminOrResponse().
  * -------------------------------------------------------
  */
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
-import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import { recordAudit } from '~/lib/audit-trail';
 import { toCsv } from '~/lib/csv';
+import { adminOrResponse } from '~/lib/server/verify-admin-api';
 
 /** Most entries one CSV export returns; the count header says when there were more. */
 const CSV_MAX_ROWS = 5000;
@@ -32,37 +32,14 @@ const PAGE_MAX_ROWS = 100;
 // ---------------------------------------------------------------------------
 // Admin check helper (same pattern as other admin APIs)
 // ---------------------------------------------------------------------------
-async function verifyAdmin() {
-  const userClient = getSupabaseServerClient();
-  const {
-    data: { user },
-    error,
-  } = await userClient.auth.getUser();
-  if (error || !user) return null;
-
-  const adminClient = getSupabaseServerAdminClient();
-  const { data: account } = await adminClient
-    .from('accounts')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-
-  if (!account || account.role !== 'admin') return null;
-  return user;
-}
-
 // ---------------------------------------------------------------------------
 // GET /api/admin/audit — List audit trail logs
 // ---------------------------------------------------------------------------
 export async function GET(request: NextRequest) {
   try {
-    const user = await verifyAdmin();
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Forbidden — admin access required' },
-        { status: 403 },
-      );
-    }
+    const admin = await adminOrResponse();
+    if (admin.response) return admin.response;
+    const user = admin.user;
 
     const { searchParams } = new URL(request.url);
 

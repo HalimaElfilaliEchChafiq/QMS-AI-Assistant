@@ -85,6 +85,37 @@ describe('/api/qms/verify', () => {
     );
     expect(res.status).toBe(400);
   });
+
+  it('answers a damaged file with a 422 JSON error, not a server error', async () => {
+    state.user = { id: 'u' };
+    const catalogue = (await (await verify.GET()).json()) as {
+      requirements: Array<{ clause: string }>;
+    };
+    const form = new FormData();
+    form.set('clauses', catalogue.requirements[0]!.clause);
+    form.set(
+      'file',
+      new File(['%PDF-1.7 this is not really a PDF'], 'procedure.pdf', {
+        type: 'application/pdf',
+      }),
+    );
+    const request = new NextRequest('http://localhost/api/qms/verify', {
+      method: 'POST',
+      body: form,
+    });
+    const length = (await request.clone().arrayBuffer()).byteLength;
+    const res = await verify.POST(
+      new NextRequest(request, {
+        headers: {
+          'content-length': String(length),
+          'content-type': request.headers.get('content-type')!,
+        },
+      }),
+    );
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toMatch(/could not be read/);
+  });
 });
 
 describe('POST /api/qms/audit/program', () => {

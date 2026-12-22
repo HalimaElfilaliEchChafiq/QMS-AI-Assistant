@@ -25,6 +25,13 @@ vi.mock('~/lib/audit-trail', () => ({
 vi.mock('@kit/supabase/server-client', () => ({
   getSupabaseServerClient: () => ({
     auth: { getUser: async () => ({ data: { user: db.user }, error: null }) },
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          single: async () => ({ data: { role: db.role }, error: null }),
+        }),
+      }),
+    }),
   }),
 }));
 vi.mock('@kit/supabase/server-admin-client', () => ({
@@ -85,6 +92,8 @@ describe('GET /api/admin/audit', () => {
   it('refuses a user who is not an admin', async () => {
     db.role = 'user';
     expect((await GET(request(''))).status).toBe(403);
+    db.user = null;
+    expect((await GET(request(''))).status).toBe(401);
   });
 
   it('caps a JSON page at 100 entries', async () => {

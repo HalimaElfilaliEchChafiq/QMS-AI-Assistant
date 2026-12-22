@@ -17,6 +17,10 @@ export interface ExtractedText {
 const SUPPORTED = ['.pdf', '.docx', '.txt', '.md'] as const;
 type SupportedExtension = (typeof SUPPORTED)[number];
 
+/** What a user is told when a supported file cannot be parsed (damaged, encrypted). */
+export const UNREADABLE_FILE_MESSAGE =
+  'The file could not be read. It may be damaged or password-protected; check that it opens, then upload it again.';
+
 export class UnsupportedFormatError extends Error {
   constructor(readonly extension: string) {
     super(
