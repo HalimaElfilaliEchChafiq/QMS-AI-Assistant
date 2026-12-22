@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { wrapCause } from '../../lib/ishikawa';
+import { ISHIKAWA_CATEGORIES, type Ishikawa } from '@kit/quality/eight-d';
+
+import { boneRise, wrapCause } from '../../lib/ishikawa';
 
 describe('wrapCause', () => {
   it('keeps a short cause on one line', () => {
@@ -53,5 +55,33 @@ describe('wrapCause', () => {
           expect(line.length).toBeLessThanOrEqual(perLine);
       }
     }
+  });
+});
+
+describe('boneRise', () => {
+  const withCauses = (
+    counts: Partial<Record<(typeof ISHIKAWA_CATEGORIES)[number], number>>,
+  ): Ishikawa => ({
+    effect: 'Leak',
+    causes: Object.fromEntries(
+      ISHIKAWA_CATEGORIES.map((c) => [
+        c,
+        Array.from({ length: counts[c] ?? 0 }, (_, i) => `cause ${i}`),
+      ]),
+    ) as Ishikawa['causes'],
+  });
+
+  it('follows the longest list of causes, within the minimum and maximum', () => {
+    expect(boneRise(withCauses({}))).toBe(100);
+    expect(boneRise(withCauses({ [ISHIKAWA_CATEGORIES[0]]: 1 }))).toBe(100);
+    expect(
+      boneRise(
+        withCauses({
+          [ISHIKAWA_CATEGORIES[0]]: 1,
+          [ISHIKAWA_CATEGORIES[4]]: 3,
+        }),
+      ),
+    ).toBe(185);
+    expect(boneRise(withCauses({ [ISHIKAWA_CATEGORIES[2]]: 6 }))).toBe(230);
   });
 });

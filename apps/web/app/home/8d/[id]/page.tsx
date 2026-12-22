@@ -49,7 +49,10 @@ export default async function EightDReportPage({
       <PageHeader
         title={
           <>
-            <span className="font-mono">{row.reference}</span> {row.title}
+            <span className="text-muted-foreground mr-1 align-middle font-mono text-base font-medium">
+              {row.reference}
+            </span>{' '}
+            {row.title}
           </>
         }
         description={

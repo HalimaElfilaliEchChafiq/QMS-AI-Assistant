@@ -2,7 +2,14 @@
 
 import { useState } from 'react';
 
-import { ArrowDown, Sparkles, Target } from 'lucide-react';
+import {
+  ArrowDown,
+  ChevronRight,
+  Minus,
+  PenLine,
+  Plus,
+  Target,
+} from 'lucide-react';
 
 import {
   type EightDReport,
@@ -17,7 +24,12 @@ import {
 import { Button } from '@kit/ui/button';
 import { cn } from '@kit/ui/utils';
 
-import { InlineTextField, RowList, TextField } from './form-bits';
+import {
+  InlineTextField,
+  RowList,
+  TextAreaField,
+  TextField,
+} from './form-bits';
 import { IshikawaDiagram } from './ishikawa-diagram';
 
 type D4 = NonNullable<EightDReport['d4RootCause']>;
@@ -134,6 +146,7 @@ function WhyChain({
               })
             }
           >
+            <Plus className="mr-1.5 h-4 w-4" aria-hidden />
             Add a why
           </Button>
           <Button
@@ -144,7 +157,9 @@ function WhyChain({
             onClick={() =>
               onChange({ ...chain, steps: chain.steps.slice(0, -1) })
             }
+            className="text-muted-foreground"
           >
+            <Minus className="mr-1.5 h-4 w-4" aria-hidden />
             Remove the last why
           </Button>
         </div>
@@ -172,6 +187,12 @@ export function RootCauseEditor({
   const [draftError, setDraftError] = useState<string | null>(null);
   const [references, setReferences] = useState<string[]>([]);
   const d4 = report.d4RootCause;
+  // The cause editor starts folded when the diagram already shows causes.
+  const [causesOpen, setCausesOpen] = useState(
+    () =>
+      !d4 ||
+      ISHIKAWA_CATEGORIES.every((c) => d4.ishikawa.causes[c].length === 0),
+  );
 
   async function draft() {
     setDrafting(true);
@@ -211,7 +232,7 @@ export function RootCauseEditor({
       onClick={draft}
       disabled={drafting}
     >
-      <Sparkles className="mr-1.5 h-4 w-4" aria-hidden />
+      <PenLine className="mr-1.5 h-4 w-4" aria-hidden />
       {drafting
         ? 'Drafting from your documents...'
         : d4
@@ -252,6 +273,10 @@ export function RootCauseEditor({
   }
 
   const setIshikawa = (ishikawa: Ishikawa) => onChange({ ...d4, ishikawa });
+  const causeCount = ISHIKAWA_CATEGORIES.reduce(
+    (n, c) => n + d4.ishikawa.causes[c].length,
+    0,
+  );
 
   return (
     <div className="grid gap-6">
@@ -287,52 +312,66 @@ export function RootCauseEditor({
 
       <div>
         <h4 className="mb-2 text-sm font-semibold">Ishikawa diagram</h4>
-        <div className="bg-surface rounded-md border p-3">
+        <div className="bg-surface overflow-x-auto rounded-md border p-3">
           <IshikawaDiagram data={d4.ishikawa} />
         </div>
-        <TextField
-          label="Effect"
-          className="mt-3 max-w-xl"
-          value={d4.ishikawa.effect}
-          onChange={(effect) => setIshikawa({ ...d4.ishikawa, effect })}
-          disabled={disabled}
-        />
-        <div className="mt-4 grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
-          {ISHIKAWA_CATEGORIES.map((category) => (
-            <fieldset key={category} className="min-w-0">
-              <legend className="mb-1.5 text-xs font-semibold">
-                {ISHIKAWA_LABELS[category]}
-              </legend>
-              <RowList
-                items={d4.ishikawa.causes[category]}
-                onChange={(causes) =>
-                  setIshikawa({
-                    ...d4.ishikawa,
-                    causes: { ...d4.ishikawa.causes, [category]: causes },
-                  })
-                }
-                makeItem={() => ''}
-                max={6}
-                disabled={disabled}
-                addLabel="Add cause"
-                emptyLabel="No cause listed."
-                layout="plain"
-                renderItem={(cause, update, i) => (
-                  <TextField
-                    label={`${ISHIKAWA_LABELS[category]} cause ${i + 1}`}
-                    hideLabel
-                    value={cause}
-                    onChange={update}
-                    disabled={disabled}
-                  />
-                )}
-              />
-            </fieldset>
-          ))}
-        </div>
+        <details
+          className="group/causes mt-3"
+          open={causesOpen}
+          onToggle={(e) => setCausesOpen(e.currentTarget.open)}
+        >
+          <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex cursor-pointer list-none items-center gap-1.5 rounded-sm text-sm font-medium focus-visible:ring-1 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+            <ChevronRight
+              className="h-4 w-4 transition-transform group-open/causes:rotate-90"
+              aria-hidden
+            />
+            Edit the effect and causes ({causeCount}{' '}
+            {causeCount === 1 ? 'cause' : 'causes'})
+          </summary>
+          <TextField
+            label="Effect"
+            className="mt-3 max-w-xl"
+            value={d4.ishikawa.effect}
+            onChange={(effect) => setIshikawa({ ...d4.ishikawa, effect })}
+            disabled={disabled}
+          />
+          <div className="mt-4 grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
+            {ISHIKAWA_CATEGORIES.map((category) => (
+              <fieldset key={category} className="min-w-0">
+                <legend className="mb-1.5 text-xs font-semibold">
+                  {ISHIKAWA_LABELS[category]}
+                </legend>
+                <RowList
+                  items={d4.ishikawa.causes[category]}
+                  onChange={(causes) =>
+                    setIshikawa({
+                      ...d4.ishikawa,
+                      causes: { ...d4.ishikawa.causes, [category]: causes },
+                    })
+                  }
+                  makeItem={() => ''}
+                  max={6}
+                  disabled={disabled}
+                  addLabel="Add cause"
+                  emptyLabel="No cause listed."
+                  layout="plain"
+                  renderItem={(cause, update, i) => (
+                    <TextField
+                      label={`${ISHIKAWA_LABELS[category]} cause ${i + 1}`}
+                      hideLabel
+                      value={cause}
+                      onChange={update}
+                      disabled={disabled}
+                    />
+                  )}
+                />
+              </fieldset>
+            ))}
+          </div>
+        </details>
       </div>
 
-      <TextField
+      <TextAreaField
         label="How the root causes were verified"
         placeholder="For example: reproduced the defect with a worn tool on 20 parts"
         value={d4.verifiedBy}
