@@ -13,7 +13,8 @@
     "eval:report": "tsx src/cli/report.ts",
     "eval:abstention": "tsx src/cli/abstention.ts",
     "eval:answers": "tsx src/cli/answers.ts",
-    "eval:answers-report": "tsx src/cli/answer-report.ts"
+    "eval:answers-report": "tsx src/cli/answer-report.ts",
+    "eval:verifier": "tsx src/cli/verifier.ts"
   },
   "prettier": "@kit/prettier-config",
   "exports": {

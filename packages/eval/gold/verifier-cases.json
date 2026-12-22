@@ -1,0 +1,29 @@
+{
+  "$comment": "Document verifier gold cases over the demo corpus. 'addressed' means the procedure covers the requirement (met or partial); 'missing' means it does not. Missing cases were chosen where a scan of the procedure finds none of the requirement's topic terms; the last two are near misses from a neighbouring area.",
+  "cases": [
+    { "id": "V01", "document": "PR-QA-07-measurement-system-analysis.md", "clause": "7.1.5.1.1", "expected": "addressed" },
+    { "id": "V02", "document": "PR-QA-08-calibration.md", "clause": "7.1.5", "expected": "addressed" },
+    { "id": "V03", "document": "PR-HR-04-competence-training.md", "clause": "7.2", "expected": "addressed" },
+    { "id": "V04", "document": "PR-DOC-01-documented-information.md", "clause": "7.5", "expected": "addressed" },
+    { "id": "V05", "document": "PR-PUR-02-supplier-selection-monitoring.md", "clause": "8.4", "expected": "addressed" },
+    { "id": "V06", "document": "PR-QA-12-nonconforming-product.md", "clause": "8.7", "expected": "addressed" },
+    { "id": "V07", "document": "PR-QA-12-nonconforming-product.md", "clause": "8.7.1.4", "expected": "addressed" },
+    { "id": "V08", "document": "PR-QA-14-corrective-action-8d.md", "clause": "10.2.3", "expected": "addressed" },
+    { "id": "V09", "document": "PR-QA-15-internal-audit.md", "clause": "9.2", "expected": "addressed" },
+    { "id": "V10", "document": "PR-ENG-03-process-fmea-control-plan.md", "clause": "8.5.1.1", "expected": "addressed" },
+    { "id": "V11", "document": "PR-ENG-03-process-fmea-control-plan.md", "clause": "8.3.3.3", "expected": "addressed" },
+    { "id": "V12", "document": "PR-QA-07-measurement-system-analysis.md", "clause": "8.4", "expected": "missing" },
+    { "id": "V13", "document": "PR-HR-04-competence-training.md", "clause": "7.1.5.1.1", "expected": "missing" },
+    { "id": "V14", "document": "PR-LOG-03-packaging-labelling.md", "clause": "9.2", "expected": "missing" },
+    { "id": "V15", "document": "PR-QA-08-calibration.md", "clause": "10.2.3", "expected": "missing" },
+    { "id": "V16", "document": "PR-DOC-01-documented-information.md", "clause": "8.7.1.4", "expected": "missing" },
+    { "id": "V17", "document": "PR-PUR-02-supplier-selection-monitoring.md", "clause": "7.1.5.1.1", "expected": "missing" },
+    { "id": "V18", "document": "PR-QA-15-internal-audit.md", "clause": "8.7.1.4", "expected": "missing" },
+    { "id": "V19", "document": "PR-MNT-02-preventive-maintenance.md", "clause": "8.4", "expected": "missing" },
+    { "id": "V20", "document": "WI-MCH-014-bore-diameter-inspection.md", "clause": "9.2", "expected": "missing" },
+    { "id": "V21", "document": "PR-QA-14-corrective-action-8d.md", "clause": "7.1.5.1.1", "expected": "missing" },
+    { "id": "V22", "document": "PR-LOG-03-packaging-labelling.md", "clause": "10.2.4", "expected": "missing" },
+    { "id": "V23", "document": "PR-QA-08-calibration.md", "clause": "7.1.5.1.1", "expected": "missing" },
+    { "id": "V24", "document": "PR-ENG-03-process-fmea-control-plan.md", "clause": "10.2.4", "expected": "missing" }
+  ]
+}

@@ -1,0 +1,114 @@
+/**
+ * Document verifier evaluation: each gold case pairs a corpus procedure with
+ * one catalogue clause and says whether the procedure addresses it.
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { z } from 'zod';
+
+import { type LLMProvider } from '@kit/llm/providers';
+import { findRequirement } from '@kit/quality/requirements';
+import { type FindingStatus, verifyDocument } from '@kit/quality/verification';
+
+import { percentile } from './answer-metrics';
+import { type CorpusDocument } from './corpus';
+import { type Interval, bootstrapMean } from './metrics';
+
+export const VERIFIER_CASES_PATH = resolve(fileURLToPath(new URL('.', import.meta.url)), '../gold/verifier-cases.json');
+
+const CaseSchema = z.object({
+  id: z.string().regex(/^V\d+$/),
+  document: z.string().min(1),
+  clause: z.string().min(1),
+  expected: z.enum(['addressed', 'missing']),
+});
+export type VerifierCase = z.infer<typeof CaseSchema>;
+
+export function loadVerifierCases(path = VERIFIER_CASES_PATH, corpus?: CorpusDocument[]): VerifierCase[] {
+  const cases = z.object({ cases: z.array(CaseSchema).min(1) }).parse(JSON.parse(readFileSync(path, 'utf8'))).cases;
+  const problems: string[] = [];
+  const ids = new Set<string>();
+  for (const c of cases) {
+    if (ids.has(c.id)) problems.push(`${c.id} is used twice`);
+    ids.add(c.id);
+    if (!findRequirement(c.clause)) problems.push(`${c.id}: clause ${c.clause} is not in the catalogue`);
+    if (corpus && !corpus.some((d) => d.fileName === c.document)) problems.push(`${c.id}: ${c.document} is not in the corpus`);
+  }
+  if (problems.length) throw new Error(`Invalid verifier cases:\n${problems.join('\n')}`);
+  return cases;
+}
+
+export interface VerifierRecord {
+  id: string;
+  clause: string;
+  document: string;
+  expected: 'addressed' | 'missing';
+  status: FindingStatus;
+  correct: boolean;
+  repairRequested: boolean;
+  llmCalls: number;
+  latencyMs: number;
+  quote: string | null;
+}
+
+export interface VerifierSummary {
+  cases: number;
+  accuracy: Interval;
+  /** Of the cases that are gaps, the share reported missing. */
+  gapRecall: number;
+  /** Of the cases reported missing, the share that are gaps. */
+  gapPrecision: number;
+  needsReviewRate: number;
+  repairRate: number;
+  decidedWithoutModel: number;
+  latencyMsP50: number;
+  latencyMsP95: number;
+}
+
+export const isCorrect = (expected: VerifierRecord['expected'], status: FindingStatus) =>
+  expected === 'addressed' ? status === 'met' || status === 'partial' : status === 'missing';
+
+export function summarizeVerifier(records: VerifierRecord[]): VerifierSummary {
+  const gaps = records.filter((r) => r.expected === 'missing');
+  const reportedMissing = records.filter((r) => r.status === 'missing');
+  const rate = (n: number, d: number) => (d === 0 ? Number.NaN : n / d);
+  const latencies = records.map((r) => r.latencyMs);
+  return {
+    cases: records.length,
+    accuracy: bootstrapMean(records.map((r) => (r.correct ? 1 : 0))),
+    gapRecall: rate(gaps.filter((r) => r.status === 'missing').length, gaps.length),
+    gapPrecision: rate(reportedMissing.filter((r) => r.expected === 'missing').length, reportedMissing.length),
+    needsReviewRate: rate(records.filter((r) => r.status === 'needs-review').length, records.length),
+    repairRate: rate(records.filter((r) => r.repairRequested).length, records.filter((r) => r.llmCalls > 0).length),
+    decidedWithoutModel: records.filter((r) => r.llmCalls === 0).length,
+    latencyMsP50: percentile(latencies, 50),
+    latencyMsP95: percentile(latencies, 95),
+  };
+}
+
+export async function runVerifierEval(llm: LLMProvider, cases: VerifierCase[], corpus: CorpusDocument[], log: (line: string) => void = () => {}): Promise<{ summary: VerifierSummary; records: VerifierRecord[] }> {
+  const records: VerifierRecord[] = [];
+  for (const c of cases) {
+    const document = corpus.find((d) => d.fileName === c.document)!;
+    const requirement = findRequirement(c.clause)!;
+    const started = performance.now();
+    const result = await verifyDocument(llm, document.body, [requirement]);
+    const finding = result.findings[0]!;
+    records.push({
+      id: c.id,
+      clause: c.clause,
+      document: c.document,
+      expected: c.expected,
+      status: finding.status,
+      correct: isCorrect(c.expected, finding.status),
+      repairRequested: finding.repairRequested,
+      llmCalls: result.llmCalls,
+      latencyMs: performance.now() - started,
+      quote: finding.quote,
+    });
+    log(`${c.id} ${c.clause} ${finding.status} (expected ${c.expected})`);
+  }
+  return { summary: summarizeVerifier(records), records };
+}
