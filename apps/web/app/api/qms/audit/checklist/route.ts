@@ -226,7 +226,11 @@ export async function GET() {
     const { data, error } = await query;
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      (await getLogger()).error({ error }, 'Listing audit checklists failed');
+      return NextResponse.json(
+        { error: 'The list could not be loaded. Try again.' },
+        { status: 500 },
+      );
     }
 
     return NextResponse.json({ checklists: data || [] });

@@ -97,7 +97,7 @@ export function demoFilePath(doc: Pick<CorpusDocument, 'fileName'>): string {
   return `${DEMO_PATH_PREFIX}${doc.fileName}`;
 }
 
-/** Tables holding records a demo user created, with the creator column; actions before the PFMEAs they cite. */
+/** Tables holding records a demo user created, with the creator column. */
 const DEMO_OWNED_RECORDS: ReadonlyArray<readonly [string, string]> = [
   ['audit_trail', 'user_id'],
   ['quality_actions', 'created_by'],
@@ -106,6 +106,9 @@ const DEMO_OWNED_RECORDS: ReadonlyArray<readonly [string, string]> = [
   ['pfmea_reports', 'user_id'],
   ['audit_checklists', 'user_id'],
 ];
+
+/** Page size when listing auth users. */
+const USERS_PER_PAGE = 200;
 
 export async function removeDemo(
   admin: SupabaseClient,
@@ -136,37 +139,40 @@ export async function removeDemo(
       );
   }
 
-  let removedUsers = 0;
+  // Every page is read before anything is deleted: deleting while paging
+  // shifts the later pages and would skip users.
+  const demoUsers: Array<{ id: string; email?: string }> = [];
   for (let page = 1; ; page++) {
     const { data, error: listError } = await admin.auth.admin.listUsers({
       page,
-      perPage: 200,
+      perPage: USERS_PER_PAGE,
     });
     if (listError)
       throw new Error(`Could not list users: ${listError.message}`);
-    const demo = data.users.filter((u) =>
-      u.email?.endsWith(`@${DEMO_EMAIL_DOMAIN}`),
+    demoUsers.push(
+      ...data.users.filter((u) => u.email?.endsWith(`@${DEMO_EMAIL_DOMAIN}`)),
     );
-    for (const user of demo) {
-      // Quality records and audit-trail entries outlive a deleted user
-      // (migration 20261222001000), so the demo user's records go first.
-      for (const [table, column] of DEMO_OWNED_RECORDS) {
-        const { error: recordError } = await admin
-          .from(table)
-          .delete()
-          .eq(column, user.id);
-        if (recordError)
-          throw new Error(
-            `Could not remove the ${table} rows of ${user.email}: ${recordError.message}`,
-          );
-      }
-      const { error: userError } = await admin.auth.admin.deleteUser(user.id);
-      if (userError)
-        throw new Error(`Could not remove ${user.email}: ${userError.message}`);
-      removedUsers++;
-    }
-    if (data.users.length < 200) break;
+    if (data.users.length < USERS_PER_PAGE) break;
   }
+
+  for (const user of demoUsers) {
+    // Quality records and audit-trail entries outlive a deleted user
+    // (migration 20261222001000), so the demo user's records go first.
+    for (const [table, column] of DEMO_OWNED_RECORDS) {
+      const { error: recordError } = await admin
+        .from(table)
+        .delete()
+        .eq(column, user.id);
+      if (recordError)
+        throw new Error(
+          `Could not remove the ${table} rows of ${user.email}: ${recordError.message}`,
+        );
+    }
+    const { error: userError } = await admin.auth.admin.deleteUser(user.id);
+    if (userError)
+      throw new Error(`Could not remove ${user.email}: ${userError.message}`);
+  }
+  const removedUsers = demoUsers.length;
   log(`Removed ${rows.length} demo documents and ${removedUsers} demo users.`);
 }
 

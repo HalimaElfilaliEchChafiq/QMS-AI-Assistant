@@ -65,11 +65,13 @@ export async function POST(request: NextRequest) {
     .select('id')
     .single();
   if (error) {
+    // 8D numbers are unique plant-wide, so a taken number is refused; the
+    // answer says nothing about the report that holds it (docs/AUDIT.md).
     const duplicate = error.code === '23505';
     return NextResponse.json(
       {
         error: duplicate
-          ? `An 8D report ${reference} already exists.`
+          ? 'This 8D number is already in use. Choose another number.'
           : 'The report could not be created.',
       },
       { status: duplicate ? 409 : 500 },

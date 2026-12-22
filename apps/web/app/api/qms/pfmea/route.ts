@@ -14,11 +14,6 @@ import { z } from 'zod';
 
 import { createHybridSearch } from '@kit/ingestion/hybrid-search';
 import { createLLMProvider } from '@kit/llm/client';
-import {
-  ProviderConfigError,
-  ProviderHttpError,
-  ProviderNetworkError,
-} from '@kit/llm/providers';
 import { getConfiguredApTable } from '@kit/quality/ap-table-loader';
 import { withRowIds } from '@kit/quality/pfmea';
 import { generatePfmeaRows } from '@kit/quality/pfmea-generation';
@@ -29,6 +24,7 @@ import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import { recordAudit } from '~/lib/audit-trail';
 import type { Json } from '~/lib/database.types';
 import { rowsToMarkdown } from '~/lib/pfmea-grid';
+import { llmUnavailableResponse } from '~/lib/server/llm-errors';
 
 const REFERENCE_LIMIT = 6;
 const MAX_DEFECTS = 20;
@@ -167,29 +163,12 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    if (error instanceof ProviderConfigError) {
-      logger.error({ error }, 'Language model is not configured');
-      return NextResponse.json(
-        { error: 'The language model is not configured on the server.' },
-        { status: 503 },
-      );
-    }
-    if (error instanceof ProviderNetworkError) {
-      return NextResponse.json(
-        { error: 'The language model did not respond. Try again in a moment.' },
-        { status: 503 },
-      );
-    }
-    if (error instanceof ProviderHttpError) {
-      logger.error(
-        { status: error.status, detail: error.detail },
-        'Language model error',
-      );
-      return NextResponse.json(
-        { error: `The language model returned HTTP ${error.status}.` },
-        { status: 502 },
-      );
-    }
+    const unavailable = llmUnavailableResponse(
+      error,
+      logger,
+      'PFMEA generation',
+    );
+    if (unavailable) return unavailable;
     logger.error({ error }, 'PFMEA generation failed');
     return NextResponse.json(
       { error: 'PFMEA generation failed' },

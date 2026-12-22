@@ -16,11 +16,6 @@ import { z } from 'zod';
 
 import { createHybridSearch } from '@kit/ingestion/hybrid-search';
 import { createLLMProvider } from '@kit/llm/client';
-import {
-  ProviderConfigError,
-  ProviderHttpError,
-  ProviderNetworkError,
-} from '@kit/llm/providers';
 import { draftRootCause } from '@kit/quality/eight-d';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
@@ -31,6 +26,7 @@ import {
   highestCriticality,
   raiseEightDCriticality,
 } from '~/lib/server/eight-d-access';
+import { llmUnavailableResponse } from '~/lib/server/llm-errors';
 
 const REFERENCE_LIMIT = 4;
 const MAX_TEXT = 600;
@@ -139,16 +135,12 @@ export async function POST(request: NextRequest) {
       })),
     });
   } catch (error) {
-    if (
-      error instanceof ProviderConfigError ||
-      error instanceof ProviderHttpError ||
-      error instanceof ProviderNetworkError
-    ) {
-      return NextResponse.json(
-        { error: `The language model is unavailable: ${error.message}` },
-        { status: 503 },
-      );
-    }
+    const unavailable = llmUnavailableResponse(
+      error,
+      logger,
+      '8D root-cause draft',
+    );
+    if (unavailable) return unavailable;
     logger.error({ error }, '8D root-cause draft failed');
     return NextResponse.json(
       { error: 'The root-cause draft failed.' },

@@ -7,6 +7,7 @@ import {
   DEMO_USERS,
   assertLocal,
   demoFilePath,
+  removeDemo,
 } from '../demo-seed';
 
 const conn = (url: string) => ({ url, anonKey: 'a', serviceKey: 's' });
@@ -41,5 +42,55 @@ describe('demo seed', () => {
     const paths = loadCorpus().map(demoFilePath);
     expect(paths.every((p) => p.startsWith(DEMO_PATH_PREFIX))).toBe(true);
     expect(new Set(paths).size).toBe(paths.length);
+  });
+});
+
+describe('removeDemo', () => {
+  it('removes every demo user even when there are several pages', async () => {
+    // 450 users: deleting while paging would shift page 2 and skip users.
+    let users = Array.from({ length: 450 }, (_, i) => ({
+      id: `u-${i}`,
+      email:
+        i % 3 === 0
+          ? `other${i}@plant.example`
+          : `demo${i}@${DEMO_EMAIL_DOMAIN}`,
+    }));
+    const expected = users.filter((u) => u.email.endsWith(DEMO_EMAIL_DOMAIN));
+    const deleted: string[] = [];
+    const query = {
+      select: () => query,
+      like: async () => ({ data: [], error: null }),
+      delete: () => query,
+      eq: async () => ({ error: null }),
+    };
+    const admin = {
+      from: () => query,
+      storage: { from: () => ({ remove: async () => ({ error: null }) }) },
+      auth: {
+        admin: {
+          listUsers: async ({
+            page,
+            perPage,
+          }: {
+            page: number;
+            perPage: number;
+          }) => ({
+            data: { users: users.slice((page - 1) * perPage, page * perPage) },
+            error: null,
+          }),
+          deleteUser: async (id: string) => {
+            deleted.push(id);
+            users = users.filter((u) => u.id !== id);
+            return { error: null };
+          },
+        },
+      },
+    };
+    const lines: string[] = [];
+    await removeDemo(admin as never, (m) => lines.push(m));
+    expect(deleted.sort()).toEqual(expected.map((u) => u.id).sort());
+    expect(lines[0]).toBe(
+      `Removed 0 demo documents and ${expected.length} demo users.`,
+    );
   });
 });

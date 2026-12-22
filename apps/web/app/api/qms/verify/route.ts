@@ -18,11 +18,6 @@ import {
 } from '@kit/ingestion/text-extractor';
 import { createLLMProvider } from '@kit/llm/client';
 import {
-  ProviderConfigError,
-  ProviderHttpError,
-  ProviderNetworkError,
-} from '@kit/llm/providers';
-import {
   type Requirement,
   StandardSchema,
   findRequirement,
@@ -34,6 +29,7 @@ import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import { recordAudit } from '~/lib/audit-trail';
+import { llmUnavailableResponse } from '~/lib/server/llm-errors';
 
 /** One model call per clause (two with repair): keep a request within about a minute locally. */
 const MAX_CLAUSES = 12;
@@ -209,17 +205,12 @@ export async function POST(request: NextRequest) {
       documentPersisted: false,
     });
   } catch (error) {
-    if (
-      error instanceof ProviderConfigError ||
-      error instanceof ProviderHttpError ||
-      error instanceof ProviderNetworkError
-    ) {
-      logger.warn({ error: error.message }, 'Verification model unavailable');
-      return NextResponse.json(
-        { error: `The language model is unavailable: ${error.message}` },
-        { status: 503 },
-      );
-    }
+    const unavailable = llmUnavailableResponse(
+      error,
+      logger,
+      'Document verification',
+    );
+    if (unavailable) return unavailable;
     logger.error({ error }, 'Document verification failed');
     return NextResponse.json(
       { error: 'Verification failed.' },

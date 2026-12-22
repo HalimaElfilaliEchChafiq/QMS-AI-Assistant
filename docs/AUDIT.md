@@ -166,6 +166,29 @@ The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was buil
 | 18 | Low | Stale phase 5 line in AUDIT | Updated |
 | 19 | Low | Verifier latency hid the max; quotes across heading and body; punctuation words; ASCII boundaries | Max reported; quotes from heading or body only; word tokens need a letter or digit; Unicode boundaries |
 
+### Phase 6 review: findings and resolution
+
+Independent code review of the phase 6 diff (score 7/10, 16 findings). Commits are on `revamp/v2-ui`.
+
+| # | Sev. | Finding | Resolution |
+|---|---|---|---|
+| 1 | High | A model draft of a root cause raised the 8D criticality and changed `updated_at`, so the next save failed with 409 | The draft route returns the new version and criticality; the editor adopts it (6c83819, 5 route tests) |
+| 2 | Medium | The root-cause route drafted for any report id, including ones the caller cannot edit | `reportId` required; 404 or 403 before any retrieval (6c83819). Inherent limit: a reader with clearance can still copy text by hand into another record |
+| 3 | Medium | Actions cited a PFMEA row by position, which went stale when rows moved | Stable row ids kept across saves; actions cite `pfmea_row_id`; the reference shows the current position or "row removed" (537623f, pgTAP) |
+| 4 | Medium | Actions raised by an 8D were readable without the 8D's clearance, in the table and through the security-definer function | `eight_d_report_id`; the read policy and `open_quality_actions` apply the report's clearance (537623f, pgTAP) |
+| 5 | Low | Lint scanned the production build folder | Ignored (f590599) |
+| 6 | Medium | Creators and admins could delete 8D reports and audit programmes directly, unaudited | Delete revoked on all five quality-record tables (80d150d, pgTAP) |
+| 7 | Low | One audit-trail query per user on the users page | One grouped function, service role only (3fca2f9, test) |
+| 8 | Low | A damaged file gave an HTML 500 on verify | 422 JSON with one shared message, also on chat extract (3fca2f9, test) |
+| 9 | Low | Three definitions of "today" | `todayIso()` in the plant time zone everywhere (6f2c12c, tests) |
+| 10 | Low | Old open complaints could be missing from the cockpit list | Open complaints read on their own (742413b, test) |
+| 11 | Low | Possible double URL decoding; insight PFMEA links built from clipped labels | Checked against the running build: Next.js 15 passes these params encoded, so one decode is right; a malformed sequence now gives 404. Insights store the PFMEA id (742413b, tests) |
+| 12 | Low | Audit route accepted NaN paging, any date text, and LIKE wildcards in search | Zod query schema; wildcards escaped; a bare end date includes the whole day (tests) |
+| 13 | Low | Provider errors named environment variables to any user; the 8D 409 echoed the number | One helper sends generic messages and logs the detail; transcription and list errors no longer leak settings or SQL text. Inherent limit: 8D numbers are unique plant-wide, so a taken number is refused even when its report is hidden; the answer says nothing else about it (tests) |
+| 14 | Low | PFMEA dates: 2026-02-31, future completion and "completed" without a date were accepted | Calendar check, completed needs a date, no completion after today, in the grid and the save route (6f2c12c, tests) |
+| 15 | Low | Duplicated admin checks and `daysUntil`; stale comments; demo removal paged while deleting | Shared `adminOrResponse()`; `daysBetween` reused; comments fixed; demo users collected before deletion (test with 450 users) |
+| 16 | Low | Missing tests | Added with each fix above |
+
 ## Open issues
 
 - Phase 3 remainder: per-document text-search configuration (the corpus is English only), and measuring the streamed answer path end to end in the browser.

@@ -12,11 +12,6 @@ import { z } from 'zod';
 
 import { createLLMProvider } from '@kit/llm/client';
 import {
-  ProviderConfigError,
-  ProviderHttpError,
-  ProviderNetworkError,
-} from '@kit/llm/providers';
-import {
   MIN_EVIDENCE_PER_INSIGHT,
   buildEvidence,
   draftInsights,
@@ -25,6 +20,7 @@ import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 
 import { recordAudit } from '~/lib/audit-trail';
+import { llmUnavailableResponse } from '~/lib/server/llm-errors';
 import {
   AdminAuthError,
   verifyAdminForApi,
@@ -127,16 +123,12 @@ export async function POST() {
   } catch (error) {
     const denied = authError(error);
     if (denied) return denied;
-    if (
-      error instanceof ProviderConfigError ||
-      error instanceof ProviderHttpError ||
-      error instanceof ProviderNetworkError
-    ) {
-      return NextResponse.json(
-        { error: `The language model could not be reached: ${error.message}` },
-        { status: 502 },
-      );
-    }
+    const unavailable = llmUnavailableResponse(
+      error,
+      logger,
+      'Insight drafting',
+    );
+    if (unavailable) return unavailable;
     logger.error({ err: error }, 'Insight drafting failed');
     return NextResponse.json(
       { error: 'Insights could not be drafted' },

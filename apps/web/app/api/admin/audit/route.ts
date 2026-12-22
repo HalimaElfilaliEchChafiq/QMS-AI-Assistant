@@ -18,21 +18,59 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 
+import { z } from 'zod';
+
+import { isCalendarDate } from '@kit/quality/pfmea';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 
 import { todayIso } from '~/components/quality/format';
 import { recordAudit } from '~/lib/audit-trail';
 import { toCsv } from '~/lib/csv';
+import { escapeLike } from '~/lib/like';
 import { adminOrResponse } from '~/lib/server/verify-admin-api';
 
 /** Most entries one CSV export returns; the count header says when there were more. */
 const CSV_MAX_ROWS = 5000;
 const PAGE_MAX_ROWS = 100;
 
-// ---------------------------------------------------------------------------
-// Admin check helper (same pattern as other admin APIs)
-// ---------------------------------------------------------------------------
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const DEFAULT_PAGE_ROWS = 50;
+const MAX_SEARCH = 200;
+
+/** A calendar date (YYYY-MM-DD) or an ISO timestamp with its offset. */
+const dateOrTimestamp = z.union([
+  z.string().regex(DATE_ONLY).refine(isCalendarDate, 'not a calendar date'),
+  z.string().datetime({ offset: true }),
+]);
+
+const querySchema = z.object({
+  format: z.enum(['csv']).optional(),
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
+  // A larger page is served at the maximum rather than refused.
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .default(DEFAULT_PAGE_ROWS)
+    .transform((n) => Math.min(n, PAGE_MAX_ROWS)),
+  sort: z.enum(['asc', 'desc']).optional(),
+  action: z
+    .string()
+    .regex(/^[a-z_]{1,64}$/, 'not an action name')
+    .optional(),
+  user_id: z.string().uuid().optional(),
+  from: dateOrTimestamp.optional(),
+  to: dateOrTimestamp.optional(),
+  search: z.string().trim().max(MAX_SEARCH).optional(),
+});
+
+function nextDay(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 // ---------------------------------------------------------------------------
 // GET /api/admin/audit — List audit trail logs
 // ---------------------------------------------------------------------------
@@ -42,30 +80,29 @@ export async function GET(request: NextRequest) {
     if (admin.response) return admin.response;
     const user = admin.user;
 
-    const { searchParams } = new URL(request.url);
-
-    // Pagination
-    const csv = searchParams.get('format') === 'csv';
-    const page = csv
-      ? 1
-      : Math.max(1, parseInt(searchParams.get('page') || '1', 10));
-    const limit = csv
-      ? CSV_MAX_ROWS
-      : Math.min(
-          PAGE_MAX_ROWS,
-          Math.max(1, parseInt(searchParams.get('limit') || '50', 10)),
-        );
+    const parsed = querySchema.safeParse(
+      Object.fromEntries(new URL(request.url).searchParams),
+    );
+    if (!parsed.success)
+      return NextResponse.json(
+        {
+          error: `Invalid ${parsed.error.issues[0]?.path.join('.') ?? 'query'}: ${parsed.error.issues[0]?.message ?? 'check the filters'}`,
+        },
+        { status: 400 },
+      );
+    const q = parsed.data;
+    const csv = q.format === 'csv';
+    const page = csv ? 1 : q.page;
+    const limit = csv ? CSV_MAX_ROWS : q.limit;
     const offset = (page - 1) * limit;
-
-    // Sort direction
-    const sort = searchParams.get('sort') === 'asc' ? true : false;
-
-    // Filters
-    const actionFilter = searchParams.get('action');
-    const userIdFilter = searchParams.get('user_id');
-    const fromDate = searchParams.get('from');
-    const toDate = searchParams.get('to');
-    const searchQuery = searchParams.get('search');
+    const sort = q.sort === 'asc';
+    const actionFilter = q.action;
+    const userIdFilter = q.user_id;
+    const fromDate = q.from;
+    // A bare date as the end of the range includes that whole day.
+    const toDate =
+      q.to && DATE_ONLY.test(q.to) ? { before: nextDay(q.to) } : q.to;
+    const searchQuery = q.search;
 
     const adminClient = getSupabaseServerAdminClient();
 
@@ -89,12 +126,15 @@ export async function GET(request: NextRequest) {
       query = query.gte('created_at', fromDate);
     }
 
-    if (toDate) {
+    if (typeof toDate === 'string') {
       query = query.lte('created_at', toDate);
+    } else if (toDate) {
+      query = query.lt('created_at', toDate.before);
     }
 
     if (searchQuery) {
-      query = query.ilike('query', `%${searchQuery}%`);
+      // The words are matched literally: % and _ are not wildcards here.
+      query = query.ilike('query', `%${escapeLike(searchQuery)}%`);
     }
 
     // Order and paginate

@@ -103,7 +103,7 @@ async function transcribe(
   } catch (error) {
     logger.warn({ error }, 'Transcription service unreachable');
     throw new TranscriptionUnavailableError(
-      'Voice transcription is not available. Start a local Whisper server or configure TRANSCRIPTION_API_KEY.',
+      'Voice transcription is not available. Ask an administrator to start the speech service.',
     );
   }
 

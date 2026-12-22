@@ -14,6 +14,7 @@ const db = vi.hoisted(() => ({
   entries: [] as Array<Record<string, unknown>>,
   ranges: [] as Array<[number, number]>,
   audits: [] as Array<{ action: string; summary: string }>,
+  filters: [] as Array<[string, string, unknown]>,
 }));
 
 vi.mock('@kit/shared/logger', () => loggerModule);
@@ -39,10 +40,26 @@ vi.mock('@kit/supabase/server-admin-client', () => ({
     from: (table: string) => {
       const builder = {
         select: () => builder,
-        eq: () => builder,
-        gte: () => builder,
-        lte: () => builder,
-        ilike: () => builder,
+        eq: (column: string, value: unknown) => {
+          db.filters.push(['eq', column, value]);
+          return builder;
+        },
+        gte: (column: string, value: unknown) => {
+          db.filters.push(['gte', column, value]);
+          return builder;
+        },
+        lte: (column: string, value: unknown) => {
+          db.filters.push(['lte', column, value]);
+          return builder;
+        },
+        lt: (column: string, value: unknown) => {
+          db.filters.push(['lt', column, value]);
+          return builder;
+        },
+        ilike: (column: string, value: unknown) => {
+          db.filters.push(['ilike', column, value]);
+          return builder;
+        },
         in: async () => ({
           data:
             table === 'accounts'
@@ -76,6 +93,7 @@ beforeEach(() => {
   db.role = 'admin';
   db.ranges = [];
   db.audits = [];
+  db.filters = [];
   db.entries = [
     {
       id: 'e-1',
@@ -99,6 +117,35 @@ describe('GET /api/admin/audit', () => {
   it('caps a JSON page at 100 entries', async () => {
     await GET(request('page=2&limit=500'));
     expect(db.ranges).toEqual([[100, 199]]);
+  });
+
+  it('refuses malformed paging, ids and dates before querying', async () => {
+    for (const query of [
+      'page=abc',
+      'page=0',
+      'limit=-5',
+      'user_id=not-a-uuid',
+      'from=2026-02-31',
+      'to=yesterday',
+      'action=DROP%20TABLE',
+    ]) {
+      const res = await GET(request(query));
+      expect(res.status, query).toBe(400);
+    }
+    expect(db.ranges).toEqual([]);
+  });
+
+  it('matches search text literally and includes the whole end day', async () => {
+    await GET(
+      request('search=100%25_done&from=2026-12-01T00:00:00.000Z&to=2026-12-22'),
+    );
+    expect(db.filters).toEqual(
+      expect.arrayContaining([
+        ['ilike', 'query', '%100\\%\\_done%'],
+        ['gte', 'created_at', '2026-12-01T00:00:00.000Z'],
+        ['lt', 'created_at', '2026-12-23'],
+      ]),
+    );
   });
 
   it('exports every matching entry as a CSV attachment and records the export', async () => {

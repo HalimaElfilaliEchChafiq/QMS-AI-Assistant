@@ -212,7 +212,11 @@ export async function GET() {
       .order('created_at', { ascending: false });
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      (await getLogger()).error({ error }, 'Listing audit plans failed');
+      return NextResponse.json(
+        { error: 'The list could not be loaded. Try again.' },
+        { status: 500 },
+      );
     }
 
     // Filter by ownership if not admin
