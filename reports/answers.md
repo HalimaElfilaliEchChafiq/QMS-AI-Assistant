@@ -22,6 +22,8 @@ Brackets: 95 % percentile-bootstrap intervals over questions (2,000 resamples, f
 | gemma4-e4b | `gemma4:e4b` | 0.931 [0.88, 0.97] | 0.904 [0.84, 0.96] | 0.961 [0.94, 0.98] | 0.794 [0.73, 0.86] | 0.635 [0.57, 0.72] | 0.019 | 656 / 1278 | 1187 / 2473 | 376 | 1.000 / 1.000 |
 | qwen3.5-9b-rerun | `qwen3.5:9b` | 0.931 [0.88, 0.97] | 0.928 [0.87, 0.98] | 0.939 [0.91, 0.97] | 0.682 [0.62, 0.75] | 0.474 [0.42, 0.54] | 0.019 | 11581 / 16273 | 17588 / 27045 | 5347 | 1.000 / 1.000 |
 | gemma4-e4b-bge-m3 | `gemma4:e4b` | 0.931 [0.88, 0.97] | 0.928 [0.87, 0.98] | 0.981 [0.96, 1.00] | 0.785 [0.72, 0.85] | 0.631 [0.57, 0.70] | 0.018 | 705 / 1152 | 1309 / 2185 | 376 | 1.000 / 1.000 |
+| vram-before (ci) | `gemma4:e4b` | 0.853 [0.76, 0.93] | 0.763 [0.61, 0.89] | 0.955 [0.91, 0.99] | 0.808 [0.69, 0.93] | 0.635 [0.53, 0.76] | 0.082 | 1497 / 2235 | 2262 / 3090 | 376 | not run |
+| vram-after (ci) | `qualitypilot/gemma4-e4b-text` | 0.853 [0.76, 0.93] | 0.763 [0.61, 0.89] | 0.934 [0.88, 0.98] | 0.860 [0.74, 0.97] | 0.660 [0.55, 0.80] | 0.042 | 760 / 1260 | 1412 / 2037 | n/a | not run |
 
 ## Runs
 
@@ -74,4 +76,24 @@ Brackets: 95 % percentile-bootstrap intervals over questions (2,000 resamples, f
 - 97 questions, 116 answers; answer rate 0.940, refusal rate 0.909, citation coverage 0.987, invalid citations 0
 - Model time to first token p50 / p95: 472 / 657 ms; retrieval p50 243 ms
 - PFMEA: 6 scenarios (0 failed), first-pass valid 1.000, valid after repair 1.000, 0 repair requests, latency p50 / p95 2390 / 3546 ms
+
+### vram-before
+
+- Command: `pnpm --filter @kit/eval eval:answers --label vram-before --model gemma4:e4b --think off --subset ci --reranker http://127.0.0.1:8090 --no-pfmea`
+- Commit: `275cdbf`; date 2026-12-22T11:11:29.580Z
+- Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on gpu
+- Model `gemma4:e4b` via ollama, thinking off; reranker `BAAI/bge-reranker-v2-m3`; subset ci
+- 58 questions, 68 answers; answer rate 0.816, refusal rate 0.900, citation coverage 0.935, invalid citations 0
+- Model time to first token p50 / p95: 1261 / 1766 ms; retrieval p50 230 ms
+- PFMEA: not run
+
+### vram-after
+
+- Command: `pnpm --filter @kit/eval eval:answers --label vram-after --model qualitypilot/gemma4-e4b-text --think off --subset ci --reranker http://127.0.0.1:8090 --no-pfmea`
+- Commit: `f8b6f08`; date 2026-12-22T11:13:52.961Z
+- Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
+- Model `qualitypilot/gemma4-e4b-text` via ollama, thinking off; reranker `BAAI/bge-reranker-v2-m3`; subset ci
+- 58 questions, 68 answers; answer rate 0.816, refusal rate 0.900, citation coverage 0.935, invalid citations 0
+- Model time to first token p50 / p95: 480 / 667 ms; retrieval p50 298 ms
+- PFMEA: not run
 
