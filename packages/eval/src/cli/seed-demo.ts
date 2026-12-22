@@ -5,8 +5,9 @@
  * Components: the demo corpus (stored in the documents bucket and ingested
  * through the production pipeline with the active embedding model) and one
  * user per role and clearance. Re-running replaces the previous demo data;
- * --remove deletes it, which the evaluations need (they run on an empty
- * database). Refuses any database that is not on this machine.
+ * --remove deletes it. Evaluations never need that: they run on their own
+ * stack (`pnpm eval:db start`), and this command refuses that stack and any
+ * database that is not on this machine.
  *
  * The demo password is for local use only; override it with DEMO_PASSWORD.
  */
@@ -14,12 +15,12 @@ import { parseArgs } from 'node:util';
 
 import { loadCorpus } from '../corpus';
 import { DEFAULT_DEMO_PASSWORD, assertLocal, removeDemo, seedDocuments, seedUsers } from '../demo-seed';
-import { findConnection, serviceClient } from '../supabase';
+import { findAppConnection, serviceClient } from '../supabase';
 
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: { remove: { type: 'boolean', default: false } } });
   const log = (m: string) => process.stdout.write(`${m}\n`);
-  const conn = findConnection();
+  const conn = findAppConnection();
   assertLocal(conn);
   const admin = serviceClient(conn);
 

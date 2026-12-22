@@ -92,7 +92,8 @@ jobs:
         run: supabase start -x studio,imgproxy,logflare,vector,edge-runtime,supavisor,mailpit,realtime,storage-api
       - name: Export local Supabase connection
         run: |
-          supabase status -o env | sed -n 's/^API_URL=/SUPABASE_URL=/p; s/^ANON_KEY=/SUPABASE_ANON_KEY=/p; s/^SERVICE_ROLE_KEY=/SUPABASE_SERVICE_ROLE_KEY=/p' | tr -d '"' >> "$GITHUB_ENV"
+          supabase status -o env | sed -n 's/^API_URL=/EVAL_SUPABASE_URL=/p; s/^ANON_KEY=/EVAL_SUPABASE_ANON_KEY=/p; s/^SERVICE_ROLE_KEY=/EVAL_SUPABASE_SERVICE_ROLE_KEY=/p' | tr -d '"' >> "$GITHUB_ENV"
+      # CI has one fresh stack and no demo, so the evaluation uses it through the EVAL_ variables.
       # The cross-encoder needs a 2 GB download and a GPU to be fast; CI gates the hybrid
       # first stage and leakage, and the reranker is measured locally (reports/rerank/).
       - name: Run the evaluation subset with the regression gate

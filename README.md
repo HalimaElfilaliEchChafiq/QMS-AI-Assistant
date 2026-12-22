@@ -29,6 +29,24 @@ Copy the `ANON_KEY` and `SERVICE_ROLE_KEY` values printed by `npx supabase statu
 pnpm dev                    # http://localhost:3000
 ```
 
+Load the demo (fictional supplier Atlas Components: 21 documents and one user per role and clearance) into the local database:
+
+```bash
+pnpm --filter @kit/eval seed:demo            # prints the demo users and the local-only password
+pnpm --filter @kit/eval seed:demo --remove   # removes the demo data again
+```
+
+## Evaluation database
+
+Evaluations run on a second local Supabase stack, `qms-ai-assistant-eval` (API on port 55321), generated from `supabase/` with the same migrations. They never need the demo removed and cannot write to it: the evaluation commands only connect to the eval stack (or to `EVAL_SUPABASE_URL` when set), and the demo seed refuses the eval stack.
+
+```bash
+pnpm eval:db start          # about 40 s once the app stack's Docker images are pulled
+pnpm --filter @kit/eval eval:retrieval --label my-run --subset ci --chunker clause --gate
+pnpm eval:db reset          # empty it again after an interrupted run
+pnpm eval:db stop
+```
+
 ## Tests
 
 ```bash

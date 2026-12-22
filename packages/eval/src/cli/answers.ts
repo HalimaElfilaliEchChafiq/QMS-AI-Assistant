@@ -21,7 +21,7 @@ import { goldSetProblems, loadGoldSet } from '../gold';
 import { CHUNKERS } from '../retrieval';
 import { runContext } from '../run-context';
 import { subsetIds } from '../subset';
-import { REPO_ROOT, findConnection } from '../supabase';
+import { REPO_ROOT, findEvalConnection } from '../supabase';
 
 /** A long structured answer on a laptop GPU can take minutes; this bounds a hung model. */
 const LLM_TIMEOUT_MS = 300_000;
@@ -58,7 +58,7 @@ if (values.think !== undefined && values.think !== 'on' && values.think !== 'off
 const think = values.think === undefined ? undefined : values.think === 'on';
 const llm = new OllamaProvider({ model: values.model, baseUrl: ollamaUrl, timeoutMs: LLM_TIMEOUT_MS, think });
 
-const run = await withEvalFixture(findConnection(), corpus, { chunker: CHUNKERS.clause, ollamaUrl, log }, (fx) =>
+const run = await withEvalFixture(findEvalConnection(), corpus, { chunker: CHUNKERS.clause, ollamaUrl, log }, (fx) =>
   runAnswerEval(fx, gold, {
     label,
     llm,

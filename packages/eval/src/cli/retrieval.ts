@@ -17,7 +17,7 @@ import { CHUNKERS, type ChunkerName, runRetrievalEval } from '../retrieval';
 import { writeMarkdownReport } from '../report';
 import { runContext } from '../run-context';
 import { subsetIds } from '../subset';
-import { REPO_ROOT, findConnection } from '../supabase';
+import { REPO_ROOT, findEvalConnection } from '../supabase';
 import { HttpReranker } from '@kit/ingestion/rerank';
 
 // pnpm forwards a literal `--` separator; drop it so parseArgs sees the options.
@@ -48,7 +48,7 @@ if (problems.length) throw new Error(`The gold set does not match the corpus:\n$
 const questionIds = subsetIds(gold, values.subset);
 
 const context = runContext(`pnpm --filter @kit/eval eval:retrieval ${argv.join(' ')}`.trim());
-const run = await runRetrievalEval(findConnection(), corpus, gold, {
+const run = await runRetrievalEval(findEvalConnection(), corpus, gold, {
   label,
   note: values.note,
   chunker: values.chunker as ChunkerName,

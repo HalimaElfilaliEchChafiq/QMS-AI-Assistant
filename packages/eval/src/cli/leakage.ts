@@ -13,14 +13,14 @@ import { loadCorpus } from '../corpus';
 import { leakageFailures, renderLeakageMarkdown, runLeakageEval } from '../leakage';
 import { CHUNKERS, type ChunkerName } from '../retrieval';
 import { runContext } from '../run-context';
-import { REPO_ROOT, findConnection } from '../supabase';
+import { REPO_ROOT, findEvalConnection } from '../supabase';
 
 const argv = process.argv.slice(2).filter((a, i) => !(i === 0 && a === '--'));
 const { values } = parseArgs({ args: argv, options: { chunker: { type: 'string', default: 'clause' } }, allowPositionals: true });
 if (!(values.chunker! in CHUNKERS)) throw new Error(`Unknown chunker "${values.chunker}". Known: ${Object.keys(CHUNKERS).join(', ')}`);
 
 const context = runContext(`pnpm --filter @kit/eval eval:leakage ${argv.join(' ')}`.trim());
-const run = await runLeakageEval(findConnection(), loadCorpus(), {
+const run = await runLeakageEval(findEvalConnection(), loadCorpus(), {
   chunker: CHUNKERS[values.chunker as ChunkerName],
   ollamaUrl: process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434',
   log: (m) => process.stdout.write(`${m}\n`),

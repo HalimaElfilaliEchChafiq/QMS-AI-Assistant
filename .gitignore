@@ -72,3 +72,4 @@ __pycache__/
 
 # Playwright MCP browser session output (screenshots, snapshots, console logs)
 .playwright-mcp/
+.eval-stack/

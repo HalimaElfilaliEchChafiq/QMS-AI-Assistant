@@ -25,6 +25,7 @@
     "test": "turbo test --cache-dir=.turbo --filter=!web-e2e",
     "test:e2e": "pnpm --filter web-e2e test",
     "test:db": "supabase test db",
+    "eval:db": "pnpm --filter @kit/eval eval:db",
     "update": "pnpm update -r",
     "syncpack:list": "pnpm dlx syncpack list-mismatches",
     "syncpack:fix": "pnpm dlx syncpack fix-mismatches",
