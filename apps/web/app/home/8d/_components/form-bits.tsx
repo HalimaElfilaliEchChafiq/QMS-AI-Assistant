@@ -15,11 +15,15 @@ import { formatDate } from '~/components/quality/format';
 /**
  * A field's value in read mode (people who may read but not edit a report):
  * plain text instead of a greyed-out input, so the report reads as a document.
+ * A <p> cannot be the target of a <label>, so the value is a group named by
+ * the label's id (`${id}-label`).
  */
 function ReadValue({ id, value }: { id: string; value: string }) {
   return (
     <p
       id={id}
+      role="group"
+      aria-labelledby={`${id}-label`}
       className={cn(
         'text-sm whitespace-pre-line',
         value.trim() ? null : 'text-muted-foreground',
@@ -52,7 +56,11 @@ export function TextField({
   const id = useId();
   return (
     <div className={cn('grid gap-1.5', className)}>
-      <Label htmlFor={id} className={cn('text-xs', hideLabel && 'sr-only')}>
+      <Label
+        htmlFor={disabled ? undefined : id}
+        id={`${id}-label`}
+        className={cn('text-xs', hideLabel && 'sr-only')}
+      >
         {label}
       </Label>
       {disabled ? (
@@ -89,7 +97,11 @@ export function InlineTextField({
   const id = useId();
   return (
     <>
-      <Label htmlFor={id} className="text-muted-foreground text-xs font-medium">
+      <Label
+        htmlFor={disabled ? undefined : id}
+        id={`${id}-label`}
+        className="text-muted-foreground text-xs font-medium"
+      >
         {label}
         {srSuffix ? <span className="sr-only"> {srSuffix}</span> : null}
       </Label>
@@ -119,7 +131,11 @@ export function TextAreaField({
   const id = useId();
   return (
     <div className={cn('grid gap-1.5', className)}>
-      <Label htmlFor={id} className="text-xs">
+      <Label
+        htmlFor={disabled ? undefined : id}
+        id={`${id}-label`}
+        className="text-xs"
+      >
         {label}
       </Label>
       {disabled ? (
@@ -185,7 +201,11 @@ export function SelectField<T extends string>({
   const id = useId();
   return (
     <div className="grid gap-1.5">
-      <Label htmlFor={id} className="text-xs">
+      <Label
+        htmlFor={disabled ? undefined : id}
+        id={`${id}-label`}
+        className="text-xs"
+      >
         {label}
       </Label>
       {disabled ? (

@@ -34,17 +34,12 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `${OUT}/${name}.png` });
 }
 
-/** Scrolls the page's main scroll container so `locator` sits near the top. */
+/** Scrolls so the element with exactly `text` starts at the top of its scroll container, nothing above it clipped. */
 async function scrollTo(page: Page, text: string) {
-  await page.getByText(text, { exact: true }).first().scrollIntoViewIfNeeded();
-  await page.evaluate(() => {
-    const scroller = [...document.querySelectorAll('div')].find(
-      (d) =>
-        getComputedStyle(d).overflowY === 'auto' &&
-        d.scrollHeight > d.clientHeight,
-    );
-    if (scroller) scroller.scrollTop = Math.max(0, scroller.scrollTop + 300);
-  });
+  await page
+    .getByText(text, { exact: true })
+    .first()
+    .evaluate((el) => el.scrollIntoView({ block: 'start' }));
 }
 
 test('capture key screens', async ({ page }) => {
@@ -95,9 +90,16 @@ test('capture key screens', async ({ page }) => {
   await expect(page.getByText(/requirements against \d+ passages/)).toBeVisible(
     { timeout: CHECK_TIMEOUT_MS },
   );
+  // Back to the top of every vertical scroller (overflow-y only, not the horizontal table wrappers).
   await page.evaluate(() => {
-    for (const d of document.querySelectorAll('div'))
-      if (getComputedStyle(d).overflowY === 'auto') d.scrollTop = 0;
+    for (const d of document.querySelectorAll('div')) {
+      const style = getComputedStyle(d);
+      if (
+        (style.overflowY === 'auto' || style.overflowY === 'scroll') &&
+        d.scrollHeight > d.clientHeight
+      )
+        d.scrollTop = 0;
+    }
   });
   await shot(page, 'document-check');
 

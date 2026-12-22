@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 import {
   ISHIKAWA_CATEGORIES,
   ISHIKAWA_LABELS,
@@ -27,6 +29,8 @@ const CAUSE_CHARS_PER_LINE = 28;
  * (one unit per CSS pixel) so text stays legible; narrow screens scroll it.
  */
 export function IshikawaDiagram({ data }: { data: Ishikawa }) {
+  // Unique per diagram, so two diagrams on one page do not share a title id.
+  const titleId = useId();
   const rise = boneRise(data);
   const height = 2 * (rise + LABEL_MARGIN);
   const spineY = height / 2;
@@ -58,7 +62,7 @@ export function IshikawaDiagram({ data }: { data: Ishikawa }) {
           x={tipX}
           y={above ? tipY - 12 : tipY + 22}
           textAnchor="middle"
-          className="fill-foreground text-[14px] font-semibold"
+          className="fill-foreground text-sm font-semibold"
         >
           {ISHIKAWA_LABELS[category]}
           {causes.length === 0 ? (
@@ -109,10 +113,10 @@ export function IshikawaDiagram({ data }: { data: Ishikawa }) {
       width={WIDTH}
       height={height}
       role="img"
-      aria-labelledby="ishikawa-title"
+      aria-labelledby={titleId}
       className="max-w-none"
     >
-      <title id="ishikawa-title">{`Ishikawa diagram for: ${data.effect}`}</title>
+      <title id={titleId}>{`Ishikawa diagram for: ${data.effect}`}</title>
       <line
         x1={SPINE_START}
         y1={spineY}
@@ -131,8 +135,12 @@ export function IshikawaDiagram({ data }: { data: Ishikawa }) {
         width={HEAD_WIDTH}
         height={96}
       >
-        <div className="border-foreground bg-surface flex h-full items-center rounded-sm border-2 px-3 text-sm leading-snug font-semibold">
-          {data.effect}
+        {/* A long effect is clamped to the box and shown in full on hover; the SVG title carries it for screen readers. */}
+        <div
+          className="border-border-strong bg-surface flex h-full items-center justify-center rounded-sm border px-3 text-center text-sm leading-snug font-semibold"
+          title={data.effect}
+        >
+          <span className="line-clamp-4">{data.effect}</span>
         </div>
       </foreignObject>
       {top.map((c, i) => bone(c, i, true))}

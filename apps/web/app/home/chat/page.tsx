@@ -34,6 +34,10 @@ export default function ChatPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [attachments, setAttachments] = useState<AttachedFile[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  // Bumped whenever the shown conversation changes; late responses for an older view are dropped.
+  const viewRef = useRef(0);
+  // Files removed while still being read: their late "read" update must not attach them again.
+  const removedRef = useRef(new Set<string>());
 
   const fetchSessions = useCallback(async () => {
     setLoadingSessions(true);
@@ -53,11 +57,13 @@ export default function ChatPage() {
   }, [fetchSessions]);
 
   const loadSession = useCallback(async (sessionId: string) => {
+    const view = ++viewRef.current;
     setActiveSessionId(sessionId);
     setLoadingMessages(true);
     try {
       const res = await fetch(`/api/chat/sessions/${sessionId}`);
       const data = await res.json();
+      if (viewRef.current !== view) return;
       if (res.ok) {
         setMessages(
           (data.messages || []).map((m: Record<string, unknown>) => ({
@@ -71,13 +77,15 @@ export default function ChatPage() {
         );
       }
     } catch {
-      setMessages([]);
+      if (viewRef.current === view) setMessages([]);
     } finally {
-      setLoadingMessages(false);
+      if (viewRef.current === view) setLoadingMessages(false);
     }
   }, []);
 
   const handleNewSession = useCallback(() => {
+    viewRef.current++;
+    setLoadingMessages(false);
     setActiveSessionId(null);
     setMessages([]);
     setInputValue('');
@@ -94,14 +102,19 @@ export default function ChatPage() {
   );
 
   const handleFileAttached = useCallback((attached: AttachedFile) => {
+    if (attached.extracting) removedRef.current.delete(attached.name);
+    else if (removedRef.current.has(attached.name)) return;
     setAttachments((prev) => {
+      // An update for a file already in the list (its text was read) always lands; a new file only below the limit.
+      if (prev.some((f) => f.name === attached.name))
+        return prev.map((f) => (f.name === attached.name ? attached : f));
       if (prev.length >= MAX_ATTACHMENTS) return prev;
-      // Re-attaching a file with the same name replaces it.
-      return [...prev.filter((f) => f.name !== attached.name), attached];
+      return [...prev, attached];
     });
   }, []);
 
   const handleRemoveAttachment = useCallback((fileName: string) => {
+    removedRef.current.add(fileName);
     setAttachments((prev) => {
       const removed = prev.find((f) => f.name === fileName);
       if (removed?.previewUrl) URL.revokeObjectURL(removed.previewUrl);
@@ -125,7 +138,11 @@ export default function ChatPage() {
 
   const handleSend = useCallback(async () => {
     const text = inputValue.trim();
-    if (!text || sending) return;
+    // A file still being read would be sent without its text: wait for it.
+    if (!text || sending || attachments.some((a) => a.extracting)) return;
+    const view = viewRef.current;
+    const sessionAtSend = activeSessionId;
+    const shown = () => viewRef.current === view;
 
     setSending(true);
     setInputValue('');
@@ -172,20 +189,24 @@ export default function ChatPage() {
 
       if (!res.ok || !res.body) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        appendError(
-          `The question could not be answered: ${data.error || `HTTP ${res.status}`}. Try again.`,
-        );
+        if (shown())
+          appendError(
+            `The question could not be answered: ${data.error || `HTTP ${res.status}`}. Try again.`,
+          );
         return;
       }
 
       // Streamed answer (protocol: @kit/llm/chat-stream).
       const assistantId = `resp-${Date.now()}`;
+      // The stream is read to the end so the server saves the answer, but once
+      // the user opens another conversation its events no longer touch the view.
       for await (const e of readChatStream(res.body)) {
+        if (e.event === 'meta' && !sessionAtSend && e.data.sessionId) {
+          if (shown()) setActiveSessionId(e.data.sessionId);
+          fetchSessions();
+        }
+        if (!shown()) continue;
         if (e.event === 'meta') {
-          if (!activeSessionId && e.data.sessionId) {
-            setActiveSessionId(e.data.sessionId);
-            fetchSessions();
-          }
           setStreamingId(assistantId);
           setMessages((prev) => [
             ...prev,
@@ -221,7 +242,8 @@ export default function ChatPage() {
         }
       }
     } catch {
-      appendError('Network error. Check your connection and try again.');
+      if (shown())
+        appendError('Network error. Check your connection and try again.');
     } finally {
       setSending(false);
       setStreamingId(null);

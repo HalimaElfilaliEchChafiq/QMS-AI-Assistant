@@ -7,7 +7,7 @@ import { Paperclip } from 'lucide-react';
 import { cn } from '@kit/ui/utils';
 
 import { formatTime } from '~/components/quality/format';
-import { parseBlocks } from '~/lib/chat-markdown';
+import { nestItems, parseBlocks } from '~/lib/chat-markdown';
 import { citedSources, cleanAnswer, splitCitations } from '~/lib/citations';
 
 import { CitationChip, SourceList } from './citation-card';
@@ -97,9 +97,9 @@ function renderMarkdown(text: string, sources: Source[]): ReactNode[] {
         return <div key={`gap-${i}`} className="h-2" />;
       case 'heading':
         return (
-          <p key={`h-${i}`} className="mt-2 mb-0.5 font-semibold">
+          <h3 key={`h-${i}`} className="mt-2 mb-0.5 text-sm font-semibold">
             {renderInline(block.text, sources, `h${i}`)}
-          </p>
+          </h3>
         );
       case 'paragraph':
         return (
@@ -127,17 +127,28 @@ function renderMarkdown(text: string, sources: Source[]): ReactNode[] {
               block.ordered ? 'list-decimal marker:tabular-nums' : 'list-disc',
             )}
           >
-            {block.items.map((item, k) => (
-              <li
-                key={k}
-                className="pl-1"
-                style={
-                  item.depth > 0
-                    ? { marginLeft: `${item.depth * NESTED_INDENT_PX}px` }
-                    : undefined
-                }
-              >
-                {renderInline(item.text, sources, `li${i}-${k}`)}
+            {nestItems(block.items).map((entry, k) => (
+              <li key={k} className="pl-1">
+                {renderInline(entry.text, sources, `li${i}-${k}`)}
+                {entry.children.length > 0 ? (
+                  <ul className="marker:text-muted-foreground mt-1 grid list-disc gap-1 pl-5">
+                    {entry.children.map((child, c) => (
+                      <li
+                        key={c}
+                        className="pl-1"
+                        style={
+                          child.depth > 1
+                            ? {
+                                marginLeft: `${(child.depth - 1) * NESTED_INDENT_PX}px`,
+                              }
+                            : undefined
+                        }
+                      >
+                        {renderInline(child.text, sources, `li${i}-${k}-${c}`)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </li>
             ))}
           </List>
@@ -145,10 +156,6 @@ function renderMarkdown(text: string, sources: Source[]): ReactNode[] {
       }
     }
   });
-}
-
-function timeOf(iso: string): string {
-  return formatTime(iso);
 }
 
 export function MessageBubble({
@@ -171,7 +178,7 @@ export function MessageBubble({
           {msg.content}
         </div>
         <span className="text-muted-foreground text-xs tabular-nums">
-          {timeOf(msg.createdAt)}
+          {formatTime(msg.createdAt)}
         </span>
       </div>
     );
@@ -195,7 +202,7 @@ export function MessageBubble({
                 {cited.length} of {sources.length} retrieved passages cited
               </span>
             ) : null}
-            <span className="tabular-nums">{timeOf(msg.createdAt)}</span>
+            <span className="tabular-nums">{formatTime(msg.createdAt)}</span>
           </div>
         </div>
       ) : null}

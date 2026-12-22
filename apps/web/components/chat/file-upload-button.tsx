@@ -35,6 +35,8 @@ const ACCEPTED_TYPES = [
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.tiff']);
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+/** Files one question can carry. */
+export const MAX_ATTACHMENTS = 10;
 
 export interface AttachedFile {
   file: File;
@@ -71,8 +73,8 @@ export function FileUploadButton({
       // Reset the input so re-selecting the same file works
       if (inputRef.current) inputRef.current.value = '';
 
-      // Only process up to what is allowed (max 10 total)
-      const allowedCount = Math.max(0, 10 - attachments.length);
+      // Only process up to what is allowed.
+      const allowedCount = Math.max(0, MAX_ATTACHMENTS - attachments.length);
       const filesToProcess = files.slice(0, allowedCount);
 
       for (const file of filesToProcess) {

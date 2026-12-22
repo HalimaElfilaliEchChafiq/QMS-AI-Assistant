@@ -88,7 +88,24 @@ export function rowActionPriority(
 }
 
 /** Problems that block saving, one message per field. */
+// Rows are immutable (an edit makes a new object), so the problems of a row can be cached per object:
+// the grid asks for them several times per row per render.
+const problemCache = new WeakMap<
+  EditableRow,
+  Partial<Record<PfmeaField, string>>
+>();
+
 export function rowProblems(
+  row: EditableRow,
+): Partial<Record<PfmeaField, string>> {
+  const cached = problemCache.get(row);
+  if (cached) return cached;
+  const problems = computeRowProblems(row);
+  problemCache.set(row, problems);
+  return problems;
+}
+
+function computeRowProblems(
   row: EditableRow,
 ): Partial<Record<PfmeaField, string>> {
   const problems: Partial<Record<PfmeaField, string>> = {};

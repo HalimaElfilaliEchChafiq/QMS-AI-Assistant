@@ -58,6 +58,7 @@ import {
   rowProblems,
   toDraft,
 } from '~/lib/pfmea-grid';
+import { useUnsavedChangesGuard } from '~/lib/unsaved-changes';
 
 declare module '@tanstack/react-table' {
   interface TableMeta<TData extends RowData> {
@@ -140,6 +141,9 @@ const RATING_LABEL: Record<PfmeaRatingField, { short: string; long: string }> =
     detection: { short: 'D', long: 'Detection' },
   };
 const AP_RANK: Record<ActionPriority, number> = { H: 0, M: 1, L: 2 };
+
+/** How long an exported file's object URL lives before it is revoked. */
+const DOWNLOAD_URL_LIFETIME_MS = 60_000;
 
 const serialize = (rows: readonly EditableRow[]) =>
   JSON.stringify(rows.map(({ key: _key, ...rest }) => rest));
@@ -389,7 +393,11 @@ export function PfmeaGrid({
   const [saving, startSaving] = useTransition();
   const [exporting, setExporting] = useState(false);
   const rowsRef = useRef(rows);
-  rowsRef.current = rows;
+  useEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
+  // The row holding focus stays visible while it is edited, even if an edit makes it stop matching the filters.
+  const [pinnedKey, setPinnedKey] = useState<string | null>(null);
   // A fade on the right edge says more columns are off screen; it goes once the table is scrolled to the end.
   const scrollRef = useRef<HTMLDivElement>(null);
   const [moreRight, setMoreRight] = useState(false);
@@ -407,7 +415,8 @@ export function PfmeaGrid({
     (row: EditableRow) => rowActionPriority(row, apTable),
     [apTable],
   );
-  const dirty = serialize(rows) !== baseline;
+  const serialized = useMemo(() => serialize(rows), [rows]);
+  const dirty = serialized !== baseline;
   const problemRows = rows.filter(
     (r) => Object.keys(rowProblems(r)).length > 0,
   ).length;
@@ -427,9 +436,9 @@ export function PfmeaGrid({
       setRows((current) =>
         current.map((r) => (r.key === key ? { ...r, [field]: value } : r)),
       );
-      setStatus((s) =>
-        s.kind === 'saved' || s.kind === 'deleted' ? { kind: 'idle' } : s,
-      );
+      // Any edit clears the last message: a save error described rows that have changed,
+      // and the live "N rows need attention" count takes over.
+      setStatus((s) => (s.kind === 'idle' ? s : { kind: 'idle' }));
     },
     [],
   );
@@ -506,9 +515,11 @@ export function PfmeaGrid({
     () =>
       ordered.filter(
         (r) =>
-          (apFilter === 'all' || apOf(r) === apFilter) && matchesText(r, query),
+          r.key === pinnedKey ||
+          ((apFilter === 'all' || apOf(r) === apFilter) &&
+            matchesText(r, query)),
       ),
-    [ordered, apFilter, apOf, query],
+    [ordered, apFilter, apOf, query, pinnedKey],
   );
 
   const save = useCallback(() => {
@@ -552,7 +563,9 @@ export function PfmeaGrid({
   // Ctrl+S must respect the same conditions as the Save button.
   const canSave = dirty && !saving;
   const canSaveRef = useRef(canSave);
-  canSaveRef.current = canSave;
+  useEffect(() => {
+    canSaveRef.current = canSave;
+  }, [canSave]);
 
   async function exportExcel() {
     setExporting(true);
@@ -580,7 +593,8 @@ export function PfmeaGrid({
           response.headers.get('content-disposition') ?? '',
         )?.[1] ?? `PFMEA_${reportId}.xlsx`;
       link.click();
-      URL.revokeObjectURL(url);
+      // Revoked later: some browsers cancel a download whose URL is revoked at once.
+      setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_LIFETIME_MS);
     } catch {
       setStatus({
         kind: 'error',
@@ -603,12 +617,7 @@ export function PfmeaGrid({
     return () => window.removeEventListener('keydown', onKey);
   }, [save]);
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useUnsavedChangesGuard(dirty);
 
   const columns = useMemo<ColumnDef<EditableRow>[]>(() => {
     const text = (
@@ -758,7 +767,7 @@ export function PfmeaGrid({
               <button
                 type="button"
                 onClick={() => table.options.meta!.remove(row.original.key)}
-                className="text-muted-foreground hover:text-danger focus-visible:text-danger focus-visible:ring-ring flex h-8 w-8 items-center justify-center rounded-sm opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none"
+                className="text-muted-foreground hover:text-danger focus-visible:text-danger focus-visible:ring-ring flex h-8 w-8 items-center justify-center rounded-sm opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none pointer-coarse:opacity-100"
                 aria-label={`Delete row ${table.options.meta!.numberOf(row.original.key)}`}
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden />
@@ -955,7 +964,20 @@ export function PfmeaGrid({
               </tr>
             ))}
           </thead>
-          <tbody>
+          <tbody
+            onFocus={(e) =>
+              setPinnedKey(
+                (e.target as HTMLElement).closest<HTMLElement>('[data-row]')
+                  ?.dataset.row ?? null,
+              )
+            }
+            onBlur={(e) => {
+              const next = (
+                e.relatedTarget as HTMLElement | null
+              )?.closest<HTMLElement>('[data-row]');
+              if (!next) setPinnedKey(null);
+            }}
+          >
             {shown.length === 0 ? (
               <tr>
                 <td

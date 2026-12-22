@@ -94,9 +94,16 @@ export function ChatSidebar({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onDeleteSession(session.id)}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `Delete the conversation "${session.title}"? This cannot be undone.`,
+                        )
+                      )
+                        onDeleteSession(session.id);
+                    }}
                     aria-label={`Delete conversation ${session.title}`}
-                    className="text-muted-foreground hover:text-danger focus-visible:text-danger mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none"
+                    className="text-muted-foreground hover:text-danger focus-visible:text-danger mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none pointer-coarse:opacity-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden />
                   </button>

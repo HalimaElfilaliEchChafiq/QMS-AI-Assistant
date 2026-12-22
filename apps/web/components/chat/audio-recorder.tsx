@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Loader2, Mic, MicOff, Square } from 'lucide-react';
 
@@ -30,6 +30,26 @@ export function AudioRecorder({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const unmountedRef = useRef(false);
+  // The transcript goes to the latest callback, not the one captured when recording started.
+  const onTranscribedRef = useRef(onTranscribed);
+  useEffect(() => {
+    onTranscribedRef.current = onTranscribed;
+  }, [onTranscribed]);
+
+  // Leaving the page while recording releases the microphone and the timer.
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      if (timerRef.current) clearInterval(timerRef.current);
+      const recorder = mediaRecorderRef.current;
+      if (recorder) recorder.onstop = null;
+      if (recorder?.state === 'recording') recorder.stop();
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
 
   const startRecording = useCallback(async () => {
     setError(null);
@@ -41,6 +61,7 @@ export function AudioRecorder({
           sampleRate: 16000,
         },
       });
+      streamRef.current = stream;
 
       const mediaRecorder = new MediaRecorder(stream, {
         mimeType: MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
@@ -87,16 +108,19 @@ export function AudioRecorder({
 
           const data = await res.json();
 
+          if (unmountedRef.current) return;
           if (res.ok && data.text) {
-            onTranscribed(data.text);
+            onTranscribedRef.current(data.text);
           } else {
             setError(data.error || 'Transcription failed');
           }
         } catch {
           setError('Network error during transcription');
         } finally {
-          setState('idle');
-          setDuration(0);
+          if (!unmountedRef.current) {
+            setState('idle');
+            setDuration(0);
+          }
         }
       };
 
@@ -112,7 +136,7 @@ export function AudioRecorder({
       setError('Microphone access denied');
       setState('idle');
     }
-  }, [onTranscribed]);
+  }, []);
 
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current?.state === 'recording') {

@@ -24,7 +24,7 @@ import {
 } from '~/components/quality/table';
 import pathsConfig from '~/config/paths.config';
 
-const DISCIPLINES = 8;
+const DISCIPLINE_COUNT = 8;
 
 export interface EightDRow {
   id: string;
@@ -51,7 +51,7 @@ function DisciplineTrack({ done, closed }: { done: number; closed: boolean }) {
   return (
     <span className="flex items-center gap-2">
       <span className="flex gap-0.5" aria-hidden>
-        {Array.from({ length: DISCIPLINES }, (_, i) => (
+        {Array.from({ length: DISCIPLINE_COUNT }, (_, i) => (
           <span
             key={i}
             className={cn(
@@ -66,7 +66,7 @@ function DisciplineTrack({ done, closed }: { done: number; closed: boolean }) {
         ))}
       </span>
       <span className="text-muted-foreground text-xs tabular-nums">
-        {done} of {DISCIPLINES}
+        {done} of {DISCIPLINE_COUNT}
       </span>
     </span>
   );
@@ -113,7 +113,7 @@ export function EightDTable({ rows }: { rows: EightDRow[] }) {
       const order =
         typeof x === 'number' && typeof y === 'number'
           ? x - y
-          : String(x).localeCompare(String(y));
+          : String(x).localeCompare(String(y), undefined, { numeric: true });
       return sort.direction === 'asc' ? order : -order;
     });
   }, [rows, query, state, sort]);

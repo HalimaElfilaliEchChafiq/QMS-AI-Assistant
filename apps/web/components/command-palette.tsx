@@ -22,6 +22,10 @@ import { navigationFor } from '~/config/navigation.config';
 import pathsConfig from '~/config/paths.config';
 import type { Database } from '~/lib/database.types';
 import { paletteMatch } from '~/lib/palette-filter';
+import { confirmLeave } from '~/lib/unsaved-changes';
+
+/** Most recent records of each kind the palette lists. */
+const RECORD_LIMIT = 200;
 
 interface RecordLink {
   id: string;
@@ -66,6 +70,7 @@ export function CommandPalette({ isAdmin }: { isAdmin: boolean }) {
     pfmea: RecordLink[];
     eightD: RecordLink[];
   } | null>(null);
+  const [recordsFailed, setRecordsFailed] = useState(false);
   const [shortcut, setShortcut] = useState('Ctrl K');
 
   useEffect(() => {
@@ -80,44 +85,54 @@ export function CommandPalette({ isAdmin }: { isAdmin: boolean }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // Records are read each time the palette opens, so a report created since the last open is listed.
   useEffect(() => {
-    if (!open || records) return;
+    if (!open) return;
     let cancelled = false;
+    setRecordsFailed(false);
     void Promise.all([
       client
         .from('pfmea_reports')
         .select('id, process, product')
-        .order('created_at', { ascending: false }),
+        .order('created_at', { ascending: false })
+        .limit(RECORD_LIMIT),
       client
         .from('eight_d_reports')
         .select('id, reference, title')
-        .order('received_on', { ascending: false }),
-    ]).then(([pfmea, eightD]) => {
-      if (cancelled) return;
-      setRecords({
-        pfmea: (pfmea.data ?? []).map((r) => ({
-          id: r.id,
-          label: r.process,
-          detail: r.product,
-          href: `${pathsConfig.app.pfmea}/${r.id}`,
-        })),
-        eightD: (eightD.data ?? []).map((r) => ({
-          id: r.id,
-          label: r.reference,
-          detail: r.title,
-          href: `${pathsConfig.app.eightD}/${r.id}`,
-        })),
-      });
-    });
+        .order('received_on', { ascending: false })
+        .limit(RECORD_LIMIT),
+    ]).then(
+      ([pfmea, eightD]) => {
+        if (cancelled) return;
+        setRecordsFailed(Boolean(pfmea.error || eightD.error));
+        setRecords({
+          pfmea: (pfmea.data ?? []).map((r) => ({
+            id: r.id,
+            label: r.process,
+            detail: r.product,
+            href: `${pathsConfig.app.pfmea}/${r.id}`,
+          })),
+          eightD: (eightD.data ?? []).map((r) => ({
+            id: r.id,
+            label: r.reference,
+            detail: r.title,
+            href: `${pathsConfig.app.eightD}/${r.id}`,
+          })),
+        });
+      },
+      () => {
+        if (!cancelled) setRecordsFailed(true);
+      },
+    );
     return () => {
       cancelled = true;
     };
-  }, [open, records, client]);
+  }, [open, client]);
 
   const go = useCallback(
     (href: string) => {
       setOpen(false);
-      router.push(href);
+      if (confirmLeave()) router.push(href);
     },
     [router],
   );
@@ -149,6 +164,15 @@ export function CommandPalette({ isAdmin }: { isAdmin: boolean }) {
             <CommandInput placeholder="Search pages, PFMEAs and 8D reports" />
             <CommandList className="max-h-96">
               <CommandEmpty>Nothing matches.</CommandEmpty>
+              {recordsFailed ? (
+                <p
+                  role="status"
+                  className="text-muted-foreground px-3 py-2 text-xs"
+                >
+                  PFMEAs and 8D reports could not be loaded. Close and reopen
+                  the palette to try again.
+                </p>
+              ) : null}
               <CommandGroup heading="Pages">
                 {pagesFor(isAdmin).map((page) => {
                   const label = t(page.label, { defaultValue: page.label });
@@ -170,7 +194,8 @@ export function CommandPalette({ isAdmin }: { isAdmin: boolean }) {
                   {records.pfmea.map((r) => (
                     <CommandItem
                       key={r.id}
-                      value={`PFMEA ${r.label} ${r.detail}`}
+                      // The id keeps the value unique when two PFMEAs share a process and product.
+                      value={`PFMEA ${r.label} ${r.detail} ${r.id}`}
                       onSelect={() => go(r.href)}
                       className="gap-2"
                     >
@@ -188,7 +213,7 @@ export function CommandPalette({ isAdmin }: { isAdmin: boolean }) {
                   {records.eightD.map((r) => (
                     <CommandItem
                       key={r.id}
-                      value={`8D ${r.label} ${r.detail}`}
+                      value={`8D ${r.label} ${r.detail} ${r.id}`}
                       onSelect={() => go(r.href)}
                       className="gap-2"
                     >

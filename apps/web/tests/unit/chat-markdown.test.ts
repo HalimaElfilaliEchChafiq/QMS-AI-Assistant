@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseBlocks } from '~/lib/chat-markdown';
+import { nestItems, parseBlocks } from '~/lib/chat-markdown';
 
 describe('parseBlocks', () => {
   it('groups consecutive bullets into one list, even across a blank line', () => {
@@ -50,6 +50,22 @@ describe('parseBlocks', () => {
       { kind: 'paragraph', text: 'Text' },
       { kind: 'code', text: 'x = 1' },
       { kind: 'code', text: 'open' },
+    ]);
+  });
+});
+
+describe('nestItems', () => {
+  it('keeps the numbering of an ordered list when an item has a nested detail', () => {
+    const [list] = parseBlocks('3. third\n  - detail\n4. fourth');
+    expect(list?.kind).toBe('list');
+    const entries = nestItems(list!.kind === 'list' ? list!.items : []);
+    expect(entries.map((e) => e.text)).toEqual(['third', 'fourth']);
+    expect(entries[0]!.children).toEqual([{ text: 'detail', depth: 1 }]);
+  });
+
+  it('makes a nested item with no parent a top-level entry', () => {
+    expect(nestItems([{ text: 'orphan', depth: 1 }])).toEqual([
+      { text: 'orphan', children: [] },
     ]);
   });
 });

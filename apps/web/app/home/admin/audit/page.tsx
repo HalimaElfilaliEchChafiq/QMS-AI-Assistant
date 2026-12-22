@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 
@@ -121,8 +121,12 @@ export default function AuditTrailPage() {
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [now, setNow] = useState(0);
 
+  // Each request gets a number; only the latest one may update the table.
+  const requestRef = useRef(0);
   const fetchLogs = useCallback(
     async (page: number) => {
+      const request = ++requestRef.current;
+      const latest = () => requestRef.current === request;
       setLoading(true);
       setLoadError(null);
       const params = new URLSearchParams({
@@ -146,6 +150,7 @@ export default function AuditTrailPage() {
           pagination?: Pagination;
           error?: string;
         };
+        if (!latest()) return;
         if (!res.ok)
           return setLoadError(
             data.error ?? 'The audit trail could not be loaded.',
@@ -161,9 +166,9 @@ export default function AuditTrailPage() {
         );
         setNow(Date.now());
       } catch {
-        setLoadError('The server could not be reached.');
+        if (latest()) setLoadError('The server could not be reached.');
       } finally {
-        setLoading(false);
+        if (latest()) setLoading(false);
       }
     },
     [action, direction, period, person, search],
@@ -186,7 +191,7 @@ export default function AuditTrailPage() {
   }, []);
 
   useEffect(() => {
-    // Debounce typing in the search box; other filters apply at once.
+    // Every filter change waits 250 ms, so typing in the search box sends one request.
     const timer = setTimeout(() => void fetchLogs(1), 250);
     return () => clearTimeout(timer);
   }, [fetchLogs]);

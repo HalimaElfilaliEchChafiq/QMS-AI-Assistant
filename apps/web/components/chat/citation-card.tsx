@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { FileText } from 'lucide-react';
 
@@ -69,14 +69,21 @@ export function CitationChip({
   const pinned = useRef(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const show = () => {
+  const cancelClose = () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+  };
+  const show = () => {
+    cancelClose();
     setOpen(true);
   };
   const hide = () => {
     if (pinned.current) return;
+    // One pending close at a time: pointer-leave followed by blur must not leave a second timer behind.
+    cancelClose();
     closeTimer.current = setTimeout(() => setOpen(false), CLOSE_DELAY_MS);
   };
+  useEffect(() => cancelClose, []);
 
   return (
     <Popover
@@ -100,7 +107,7 @@ export function CitationChip({
           }}
           aria-label={`Source ${label}: ${source.documentTitle}${source.clause ? `, clause ${source.clause}` : ''}`}
           className={cn(
-            'border-border bg-surface-sunken text-muted-foreground mx-0.5 inline-flex h-4.5 items-center rounded-sm border px-1 align-baseline text-[0.7rem] leading-none font-medium tabular-nums',
+            'border-border bg-surface-sunken text-muted-foreground mx-0.5 inline-flex h-4.5 items-center rounded-sm border px-1 align-baseline text-xs leading-none font-medium tabular-nums',
             'hover:border-primary hover:text-primary focus-visible:border-primary focus-visible:text-primary focus-visible:outline-none',
             open && 'border-primary text-primary',
           )}

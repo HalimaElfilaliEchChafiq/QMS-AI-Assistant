@@ -328,6 +328,17 @@ export default function VerifyPage() {
     () => available.filter((c) => selected.includes(c.clause)),
     [available, selected],
   );
+  // Switching to ISO 9001 drops the IATF-only selections, so the limit counts what is shown
+  // and they do not come back unseen when switching back.
+  useEffect(() => {
+    if (!catalogue) return;
+    const shown = new Set(available.map((c) => c.clause));
+    setSelected((current) =>
+      current.every((c) => shown.has(c))
+        ? current
+        : current.filter((c) => shown.has(c)),
+    );
+  }, [available, catalogue]);
 
   const groups = useMemo(() => {
     const needle = filter.trim().toLowerCase();

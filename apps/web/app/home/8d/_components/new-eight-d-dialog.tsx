@@ -92,7 +92,15 @@ export function NewEightDDialog({ today }: { today: string }) {
             report page.
           </DialogDescription>
         </DialogHeader>
-        <form action={submit} className="grid gap-3" noValidate>
+        <form
+          // onSubmit, not action: a form action resets uncontrolled fields when it ends, and an error must keep what was typed.
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit(new FormData(e.currentTarget));
+          }}
+          className="grid gap-3"
+          noValidate
+        >
           {FIELDS.map((f) => (
             <div key={f.name} className="grid gap-1.5">
               <Label htmlFor={`new-8d-${f.name}`}>

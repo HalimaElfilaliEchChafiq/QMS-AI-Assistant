@@ -68,6 +68,8 @@ const PRIORITY_STYLE: Record<string, string> = {
   low: 'text-muted-foreground',
 };
 const LIST_SKELETONS = 3;
+/** How long an exported file's object URL lives before it is revoked. */
+const DOWNLOAD_URL_LIFETIME_MS = 60_000;
 
 function parseJson<T>(value: T | string): T | string {
   if (typeof value !== 'string') return value;
@@ -181,7 +183,8 @@ async function download(body: object, filename: string): Promise<boolean> {
   a.href = url;
   a.download = filename;
   a.click();
-  URL.revokeObjectURL(url);
+  // Revoked later: some browsers cancel a download whose URL is revoked at once.
+  setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_LIFETIME_MS);
   return true;
 }
 

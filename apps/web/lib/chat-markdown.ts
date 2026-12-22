@@ -89,3 +89,26 @@ export function parseBlocks(text: string): Block[] {
   while (blocks.at(-1)?.kind === 'gap') blocks.pop();
   return blocks;
 }
+
+export interface ListEntry {
+  text: string;
+  /** Nested items under this one, in order, with their depth below it (1 = directly under). */
+  children: ListItem[];
+}
+
+/**
+ * Groups nested items under the top-level item they follow, so a nested
+ * detail renders inside its parent's <li> and does not advance the numbering
+ * of an ordered list ("3. third / - detail / 4. fourth" stays 3, 4). Nested
+ * items before any top-level item become top-level entries.
+ */
+export function nestItems(items: readonly ListItem[]): ListEntry[] {
+  const entries: ListEntry[] = [];
+  for (const item of items) {
+    const parent = entries.at(-1);
+    if (item.depth > 0 && parent)
+      parent.children.push({ text: item.text, depth: item.depth });
+    else entries.push({ text: item.text, children: [] });
+  }
+  return entries;
+}

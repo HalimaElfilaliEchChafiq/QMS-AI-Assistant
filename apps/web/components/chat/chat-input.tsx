@@ -6,11 +6,15 @@ import { Send } from 'lucide-react';
 
 import { AudioRecorder } from './audio-recorder';
 import type { AttachedFile } from './file-upload-button';
-import { AttachmentPreview, FileUploadButton } from './file-upload-button';
+import {
+  AttachmentPreview,
+  FileUploadButton,
+  MAX_ATTACHMENTS,
+} from './file-upload-button';
 
 /** Tallest the question box grows before it scrolls. */
 const MAX_TEXTAREA_PX = 160;
-export const MAX_ATTACHMENTS = 10;
+export { MAX_ATTACHMENTS };
 
 /**
  * The question composer: one bordered unit with the text on top and the tools
@@ -56,18 +60,25 @@ export function ChatInput({
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      onSend();
+      if (canSend) onSend();
     }
   };
 
+  // Read the latest text when the transcript arrives, not the text at the start of the recording.
+  const valueRef = useRef(value);
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
   const handleTranscribed = useCallback(
     (text: string) => {
-      onChange(value ? `${value} ${text}` : text);
+      const current = valueRef.current;
+      onChange(current ? `${current} ${text}` : text);
     },
-    [value, onChange],
+    [onChange],
   );
 
   const extracting = attachments.filter((a) => a.extracting);
+  const canSend = Boolean(value.trim()) && !disabled && extracting.length === 0;
 
   return (
     <div className="bg-surface border-t px-4 pt-3 pb-4">
@@ -118,7 +129,12 @@ export function ChatInput({
           <button
             type="button"
             onClick={onSend}
-            disabled={!value.trim() || disabled}
+            disabled={!canSend}
+            title={
+              extracting.length > 0
+                ? 'Wait until the attached files are read'
+                : undefined
+            }
             aria-label="Send question"
             className="bg-primary text-primary-foreground focus-visible:ring-ring disabled:bg-muted disabled:text-muted-foreground ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed sm:ml-0"
           >

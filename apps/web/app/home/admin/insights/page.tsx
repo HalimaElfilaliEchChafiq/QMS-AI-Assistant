@@ -115,7 +115,7 @@ function InsightRow({
               <Button
                 size="icon"
                 variant="ghost"
-                className="text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
+                className="text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
                 aria-label={`Delete insight: ${headline}`}
                 onClick={() => setConfirming(true)}
               >

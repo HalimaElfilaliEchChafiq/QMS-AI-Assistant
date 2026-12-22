@@ -369,12 +369,15 @@ export function CoverageHeatmapView({
                         title={`${rows.label(clause)} in ${p.name}: ${cell.audits} audit${cell.audits === 1 ? '' : 's'} (${cell.months.map(formatMonth).join(', ')})`}
                       >
                         {cell.audits}
+                        {/* The months are in the tooltip for the pointer; screen readers get them here. */}
+                        <span className="sr-only">
+                          {` audit${cell.audits === 1 ? '' : 's'}: ${cell.months.map(formatMonth).join(', ')}`}
+                        </span>
                       </span>
                     ) : (
-                      <span
-                        className="bg-surface-sunken block h-6 rounded-sm"
-                        aria-label="not in scope"
-                      />
+                      <span className="bg-surface-sunken block h-6 rounded-sm">
+                        <span className="sr-only">Not in scope</span>
+                      </span>
                     )}
                   </td>
                 );
