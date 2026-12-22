@@ -25,7 +25,7 @@ A plant quality engineer or quality manager at an automotive supplier, working o
 - Every list and table: sortable columns, a filter bar, an empty state with one action, skeleton rows while loading.
 
 ## Type
-Inter (variable, SIL OFL 1.1) for the interface and JetBrains Mono (SIL OFL 1.1) for clause numbers, ratings, ids and code, both loaded with `next/font` (self-hosted, `font-display: swap`, size-adjusted fallback, so no layout shift). Status: Inter is already loaded by `apps/web/lib/fonts.ts`; JetBrains Mono is added with the phase 6 screens. Tabular numerals (`font-variant-numeric: tabular-nums`) on every metric and rating.
+Inter (variable, SIL OFL 1.1) for the interface and JetBrains Mono (SIL OFL 1.1) for clause numbers, ratings, ids and code, both loaded with `next/font` (self-hosted, `font-display: swap`, size-adjusted fallback, so no layout shift). Both are loaded by `apps/web/lib/fonts.ts` (`--font-inter`, `--font-jetbrains-mono`) and mapped to Tailwind's `font-sans`, `font-heading` and `font-mono` in `theme.css`. Tabular numerals (`font-variant-numeric: tabular-nums`) on every metric and rating.
 
 | Token | Size / line height | Weight | Use |
 |---|---|---|---|
@@ -38,7 +38,7 @@ Inter (variable, SIL OFL 1.1) for the interface and JetBrains Mono (SIL OFL 1.1)
 | mono | 13 / 20 | 450 | Clause numbers, S/O/D, ids |
 
 ## Colour
-All raw colours live in `apps/web/styles/tokens.css`; components are to use the `--qp-*` variables or the shadcn variables mapped to them, and a CI grep is to fail on hex colours elsewhere (C.5). Status: the token file and its contrast check exist; importing it into the theme, mapping the shadcn variables and adding the CI grep are part of phase 6, so today's screens still use the MakerKit theme.
+All raw colours live in `apps/web/styles/tokens.css`. The shadcn variables are aliases of the `--qp-*` tokens (`shadcn-ui.css`), and Tailwind exposes the status, Action Priority and heat-map colours (`bg-ap-high-bg text-ap-high`, `text-success`, `bg-seq-3`, ...). `scripts/check_colors.py` fails on hex values, colour functions and Tailwind palette utilities anywhere else (C.5). Status: shared primitives are clean; the page-level hits (106 lines) are the screens being redesigned, and the check joins CI when they reach zero.
 
 - Neutral ramp: warm grey, `--qp-n0` to `--qp-n950`. Background `--qp-bg` (n25), surfaces white, borders `--qp-border`.
 - One accent: `--qp-accent` #2550C4 (light) / #7A9CF0 (dark) for primary actions, links, focus and selection.
