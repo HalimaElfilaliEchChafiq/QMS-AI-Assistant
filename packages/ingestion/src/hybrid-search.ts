@@ -111,6 +111,7 @@ type WarnSink = (message: string, error: unknown) => void;
 export class HybridSearch {
   private mode: SearchMode = 'hybrid';
   private reranked = false;
+  private embeddingModelId: string | null = null;
 
   /**
    * @param embeddingProvider optional fixed provider (tests, ingestion); it is
@@ -127,6 +128,11 @@ export class HybridSearch {
   /** Which retrieval mode the last search used. */
   get lastMode(): SearchMode {
     return this.mode;
+  }
+
+  /** Registry id of the model that embedded the last query; null when the last search was lexical only. */
+  get lastEmbeddingModelId(): string | null {
+    return this.embeddingModelId;
   }
 
   /** Whether the last search was re-ordered by the cross-encoder. */
@@ -156,6 +162,7 @@ export class HybridSearch {
     const firstStage = this.reranker ? Math.max(limit, options?.rerankCandidates ?? DEFAULT_RERANK_CANDIDATES) : limit;
     const fetchCount = filters && Object.values(filters).some(Boolean) ? firstStage * FILTER_OVERFETCH : firstStage;
     const embedded = await this.queryEmbedding(query);
+    this.embeddingModelId = embedded?.modelId ?? null;
 
     let rows: SearchResult[];
     if (embedded) {

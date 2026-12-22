@@ -26,6 +26,7 @@ Abstention:
 
 ## Consequences
 - Out of fold: abstention accuracy 0.941, answer rate 0.939, Brier score 0.051, expected calibration error 0.053; all 14 unanswerable questions refused. The old guard: abstention accuracy 0.000.
+- Amendment (2026-12-22, ADR 0013): similarity scales differ between embedding models, so the model file records the embedding model it was fitted on (`embeddingModelId`) and the legacy rule decides when a search used another one. Refitted on BGE-M3 retrieval: abstention accuracy 0.909 [0.79, 1.00], answer rate 0.940, Brier 0.054, ECE 0.025; 14 of 14 unanswerable and 16 of 19 no-clearance questions refused (17 of 19 with nomic). Source: `reports/abstention.md`.
 - The calibration set is small (116 queries) and synthetic, written by the author of the corpus. The weights must be refitted on real plant questions before the probabilities are trusted; refitting is one command.
 - The reranker needs a Python service and about 1.2 GB of GPU memory. CI does not run it; the evaluation gate there checks hybrid retrieval and leakage.
 - Open: ONNX Runtime or TensorRT inference and a smaller candidate pool, to reach the 150 ms budget.

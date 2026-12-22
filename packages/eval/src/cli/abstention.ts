@@ -106,6 +106,7 @@ const model: AbstentionModel = abstentionModelSchema.parse({
   bias: fit.bias,
   threshold: DECISION_THRESHOLD,
   requiresReranker: featureNames.some((n) => n.startsWith('rerank') || n === 'topRerank'),
+  embeddingModelId: saved.run.embeddingModel,
   provenance: { command: context.command, commit: context.commit, date: context.date, samples: samples.length, run: values.run },
 });
 

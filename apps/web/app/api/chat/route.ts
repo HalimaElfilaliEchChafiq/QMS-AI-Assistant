@@ -144,7 +144,7 @@ export async function POST(request: NextRequest) {
 
     // 6-7. Calibrated abstention (reports/abstention.md): features come from
     // the raw ranking, as at fit time, not from the diversified list.
-    const abstention = decideAbstention(getAbstentionModel(), searchResultsRaw, search.lastReranked);
+    const abstention = decideAbstention(getAbstentionModel(), searchResultsRaw, search.lastReranked, search.lastEmbeddingModelId);
     const guardPassed = abstention.answer;
     const confidenceResult = { level: confidenceFromDecision(abstention), score: abstention.probability };
 

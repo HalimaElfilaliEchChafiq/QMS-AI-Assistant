@@ -79,6 +79,7 @@ describe('HybridSearch', () => {
     const results = await search.search('calibration interval', undefined, { limit: 5 });
 
     expect(search.lastMode).toBe('hybrid');
+    expect(search.lastEmbeddingModelId).toBe(ACTIVE.id);
     expect(rpcCalls).toHaveLength(1);
     expect(rpcCalls[0]).toMatchObject({ fn: 'search_chunks_hybrid', args: { query_model_id: ACTIVE.id, match_count: 5, search_query: 'calibration interval' } });
     expect(rpcCalls[0]!.args.query_embedding).toBe('[0.1,0.2,0.3]');
@@ -108,6 +109,7 @@ describe('HybridSearch', () => {
     const results = await search.search('q');
 
     expect(search.lastMode).toBe('lexical');
+    expect(search.lastEmbeddingModelId).toBeNull();
     expect(rpcCalls.map((c) => c.fn)).toEqual(['search_chunks_bm25']);
     expect(warnings[0]).toBeInstanceOf(EmbeddingModelMismatchError);
     expect(results[0]).toMatchObject({ similarity: 0, fulltextRank: 0.4, document: { title: 'Doc' } });

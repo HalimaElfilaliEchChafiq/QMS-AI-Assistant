@@ -64,6 +64,12 @@ export const abstentionModelSchema = z
     threshold: z.number().min(0).max(1),
     /** True when the features include cross-encoder scores. */
     requiresReranker: z.boolean(),
+    /**
+     * Registry id of the embedding model whose similarities the model was
+     * fitted on. Similarity scales differ between embedding models, so the
+     * model does not apply to searches embedded by another one.
+     */
+    embeddingModelId: z.string().min(1).optional(),
     provenance: z.object({
       command: z.string(),
       commit: z.string(),
@@ -100,11 +106,22 @@ export interface AbstentionDecision {
 
 /**
  * Answer or abstain. Uses the calibrated model when it applies to these
- * results; otherwise the legacy similarity rule, and says so.
+ * results (reranked if it needs the reranker, embedded by the model it was
+ * fitted on); otherwise the legacy similarity rule, and says so.
+ *
+ * @param embeddingModelId registry id of the model that embedded the query,
+ *   null for a lexical-only search; undefined skips the check (callers that
+ *   cannot know it).
  */
-export function decideAbstention(model: AbstentionModel | null, results: RetrievalSignal[], reranked: boolean): AbstentionDecision {
+export function decideAbstention(
+  model: AbstentionModel | null,
+  results: RetrievalSignal[],
+  reranked: boolean,
+  embeddingModelId?: string | null,
+): AbstentionDecision {
   if (results.length === 0) return { answer: false, probability: model ? 0 : null, method: model ? 'calibrated' : 'legacy' };
-  if (!model || (model.requiresReranker && !reranked)) return { answer: legacyGuard(results), probability: null, method: 'legacy' };
+  const wrongEmbedder = model?.embeddingModelId !== undefined && embeddingModelId !== undefined && embeddingModelId !== model.embeddingModelId;
+  if (!model || (model.requiresReranker && !reranked) || wrongEmbedder) return { answer: legacyGuard(results), probability: null, method: 'legacy' };
   const probability = answerProbability(model, results);
   return { answer: probability >= model.threshold, probability, method: 'calibrated' };
 }
