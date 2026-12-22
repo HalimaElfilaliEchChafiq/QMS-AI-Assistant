@@ -41,4 +41,6 @@ pnpm test:integration       # ingestion and retrieval against the local database
 
 ## License
 
-See [LICENSE](LICENSE).
+Built on MakerKit's open-source Next.js Supabase Lite starter (MIT).
+
+MIT. See [LICENSE](LICENSE), which keeps MakerKit's copyright notice next to the author's.

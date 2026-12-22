@@ -1,5 +1,5 @@
 {
-  "name": "next-supabase-saas-kit-turbo-lite",
+  "name": "qualitypilot",
   "version": "0.2.3",
   "private": true,
   "sideEffects": false,
@@ -7,8 +7,8 @@
     "node": ">=v18.18.0"
   },
   "author": {
-    "url": "https://makerkit.dev",
-    "name": "MakerKit"
+    "url": "https://github.com/HalimaElfilaliEchChafiq",
+    "name": "Halima Elfilali Ech-Chafiq"
   },
   "scripts": {
     "preinstall": "pnpm run --filter scripts requirements",

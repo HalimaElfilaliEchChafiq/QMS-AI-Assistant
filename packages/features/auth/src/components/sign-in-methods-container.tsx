@@ -2,14 +2,10 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import type { Provider } from '@supabase/supabase-js';
-
 import { isBrowser } from '@kit/shared/utils';
 import { If } from '@kit/ui/if';
-import { Separator } from '@kit/ui/separator';
 
 import { MagicLinkAuthContainer } from './magic-link-auth-container';
-import { OauthProviders } from './oauth-providers';
 import { PasswordSignInContainer } from './password-sign-in-container';
 
 export function SignInMethodsContainer(props: {
@@ -21,7 +17,6 @@ export function SignInMethodsContainer(props: {
   providers: {
     password: boolean;
     magicLink: boolean;
-    oAuth: Provider[];
   };
 }) {
   const router = useRouter();
@@ -48,18 +43,6 @@ export function SignInMethodsContainer(props: {
         />
       </If>
 
-      <If condition={props.providers.oAuth.length}>
-        <Separator />
-
-        <OauthProviders
-          enabledProviders={props.providers.oAuth}
-          shouldCreateUser={false}
-          paths={{
-            callback: props.paths.callback,
-            returnPath: props.paths.home,
-          }}
-        />
-      </If>
     </>
   );
 }

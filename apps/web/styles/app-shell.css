@@ -1,8 +1,8 @@
 /*
-* makerkit.css
+* app-shell.css
 *
-* Makerkit-specific global styles
-* Use this file to add any global styles that are specific to Makerkit's components
+* Global styles for the application shell components (inherited from the
+* MakerKit Lite starter, MIT), expressed with the design tokens.
  */
 
 /*

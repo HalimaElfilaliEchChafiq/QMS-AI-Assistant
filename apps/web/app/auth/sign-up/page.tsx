@@ -32,7 +32,6 @@ function SignUpPage() {
 
       <SignUpMethodsContainer
         providers={authConfig.providers}
-        displayTermsCheckbox={authConfig.displayTermsCheckbox}
         paths={paths}
       />
 

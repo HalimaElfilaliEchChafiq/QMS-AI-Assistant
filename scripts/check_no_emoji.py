@@ -35,12 +35,33 @@ def tracked_files() -> list[str]:
     return [p for p in out.decode("utf-8").split("\0") if p and not EXCLUDED.search(p)]
 
 
+# Escaped emoji hide from a plain scan: a JSON or JavaScript surrogate pair
+# (backslash-u high surrogate, backslash-u low surrogate) or a JavaScript code
+# point escape (backslash-u with the code point in braces).
+SURROGATE_PAIR = re.compile(r"\\u(d[89ab][0-9a-f]{2})\\u(d[c-f][0-9a-f]{2})", re.IGNORECASE)
+CODE_POINT = re.compile(r"\\u\{([0-9a-f]{4,6})\}", re.IGNORECASE)
+
+
+def decode_escapes(line: str) -> str:
+    """Return the characters that escaped emoji in `line` stand for."""
+    decoded = [
+        chr(0x10000 + ((int(high, 16) - 0xD800) << 10) + (int(low, 16) - 0xDC00))
+        for high, low in SURROGATE_PAIR.findall(line)
+    ]
+    decoded += [chr(int(code, 16)) for code in CODE_POINT.findall(line) if int(code, 16) <= 0x10FFFF]
+    return "".join(decoded)
+
+
+def has_emoji(line: str) -> bool:
+    return bool(EMOJI.search(line) or EMOJI.search(decode_escapes(line)))
+
+
 def scan(path: Path) -> list[tuple[int, str]]:
     try:
         text = path.read_text(encoding="utf-8")
     except (UnicodeDecodeError, FileNotFoundError, IsADirectoryError):
         return []
-    return [(n, line.strip()) for n, line in enumerate(text.splitlines(), 1) if EMOJI.search(line)]
+    return [(n, line.strip()) for n, line in enumerate(text.splitlines(), 1) if has_emoji(line)]
 
 
 def main(argv: list[str]) -> int:
