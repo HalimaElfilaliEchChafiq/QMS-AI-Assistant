@@ -1,4 +1,17 @@
-import { ClipboardCheck, FileSearch, FileUp, Gauge, GitBranch, LineChart, MessageSquare, ScrollText, Settings, ShieldCheck, User, Users } from 'lucide-react';
+import {
+  ClipboardCheck,
+  FileSearch,
+  FileUp,
+  Gauge,
+  GitBranch,
+  LineChart,
+  MessageSquare,
+  ScrollText,
+  Settings,
+  ShieldCheck,
+  User,
+  Users,
+} from 'lucide-react';
 import { z } from 'zod';
 
 import { NavigationConfigSchema } from '@kit/ui/navigation-schema';
@@ -87,7 +100,7 @@ const routes = [
         Icon: <LineChart className={iconClasses} />,
       },
       {
-        label: 'LLM Settings',
+        label: 'Model settings',
         path: pathsConfig.app.adminSettings,
         Icon: <Settings className={iconClasses} />,
       },
@@ -101,5 +114,3 @@ export const navigationConfig = NavigationConfigSchema.parse({
   // Expanded unless NEXT_PUBLIC_HOME_SIDEBAR_COLLAPSED=true.
   sidebarCollapsed: process.env.NEXT_PUBLIC_HOME_SIDEBAR_COLLAPSED ?? 'false',
 });
-
-
