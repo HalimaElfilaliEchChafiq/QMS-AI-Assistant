@@ -11,9 +11,11 @@
  *   - owner / admin / full control → high
  *
  * The mapping is configurable via the SHAREPOINT_CRITICALITY_MAP
- * environment variable (JSON format).
+ * environment variable (JSON format, validated; an invalid value is an error).
  * -------------------------------------------------------
  */
+
+import { z } from 'zod';
 
 import type { SharePointPermission } from './sharepoint-connector';
 
@@ -36,38 +38,53 @@ export interface CriticalityMapConfig {
 // Default mapping
 // ---------------------------------------------------------------------------
 
-const DEFAULT_CRITICALITY_MAP: CriticalityMapConfig = {
+export const DEFAULT_CRITICALITY_MAP: CriticalityMapConfig = {
   low: ['read', 'viewer', 'restricted view', 'limited access'],
   medium: ['write', 'contribute', 'contributor', 'member', 'edit'],
   high: ['owner', 'full control', 'admin', 'design', 'manage hierarchy'],
 };
 
-/**
- * Load the criticality mapping from environment or use defaults.
- *
- * SHAREPOINT_CRITICALITY_MAP should be a JSON string like:
- * {"low":["read"],"medium":["write","contribute"],"high":["owner","full control"]}
- */
-export function loadCriticalityMap(): CriticalityMapConfig {
-  const envMap = process.env.SHAREPOINT_CRITICALITY_MAP;
-
-  if (envMap) {
-    try {
-      const parsed = JSON.parse(envMap) as Partial<CriticalityMapConfig>;
-
-      return {
-        low: parsed.low ?? DEFAULT_CRITICALITY_MAP.low,
-        medium: parsed.medium ?? DEFAULT_CRITICALITY_MAP.medium,
-        high: parsed.high ?? DEFAULT_CRITICALITY_MAP.high,
-      };
-    } catch {
-      console.warn(
-        '[SharePoint] Invalid SHAREPOINT_CRITICALITY_MAP JSON, using defaults.',
-      );
-    }
+/** SHAREPOINT_CRITICALITY_MAP is set but is not a valid mapping. */
+export class InvalidCriticalityMapError extends Error {
+  constructor(detail: string) {
+    super(`SHAREPOINT_CRITICALITY_MAP is invalid: ${detail}`);
+    this.name = 'InvalidCriticalityMapError';
   }
+}
 
-  return DEFAULT_CRITICALITY_MAP;
+const roleList = z.array(z.string().trim().min(1)).min(1);
+const criticalityMapSchema = z
+  .object({ low: roleList.optional(), medium: roleList.optional(), high: roleList.optional() })
+  .strict();
+
+/**
+ * Load the criticality mapping from the environment, or the defaults when it
+ * is unset. SHAREPOINT_CRITICALITY_MAP is a JSON object such as
+ * {"low":["read"],"medium":["write","contribute"],"high":["owner","full control"]};
+ * levels it omits keep their defaults.
+ *
+ * An invalid value throws instead of falling back to the defaults: a silent
+ * fallback could give a sensitive document a lower criticality than intended.
+ */
+export function loadCriticalityMap(env: Record<string, string | undefined> = process.env): CriticalityMapConfig {
+  const raw = env.SHAREPOINT_CRITICALITY_MAP;
+  if (!raw?.trim()) return DEFAULT_CRITICALITY_MAP;
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    throw new InvalidCriticalityMapError('not valid JSON');
+  }
+  const parsed = criticalityMapSchema.safeParse(json);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]!;
+    throw new InvalidCriticalityMapError(`${issue.path.join('.') || 'value'}: ${issue.message}`);
+  }
+  return {
+    low: parsed.data.low ?? DEFAULT_CRITICALITY_MAP.low,
+    medium: parsed.data.medium ?? DEFAULT_CRITICALITY_MAP.medium,
+    high: parsed.data.high ?? DEFAULT_CRITICALITY_MAP.high,
+  };
 }
 
 /**
@@ -83,8 +100,8 @@ export function loadCriticalityMap(): CriticalityMapConfig {
  */
 export function mapPermissionsToCriticality(
   permissions: SharePointPermission[],
+  critMap: CriticalityMapConfig = loadCriticalityMap(),
 ): CriticalityLevel {
-  const critMap = loadCriticalityMap();
 
   // Collect all role strings (lowercased) from all permission entries
   const allRoles: string[] = [];
@@ -115,11 +132,10 @@ export function mapPermissionsToCriticality(
 /**
  * Get a human-readable description of the mapping for display in admin UI.
  */
-export function getCriticalityMapDescription(): {
+export function getCriticalityMapDescription(map: CriticalityMapConfig = loadCriticalityMap()): {
   map: CriticalityMapConfig;
   description: string;
 } {
-  const map = loadCriticalityMap();
 
   const description = [
     `LOW  ← SharePoint roles: ${map.low.join(', ')}`,

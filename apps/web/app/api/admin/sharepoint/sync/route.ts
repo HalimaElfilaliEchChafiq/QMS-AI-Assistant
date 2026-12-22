@@ -29,7 +29,7 @@ import {
   listDriveItems,
   loadSharePointConfig,
 } from '@kit/ingestion/sharepoint-connector';
-import { mapPermissionsToCriticality } from '@kit/ingestion/sharepoint-permissions';
+import { type CriticalityMapConfig, loadCriticalityMap, mapPermissionsToCriticality } from '@kit/ingestion/sharepoint-permissions';
 import { extractTextFromBuffer, detectLanguage } from '@kit/ingestion/text-extractor';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
@@ -77,10 +77,13 @@ export async function POST() {
       );
     }
 
-    // Load config (will throw if incomplete)
+    // Load config and the criticality map (both throw if invalid) before any
+    // document is touched: the sync deletes a changed document before re-adding it.
     let config: SharePointConfig;
+    let criticalityMap: CriticalityMapConfig;
     try {
       config = loadSharePointConfig();
+      criticalityMap = loadCriticalityMap();
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Configuration error';
       return NextResponse.json({ error: msg }, { status: 400 });
@@ -154,7 +157,7 @@ export async function POST() {
 
         // 3b. Get permissions and map to criticality
         const permissions = await getFilePermissions(config, item.id);
-        const criticality = mapPermissionsToCriticality(permissions);
+        const criticality = mapPermissionsToCriticality(permissions, criticalityMap);
 
         // 3c. Extract text
         const extracted = await extractTextFromBuffer(fileBuffer, item.name);

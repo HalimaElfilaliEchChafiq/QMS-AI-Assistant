@@ -16,7 +16,7 @@ import {
   loadSharePointConfig,
   testConnection,
 } from '@kit/ingestion/sharepoint-connector';
-import { getCriticalityMapDescription } from '@kit/ingestion/sharepoint-permissions';
+import { InvalidCriticalityMapError, getCriticalityMapDescription } from '@kit/ingestion/sharepoint-permissions';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
@@ -80,6 +80,10 @@ export async function GET() {
       },
     });
   } catch (err) {
+    if (err instanceof InvalidCriticalityMapError) {
+      // Administrators only reach this point; the message names the faulty setting, not its value.
+      return NextResponse.json({ error: err.message }, { status: 500 });
+    }
     console.error('[API /api/admin/sharepoint/config GET] Error:', err);
     return NextResponse.json(
       { error: 'Internal server error' },

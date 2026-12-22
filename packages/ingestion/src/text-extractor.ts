@@ -15,46 +15,39 @@ export interface ExtractedText {
   format: 'pdf' | 'docx' | 'txt' | 'md' | 'unknown';
 }
 
-/**
- * Extract text from a file based on its extension.
- *
- * Supported formats:
- * - .pdf → via pdf-parse
- * - .docx → via mammoth
- * - .txt / .md → direct read as UTF-8
- */
-export async function extractText(filePath: string): Promise<ExtractedText> {
-  const ext = extname(filePath).toLowerCase();
+const SUPPORTED = ['.pdf', '.docx', '.txt', '.md'] as const;
+type SupportedExtension = (typeof SUPPORTED)[number];
 
-  switch (ext) {
-    case '.pdf':
-      return extractFromPdf(filePath);
-    case '.docx':
-      return extractFromDocx(filePath);
-    case '.txt':
-    case '.md':
-      return extractFromPlainText(filePath, ext === '.md' ? 'md' : 'txt');
-    default:
-      throw new Error(
-        `Unsupported file format: ${ext}. Supported: .pdf, .docx, .txt, .md`,
-      );
+export class UnsupportedFormatError extends Error {
+  constructor(readonly extension: string) {
+    super(`Unsupported file format: ${extension || '(none)'}. Supported: ${SUPPORTED.join(', ')}`);
+    this.name = 'UnsupportedFormatError';
   }
 }
 
-/**
- * Extract text from an in-memory buffer.
- * Used by the Verify mode for temporary document uploads
- * that should NOT be persisted to storage.
- *
- * @param buffer  The raw file bytes
- * @param filename  Original filename (used to detect format via extension)
- */
-export async function extractTextFromBuffer(
-  buffer: Buffer,
-  filename: string,
-): Promise<ExtractedText> {
+function supportedExtension(filename: string): SupportedExtension {
   const ext = extname(filename).toLowerCase();
+  if (!(SUPPORTED as readonly string[]).includes(ext)) throw new UnsupportedFormatError(ext);
+  return ext as SupportedExtension;
+}
 
+/**
+ * Extract text from a file based on its extension (.pdf via pdf-parse,
+ * .docx via mammoth, .txt and .md as UTF-8). The extension is checked before
+ * the file is read.
+ */
+export async function extractText(filePath: string): Promise<ExtractedText> {
+  supportedExtension(filePath);
+  return extractTextFromBuffer(await readFile(filePath), filePath);
+}
+
+/**
+ * Extract text from an in-memory buffer; the filename's extension selects the
+ * format. Used for uploads that are not persisted (Verify mode) and for files
+ * downloaded from SharePoint.
+ */
+export async function extractTextFromBuffer(buffer: Buffer, filename: string): Promise<ExtractedText> {
+  const ext = supportedExtension(filename);
   switch (ext) {
     case '.pdf': {
       const pdfParse = (await import('pdf-parse')).default;
@@ -68,55 +61,8 @@ export async function extractTextFromBuffer(
     }
     case '.txt':
     case '.md':
-      return {
-        text: buffer.toString('utf-8').trim(),
-        format: ext === '.md' ? 'md' : 'txt',
-      };
-    default:
-      throw new Error(
-        `Unsupported file format: ${ext}. Supported: .pdf, .docx, .txt, .md`,
-      );
+      return { text: buffer.toString('utf-8').trim(), format: ext === '.md' ? 'md' : 'txt' };
   }
-}
-
-/**
- * Extract text from a PDF file.
- */
-async function extractFromPdf(filePath: string): Promise<ExtractedText> {
-  const pdfParse = (await import('pdf-parse')).default;
-  const buffer = await readFile(filePath);
-  const data = await pdfParse(buffer);
-  return {
-    text: data.text.trim(),
-    format: 'pdf',
-  };
-}
-
-/**
- * Extract text from a DOCX file.
- */
-async function extractFromDocx(filePath: string): Promise<ExtractedText> {
-  const mammoth = await import('mammoth');
-  const buffer = await readFile(filePath);
-  const result = await mammoth.extractRawText({ buffer });
-  return {
-    text: result.value.trim(),
-    format: 'docx',
-  };
-}
-
-/**
- * Read plain text or markdown file.
- */
-async function extractFromPlainText(
-  filePath: string,
-  format: 'txt' | 'md',
-): Promise<ExtractedText> {
-  const content = await readFile(filePath, 'utf-8');
-  return {
-    text: content.trim(),
-    format,
-  };
 }
 
 /**
