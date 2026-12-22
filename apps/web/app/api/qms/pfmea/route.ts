@@ -15,9 +15,10 @@ import { z } from 'zod';
 
 import { createHybridSearch } from '@kit/ingestion/hybrid-search';
 import { createLLMProvider } from '@kit/llm/client';
-import { type LLMProvider, ProviderConfigError, ProviderHttpError, ProviderNetworkError, parseJsonAnswer } from '@kit/llm/providers';
+import { ProviderConfigError, ProviderHttpError, ProviderNetworkError } from '@kit/llm/providers';
 import { getConfiguredApTable } from '@kit/quality/ap-table-loader';
-import { PFMEA_DRAFT_JSON_SCHEMA, type PfmeaRow, validatePfmeaRows } from '@kit/quality/pfmea';
+import { type PfmeaRow } from '@kit/quality/pfmea';
+import { generatePfmeaRows } from '@kit/quality/pfmea-generation';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
@@ -27,11 +28,6 @@ import type { Json } from '~/lib/database.types';
 const REFERENCE_LIMIT = 6;
 const MAX_DEFECTS = 20;
 const MAX_TEXT = 500;
-/** Output budget: enough for about three failure chains per defect in JSON. */
-const TOKENS_PER_DEFECT = 900;
-const MIN_OUTPUT_TOKENS = 2_000;
-/** Issues shown to the model when it is asked to repair its answer. */
-const MAX_REPAIR_ISSUES = 10;
 
 const requestSchema = z.object({
   process: z.string().trim().min(1, 'Process name is required').max(MAX_TEXT),
@@ -41,60 +37,6 @@ const requestSchema = z.object({
     .transform((defects) => defects.filter((d) => d.description.length > 0))
     .pipe(z.array(z.any()).min(1, 'At least one defect is required').max(MAX_DEFECTS)),
 });
-
-const SYSTEM_PROMPT = `You are a process quality engineer preparing a PFMEA following the AIAG-VDA seven-step approach.
-For each known defect, describe one or more failure chains: process step, process function, failure mode,
-failure effect, failure cause, current prevention control, current detection control, and integer ratings
-from 1 to 10 for severity, occurrence and detection.
-Use the reference excerpts only as background on the organisation's processes; do not invent document names.
-Do not compute Action Priority or RPN; they are computed by the application.
-Answer with JSON that matches the provided schema.`;
-
-type ChatMessages = Parameters<LLMProvider['chat']>[0];
-
-function rowsOf(draft: unknown): unknown[] {
-  return draft && typeof draft === 'object' && Array.isArray((draft as { rows?: unknown }).rows) ? (draft as { rows: unknown[] }).rows : [];
-}
-
-/**
- * Ask for the rows; if the answer is not JSON or contains invalid rows, ask
- * once more with the parse error or the validation issues (schema repair).
- */
-async function generateRows(llm: LLMProvider, messages: ChatMessages, maxTokens: number, apTable: ReturnType<typeof getConfiguredApTable>) {
-  const ask = async (msgs: ChatMessages) => {
-    const answer = await llm.chat(msgs, { jsonSchema: PFMEA_DRAFT_JSON_SCHEMA, maxTokens });
-    try {
-      return { content: answer.content, rows: rowsOf(parseJsonAnswer(answer.content)), parseError: null as string | null };
-    } catch (error) {
-      return { content: answer.content, rows: [] as unknown[], parseError: error instanceof Error ? error.message : 'invalid JSON' };
-    }
-  };
-
-  const first = await ask(messages);
-  const firstResult = validatePfmeaRows(first.rows, apTable);
-  if (!first.parseError && firstResult.invalid.length === 0 && firstResult.rows.length > 0) {
-    return { result: firstResult, repaired: false };
-  }
-
-  const problems = first.parseError
-    ? `Your answer was not valid JSON (${first.parseError}).`
-    : firstResult.rows.length === 0
-      ? 'Your answer contained no rows.'
-      : firstResult.invalid
-          .flatMap((row) => row.issues)
-          .slice(0, MAX_REPAIR_ISSUES)
-          .map((issue) => `row ${issue.index + 1}, ${issue.path}: ${issue.message}`)
-          .join('\n');
-  const second = await ask([
-    ...messages,
-    { role: 'assistant', content: first.content.slice(0, 20_000) },
-    { role: 'user', content: `Fix these problems and answer again with the complete JSON object:\n${problems}` },
-  ]);
-  const secondResult = validatePfmeaRows(second.rows, apTable);
-  // Keep whichever attempt produced more valid rows; first-pass validity stays measurable.
-  const best = secondResult.rows.length >= firstResult.rows.length ? secondResult : firstResult;
-  return { result: { ...best, firstPassValidRate: firstResult.firstPassValidRate }, repaired: true };
-}
 
 /** Deterministic Markdown summary kept for exports and older clients. */
 function rowsToMarkdown(rows: readonly PfmeaRow[]): string {
@@ -136,22 +78,11 @@ export async function POST(request: NextRequest) {
       .map((r, i) => `[${i + 1}] ${r.document.title}\n${r.content}`)
       .join('\n\n');
 
-    const defectList = defects
-      .map((d, i) => `${i + 1}. ${d.description}${d.severity ? ` (reported severity: ${d.severity})` : ''}`)
-      .join('\n');
-
     const apTable = getConfiguredApTable();
     const llm = await createLLMProvider();
-    const { result: validation, repaired } = await generateRows(
+    const { result: validation, repairRequested: repaired } = await generatePfmeaRows(
       llm,
-      [
-        { role: 'system', content: SYSTEM_PROMPT },
-        {
-          role: 'user',
-          content: `Process: ${processName}\nProduct: ${product}\n\nKnown defects:\n${defectList}\n\nReference excerpts:\n${referenceContext || '(none found)'}`,
-        },
-      ],
-      Math.max(MIN_OUTPUT_TOKENS, defects.length * TOKENS_PER_DEFECT),
+      { process: processName, product, defects, referenceContext },
       apTable,
     );
 

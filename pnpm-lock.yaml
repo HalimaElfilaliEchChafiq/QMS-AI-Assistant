@@ -503,6 +503,9 @@ importers:
 
   packages/quality:
     dependencies:
+      '@kit/llm':
+        specifier: workspace:*
+        version: link:../llm
       zod:
         specifier: ^3.25.32
         version: 3.25.76

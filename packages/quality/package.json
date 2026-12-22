@@ -14,7 +14,8 @@
   "exports": {
     "./action-priority": "./src/action-priority.ts",
     "./pfmea": "./src/pfmea.ts",
-    "./ap-table-loader": "./src/ap-table-loader.ts"
+    "./ap-table-loader": "./src/ap-table-loader.ts",
+    "./pfmea-generation": "./src/pfmea-generation.ts"
   },
   "devDependencies": {
     "@kit/eslint-config": "workspace:*",
@@ -24,6 +25,7 @@
     "vitest": "^3.2.4"
   },
   "dependencies": {
+    "@kit/llm": "workspace:*",
     "zod": "^3.25.32"
   },
   "typesVersions": {
