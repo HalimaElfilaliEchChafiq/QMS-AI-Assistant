@@ -153,6 +153,15 @@ describe('buildSystemPrompt', () => {
     expect(sources).toHaveLength(1);
   });
 
+  it('gives one citation format and one refusal sentence, never a competing one', () => {
+    const { systemPrompt } = buildSystemPrompt({ ...base, passedGuard: true });
+    // A second format ("[Source: title]") made the model cite titles that the
+    // app cannot link to passages, leaving answers with no checked citation.
+    expect(systemPrompt).not.toMatch(/\[Source:/i);
+    expect(systemPrompt).not.toMatch(/respond with exactly/i);
+    expect(systemPrompt.split(ABSTENTION_MESSAGE)).toHaveLength(2);
+  });
+
   it('always tells the model to answer in English', () => {
     expect(
       buildSystemPrompt({ ...base, passedGuard: true }).systemPrompt,

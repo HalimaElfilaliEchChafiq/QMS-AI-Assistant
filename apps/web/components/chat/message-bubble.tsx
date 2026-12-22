@@ -7,6 +7,7 @@ import { Check, Copy, Paperclip } from 'lucide-react';
 import { cn } from '@kit/ui/utils';
 
 import { formatTime } from '~/components/quality/format';
+import { StatusPill } from '~/components/quality/pills';
 import { nestItems, parseBlocks } from '~/lib/chat-markdown';
 import { citedSources, cleanAnswer, splitCitations } from '~/lib/citations';
 
@@ -255,7 +256,15 @@ export function MessageBubble({
         <div className="flex flex-col gap-2 border-t pt-2">
           <SourceList sources={sources} cited={cited} />
           <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-            <ConfidenceBadge level={msg.confidenceLevel} />
+            {sources.length > 0 && cited.length === 0 ? (
+              // Retrieval confidence says nothing about an answer that cites no
+              // passage: nothing in it was checked against a source.
+              <StatusPill tone="warning">
+                No passage cited: check the answer against the documents
+              </StatusPill>
+            ) : (
+              <ConfidenceBadge level={msg.confidenceLevel} />
+            )}
             {sources.length > 0 ? (
               <span className="tabular-nums">
                 {cited.length} of {sources.length} retrieved passages cited
