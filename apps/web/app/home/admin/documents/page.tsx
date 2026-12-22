@@ -26,6 +26,7 @@ import { cn } from '@kit/ui/utils';
 
 import { formatDate, relativeDue, todayIso } from '~/components/quality/format';
 import { LevelPill, StatusPill, humanise } from '~/components/quality/pills';
+import { Segmented } from '~/components/quality/segmented';
 import {
   DataTable,
   HeadRow,
@@ -510,30 +511,20 @@ export default function AdminDocumentsPage() {
                 className="h-8 pl-8"
               />
             </div>
-            <div
-              role="group"
-              aria-label="Criticality"
-              className="flex rounded-md border p-0.5"
-            >
-              {(['all', 'low', 'medium', 'high'] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={level === value}
-                  onClick={() => setLevel(value)}
-                  className={cn(
-                    'focus-visible:ring-ring h-7 rounded-sm px-2.5 text-xs font-medium tabular-nums focus-visible:ring-1 focus-visible:outline-hidden',
-                    level === value
-                      ? 'bg-muted text-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {value === 'all'
-                    ? `All ${documents.length}`
-                    : `${humanise(value)} ${counts[value]}`}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              label="Criticality"
+              value={level}
+              onChange={setLevel}
+              options={(['all', 'low', 'medium', 'high'] as const).map(
+                (value) => ({
+                  value,
+                  label:
+                    value === 'all'
+                      ? `All ${documents.length}`
+                      : `${humanise(value)} ${counts[value]}`,
+                }),
+              )}
+            />
             <p className="text-muted-foreground ml-auto text-sm tabular-nums">
               {loading
                 ? ' '
