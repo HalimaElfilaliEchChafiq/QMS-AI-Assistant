@@ -270,13 +270,13 @@ const GENERIC_TERMS = new Set([
   'several',
   'multiple',
 ]);
-/** Comparing word stems this long matches "torque" with "torqued" and "leak" with "leaks". */
+/** Comparing word stems this long matches "torque" with "torqued" and "leak" with "leaks". Hyphens split words, so "bore-gauge" matches "bore". */
 const STEM_CHARS = 5;
 const MIN_TERM_CHARS = 4;
 
 function contentStems(text: string): Set<string> {
   const stems = new Set<string>();
-  for (const word of text.toLowerCase().match(/[a-z0-9][a-z0-9-]*/g) ?? []) {
+  for (const word of text.toLowerCase().match(/[a-z0-9]+/g) ?? []) {
     if (word.length < MIN_TERM_CHARS || GENERIC_TERMS.has(word)) continue;
     stems.add(word.slice(0, STEM_CHARS));
   }

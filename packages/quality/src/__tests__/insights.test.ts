@@ -390,6 +390,9 @@ describe('recordSupportsTheme', () => {
     );
     expect(recordSupportsTheme('Leaks at the seal', 'Seal leak')).toBe(true);
     expect(
+      recordSupportsTheme('Add second bore-gauge check', 'Bore size'),
+    ).toBe(true);
+    expect(
       recordSupportsTheme('Open action on the process line', 'Process line'),
     ).toBe(false);
     expect(recordSupportsTheme('', 'Anything')).toBe(false);
