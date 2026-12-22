@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(18);
+select plan(21);
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
 values
@@ -105,6 +105,15 @@ select pg_temp.login('00000000-0000-0000-0000-0000000000c1');
 select throws_ok(
   $$ update public.audit_programs set title = 'x' $$,
   '42501', null, 'audit programmes are immutable once saved');
+
+-- ------------------------------------- PFMEA rows: saved by the server only
+reset role;
+select ok(has_column_privilege('authenticated', 'public.pfmea_reports', 'rows', 'UPDATE') = false,
+  'users cannot update stored PFMEA rows (Action Priority stays server-computed)');
+select ok(has_column_privilege('service_role', 'public.pfmea_reports', 'rows', 'UPDATE'),
+  'the server can save edited PFMEA rows');
+select ok(has_column_privilege('service_role', 'public.pfmea_reports', 'user_id', 'UPDATE') = false,
+  'the save route cannot reassign a PFMEA to another owner');
 
 -- ------------------------------------------- user deletion removes the profile
 reset role;
