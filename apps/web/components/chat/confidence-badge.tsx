@@ -1,21 +1,20 @@
-import { cn } from '@kit/ui/utils';
+import { LevelPill } from '~/components/quality/pills';
 
 /**
  * Answer confidence from the calibrated abstention model (reports/abstention.md):
- * the level maps the model's probability that the retrieved passages answer the question.
+ * the level maps the model's probability that the retrieved passages answer the
+ * question. Shown as a neutral three-bar meter: amber, green and red stay
+ * reserved for Action Priority and workflow status.
  */
-const LEVELS: Record<string, { label: string; className: string }> = {
-  high: { label: 'High confidence', className: 'bg-success-subtle text-success' },
-  medium: { label: 'Medium confidence', className: 'bg-warning-subtle text-warning' },
-  low: { label: 'Low confidence', className: 'bg-danger-subtle text-danger' },
-};
+const LEVELS = ['high', 'medium', 'low'] as const;
+type Level = (typeof LEVELS)[number];
 
 export function ConfidenceBadge({ level }: { level: string | null }) {
   if (!level) return null;
-  const style = LEVELS[level] ?? LEVELS.low!;
+  const known: Level = (LEVELS as readonly string[]).includes(level) ? (level as Level) : 'low';
   return (
-    <span className={cn('inline-flex h-5 items-center rounded-sm px-1.5 text-xs font-medium', style.className)} title="Calibrated probability that the retrieved passages answer the question">
-      {style.label}
+    <span title="Calibrated probability that the retrieved passages answer the question" className="inline-flex">
+      <LevelPill level={known} suffix="confidence" />
     </span>
   );
 }

@@ -9,7 +9,7 @@ const LEVEL_LABEL: Record<Level, string> = { low: 'Low', medium: 'Medium', high:
  * judgement: neutral colours, with three filled bars so the level reads at a glance
  * without using the AP or status colours (docs/DESIGN.md, "Colour").
  */
-export function LevelPill({ level, className }: { level: Level; className?: string }) {
+export function LevelPill({ level, className, suffix }: { level: Level; className?: string; suffix?: string }) {
   const filled = level === 'low' ? 1 : level === 'medium' ? 2 : 3;
   return (
     <span
@@ -25,6 +25,7 @@ export function LevelPill({ level, className }: { level: Level; className?: stri
         ))}
       </span>
       {LEVEL_LABEL[level]}
+      {suffix ? ` ${suffix}` : null}
     </span>
   );
 }

@@ -78,7 +78,7 @@ export default async function EightDListPage() {
                           <span className="flex items-center gap-2">
                             <span className="flex gap-0.5" aria-hidden>
                               {Array.from({ length: 8 }, (_, i) => (
-                                <span key={i} className={cn('h-2 w-3 rounded-sm', i < r.status!.completedSteps ? (r.status!.closed ? 'bg-success' : 'bg-primary') : 'bg-border')} />
+                                <span key={i} className={cn('h-2 w-3 rounded-sm', i < r.status!.completedSteps ? (r.status!.closed ? 'bg-success' : 'bg-foreground/70') : 'bg-border')} />
                               ))}
                             </span>
                             <span className="text-muted-foreground text-xs tabular-nums">{r.status.completedSteps} of 8</span>

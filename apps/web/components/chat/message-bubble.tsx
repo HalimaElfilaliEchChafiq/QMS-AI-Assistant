@@ -9,6 +9,7 @@ import { citedSources, cleanAnswer, splitCitations } from '~/lib/citations';
 import { CitationChip, SourceList } from './citation-card';
 import { ConfidenceBadge } from './confidence-badge';
 import type { ChatMessage, Source } from './types';
+import { formatTime } from '~/components/quality/format';
 
 /**
  * One chat message. Assistant answers render a small Markdown subset (bold,
@@ -99,7 +100,7 @@ function renderMarkdown(text: string, sources: Source[]): ReactNode[] {
 }
 
 function timeOf(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return formatTime(iso);
 }
 
 export function MessageBubble({ msg, streaming = false }: { msg: ChatMessage; streaming?: boolean }) {

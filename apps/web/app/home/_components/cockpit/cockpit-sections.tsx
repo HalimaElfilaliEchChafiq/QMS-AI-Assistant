@@ -274,7 +274,7 @@ export function ComplaintList({ items, href }: { items: ComplaintStatus[]; href:
               <span className="text-muted-foreground min-w-0 flex-1 truncate text-xs">{c.customer}</span>
               <span className="flex gap-0.5" role="img" aria-label={`${c.completedSteps} of 8 disciplines complete`}>
                 {Array.from({ length: 8 }, (_, i) => (
-                  <span key={i} className={cn('h-1.5 w-3 rounded-sm', i < c.completedSteps ? (c.closed ? 'bg-success' : 'bg-primary') : 'bg-border')} />
+                  <span key={i} className={cn('h-1.5 w-3 rounded-sm', i < c.completedSteps ? (c.closed ? 'bg-success' : 'bg-foreground/70') : 'bg-border')} />
                 ))}
               </span>
             </div>

@@ -112,7 +112,7 @@ export function ChatInput({
             onClick={onSend}
             disabled={!value.trim() || disabled}
             aria-label="Send question"
-            className="bg-primary text-primary-foreground focus-visible:ring-ring ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 sm:ml-0"
+            className="bg-primary text-primary-foreground focus-visible:ring-ring ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed sm:ml-0"
           >
             <Send className="h-4 w-4" aria-hidden />
           </button>

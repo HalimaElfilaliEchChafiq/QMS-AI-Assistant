@@ -15,7 +15,7 @@ import { StatusPill } from '~/components/quality/pills';
  * Allows administrators to:
  *   - View SharePoint configuration status
  *   - Test the connection to SharePoint
- *   - Launch manual synchronization
+ *   - Launch manual synchronisation
  *   - View sync results and criticality mapping
  *
  * Protected by the admin layout (requireAdmin).
@@ -127,10 +127,10 @@ export default function SharePointAdminPage() {
         // Refresh config to update document count
         loadConfig();
       } else {
-        setError(data.error || 'Synchronization failed');
+        setError(data.error || 'Synchronisation failed');
       }
     } catch {
-      setError('Network error during synchronization');
+      setError('Network error during synchronisation');
     } finally {
       setSyncing(false);
     }

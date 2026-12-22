@@ -1,14 +1,39 @@
-const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+/**
+ * One date style for the whole product: "8 Jan 2027", "Jan 2027", "8 Jan 2027, 14:05".
+ * Month names are fixed three-letter English abbreviations (never the locale's
+ * "Sept"), and dates never depend on the browser's locale.
+ */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
-/** "8 Jan 2027" for an ISO date. */
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** "8 Jan 2027" for an ISO date (the time part, if any, is ignored). */
 export function formatDate(iso: string): string {
-  return DATE.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+  const [year, month, day] = iso.slice(0, 10).split('-').map(Number) as [number, number, number];
+  return `${day} ${MONTHS[month - 1]} ${year}`;
 }
 
 /** "Jan 2027" for a YYYY-MM month. */
 export function formatMonth(month: string): string {
-  return MONTH.format(new Date(`${month}-01T00:00:00Z`));
+  const [year, m] = month.split('-').map(Number) as [number, number];
+  return `${MONTHS[m - 1]} ${year}`;
+}
+
+/** "Jan" for a YYYY-MM month. */
+export function formatMonthShort(month: string): string {
+  return MONTHS[Number(month.slice(5, 7)) - 1]!;
+}
+
+/** "14:05" in the viewer's time zone. */
+export function formatTime(value: string | Date): string {
+  const d = new Date(value);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** "8 Jan 2027, 14:05" in the viewer's time zone. */
+export function formatDateTime(value: string | Date): string {
+  const d = new Date(value);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${formatTime(d)}`;
 }
 
 /** "6 d overdue", "due today", "in 11 d". */

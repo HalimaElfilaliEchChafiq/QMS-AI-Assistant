@@ -32,6 +32,7 @@ import {
   rowProblems,
   toDraft,
 } from '~/lib/pfmea-grid';
+import { formatTime } from '~/components/quality/format';
 
 declare module '@tanstack/react-table' {
   interface TableMeta<TData extends RowData> {
@@ -430,7 +431,7 @@ export function PfmeaGrid({
       },
       {
         id: 'optimization',
-        header: 'Optimization',
+        header: 'Optimisation',
         columns: [
           text('preventionAction', 'w-44'),
           text('detectionAction', 'w-44'),
@@ -622,7 +623,7 @@ export function PfmeaGrid({
         </span>
         {withoutAction > 0 ? (
           <span className="text-ap-high font-medium">
-            {withoutAction} AP High row{withoutAction === 1 ? ' has' : 's have'} no optimization action
+            {withoutAction} AP High row{withoutAction === 1 ? ' has' : 's have'} no optimisation action
           </span>
         ) : null}
         {problemRows > 0 && status.kind !== 'error' ? <span className="text-warning font-medium">{problemRows} row{problemRows === 1 ? ' needs' : 's need'} attention</span> : null}
@@ -638,7 +639,7 @@ export function PfmeaGrid({
             </button>
           </span>
         ) : status.kind === 'saved' && !dirty ? (
-          <span className="text-success font-medium">Saved at {status.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+          <span className="text-success font-medium">Saved at {formatTime(status.at)}</span>
         ) : dirty ? (
           <span className="text-muted-foreground">Unsaved changes. Ctrl+S saves.</span>
         ) : null}

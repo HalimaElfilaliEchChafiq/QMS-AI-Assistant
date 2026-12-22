@@ -3,7 +3,7 @@ import { Check, TriangleAlert } from 'lucide-react';
 import { type AuditProgram, type AuditProgramRequest, AuditProgramRequestSchema, isIndependent } from '@kit/quality/audit-program';
 import { cn } from '@kit/ui/utils';
 
-import { formatMonth } from '~/components/quality/format';
+import { formatMonth, formatMonthShort } from '~/components/quality/format';
 import { Panel, PanelEmpty } from '~/components/quality/panel';
 import { LevelPill } from '~/components/quality/pills';
 
@@ -17,10 +17,6 @@ function yearGroups(months: string[]): { year: string; span: number }[] {
     else groups.push({ year, span: 1 });
   }
   return groups;
-}
-
-function shortMonth(month: string): string {
-  return formatMonth(month).slice(0, 3);
 }
 
 function initials(name: string): string {
@@ -109,9 +105,9 @@ export function ProgramCalendar({ program, request, currentMonth }: { program: A
                   key={m}
                   scope="col"
                   aria-current={m === currentMonth ? 'date' : undefined}
-                  className={cn('pt-1 pb-1 text-center font-medium', m === currentMonth ? 'text-foreground' : 'text-muted-foreground')}
+                  className={cn('pt-1 pb-1 text-center font-medium', m === currentMonth ? 'text-foreground font-semibold' : 'text-muted-foreground')}
                 >
-                  <span className={cn('inline-block rounded-sm px-1', m === currentMonth && 'bg-foreground text-background')}>{shortMonth(m)}</span>
+                  <span className={cn('inline-block px-1 pb-0.5', m === currentMonth && 'border-foreground border-b-2')}>{formatMonthShort(m)}</span>
                   {m === currentMonth ? <span className="sr-only"> (current month)</span> : null}
                 </th>
               ))}
@@ -141,7 +137,7 @@ export function ProgramCalendar({ program, request, currentMonth }: { program: A
                             ? 'border-warning/40 bg-warning-subtle text-warning'
                             : past
                               ? 'bg-surface text-muted-foreground border-dashed'
-                              : 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/20',
+                              : 'border-border-strong bg-muted text-foreground hover:bg-surface-sunken',
                         )}
                         title={`${p.name}, ${formatMonth(m)}: ${auditor ? auditor.name : 'no auditor available'}, ${audit.clauses.length} clauses`}
                       >
@@ -156,7 +152,7 @@ export function ProgramCalendar({ program, request, currentMonth }: { program: A
         </table>
         <p className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
           <span className="flex items-center gap-1.5">
-            <span className="border-primary/30 bg-primary/10 inline-block h-3 w-4 rounded-sm border" aria-hidden /> planned, auditor assigned
+            <span className="border-border-strong bg-muted inline-block h-3 w-4 rounded-sm border" aria-hidden /> planned, auditor assigned
           </span>
           {anyPast ? (
             <span className="flex items-center gap-1.5">

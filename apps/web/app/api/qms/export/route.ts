@@ -32,6 +32,7 @@ import { pfmeaWorkbook } from '@kit/quality/pfmea-export';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import { getLogger } from '@kit/shared/logger';
+import { formatDateTime } from '~/components/quality/format';
 
 const EXPORT_FORMAT_LABEL = { xlsx: 'Excel', docx: 'Word', pdf: 'PDF' } as const;
 
@@ -111,7 +112,7 @@ function generatePFMEADocx(report: Record<string, unknown>): Document {
     createDocxParagraph('PFMEA Report', { heading: HeadingLevel.HEADING_1 }),
     createDocxParagraph(`Process: ${sanitizeText(report.process)}`),
     createDocxParagraph(`Product: ${sanitizeText(report.product)}`),
-    createDocxParagraph(`Generated: ${new Date(report.created_at as string).toLocaleString()}`),
+    createDocxParagraph(`Generated: ${formatDateTime(report.created_at as string)}`),
     createDocxParagraph(''),
   ];
 
@@ -157,7 +158,7 @@ function generateChecklistDocx(checklist: Record<string, unknown>): Document {
   const children: Paragraph[] = [
     createDocxParagraph(`Audit Checklist — ${standardLabel}`, { heading: HeadingLevel.HEADING_1 }),
     createDocxParagraph(`Process Scope: ${sanitizeText(checklist.process_scope)}`),
-    createDocxParagraph(`Generated: ${new Date(checklist.created_at as string).toLocaleString()}`),
+    createDocxParagraph(`Generated: ${formatDateTime(checklist.created_at as string)}`),
     createDocxParagraph(''),
   ];
 
@@ -238,7 +239,7 @@ function generatePlanDocx(plan: Record<string, unknown>): Document {
   const children: Paragraph[] = [
     createDocxParagraph('Audit Plan', { heading: HeadingLevel.HEADING_1 }),
     createDocxParagraph(`Sampling Strategy: ${sanitizeText(plan.sampling_strategy)}`),
-    createDocxParagraph(`Generated: ${new Date(plan.created_at as string).toLocaleString()}`),
+    createDocxParagraph(`Generated: ${formatDateTime(plan.created_at as string)}`),
     createDocxParagraph(''),
   ];
 
@@ -337,7 +338,7 @@ function generatePFMEAPdf(report: Record<string, unknown>): jsPDF {
   y = addPdfTitle(doc, 'PFMEA Report', y);
   y = addPdfText(doc, `Process: ${sanitizeText(report.process)}`, y);
   y = addPdfText(doc, `Product: ${sanitizeText(report.product)}`, y);
-  y = addPdfText(doc, `Generated: ${new Date(report.created_at as string).toLocaleString()}`, y);
+  y = addPdfText(doc, `Generated: ${formatDateTime(report.created_at as string)}`, y);
   y += 5;
 
   if (Array.isArray(defects) && defects.length > 0) {
@@ -382,7 +383,7 @@ function generateChecklistPdf(checklist: Record<string, unknown>): jsPDF {
   let y = 20;
   y = addPdfTitle(doc, `Audit Checklist — ${standardLabel}`, y);
   y = addPdfText(doc, `Process Scope: ${sanitizeText(checklist.process_scope)}`, y);
-  y = addPdfText(doc, `Generated: ${new Date(checklist.created_at as string).toLocaleString()}`, y);
+  y = addPdfText(doc, `Generated: ${formatDateTime(checklist.created_at as string)}`, y);
   y += 5;
 
   if (Array.isArray(items) && items.length > 0) {
@@ -431,7 +432,7 @@ function generatePlanPdf(plan: Record<string, unknown>): jsPDF {
   let y = 20;
   y = addPdfTitle(doc, 'Audit Plan', y);
   y = addPdfText(doc, `Sampling Strategy: ${sanitizeText(plan.sampling_strategy)}`, y);
-  y = addPdfText(doc, `Generated: ${new Date(plan.created_at as string).toLocaleString()}`, y);
+  y = addPdfText(doc, `Generated: ${formatDateTime(plan.created_at as string)}`, y);
   y += 5;
 
   if (Array.isArray(items) && !items[0]?.rawContent) {

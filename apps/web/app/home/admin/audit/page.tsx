@@ -11,6 +11,7 @@ import { Skeleton } from '@kit/ui/skeleton';
 
 import { Tag, humanise } from '~/components/quality/pills';
 import { DataTable, HeadRow, SortTh, SpanRow, Td, Th, Tr } from '~/components/quality/table';
+import { formatDateTime } from '~/components/quality/format';
 
 interface AuditLog {
   id: string;
@@ -55,16 +56,6 @@ const ACTION_LABEL: Record<string, string> = {
 };
 
 const actionLabel = (action: string) => ACTION_LABEL[action] ?? humanise(action);
-
-const TIMESTAMP = new Intl.DateTimeFormat('en-GB', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hour12: false,
-});
 
 function relative(iso: string, now: number): string {
   const minutes = Math.round((now - new Date(iso).getTime()) / 60_000);
@@ -212,7 +203,7 @@ export default function AuditTrailPage() {
                     <Tr key={log.id}>
                       <Td className="font-mono text-xs whitespace-nowrap tabular-nums">
                         <time dateTime={log.created_at} title={relative(log.created_at, now)}>
-                          {TIMESTAMP.format(new Date(log.created_at))}
+                          {formatDateTime(log.created_at)}
                         </time>
                       </Td>
                       <Td>

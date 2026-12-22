@@ -10,7 +10,7 @@ light         accent on accent-subtle    5.97:1  ok
 light        success on success-subtle   5.45:1  ok
 light        warning on warning-subtle   5.23:1  ok
 light         danger on danger-subtle    5.49:1  ok
-light           info on info-subtle      5.97:1  ok
+light           info on info-subtle      5.56:1  ok
 light        success on surface          6.30:1  ok
 light        warning on surface          5.93:1  ok
 light         danger on surface          6.57:1  ok
@@ -23,9 +23,10 @@ light     text-muted on ap-high-bg       5.54:1  ok
 light     text-muted on ap-medium-bg     5.94:1  ok
 light     text-muted on ap-low-bg        5.77:1  ok
 light           text on seq-0           15.84:1  ok
-light           text on seq-1           13.36:1  ok
-light           text on seq-2            8.70:1  ok
-light      on-accent on seq-4            6.95:1  ok
+light           text on seq-1           13.45:1  ok
+light           text on seq-2            9.58:1  ok
+light      on-accent on seq-3            5.25:1  ok
+light      on-accent on seq-4           12.99:1  ok
 light      on-accent on danger           6.57:1  ok
 light  border-strong on surface          3.47:1  ok
 light          focus on surface          6.95:1  ok
@@ -36,7 +37,7 @@ light          viz-3 on surface          3.42:1  ok
 light          viz-4 on surface          3.06:1  ok
 light          viz-5 on surface          3.80:1  ok
 light          viz-6 on surface          3.87:1  ok
-light          seq-4 on seq-0            6.31:1  ok
+light          seq-4 on seq-0           11.80:1  ok
 dark            text on bg              15.99:1  ok
 dark            text on surface         14.87:1  ok
 dark            text on surface-sunken  16.36:1  ok
@@ -49,7 +50,7 @@ dark          accent on accent-subtle    5.54:1  ok
 dark         success on success-subtle   7.10:1  ok
 dark         warning on warning-subtle   7.61:1  ok
 dark          danger on danger-subtle    6.59:1  ok
-dark            info on info-subtle      5.54:1  ok
+dark            info on info-subtle      6.93:1  ok
 dark         success on surface          8.07:1  ok
 dark         warning on surface          8.70:1  ok
 dark          danger on surface          7.18:1  ok
@@ -62,9 +63,10 @@ dark      text-muted on ap-high-bg       6.18:1  ok
 dark      text-muted on ap-medium-bg     5.76:1  ok
 dark      text-muted on ap-low-bg        5.92:1  ok
 dark            text on seq-0           14.09:1  ok
-dark            text on seq-1           12.14:1  ok
-dark            text on seq-2            7.69:1  ok
-dark       on-accent on seq-4            7.16:1  ok
+dark            text on seq-1           12.08:1  ok
+dark            text on seq-2            8.30:1  ok
+dark       on-accent on seq-3            6.58:1  ok
+dark       on-accent on seq-4           13.59:1  ok
 dark       on-accent on danger           7.90:1  ok
 dark   border-strong on surface          3.86:1  ok
 dark           focus on surface          6.51:1  ok
@@ -75,5 +77,5 @@ dark           viz-3 on surface          5.10:1  ok
 dark           viz-4 on surface          5.70:1  ok
 dark           viz-5 on surface          4.59:1  ok
 dark           viz-6 on surface          4.51:1  ok
-dark           seq-4 on seq-0            6.17:1  ok
+dark           seq-4 on seq-0           11.71:1  ok
 0 failing pair(s)

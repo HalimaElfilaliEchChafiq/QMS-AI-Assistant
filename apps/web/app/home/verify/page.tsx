@@ -44,13 +44,16 @@ interface VerifyResult {
   summary: Record<FindingStatus, number>;
 }
 
+/** Worst first, in the summary and in the table. */
 const STATUS: Record<FindingStatus, { label: string; tone: StatusTone }> = {
   missing: { label: 'Missing', tone: 'danger' },
-  'needs-review': { label: 'Needs review', tone: 'info' },
   partial: { label: 'Partial', tone: 'warning' },
+  'needs-review': { label: 'Needs review', tone: 'info' },
   met: { label: 'Met', tone: 'success' },
 };
 const STATUS_ORDER = Object.keys(STATUS) as FindingStatus[];
+/** Assessments longer than this are clamped to two lines (about two lines at the column width). */
+const LONG_ASSESSMENT_CHARS = 160;
 
 const STANDARDS: { value: Standard; label: string; hint: string }[] = [
   { value: 'IATF16949', label: 'IATF 16949', hint: 'Includes ISO 9001' },
@@ -137,6 +140,22 @@ function ResultsSkeleton({ count }: { count: number }) {
   );
 }
 
+/** Two lines of a long assessment, with the rest one click away. */
+function ClampedText({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > LONG_ASSESSMENT_CHARS;
+  return (
+    <div>
+      <p className={cn(!open && long && 'line-clamp-2')}>{text}</p>
+      {long ? (
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="text-foreground mt-0.5 text-xs font-medium hover:underline focus-visible:underline">
+          {open ? 'Show less' : 'Show more'}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 function Results({ result }: { result: VerifyResult }) {
   const findings = [...result.findings].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
   return (
@@ -150,12 +169,16 @@ function Results({ result }: { result: VerifyResult }) {
             {result.findings.length} requirements against {result.passages} passages, checked by <span className="font-mono">{result.model}</span>
           </p>
         </div>
-        <ul className="flex flex-wrap gap-1.5" aria-label="Summary">
+        <ul className="flex flex-wrap items-center gap-x-3 gap-y-1.5" aria-label="Summary">
           {STATUS_ORDER.map((s) => (
             <li key={s}>
-              <StatusPill tone={result.summary[s] > 0 ? STATUS[s].tone : 'neutral'}>
-                <span className="tabular-nums">{result.summary[s]}</span>&nbsp;{STATUS[s].label.toLowerCase()}
-              </StatusPill>
+              {result.summary[s] > 0 ? (
+                <StatusPill tone={STATUS[s].tone}>
+                  <span className="tabular-nums">{result.summary[s]}</span>&nbsp;{STATUS[s].label.toLowerCase()}
+                </StatusPill>
+              ) : (
+                <span className="text-muted-foreground text-xs tabular-nums">0 {STATUS[s].label.toLowerCase()}</span>
+              )}
             </li>
           ))}
         </ul>
@@ -190,7 +213,9 @@ function Results({ result }: { result: VerifyResult }) {
                   <span className="text-muted-foreground">No passage quoted</span>
                 )}
               </Td>
-              <Td className="text-muted-foreground">{f.explanation}</Td>
+              <Td className="text-muted-foreground">
+                <ClampedText text={f.explanation} />
+              </Td>
             </Tr>
           ))}
         </tbody>
@@ -275,8 +300,8 @@ export default function VerifyPage() {
         description="Check a procedure against selected requirements. Every finding quotes the passage it relies on, or says that none was found."
       />
       <PageBody>
-        <div className="grid items-start gap-4 pb-8 lg:grid-cols-[24rem_minmax(0,1fr)]">
-          <aside className="bg-surface grid gap-4 rounded-md border p-4 lg:sticky lg:top-4" aria-label="Check setup">
+        <div className="grid items-start gap-4 pb-8 lg:grid-cols-[26rem_minmax(0,1fr)]">
+          <aside className="bg-surface grid gap-4 rounded-md border p-4" aria-label="Check setup">
             <div className="grid gap-1.5">
               <h2 className="text-sm font-medium">Procedure</h2>
               <Dropzone
@@ -340,6 +365,7 @@ export default function VerifyPage() {
               )}
             </div>
 
+
             {error ? (
               <p role="alert" className="text-danger text-sm">
                 {error}
@@ -354,16 +380,9 @@ export default function VerifyPage() {
                 Requirements are short summaries identified by clause number, written for planning. The standards themselves hold the normative text.
               </p>
             </div>
-          </aside>
-
-          <div className="grid min-w-0 gap-4">
-            <div ref={resultsRef} className="scroll-mt-4" aria-live="polite">
-              {running ? <ResultsSkeleton count={chosen.length} /> : result ? <Results result={result} /> : null}
-            </div>
-
-            <section className="bg-surface rounded-md border" aria-labelledby="catalogue-title">
-              <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
-                <h2 id="catalogue-title" className="text-sm font-semibold">
+            <section className="grid gap-2" aria-labelledby="catalogue-title">
+              <header className="grid gap-2">
+                <h2 id="catalogue-title" className="text-sm font-medium">
                   {standard === 'IATF16949' ? 'IATF 16949 and ISO 9001 requirements' : 'ISO 9001 requirements'}
                   <span className="text-muted-foreground ml-2 font-normal tabular-nums">{available.length}</span>
                 </h2>
@@ -373,7 +392,7 @@ export default function VerifyPage() {
                   onChange={(e) => setFilter(e.target.value)}
                   placeholder="Filter by clause or topic"
                   aria-label="Filter requirements"
-                  className="h-8 w-64 text-sm"
+                  className="h-8 text-sm"
                 />
               </header>
               {catalogueError ? (
@@ -393,11 +412,11 @@ export default function VerifyPage() {
                 <p className="text-muted-foreground px-4 py-6 text-sm">No requirement matches &ldquo;{filter}&rdquo;.</p>
               ) : (
                 groups.map(([chapter, entries]) => (
-                  <fieldset key={chapter} className="border-b last:border-b-0">
+                  <fieldset key={chapter} className="rounded-md border">
                     <legend className="sr-only">
                       {chapter} {CHAPTERS[chapter] ?? ''}
                     </legend>
-                    <div className="bg-muted/40 text-muted-foreground border-b px-4 py-1.5 text-xs font-medium" aria-hidden>
+                    <div className="bg-muted/40 text-muted-foreground border-b px-3 py-1 text-xs font-medium" aria-hidden>
                       <span className="font-mono">{chapter}</span> {CHAPTERS[chapter] ?? ''}
                     </div>
                     <ul className="divide-y">
@@ -406,15 +425,19 @@ export default function VerifyPage() {
                         const id = `req-${c.clause}`;
                         return (
                           <li key={c.clause}>
-                            <label htmlFor={id} className={cn('hover:bg-muted/40 grid cursor-pointer grid-cols-[1rem_4.5rem_1fr] items-start gap-3 px-4 py-2', checked && 'bg-muted/40', !checked && full && 'cursor-not-allowed opacity-60')}>
-                              <Checkbox id={id} checked={checked} disabled={!checked && full} onCheckedChange={() => toggle(c.clause)} className="mt-0.5" />
-                              <span className="font-mono text-xs leading-5 tabular-nums">
-                                {c.clause}
-                                {c.standard === 'IATF16949' ? <span className="text-muted-foreground block text-xs">IATF</span> : null}
-                              </span>
-                              <span className="grid gap-0.5">
-                                <span className="text-sm font-medium">{c.title}</span>
-                                <span className="text-muted-foreground text-xs leading-5">{c.summary}</span>
+                            <label
+                              htmlFor={id}
+                              title={c.summary}
+                              className={cn('hover:bg-muted/40 grid cursor-pointer grid-cols-[1rem_4.5rem_1fr] items-center gap-2.5 px-3 py-1.5', checked && 'bg-muted/40', !checked && full && 'cursor-not-allowed opacity-60')}
+                            >
+                              <Checkbox id={id} checked={checked} disabled={!checked && full} onCheckedChange={() => toggle(c.clause)} aria-describedby={`${id}-summary`} />
+                              <span className="font-mono text-xs tabular-nums">{c.clause}</span>
+                              <span className="flex min-w-0 items-baseline gap-1.5">
+                                <span className="truncate text-sm">{c.title}</span>
+                                {c.standard === 'IATF16949' ? <span className="text-muted-foreground shrink-0 text-xs">IATF</span> : null}
+                                <span id={`${id}-summary`} className="sr-only">
+                                  {c.summary}
+                                </span>
                               </span>
                             </label>
                           </li>
@@ -425,6 +448,26 @@ export default function VerifyPage() {
                 ))
               )}
             </section>
+          </aside>
+
+          <div className="grid min-w-0 gap-4">
+            <div ref={resultsRef} className="scroll-mt-4" aria-live="polite">
+              {running ? (
+                <ResultsSkeleton count={chosen.length} />
+              ) : result ? (
+                <Results result={result} />
+              ) : (
+                <section className="bg-surface text-muted-foreground grid gap-2 rounded-md border px-5 py-6 text-sm" aria-label="No check yet">
+                  <h2 className="text-foreground text-sm font-semibold">No check yet</h2>
+                  <ol className="list-decimal space-y-1 pl-5">
+                    <li>Drop the procedure to check: PDF, DOCX, TXT or Markdown. It is read in memory and not stored.</li>
+                    <li>Pick up to {maxClauses} requirements in the list.</li>
+                    <li>Run the check. Each requirement comes back met, partial or missing, with the passage quoted as evidence.</li>
+                  </ol>
+                </section>
+              )}
+            </div>
+
           </div>
         </div>
       </PageBody>

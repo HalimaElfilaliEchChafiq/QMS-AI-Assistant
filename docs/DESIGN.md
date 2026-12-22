@@ -42,11 +42,11 @@ All raw colours live in `apps/web/styles/tokens.css`. The shadcn variables are a
 
 - Neutral ramp: warm grey, `--qp-n0` to `--qp-n950`. Background `--qp-bg` (n25), surfaces white, borders `--qp-border`.
 - One accent: `--qp-accent` #2550C4 (light) / #7A9CF0 (dark) for primary actions, links, focus and selection.
-- Semantic: success, warning, danger, info, each with a subtle background.
+- Semantic: success, warning, danger, info, each with a subtle background. Info is teal (#0B6874 light, #5CC3CD dark), never the accent blue, so a status pill does not read as a link.
 - Action Priority: high, medium, low text and background pairs. AP is always shown as the letter H, M or L in a pill, so colour is never the only signal.
-- Data visualisation: Okabe-Ito categorical hues (`--qp-viz-1..6`), with orange and sky blue darkened (#B07800, #3189C6) so every mark reaches 3:1 on a surface, and a single-hue sequential ramp (`--qp-seq-0..4`) for the clause-by-process coverage heat-map. Heat-map cells also show their value as text, so the ramp is never the only signal.
+- Data visualisation: Okabe-Ito categorical hues (`--qp-viz-1..6`), with orange and sky blue darkened (#B07800, #3189C6) so every mark reaches 3:1 on a surface, and a neutral warm-grey sequential ramp (`--qp-seq-0..4`) for the coverage heat-map, kept apart from the accent and status hues. Heat-map cells also show their value as text, so the ramp is never the only signal.
 
-Contrast is verified by `python scripts/check_contrast.py` (output saved in `reports/contrast.txt`): 76 of 76 pairs pass across the light and dark themes. The 56 text pairs need 4.5:1; the lowest is warning on its subtle background, 5.23:1. The 20 non-text pairs (input borders, focus rings, chart marks, the darkest heat-map step against an empty cell) need 3:1; the lowest is `--qp-viz-4` on a light surface, 3.06:1.
+Contrast is verified by `python scripts/check_contrast.py` (output saved in `reports/contrast.txt`): 80 of 80 pairs pass across the light and dark themes. The 60 text pairs need 4.5:1; the lowest is warning on its subtle background, 5.23:1. The 20 non-text pairs (input borders, focus rings, chart marks, the darkest heat-map step against an empty cell) need 3:1; the lowest is `--qp-viz-4` on a light surface, 3.06:1.
 
 ## Spacing, radius, elevation, motion
 - Spacing: 4 px base (`--qp-space-1` = 4 px up to `--qp-space-12` = 48 px).
@@ -58,7 +58,7 @@ Contrast is verified by `python scripts/check_contrast.py` (output saved in `rep
 Lucide only, 16 px in tables and controls, 20 px in navigation, stroke width 1.75 everywhere.
 
 ## Copy
-Plain verbs, sentence case, no exclamation marks. Buttons say what happens ("Generate PFMEA", "Export to Excel"). Errors say what happened and what to do ("The file is larger than 10 MB. Split it or export the relevant section."). Numbers carry units. The product never claims a rating or citation it did not compute or check.
+Plain verbs, sentence case, no exclamation marks. British spelling in product copy (programme, optimisation, synchronise); names quoted from the standards keep their own spelling (ISO clause titles such as "Context of the organization", AIAG-VDA form headings in the Excel export). Buttons say what happens ("Generate PFMEA", "Export to Excel"). Errors say what happened and what to do ("The file is larger than 10 MB. Split it or export the relevant section."). Numbers carry units. The product never claims a rating or citation it did not compute or check.
 
 ## Review log
 Each screen is captured at 1920x1080 and reviewed twice (C.3), then graded by an independent reviewer. Findings and fixes are logged here.
@@ -80,5 +80,22 @@ Each screen is captured at 1920x1080 and reviewed twice (C.3), then graded by an
 | 2026-12-22 | Insights | Independent (round 1) | 4 | Duplicate heading; empty screen; button size | Round 2 |
 | 2026-12-22 | SharePoint | Independent (round 1) | 5 | Half width; red "Missing" for an optional integration; four stacked cards | Round 2 |
 | 2026-12-22 | Model settings | Independent (round 1) | 5 | Stock tabs; free-text model; no status; embedding model not shown | Round 2 |
+| 2026-12-22 | Cockpit | Independent (round 2) | 8 | Source text in the AP column; "8D and audit" bar on the AP scale; gap between rows; heat-map ramp shares the link hue | Round 3 |
+| 2026-12-22 | Chat | Independent (round 2) | 7 | Hyphen bullets; bare locators; amber confidence pill; truncated title; trash always visible | Round 3 |
+| 2026-12-22 | PFMEA list | Independent (round 2) | 7 | Unlabelled AP mix bar; slashed mono zero; sort icon sides; all-zero Needs review | Round 3 |
+| 2026-12-22 | PFMEA grid | Independent (round 2) | 7 (6 on step 6) | Tall rows; cut-off columns; row stripe duplicates the AP pill; sticky-column bleed; native date placeholders; select on every row | Round 3 |
+| 2026-12-22 | Audit programme | Independent (round 2) | 7 | No status in calendar; process order differs between matrices; today pill; empty space under Auditors | Round 3 |
+| 2026-12-22 | Document check | Independent (round 2) | 6 | Empty left column; nested scroll; zero counts; tall full-width button; long assessments | Round 3 |
+| 2026-12-22 | 8D list | Independent (round 2) | 7 | No filter bar; repeated number; mixed status styles; blue progress dots | Round 3 |
+| 2026-12-22 | 8D root cause | Independent (round 2) | 7 | Wall of inputs; black root-cause bar; faint "Remove the last why"; heavy mono title | Round 3 |
+| 2026-12-22 | 8D Ishikawa | Independent (round 2) | 6 | 11 px labels; sparse diagram; editor duplicates diagram; single-line verification | Round 3 |
+| 2026-12-22 | Documents | Independent (round 2) | 7 | "Not scheduled" on records; "Sept"; roles as owners; repeated Edit | Round 3 |
+| 2026-12-22 | Users | Independent (round 2) | 6 | Mono emails; dead space; right-aligned search; no primary action | Round 3 |
+| 2026-12-22 | Audit trail | Independent (round 2) | 5 | Raw UUID; native select and date inputs; thin history; labelled filters | Round 3 |
+| 2026-12-22 | Insights | Independent (round 2) | 5 | Hedging model prose; half-width column; long record chips; small button | Round 3 |
+| 2026-12-22 | SharePoint | Independent (round 2) | 6 | Inconsistent disabled buttons; duplicate "Not configured"; padding | Round 3 |
+| 2026-12-22 | Model settings | Independent (round 2) | 6 | Cards in two thirds of the page; mono placeholder; two names for one model; small Save | Round 3 |
 
 Round 1 cross-cutting findings, in the order they are fixed: admin screens rebuilt on the shared table, header and button styles; colour kept for AP and status only (criticality and clearance are neutral); page title on the display token; neutral disabled primary buttons; one primary button size; seeded data consistent across screens (people, PFMEAs, 8D reports, audit trail); all screens recaptured from one build.
+
+Round 2 cross-cutting findings: one primary button size; one date formatter ("Sep", never native placeholders); British spelling in all UI copy; accent blue used for status and the heat map (to be separated from the link hue); amber reused for confidence; monospace on emails and placeholders; filter bars placed differently; explicit Save versus autosave; nested scroll containers; people versus roles as owners; no top bar or breadcrumb pattern. No automatic-fail pattern found.

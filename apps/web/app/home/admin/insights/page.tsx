@@ -9,6 +9,7 @@ import { PageBody, PageHeader } from '@kit/ui/page';
 import { Skeleton } from '@kit/ui/skeleton';
 
 import { Tag } from '~/components/quality/pills';
+import { formatDate } from '~/components/quality/format';
 
 interface Insight {
   id: string;
@@ -36,8 +37,6 @@ function linkedRecords(value: unknown): string[] {
   }
   return Array.isArray(list) ? list.filter((v): v is string => typeof v === 'string') : [];
 }
-
-const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 function plural(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
@@ -74,7 +73,7 @@ function InsightRow({ insight, onDeleted }: { insight: Insight; onDeleted: (id: 
       <div className="flex items-start justify-between gap-4">
         <h3 className="max-w-[100ch] text-sm leading-5 font-medium">{insight.recurring_finding}</h3>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="text-muted-foreground text-xs tabular-nums">{insight.created_at ? DATE.format(new Date(insight.created_at)) : ''}</span>
+          <span className="text-muted-foreground text-xs tabular-nums">{insight.created_at ? formatDate(insight.created_at) : ''}</span>
           {confirming ? (
             <>
               <Button size="sm" variant="destructive" className="h-7" disabled={deleting} onClick={() => void remove()}>
