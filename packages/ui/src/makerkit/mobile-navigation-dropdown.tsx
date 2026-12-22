@@ -48,7 +48,7 @@ function MobileNavigationDropdown({
 
       <DropdownMenuContent
         className={
-          'dark:divide-dark-700 w-screen divide-y divide-gray-100' +
+          'w-screen divide-y divide-border' +
           ' rounded-none'
         }
       >

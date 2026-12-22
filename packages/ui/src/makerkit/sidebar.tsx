@@ -205,7 +205,7 @@ export function SidebarGroup({
 
 export function SidebarDivider() {
   return (
-    <div className={'dark:border-dark-800 my-2 border-t border-gray-100'} />
+    <div className={'my-2 border-t border-border'} />
   );
 }
 

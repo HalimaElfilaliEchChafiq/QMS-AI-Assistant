@@ -52,7 +52,7 @@ function MobileNavigationDropdown({
       <DropdownMenuTrigger className={'w-full'}>
         <div
           className={
-            'Button dark:ring-dark-700 w-full justify-start ring-2 ring-gray-100'
+            'Button w-full justify-start ring-2 ring-border'
           }
         >
           <span

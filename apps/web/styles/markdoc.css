@@ -93,7 +93,7 @@
 }
 
 .markdoc a {
-    @apply border-b-black border-b hover:border-b-2 pb-0.5 text-secondary-foreground font-semibold dark:border-yellow-300;
+    @apply border-b-border-strong border-b hover:border-b-2 pb-0.5 text-secondary-foreground font-semibold;
 }
 
 .markdoc hr {

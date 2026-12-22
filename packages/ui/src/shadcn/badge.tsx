@@ -17,10 +17,10 @@ const badgeVariants = cva(
           'bg-destructive text-destructive-foreground hover:bg-destructive/80 border-transparent shadow-xs',
         outline: 'text-foreground',
         success:
-          'border-transparent bg-green-50 text-green-500 hover:bg-green-50 dark:bg-green-500/20 dark:hover:bg-green-500/20',
+          'border-transparent bg-success-subtle text-success',
         warning:
-          'border-transparent bg-orange-50 text-orange-500 hover:bg-orange-50 dark:bg-orange-500/20 dark:hover:bg-orange-500/20',
-        info: 'border-transparent bg-blue-50 text-blue-500 hover:bg-blue-50 dark:bg-blue-500/20 dark:hover:bg-blue-500/20',
+          'border-transparent bg-warning-subtle text-warning',
+        info: 'border-transparent bg-info-subtle text-info',
       },
     },
     defaultVariants: {

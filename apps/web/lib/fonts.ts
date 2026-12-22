@@ -1,23 +1,25 @@
-import { Inter as SansFont } from 'next/font/google';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 
 /**
- * @sans
- * @description Define here the sans font.
- * By default, it uses the Inter font from Google Fonts.
+ * Interface typeface (docs/DESIGN.md, "Type"). Self-hosted by next/font with a
+ * size-adjusted fallback, so swapping fonts causes no layout shift. The CSS
+ * variable is mapped to Tailwind's font-sans and font-heading in theme.css.
  */
-const sans = SansFont({
+const sans = Inter({
   subsets: ['latin'],
-  variable: '--font-sans',
+  variable: '--font-inter',
   fallback: ['system-ui', 'Helvetica Neue', 'Helvetica', 'Arial'],
   preload: true,
-  weight: ['300', '400', '500', '600', '700'],
 });
 
-/**
- * @heading
- * @description Define here the heading font.
- */
+/** Clause numbers, ratings, ids and code; mapped to font-mono in theme.css. */
+const mono = JetBrains_Mono({
+  subsets: ['latin'],
+  variable: '--font-jetbrains-mono',
+  fallback: ['ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
+  preload: false,
+});
+
 const heading = sans;
 
-// we export these fonts into the root layout
-export { sans, heading };
+export { sans, heading, mono };

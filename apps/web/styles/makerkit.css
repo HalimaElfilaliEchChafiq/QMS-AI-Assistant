@@ -22,7 +22,7 @@ Optimize dropdowns for mobile
 
 .site-header > .container:before,
 .site-footer > .container:before {
-    background: radial-gradient(62.87% 100% at 50% 100%, var(--color-gray-200) 0%, rgba(255, 255, 255, 0) 100%);
+    background: radial-gradient(62.87% 100% at 50% 100%, var(--qp-border) 0%, transparent 100%);
 
     bottom: 0;
     content: "";
@@ -30,11 +30,6 @@ Optimize dropdowns for mobile
     left: 0;
     position: absolute;
     width: 100%;
-}
-
-.dark .site-header > .container:before,
-.dark .site-footer > .container:before {
-    background: radial-gradient(62.87% 100% at 50% 100%, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, 0) 100%);
 }
 
 .site-footer > .container:before {

@@ -1,104 +1,58 @@
 /*
 * shadcn-ui.css
 *
-* Update the below to customize your Shadcn UI CSS Colors.
-* Refer to https://ui.shadcn.com/themes for applying new colors.
-* NB: apply the hsl function to the colors copied from the theme.
+* The shadcn/ui variables, as aliases of the QualityPilot tokens (tokens.css).
+* The tokens switch values under .dark, so one block serves both themes.
+* No raw colour belongs here.
  */
 
 @layer base {
     :root {
-        --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
-        --font-heading: var(--font-sans);
+        --background: var(--qp-bg);
+        --foreground: var(--qp-text);
 
-        --background: var(--color-white);
-        --foreground: var(--color-neutral-950);
+        --card: var(--qp-surface);
+        --card-foreground: var(--qp-text);
 
-        --card: var(--color-white);
-        --card-foreground: var(--color-neutral-950);
+        --popover: var(--qp-surface);
+        --popover-foreground: var(--qp-text);
 
-        --popover: var(--color-white);
-        --popover-foreground: var(--color-neutral-950);
+        /* Primary actions use the single accent. */
+        --primary: var(--qp-accent);
+        --primary-foreground: var(--qp-on-accent);
 
-        --primary: var(--color-neutral-950);
-        --primary-foreground: var(--color-white);
+        --secondary: var(--qp-surface-sunken);
+        --secondary-foreground: var(--qp-text);
 
-        --secondary: oklch(96.76% 0.0013 286.38);
-        --secondary-foreground: oklch(21.03% 0.0318 264.65);
+        --muted: var(--qp-surface-sunken);
+        --muted-foreground: var(--qp-text-muted);
 
-        --muted: oklch(96.71% 0.0029 264.54);
-        --muted-foreground: oklch(55.13% 0.0233 264.36);
+        /* Hover and selected rows: a quiet neutral, not a colour. */
+        --accent: var(--qp-surface-sunken);
+        --accent-foreground: var(--qp-text);
 
-        --accent: oklch(96.76% 0.0013 286.38);
-        --accent-foreground: oklch(21.03% 0.0318 264.65);
+        --destructive: var(--qp-danger);
+        --destructive-foreground: var(--qp-on-accent);
 
-        --destructive: var(--color-red-500);
-        --destructive-foreground: var(--color-white);
+        --border: var(--qp-border);
+        --input: var(--qp-border-strong);
+        --ring: var(--qp-focus);
 
-        --border: var(--color-gray-100);
-        --input: var(--color-gray-200);
-        --ring: var(--color-neutral-800);
+        --radius: var(--qp-radius-lg);
 
-        --radius: 0.5rem;
+        --chart-1: var(--qp-viz-1);
+        --chart-2: var(--qp-viz-2);
+        --chart-3: var(--qp-viz-3);
+        --chart-4: var(--qp-viz-4);
+        --chart-5: var(--qp-viz-5);
 
-        --chart-1: var(--color-orange-400);
-        --chart-2: var(--color-teal-600);
-        --chart-3: var(--color-green-800);
-        --chart-4: var(--color-yellow-200);
-        --chart-5: var(--color-orange-200);
-
-        --sidebar-background: var(--color-neutral-50);
-        --sidebar-foreground: oklch(37.05% 0.012 285.8);
-        --sidebar-primary: var(--color-neutral-950);
-        --sidebar-primary-foreground: var(--color-white);
-        --sidebar-accent: var(--color-neutral-100);
-        --sidebar-accent-foreground: var(--color-neutral-950);
-        --sidebar-border: var(--border);
-        --sidebar-ring: var(--color-blue-500);
-    }
-
-    .dark {
-        --background: var(--color-neutral-900);
-        --foreground: var(--color-white);
-
-        --card: var(--color-neutral-900);
-        --card-foreground: var(--color-white);
-
-        --popover: var(--color-neutral-900);
-        --popover-foreground: var(--color-white);
-
-        --primary: var(--color-white);
-        --primary-foreground: var(--color-neutral-900);
-
-        --secondary: var(--color-neutral-800);
-        --secondary-foreground: oklch(98.43% 0.0017 247.84);
-
-        --muted: var(--color-neutral-800);
-        --muted-foreground: oklch(71.19% 0.0129 286.07);
-
-        --accent: var(--color-neutral-800);
-        --accent-foreground: oklch(98.48% 0 0);
-
-        --destructive: var(--color-red-700);
-        --destructive-foreground: var(--color-white);
-
-        --border: var(--color-neutral-800);
-        --input: var(--color-neutral-700);
-        --ring: oklch(87.09% 0.0055 286.29);
-
-        --chart-1: var(--color-blue-600);
-        --chart-2: var(--color-emerald-400);
-        --chart-3: var(--color-orange-400);
-        --chart-4: var(--color-purple-500);
-        --chart-5: var(--color-pink-500);
-
-        --sidebar-background: var(--color-neutral-900);
-        --sidebar-foreground: var(--color-white);
-        --sidebar-primary: var(--color-blue-500);
-        --sidebar-primary-foreground: var(--color-white);
-        --sidebar-accent: var(--color-neutral-800);
-        --sidebar-accent-foreground: var(--color-white);
-        --sidebar-border: var(--border);
-        --sidebar-ring: var(--color-blue-500);
+        --sidebar-background: var(--qp-surface);
+        --sidebar-foreground: var(--qp-text-muted);
+        --sidebar-primary: var(--qp-accent);
+        --sidebar-primary-foreground: var(--qp-on-accent);
+        --sidebar-accent: var(--qp-surface-sunken);
+        --sidebar-accent-foreground: var(--qp-text);
+        --sidebar-border: var(--qp-border);
+        --sidebar-ring: var(--qp-focus);
     }
 }

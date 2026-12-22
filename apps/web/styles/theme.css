@@ -45,12 +45,39 @@
 
   --radius-radius: var(--radius);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
+  --radius-sm: var(--qp-radius-sm);
+  --radius-md: var(--qp-radius-md);
+  --radius-lg: var(--qp-radius-lg);
 
-  --font-sans: -apple-system, var(--font-sans);
-  --font-heading: var(--font-heading);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* QualityPilot semantic colours (tokens.css); colour is reserved for status and Action Priority. */
+  --color-surface: var(--qp-surface);
+  --color-surface-sunken: var(--qp-surface-sunken);
+  --color-border-strong: var(--qp-border-strong);
+  --color-success: var(--qp-success);
+  --color-success-subtle: var(--qp-success-subtle);
+  --color-warning: var(--qp-warning);
+  --color-warning-subtle: var(--qp-warning-subtle);
+  --color-danger: var(--qp-danger);
+  --color-danger-subtle: var(--qp-danger-subtle);
+  --color-info: var(--qp-info);
+  --color-info-subtle: var(--qp-info-subtle);
+  --color-ap-high: var(--qp-ap-high);
+  --color-ap-high-bg: var(--qp-ap-high-bg);
+  --color-ap-medium: var(--qp-ap-medium);
+  --color-ap-medium-bg: var(--qp-ap-medium-bg);
+  --color-ap-low: var(--qp-ap-low);
+  --color-ap-low-bg: var(--qp-ap-low-bg);
+  --color-seq-0: var(--qp-seq-0);
+  --color-seq-1: var(--qp-seq-1);
+  --color-seq-2: var(--qp-seq-2);
+  --color-seq-3: var(--qp-seq-3);
+  --color-seq-4: var(--qp-seq-4);
+
+  --ease-qp: var(--qp-ease);
 
   --color-sidebar: var(--sidebar-background);
   --color-sidebar-foreground: var(--sidebar-foreground);

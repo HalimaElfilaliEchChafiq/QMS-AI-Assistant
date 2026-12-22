@@ -13,10 +13,10 @@ const alertVariants = cva(
         destructive:
           'border-destructive/50 text-destructive dark:border-destructive [&>svg]:text-destructive',
         success:
-          'border-green-600/50 text-green-600 dark:border-green-600 [&>svg]:text-green-600',
+          'border-success/50 bg-success-subtle text-success [&>svg]:text-success',
         warning:
-          'border-orange-600/50 text-orange-600 dark:border-orange-600 [&>svg]:text-orange-600',
-        info: 'border-blue-600/50 text-blue-600 dark:border-blue-600 [&>svg]:text-blue-600',
+          'border-warning/50 bg-warning-subtle text-warning [&>svg]:text-warning',
+        info: 'border-info/50 bg-info-subtle text-info [&>svg]:text-info',
       },
     },
     defaultVariants: {

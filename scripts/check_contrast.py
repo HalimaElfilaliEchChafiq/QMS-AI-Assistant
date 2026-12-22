@@ -48,6 +48,8 @@ TEXT_PAIRS = [
     ("text", "seq-1"),
     ("text", "seq-2"),
     ("on-accent", "seq-4"),
+    # Destructive buttons (shadcn --destructive-foreground on --destructive).
+    ("on-accent", "danger"),
 ]
 NON_TEXT_PAIRS = [
     ("border-strong", "surface"),
