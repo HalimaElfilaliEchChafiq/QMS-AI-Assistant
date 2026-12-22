@@ -2,11 +2,14 @@
  * POST /api/qms/8d/reports  Open an 8D report for a customer complaint.
  *
  * Creates the report with the complaint header (D0) filled in; the user
- * completes D1-D8 on the report page. Row-level security sets the creator.
+ * completes D1-D8 on the report page. Users cannot insert reports directly
+ * (migration 20261222000800): the service role writes here, with the caller as
+ * creator, after authentication and validation.
  */
 import { NextRequest, NextResponse } from 'next/server';
 
 import { EightDReportSchema } from '@kit/quality/eight-d';
+import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import { newEightDSchema } from '~/lib/eight-d-forms';
@@ -29,9 +32,9 @@ export async function POST(request: NextRequest) {
     d7Prevention: {},
     d8Closure: {},
   });
-  const { data, error } = await supabase
+  const { data, error } = await getSupabaseServerAdminClient()
     .from('eight_d_reports')
-    .insert({ reference, title, customer, part, received_on: receivedOn, report })
+    .insert({ created_by: user.id, reference, title, customer, part, received_on: receivedOn, report })
     .select('id')
     .single();
   if (error) {

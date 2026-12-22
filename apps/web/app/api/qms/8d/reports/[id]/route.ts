@@ -2,15 +2,21 @@
  * PUT /api/qms/8d/reports/:id  Save an 8D report.
  *
  * The body is validated with the application schema; the closure date of D8
- * becomes the report's closed_on. Only the creator or an admin can save
- * (row-level security); a save that matches no row returns 404.
+ * becomes the report's closed_on. Only the creator or an admin can save; a
+ * report the caller cannot edit returns 404. The complaint header (D0:
+ * reference, customer, part, received date) is fixed when the report is opened,
+ * so the stored header replaces whatever the body sends. Users cannot update
+ * reports directly (migration 20261222000800): the service role writes here.
  */
 import { NextRequest, NextResponse } from 'next/server';
 
 import { z } from 'zod';
 
 import { EightDReportSchema, checkEightD } from '@kit/quality/eight-d';
+import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
+
+const NOT_EDITABLE = 'Report not found, or you cannot edit it.';
 
 const bodySchema = z.object({
   title: z.string().trim().min(3, 'Give the report a title of at least 3 characters.').max(200),
@@ -34,24 +40,33 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       { status: 400 },
     );
   }
-  const { title, report } = parsed.data;
+  const { title } = parsed.data;
+
+  const { data: stored } = await supabase
+    .from('eight_d_reports')
+    .select('created_by, reference, customer, part, received_on')
+    .eq('id', id)
+    .maybeSingle();
+  if (!stored) return NextResponse.json({ error: NOT_EDITABLE }, { status: 404 });
+  if (stored.created_by !== user.id) {
+    const { data: account } = await supabase.from('accounts').select('role').eq('id', user.id).maybeSingle();
+    if (account?.role !== 'admin') return NextResponse.json({ error: NOT_EDITABLE }, { status: 404 });
+  }
+
+  const report = {
+    ...parsed.data.report,
+    complaint: { reference: stored.reference, customer: stored.customer, part: stored.part, receivedOn: stored.received_on },
+  };
   const checks = checkEightD(report);
   // A report is closed only when every discipline, D8 included, is complete.
   const closedOn = checks.every((c) => c.complete) ? report.d8Closure.closedOn : null;
 
-  const { data, error } = await supabase
+  const { data, error } = await getSupabaseServerAdminClient()
     .from('eight_d_reports')
-    .update({
-      title,
-      customer: report.complaint.customer,
-      part: report.complaint.part,
-      received_on: report.complaint.receivedOn,
-      report,
-      closed_on: closedOn,
-    })
+    .update({ title, report, closed_on: closedOn })
     .eq('id', id)
     .select('id, updated_at');
   if (error) return NextResponse.json({ error: 'The report could not be saved.' }, { status: 500 });
-  if (!data?.length) return NextResponse.json({ error: 'Report not found, or you cannot edit it.' }, { status: 404 });
+  if (!data?.length) return NextResponse.json({ error: NOT_EDITABLE }, { status: 404 });
   return NextResponse.json({ id, updatedAt: data[0]!.updated_at, checks, closedOn });
 }

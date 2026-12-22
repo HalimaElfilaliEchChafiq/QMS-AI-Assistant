@@ -11,7 +11,9 @@ import { z } from 'zod';
 import { type ActionPriority, type ApTable, DEFAULT_AP_TABLE, RATING_MAX, RATING_MIN, computeActionPriority } from './action-priority';
 
 const rating = z.number().int().min(RATING_MIN).max(RATING_MAX);
-const text = z.string().trim().min(1);
+/** Longest text accepted in one PFMEA cell; keeps stored rows and exports bounded. */
+export const PFMEA_MAX_TEXT = 1000;
+const text = z.string().trim().min(1).max(PFMEA_MAX_TEXT);
 
 /** What the model is asked to produce for one failure chain. */
 export const pfmeaDraftRowSchema = z.object({
@@ -20,8 +22,8 @@ export const pfmeaDraftRowSchema = z.object({
   failureMode: text,
   failureEffect: text,
   failureCause: text,
-  preventionControl: z.string().trim().default(''),
-  detectionControl: z.string().trim().default(''),
+  preventionControl: z.string().trim().max(PFMEA_MAX_TEXT).default(''),
+  detectionControl: z.string().trim().max(PFMEA_MAX_TEXT).default(''),
   severity: rating,
   occurrence: rating,
   detection: rating,

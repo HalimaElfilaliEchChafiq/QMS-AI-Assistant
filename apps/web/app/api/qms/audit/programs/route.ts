@@ -4,7 +4,9 @@
  * The programme is planned on the server by @kit/quality (deterministic, no
  * model) and validated against its own rules before it is stored, so a saved
  * programme is always one the planner produced from the saved request.
- * Saved programmes are immutable; re-planning saves a new one.
+ * Saved programmes are immutable; re-planning saves a new one. Users cannot
+ * insert programmes directly (migration 20261222000800): the service role writes
+ * here, after authentication and validation.
  */
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -12,6 +14,7 @@ import { z } from 'zod';
 
 import { AuditProgramRequestSchema, planAuditProgram, validateProgram } from '@kit/quality/audit-program';
 import { getLogger } from '@kit/shared/logger';
+import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import type { Json } from '~/lib/database.types';
@@ -41,9 +44,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'The planned programme failed validation.', violations }, { status: 500 });
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await getSupabaseServerAdminClient()
     .from('audit_programs')
-    .insert({ title: parsed.data.title, standard: parsed.data.request.standard, request: parsed.data.request as unknown as Json, program: program as unknown as Json })
+    .insert({ created_by: user.id, title: parsed.data.title, standard: parsed.data.request.standard, request: parsed.data.request as unknown as Json, program: program as unknown as Json })
     .select('id')
     .single();
   if (error) return NextResponse.json({ error: 'The programme could not be saved.' }, { status: 500 });

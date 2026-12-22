@@ -11,18 +11,23 @@ export interface MockState {
   inserts: Array<{ table: string; values: unknown }>;
   /** Every equality filter applied, so tests can check which rows a route asked for. */
   filters: Array<{ table: string; column: string; value: unknown }>;
+  /** Every insert and update, with the client that made it (user = RLS, admin = service role). */
+  writes: Array<{ client: Client; op: 'insert' | 'update'; table: string; values: unknown }>;
 }
 
-export const state: MockState = { user: null, rows: {}, inserts: [], filters: [] };
+type Client = 'user' | 'admin';
+
+export const state: MockState = { user: null, rows: {}, inserts: [], filters: [], writes: [] };
 
 export function resetState(): void {
   state.user = null;
   state.rows = {};
   state.inserts = [];
   state.filters = [];
+  state.writes = [];
 }
 
-function query(table: string) {
+function query(table: string, client: Client) {
   const builder = {
     select: () => builder,
     eq: (column: string, value: unknown) => {
@@ -33,14 +38,30 @@ function query(table: string) {
       const row = state.rows[table] ?? null;
       return { data: row, error: row ? null : { message: 'not found' } };
     },
+    maybeSingle: async () => ({ data: state.rows[table] ?? null, error: null }),
     insert: (values: unknown) => {
       state.inserts.push({ table, values });
+      state.writes.push({ client, op: 'insert', table, values });
       const done = Promise.resolve({ data: null, error: null });
       // Awaited directly, or chained with .select().single() to read the inserted row.
       return {
         then: done.then.bind(done),
         select: () => ({ single: async () => ({ data: state.rows[table] ?? { id: `${table}-1` }, error: null }) }),
       };
+    },
+    update: (values: unknown) => {
+      state.writes.push({ client, op: 'update', table, values });
+      const done = Promise.resolve({ data: null, error: null });
+      const chain = {
+        then: done.then.bind(done),
+        eq: (column: string, value: unknown) => {
+          state.filters.push({ table, column, value });
+          return chain;
+        },
+        // `.update().eq().select()` returns the updated rows.
+        select: async () => ({ data: [{ id: 'updated', updated_at: '2026-12-22T00:00:00Z' }], error: null }),
+      };
+      return chain;
     },
   };
   return builder;
@@ -49,12 +70,12 @@ function query(table: string) {
 export const serverClientModule = {
   getSupabaseServerClient: () => ({
     auth: { getUser: async () => ({ data: { user: state.user }, error: null }) },
-    from: (table: string) => query(table),
+    from: (table: string) => query(table, 'user'),
   }),
 };
 
 export const adminClientModule = {
-  getSupabaseServerAdminClient: () => ({ from: (table: string) => query(table) }),
+  getSupabaseServerAdminClient: () => ({ from: (table: string) => query(table, 'admin') }),
 };
 
 export const loggerModule = {
