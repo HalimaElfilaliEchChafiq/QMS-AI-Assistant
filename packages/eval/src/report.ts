@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { type Interval, RECALL_KS } from './metrics';
+import { type Interval, RECALL_KS, bootstrapMean, ndcgFirstRelevant } from './metrics';
 import { MODES, type RetrievalRun } from './retrieval';
 import { type RunContext } from './run-context';
 import { REPO_ROOT } from './supabase';
@@ -32,22 +32,23 @@ export function renderMarkdown(runs: SavedRun[]): string {
     'Gold set: `packages/eval/gold/questions.json` over the fictional Atlas Components corpus in `packages/eval/corpus/`.',
     'A retrieved chunk is relevant when it comes from an evidence document and contains the evidence passage.',
     'Recall@k is the share of questions with a relevant chunk in the top k; brackets are 95 % percentile-bootstrap intervals (2,000 resamples, fixed seed).',
+    'nDCG@10 counts the first relevant chunk as the answer (gain 1 / log2(rank + 1)); with several relevant chunks per question it is a lower bound of graded nDCG.',
     'Modes: `rerank` is hybrid followed by a cross-encoder over the top 30 candidates; `hybrid` is the application path without a reranker (dense + lexical, weighted RRF); `dense` is pgvector cosine only; `bm25` is Okapi BM25 (migration 20261221000400); `tsrank` is the original ts_rank_cd ranking with AND semantics.',
     'Leakage: every gold question is also asked by a low-clearance user; a leaked query returned at least one medium- or high-criticality chunk.',
     '',
-    'Limitations: the corpus is small (21 documents, about 50 chunks), so the top 10 covers a large share of it and recall@1 and MRR discriminate better than recall@10; the questions were written by the author of the corpus, which favours lexical overlap and therefore BM25.',
+    'Limitations: the corpus is small (21 documents; 52 paragraph chunks or 169 clause chunks), so the top 10 covers a large share of it and recall@1 and MRR discriminate better than recall@10; the questions were written by the author of the corpus, which favours lexical overlap and therefore BM25.',
     '',
     '## Summary',
     '',
-    `| Run | Mode | Questions | ${RECALL_KS.map((k) => `Recall@${k}`).join(' | ')} | MRR@10 | Doc recall@5 | p50 / p95 ms | Leaked queries |`,
-    `|---|---|---|${RECALL_KS.map(() => '---').join('|')}|---|---|---|---|`,
+    `| Run | Mode | Questions | ${RECALL_KS.map((k) => `Recall@${k}`).join(' | ')} | MRR@10 | nDCG@10 | Doc recall@5 | p50 / p95 ms | Leaked queries |`,
+    `|---|---|---|${RECALL_KS.map(() => '---').join('|')}|---|---|---|---|---|`,
   ];
   for (const { run, subset } of runs) {
     for (const mode of MODES) {
       const m = run.modes[mode];
       if (!m) continue;
       lines.push(
-        `| ${run.label}${subset === 'full' ? '' : ` (${subset})`} | ${mode} | ${m.summary.questions} | ${RECALL_KS.map((k) => fmt(m.summary.recall[`@${k}`]!)).join(' | ')} | ${fmt(m.summary.mrr)} | ${fmt(m.summary.docRecallAt5)} | ${m.latencyMs.p50.toFixed(0)} / ${m.latencyMs.p95.toFixed(0)} | ${m.leakage.leakedQueries} / ${m.leakage.queries} |`,
+        `| ${run.label}${subset === 'full' ? '' : ` (${subset})`} | ${mode} | ${m.summary.questions} | ${RECALL_KS.map((k) => fmt(m.summary.recall[`@${k}`]!)).join(' | ')} | ${fmt(m.summary.mrr)} | ${fmt(m.summary.ndcg ?? bootstrapMean(m.outcomes.map((o) => ndcgFirstRelevant(o.rank))))} | ${fmt(m.summary.docRecallAt5)} | ${m.latencyMs.p50.toFixed(0)} / ${m.latencyMs.p95.toFixed(0)} | ${m.leakage.leakedQueries} / ${m.leakage.queries} |`,
       );
     }
   }

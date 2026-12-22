@@ -43,6 +43,18 @@ export function reciprocalRank(rank: number | null, cutoff: number = MRR_CUTOFF)
   return rank !== null && rank <= cutoff ? 1 / rank : 0;
 }
 
+/** Cut-off of nDCG, as in the reranker selection rule (nDCG@10). */
+export const NDCG_CUTOFF = 10;
+
+/**
+ * nDCG@k when one passage counts as the answer (the first relevant one):
+ * DCG = 1 / log2(rank + 1) and the ideal DCG is 1. With several relevant
+ * passages per question this is a lower bound of graded nDCG.
+ */
+export function ndcgFirstRelevant(rank: number | null, cutoff: number = NDCG_CUTOFF): number {
+  return rank !== null && rank <= cutoff ? 1 / Math.log2(rank + 1) : 0;
+}
+
 export function mean(values: number[]): number {
   if (values.length === 0) return Number.NaN;
   return values.reduce((a, b) => a + b, 0) / values.length;
@@ -96,6 +108,8 @@ export interface RetrievalSummary {
   recall: Record<string, Interval>;
   docRecallAt5: Interval;
   mrr: Interval;
+  /** Absent in run files saved before it was added; the report recomputes it from the outcomes. */
+  ndcg?: Interval;
 }
 
 export function summarize(outcomes: QuestionOutcome[]): RetrievalSummary {
@@ -106,5 +120,6 @@ export function summarize(outcomes: QuestionOutcome[]): RetrievalSummary {
     recall,
     docRecallAt5: bootstrapMean(outcomes.map((o) => hitAtK(o.docRank, 5))),
     mrr: bootstrapMean(outcomes.map((o) => reciprocalRank(o.rank))),
+    ndcg: bootstrapMean(outcomes.map((o) => ndcgFirstRelevant(o.rank))),
   };
 }

@@ -347,10 +347,17 @@ function parseJsonLine(provider: ProviderName, data: string): Record<string, unk
 export class OllamaProvider extends BaseProvider {
   readonly name = 'ollama' as const;
   private readonly baseUrl: string;
+  private readonly think?: boolean;
 
-  constructor(config: BaseConfig & { baseUrl: string }) {
+  /**
+   * `think` turns a reasoning model's thinking phase on or off (Ollama `think`
+   * field). Left undefined, nothing is sent and the model's default applies;
+   * models without a thinking mode may reject an explicit value.
+   */
+  constructor(config: BaseConfig & { baseUrl: string; think?: boolean }) {
     super(config);
     this.baseUrl = config.baseUrl.replace(/\/+$/, '');
+    this.think = config.think;
   }
 
   protected readonly framing = 'ndjson' as const;
@@ -360,6 +367,7 @@ export class OllamaProvider extends BaseProvider {
       model: this.model,
       messages,
       stream,
+      ...(this.think !== undefined ? { think: this.think } : {}),
       ...(options.jsonSchema ? { format: options.jsonSchema } : {}),
       options: {
         temperature: options.temperature ?? DEFAULT_TEMPERATURE,

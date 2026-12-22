@@ -108,6 +108,15 @@ describe('OllamaProvider.chatStream', () => {
     expect(metrics[0]!.timeToFirstTokenMs!).toBeLessThanOrEqual(metrics[0]!.latencyMs);
   });
 
+  it('sends think only when it is configured', async () => {
+    const done = '{"message":{"content":"ok"},"done":true}\n';
+    const { bodies, fetchImpl } = sequence(() => streamResponse([done]), () => streamResponse([done]));
+    await collect(new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl, think: false }).chatStream(msgs));
+    await collect(new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl }).chatStream(msgs));
+    expect(bodies[0]).toMatchObject({ think: false });
+    expect(bodies[1]).not.toHaveProperty('think');
+  });
+
   it('raises an error line from the server as a stream error', async () => {
     const { fetchImpl } = sequence(() => streamResponse(['{"error":"model not found"}\n']));
     const p = new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl, sleep: noSleep });

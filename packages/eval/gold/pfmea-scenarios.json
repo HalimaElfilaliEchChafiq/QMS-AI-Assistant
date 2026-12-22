@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "description": "Process and defect inputs for the PFMEA generation benchmark. Fictional Atlas Components processes, written for this project. Only schema validity, repair and latency are scored; the content of the generated rows is not judged here.",
+  "scenarios": [
+    {
+      "id": "P01",
+      "process": "OP30 Bore finishing on housing HSG-100",
+      "product": "Water pump housing HSG-100",
+      "defects": [
+        { "description": "Bore diameter above upper tolerance", "severity": "leak at customer" },
+        { "description": "Chatter marks on bore surface" }
+      ]
+    },
+    {
+      "id": "P02",
+      "process": "Line 3 final assembly, cover bolt torque",
+      "product": "Water pump assembly WPA-220",
+      "defects": [
+        { "description": "Cover bolt under-torqued", "severity": "cover loosens in vehicle" },
+        { "description": "Bolt missing" },
+        { "description": "Cross-threaded bolt" }
+      ]
+    },
+    {
+      "id": "P03",
+      "process": "OP20 Bearing press-fit",
+      "product": "Water pump assembly WPA-220",
+      "defects": [{ "description": "Bearing not pressed to full depth", "severity": "noise complaint" }]
+    },
+    {
+      "id": "P04",
+      "process": "Leak test of machined housings",
+      "product": "Water pump housing HSG-100",
+      "defects": [
+        { "description": "Leaking part passes the test" },
+        { "description": "Good part rejected after fixture seal wear" }
+      ]
+    },
+    {
+      "id": "P05",
+      "process": "Packaging and labelling for dispatch",
+      "product": "Water pump assembly WPA-220",
+      "defects": [
+        { "description": "Wrong customer label on box", "severity": "mixed parts at customer" },
+        { "description": "Parts damaged by missing separator" }
+      ]
+    },
+    {
+      "id": "P06",
+      "process": "Incoming inspection of aluminium castings",
+      "product": "Housing casting HSG-100-C",
+      "defects": [{ "description": "Porosity in sealing face not detected" }]
+    }
+  ]
+}

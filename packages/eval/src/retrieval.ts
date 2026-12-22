@@ -11,13 +11,13 @@ import { type SupabaseClient } from '@supabase/supabase-js';
 
 import { type Chunk, chunkText } from '@kit/ingestion/chunking';
 import { chunkByClause } from '@kit/ingestion/clause-chunking';
-import { type EmbeddingProvider, createEmbeddingProviderForModel } from '@kit/ingestion/embeddings';
-import { HybridSearch, getActiveEmbeddingModel } from '@kit/ingestion/hybrid-search';
-import { ingestDocumentText } from '@kit/ingestion/pipeline';
+import { type EmbeddingProvider } from '@kit/ingestion/embeddings';
+import { HybridSearch } from '@kit/ingestion/hybrid-search';
 import { FEATURE_TOP_K, type RetrievalSignal } from '@kit/llm/abstention';
 import { type Reranker } from '@kit/ingestion/rerank';
 
-import { CRITICALITY_ORDER, type CorpusDocument, type Criticality, canRead } from './corpus';
+import { type CorpusDocument, type Criticality, canRead } from './corpus';
+import { withEvalFixture } from './fixture';
 import { type GoldQuestion, type GoldSet } from './gold';
 import {
   type QuestionOutcome,
@@ -27,7 +27,7 @@ import {
   isRelevantDocument,
   summarize,
 } from './metrics';
-import { type Connection, assertEmptyDocuments, createEvalUser, serviceClient } from './supabase';
+import { type Connection } from './supabase';
 
 export const MODES = ['rerank', 'hybrid', 'dense', 'bm25', 'tsrank'] as const;
 export type Mode = (typeof MODES)[number];
@@ -165,66 +165,8 @@ export async function runRetrievalEval(
   options: RetrievalRunOptions,
 ): Promise<RetrievalRun> {
   const log = options.log ?? (() => undefined);
-  const admin = serviceClient(conn);
-  await assertEmptyDocuments(admin);
-
-  const model = await getActiveEmbeddingModel(admin);
-  if (!model) throw new Error('No active embedding model is registered.');
-  const provider = createEmbeddingProviderForModel(model, { OLLAMA_BASE_URL: options.ollamaUrl });
-
-  const runId = `${Date.now()}`;
-  const createdDocs: string[] = [];
-  const createdUsers: string[] = [];
-  try {
-    // 1. Ingest the corpus through the production pipeline.
-    const docByRowId = new Map<string, CorpusDocument>();
-    const ingestStart = performance.now();
-    let chunkTotal = 0;
-    for (const doc of corpus) {
-      const { data, error } = await admin
-        .from('documents')
-        .insert({
-          title: `${doc.id} ${doc.title}`,
-          file_path: `eval/${runId}/${doc.fileName}`,
-          criticality: doc.criticality,
-          doc_type: doc.doc_type,
-          language: 'en',
-          site: doc.site,
-          version: doc.version,
-          owner: doc.owner,
-          source: 'manual',
-        })
-        .select('id')
-        .single();
-      if (error) throw new Error(`Could not create document ${doc.id}: ${error.message}`);
-      const rowId = data.id as string;
-      createdDocs.push(rowId);
-      docByRowId.set(rowId, doc);
-      const result = await ingestDocumentText(admin, rowId, `${doc.title}\n\n${doc.body}`, {
-        chunker: (text) => CHUNKERS[options.chunker](text, `${doc.id} ${doc.title}`),
-        providerFactory: () => provider,
-      });
-      chunkTotal += result.chunkCount;
-    }
-    const ingestSeconds = (performance.now() - ingestStart) / 1000;
-    log(`Ingested ${corpus.length} documents, ${chunkTotal} chunks in ${ingestSeconds.toFixed(1)} s`);
-
-    // Evidence that no stored chunk contains verbatim cannot be retrieved by any mode.
-    const { data: stored, error: storedError } = await admin.from('document_chunks').select('document_id, content').in('document_id', createdDocs);
-    if (storedError) throw new Error(`Could not read stored chunks: ${storedError.message}`);
-    const storedChunks = ((stored ?? []) as Array<{ document_id: string; content: string }>).map((c) => ({
-      docId: docByRowId.get(c.document_id)!.id,
-      content: c.content,
-    }));
-
-    // 2. One user per clearance level.
-    const users = {} as Record<Criticality, SupabaseClient>;
-    for (const level of CRITICALITY_ORDER) {
-      const user = await createEvalUser(conn, admin, `eval-${level}-${runId}@example.test`, level);
-      createdUsers.push(user.id);
-      users[level] = user.client;
-    }
-
+  return withEvalFixture(conn, corpus, { chunker: CHUNKERS[options.chunker], ollamaUrl: options.ollamaUrl, log }, async (fx) => {
+    const { provider, model, docByRowId, storedChunks, users, chunkTotal, ingestSeconds } = fx;
     const questions = gold.questions.filter((q) => !options.questionIds || options.questionIds.has(q.id));
     const scored = questions.filter((q) => q.kind !== 'unanswerable');
     const unreachable = scored.filter((q) => firstRelevantRank(q, storedChunks) === null).map((q) => q.id);
@@ -299,14 +241,5 @@ export async function runRetrievalEval(
       questions: { scored: scored.length, unanswerable: questions.length - scored.length, unreachable },
       modes,
     };
-  } finally {
-    if (createdDocs.length) {
-      const { error } = await admin.from('documents').delete().in('id', createdDocs);
-      if (error) log(`Cleanup failed for documents: ${error.message}`);
-    }
-    for (const id of createdUsers) {
-      const { error } = await admin.auth.admin.deleteUser(id);
-      if (error) log(`Cleanup failed for user ${id}: ${error.message}`);
-    }
-  }
+  });
 }

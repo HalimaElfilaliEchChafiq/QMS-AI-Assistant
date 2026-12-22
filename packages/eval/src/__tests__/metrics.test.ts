@@ -9,6 +9,7 @@ import {
   isRelevantDocument,
   mean,
   mulberry32,
+  ndcgFirstRelevant,
   reciprocalRank,
   summarize,
 } from '../metrics';
@@ -119,5 +120,23 @@ describe('summarize', () => {
     expect(s.recall['@5']!.mean).toBe(0.5);
     expect(s.mrr.mean).toBeCloseTo((1 + 0.25) / 4);
     expect(s.docRecallAt5.mean).toBe(0.5);
+  });
+});
+
+describe('ndcgFirstRelevant', () => {
+  it('is 1 at rank 1, 1/log2(rank+1) inside the cut-off and 0 beyond or when missing', () => {
+    expect(ndcgFirstRelevant(1)).toBe(1);
+    expect(ndcgFirstRelevant(3)).toBeCloseTo(0.5);
+    expect(ndcgFirstRelevant(10)).toBeCloseTo(1 / Math.log2(11));
+    expect(ndcgFirstRelevant(11)).toBe(0);
+    expect(ndcgFirstRelevant(null)).toBe(0);
+  });
+
+  it('is part of the summary', () => {
+    const s = summarize([
+      { id: 'a', rank: 1, docRank: 1 },
+      { id: 'b', rank: 3, docRank: 1 },
+    ]);
+    expect(s.ndcg!.mean).toBeCloseTo(0.75);
   });
 });

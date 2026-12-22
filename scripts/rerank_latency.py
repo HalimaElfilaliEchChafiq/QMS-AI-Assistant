@@ -19,6 +19,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+#: Candidates per request in the bake-off rule; production reranks 30 (DEFAULT_RERANK_CANDIDATES).
 PASSAGES = 50
 #: Clause-chunk lengths measured on the demo corpus (169 chunks: p50 251, p90 380, max 1,466).
 CHUNK_LENGTH_MIX = [251, 180, 320, 260, 380, 200, 1466, 240, 300, 220]
@@ -61,6 +62,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:8090")
     parser.add_argument("--out", required=True)
+    parser.add_argument("--passages", type=int, default=PASSAGES, help="passages per request")
     parser.add_argument("--fixed-chars", type=int, default=0, help="uniform passage length instead of the chunk mix")
     args = parser.parse_args()
     if not args.url.startswith(("http://", "https://")):
@@ -78,8 +80,8 @@ def main() -> None:
 
     server, round_trip = [], []
     for i in range(WARMUP + QUERIES):
-        # 50 passages per request, taken cyclically (the demo corpus has fewer than 50 windows).
-        documents = [passages[(i * 7 + k) % len(passages)] for k in range(PASSAGES)]
+        # Passages taken cyclically (the demo corpus has fewer windows than requested).
+        documents = [passages[(i * 7 + k) % len(passages)] for k in range(args.passages)]
         payload = {"query": questions[i % len(questions)], "documents": documents}
         t0 = time.perf_counter()
         body = post(args.url, payload)
@@ -95,7 +97,7 @@ def main() -> None:
         "revision": health["revision"],
         "device": health["device"],
         "dtype": health["dtype"],
-        "passages_per_request": PASSAGES,
+        "passages_per_request": args.passages,
         "passage_chars": args.fixed_chars or "clause-chunk mix (p50 251, p90 380, max 1466)",
         "requests": QUERIES,
         "server_ms": {

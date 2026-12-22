@@ -11,7 +11,8 @@
     "test": "vitest run",
     "eval:retrieval": "tsx src/cli/retrieval.ts",
     "eval:report": "tsx src/cli/report.ts",
-    "eval:abstention": "tsx src/cli/abstention.ts"
+    "eval:abstention": "tsx src/cli/abstention.ts",
+    "eval:answers": "tsx src/cli/answers.ts"
   },
   "prettier": "@kit/prettier-config",
   "exports": {
@@ -24,12 +25,14 @@
     "@kit/prettier-config": "workspace:*",
     "@kit/tsconfig": "workspace:*",
     "@types/node": "^24.7.1",
+    "@vitest/coverage-v8": "3.2.6",
     "tsx": "4.23.16",
     "vitest": "^3.2.4"
   },
   "dependencies": {
     "@kit/ingestion": "workspace:*",
     "@kit/llm": "workspace:*",
+    "@kit/quality": "workspace:*",
     "@supabase/supabase-js": "2.75.0",
     "zod": "^3.25.32"
   },

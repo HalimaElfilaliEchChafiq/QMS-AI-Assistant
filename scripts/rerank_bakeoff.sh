@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Reranker bake-off (CLAUDE.md B.9): for each candidate, start the reranker
-# service, run the retrieval evaluation in `rerank` mode, record peak GPU
-# memory, stop the service. Results: reports/eval/retrieval-rerank-*.json and
-# reports/rerank/<slug>.health.json. Needs the local Supabase stack and Ollama.
+# service, run the retrieval evaluation in `rerank` mode, measure latency for
+# 30 candidates (production) and 50 (the selection rule), record peak GPU
+# memory, stop the service. Results: reports/eval/retrieval-rerank-*.json,
+# reports/rerank/latency-<label>-<n>.json and reports/rerank/<label>.health.json.
+# Needs the local Supabase stack and Ollama.
 #   scripts/rerank_bakeoff.sh            (all candidates, GPU if available)
 #   RERANK_DEVICE=cpu scripts/rerank_bakeoff.sh bge-reranker-v2-m3
 set -euo pipefail
@@ -62,6 +64,9 @@ for entry in "${CANDIDATES[@]}"; do
     exit 1
   fi
   grep -E "recall@5" "$ROOT/reports/rerank/$label.eval.log"
+  for n in 30 50; do
+    python "$ROOT/scripts/rerank_latency.py" --url "http://127.0.0.1:$PORT" --passages "$n" --out "$ROOT/reports/rerank/latency-$label-$n.json"
+  done
   curl -sf "http://127.0.0.1:$PORT/health" > "$ROOT/reports/rerank/$label.health.json"
   stop_service "$pid"
   trap - EXIT

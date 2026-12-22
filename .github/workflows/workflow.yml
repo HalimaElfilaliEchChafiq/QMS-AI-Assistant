@@ -64,6 +64,40 @@ jobs:
       - name: Run ingestion and retrieval integration tests
         run: pnpm run test:integration
 
+  eval-subset:
+    name: Retrieval evaluation subset (CI gate)
+    timeout-minutes: 25
+    runs-on: ubuntu-latest
+    env:
+      # Same versions as the local measurements in reports/eval.md.
+      OLLAMA_VERSION: 0.40.21
+      OLLAMA_BASE_URL: http://127.0.0.1:11434
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.107.0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install Ollama and the embedding model (CPU)
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama pull nomic-embed-text
+      - name: Start Supabase (database, auth and REST only)
+        run: supabase start -x studio,imgproxy,logflare,vector,edge-runtime,supavisor,mailpit,realtime,storage-api
+      - name: Export local Supabase connection
+        run: |
+          supabase status -o env | sed -n 's/^API_URL=/SUPABASE_URL=/p; s/^ANON_KEY=/SUPABASE_ANON_KEY=/p; s/^SERVICE_ROLE_KEY=/SUPABASE_SERVICE_ROLE_KEY=/p' | tr -d '"' >> "$GITHUB_ENV"
+      # The cross-encoder needs a 2 GB download and a GPU to be fast; CI gates the hybrid
+      # first stage and leakage, and the reranker is measured locally (reports/rerank/).
+      - name: Run the evaluation subset with the regression gate
+        run: pnpm --filter @kit/eval eval:retrieval --label ci-subset --subset ci --chunker clause --gate
+
   secrets:
     name: Secret scan
     timeout-minutes: 5
