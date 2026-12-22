@@ -71,6 +71,33 @@ describe('POST /api/qms/export (xlsx)', () => {
     expect(workbookCalls[0]!.rows.map((r) => r.actionPriority)).toEqual(['M']);
     expect(workbookCalls[0]!.meta.customer).toBe('Northline Pumps');
     expect(workbookCalls[0]!.meta.team).toBeUndefined();
+    expect(state.filters).toEqual([
+      { table: 'accounts', column: 'id', value: OWNER },
+      { table: 'pfmea_reports', column: 'id', value: 'rep-1' },
+    ]);
+  });
+
+  it("lets an administrator export another user's report", async () => {
+    state.user = { id: 'admin-1' };
+    state.rows = { accounts: { role: 'admin' }, pfmea_reports: report([row()]) };
+    const res = await post({ type: 'pfmea', id: 'rep-1', format: 'xlsx' });
+    expect(res.status).toBe(200);
+  });
+
+  it('explains that a report without structured rows must be regenerated', async () => {
+    state.user = { id: OWNER };
+    state.rows = { accounts: { role: 'user' }, pfmea_reports: report([]) };
+    const res = await post({ type: 'pfmea', id: 'rep-1', format: 'xlsx' });
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { error: string }).error).toMatch(/regenerate/);
+  });
+
+  it('answers 400, not 500, to malformed bodies and ids', async () => {
+    state.user = { id: OWNER };
+    const raw = await POST(new NextRequest('http://localhost/api/qms/export', { method: 'POST', body: '{not json', headers: { 'content-type': 'application/json' } }));
+    expect(raw.status).toBe(400);
+    expect((await post({ type: 'pfmea', id: 42, format: 'xlsx' })).status).toBe(400);
+    expect((await post(null)).status).toBe(400);
   });
 
   it('refuses a report with invalid rows (409) and writes no file', async () => {

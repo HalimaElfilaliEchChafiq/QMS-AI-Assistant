@@ -484,7 +484,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'The request body must be JSON.' }, { status: 400 });
+    }
+    if (body === null || typeof body !== 'object') {
+      return NextResponse.json({ error: 'The request body must be a JSON object.' }, { status: 400 });
+    }
     const { type, id, format, header } = body as {
       type: ExportType;
       id: string;
@@ -502,7 +510,7 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
-    if (!id?.trim()) {
+    if (typeof id !== 'string' || !id.trim()) {
       return NextResponse.json(
         { error: 'ID is required' },
         { status: 400 },
@@ -594,7 +602,10 @@ export async function POST(request: NextRequest) {
       // the file never shows an Action Priority this code did not compute.
       const apTable = getConfiguredApTable();
       const validation = validatePfmeaRows(Array.isArray(record.rows) ? record.rows : [], apTable);
-      if (validation.invalid.length > 0 || validation.rows.length === 0) {
+      if (validation.rows.length === 0 && validation.invalid.length === 0) {
+        return NextResponse.json({ error: 'This report has no structured PFMEA rows (it was generated before structured output); regenerate it to export to Excel.' }, { status: 409 });
+      }
+      if (validation.invalid.length > 0) {
         return NextResponse.json(
           { error: `${validation.invalid.length} of ${validation.invalid.length + validation.rows.length} rows of this report fail validation; regenerate or correct the report before exporting it to Excel.` },
           { status: 409 },

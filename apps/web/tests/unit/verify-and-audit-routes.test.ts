@@ -34,11 +34,22 @@ describe('/api/qms/verify', () => {
     expect(res.status).toBe(413);
   });
 
+  it('refuses a body without a declared length and malformed multipart', async () => {
+    state.user = { id: 'u' };
+    const chunked = new NextRequest('http://localhost/api/qms/verify', { method: 'POST', body: 'x', headers: { 'content-type': 'multipart/form-data; boundary=b' } });
+    chunked.headers.delete('content-length');
+    expect((await verify.POST(chunked)).status).toBe(411);
+    const malformed = new NextRequest('http://localhost/api/qms/verify', { method: 'POST', body: 'not a form', headers: { 'content-length': '10', 'content-type': 'multipart/form-data; boundary=b' } });
+    expect((await verify.POST(malformed)).status).toBe(400);
+  });
+
   it('asks for a file when none is attached', async () => {
     state.user = { id: 'u' };
     const form = new FormData();
     form.set('clauses', '7.2');
-    const res = await verify.POST(new NextRequest('http://localhost/api/qms/verify', { method: 'POST', body: form }));
+    const request = new NextRequest('http://localhost/api/qms/verify', { method: 'POST', body: form });
+    const length = (await request.clone().arrayBuffer()).byteLength;
+    const res = await verify.POST(new NextRequest(request, { headers: { 'content-length': String(length), 'content-type': request.headers.get('content-type')! } }));
     expect(res.status).toBe(400);
   });
 });

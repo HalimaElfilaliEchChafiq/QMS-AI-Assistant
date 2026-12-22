@@ -55,12 +55,12 @@
   --qp-ap-low: #1e6234;
   --qp-ap-low-bg: #e3f1e6;
 
-  /* Data visualisation (Okabe-Ito based, colour-blind safe) */
+  /* Data visualisation: Okabe-Ito hues, orange and sky blue darkened to reach 3:1 on surfaces */
   --qp-viz-1: #0072b2;
-  --qp-viz-2: #e69f00;
+  --qp-viz-2: #b07800;
   --qp-viz-3: #009e73;
   --qp-viz-4: #cc79a7;
-  --qp-viz-5: #56b4e9;
+  --qp-viz-5: #3189c6;
   --qp-viz-6: #d55e00;
   /* Sequential ramp for coverage heat-maps (0 = not covered) */
   --qp-seq-0: #f4f4f2;

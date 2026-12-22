@@ -53,11 +53,22 @@ export async function POST(request: NextRequest) {
 
   // Refuse oversized bodies before parsing them; the multipart overhead allowance keeps
   // a file just under the limit acceptable.
-  const declaredLength = Number(request.headers.get('content-length') ?? '0');
+  // A body without a declared length (chunked upload) is refused, so the parser
+  // never buffers an unbounded request.
+  const declaredHeader = request.headers.get('content-length');
+  const declaredLength = declaredHeader === null ? Number.NaN : Number(declaredHeader);
+  if (!Number.isInteger(declaredLength) || declaredLength < 0) {
+    return NextResponse.json({ error: 'Send the file as a normal upload with a Content-Length header.' }, { status: 411 });
+  }
   if (declaredLength > MAX_FILE_BYTES + MULTIPART_OVERHEAD_BYTES) {
     return NextResponse.json({ error: 'The file is larger than 10 MB.' }, { status: 413 });
   }
-  const formData = await request.formData();
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return NextResponse.json({ error: 'The upload could not be read; send the procedure as a multipart form.' }, { status: 400 });
+  }
   const file = formData.get('file');
   if (!(file instanceof File) || file.size === 0) {
     return NextResponse.json({ error: 'Attach the procedure to verify.' }, { status: 400 });

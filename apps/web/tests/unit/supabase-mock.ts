@@ -9,20 +9,26 @@ export interface MockState {
   /** Row returned by `.single()` for each table. */
   rows: Record<string, Record<string, unknown> | null>;
   inserts: Array<{ table: string; values: unknown }>;
+  /** Every equality filter applied, so tests can check which rows a route asked for. */
+  filters: Array<{ table: string; column: string; value: unknown }>;
 }
 
-export const state: MockState = { user: null, rows: {}, inserts: [] };
+export const state: MockState = { user: null, rows: {}, inserts: [], filters: [] };
 
 export function resetState(): void {
   state.user = null;
   state.rows = {};
   state.inserts = [];
+  state.filters = [];
 }
 
 function query(table: string) {
   const builder = {
     select: () => builder,
-    eq: () => builder,
+    eq: (column: string, value: unknown) => {
+      state.filters.push({ table, column, value });
+      return builder;
+    },
     single: async () => {
       const row = state.rows[table] ?? null;
       return { data: row, error: row ? null : { message: 'not found' } };
