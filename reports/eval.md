@@ -45,15 +45,15 @@ Limitations: the corpus is small (21 documents; 52 paragraph chunks or 169 claus
 | rerank-mxbai-rerank-large-v2 | dense | 83 | 0.867 [0.80, 0.94] | 0.976 [0.94, 1.00] | 0.988 [0.96, 1.00] | 0.988 [0.96, 1.00] | 0.919 [0.87, 0.96] | 0.936 [0.89, 0.97] | 0.988 [0.96, 1.00] | 61 / 82 | 0 / 97 |
 | rerank-mxbai-rerank-large-v2 | bm25 | 83 | 0.831 [0.73, 0.90] | 0.916 [0.84, 0.98] | 0.952 [0.90, 0.99] | 0.976 [0.94, 1.00] | 0.882 [0.82, 0.93] | 0.905 [0.85, 0.95] | 0.976 [0.94, 1.00] | 15 / 26 | 0 / 97 |
 | rerank-mxbai-rerank-large-v2 | tsrank | 83 | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 16 / 23 | 0 / 97 |
-| ci-subset (ci) | hybrid | 21 | 0.905 [0.76, 1.00] | 0.952 [0.86, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 0.940 [0.85, 1.00] | 0.955 [0.88, 1.00] | 1.000 [1.00, 1.00] | 82 / 107 | 0 / 35 |
-| ci-subset (ci) | dense | 21 | 0.857 [0.67, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 0.929 [0.83, 1.00] | 0.947 [0.88, 1.00] | 1.000 [1.00, 1.00] | 61 / 79 | 0 / 35 |
-| ci-subset (ci) | bm25 | 21 | 0.810 [0.62, 0.95] | 0.905 [0.76, 1.00] | 0.952 [0.86, 1.00] | 1.000 [1.00, 1.00] | 0.875 [0.75, 0.98] | 0.905 [0.81, 0.98] | 1.000 [1.00, 1.00] | 16 / 26 | 0 / 35 |
-| ci-subset (ci) | tsrank | 21 | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 17 / 32 | 0 / 35 |
 | bge-m3 | rerank | 83 | 0.928 [0.87, 0.98] | 0.988 [0.96, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 0.959 [0.92, 0.99] | 0.969 [0.94, 0.99] | 1.000 [1.00, 1.00] | 199 / 313 | 0 / 97 |
 | bge-m3 | hybrid | 83 | 0.904 [0.84, 0.96] | 0.988 [0.96, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 0.941 [0.90, 0.98] | 0.956 [0.93, 0.98] | 1.000 [1.00, 1.00] | 95 / 125 | 0 / 97 |
 | bge-m3 | dense | 83 | 0.904 [0.84, 0.96] | 0.988 [0.96, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 0.947 [0.91, 0.98] | 0.960 [0.93, 0.98] | 1.000 [1.00, 1.00] | 74 / 106 | 0 / 97 |
 | bge-m3 | bm25 | 83 | 0.831 [0.73, 0.90] | 0.916 [0.84, 0.98] | 0.952 [0.90, 0.99] | 0.976 [0.94, 1.00] | 0.882 [0.82, 0.93] | 0.905 [0.85, 0.95] | 0.976 [0.94, 1.00] | 16 / 25 | 0 / 97 |
 | bge-m3 | tsrank | 83 | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 16 / 20 | 0 / 97 |
+| ci-subset (ci) | hybrid | 21 | 0.905 [0.76, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 0.944 [0.86, 1.00] | 0.959 [0.89, 1.00] | 1.000 [1.00, 1.00] | 87 / 116 | 0 / 35 |
+| ci-subset (ci) | dense | 21 | 0.905 [0.76, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 0.952 [0.88, 1.00] | 0.965 [0.91, 1.00] | 1.000 [1.00, 1.00] | 62 / 84 | 0 / 35 |
+| ci-subset (ci) | bm25 | 21 | 0.810 [0.62, 0.95] | 0.905 [0.76, 1.00] | 0.952 [0.86, 1.00] | 1.000 [1.00, 1.00] | 0.875 [0.75, 0.98] | 0.905 [0.81, 0.98] | 1.000 [1.00, 1.00] | 15 / 22 | 0 / 35 |
+| ci-subset (ci) | tsrank | 21 | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 16 / 28 | 0 / 35 |
 
 ## Runs
 
@@ -215,28 +215,6 @@ Cross-encoder mixedbread-ai/mxbai-rerank-large-v2 (revision ca7e1ee484c3, device
 | tsrank | answerable (73) | 0.260 [0.16, 0.37] | 0.260 [0.16, 0.37] |
 | tsrank | restricted (10) | 0.500 [0.20, 0.80] | 0.500 [0.20, 0.80] |
 
-### ci-subset
-
-CI subset (every fourth question plus every unanswerable one); hybrid without reranker, as in the CI job.
-
-- Command: `pnpm --filter @kit/eval eval:retrieval --label ci-subset --subset ci --chunker clause --gate --note CI subset (every fourth question plus every unanswerable one); hybrid without reranker, as in the CI job.`
-- Commit: `d3082c1` (with uncommitted changes, diff not recorded); date 2026-12-22T01:21:24.315Z
-- Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
-- Subset: ci; chunker `clause`; embedding model `ollama/nomic-embed-text-v1.5-prefixed`
-- Corpus: 21 documents, 169 chunks, ingested in 5.0 s
-- Questions scored: 21; unanswerable: 14; evidence split across chunks (unreachable): none
-
-| Mode | Subset | Recall@5 | MRR@10 |
-|---|---|---|---|
-| hybrid | answerable (19) | 1.000 [1.00, 1.00] | 0.934 [0.83, 1.00] |
-| hybrid | restricted (2) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
-| dense | answerable (19) | 1.000 [1.00, 1.00] | 0.921 [0.84, 1.00] |
-| dense | restricted (2) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
-| bm25 | answerable (19) | 0.947 [0.84, 1.00] | 0.862 [0.72, 0.97] |
-| bm25 | restricted (2) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
-| tsrank | answerable (19) | 0.211 [0.05, 0.42] | 0.211 [0.05, 0.42] |
-| tsrank | restricted (2) | 0.000 [0.00, 0.00] | 0.000 [0.00, 0.00] |
-
 ### bge-m3
 
 Clause chunker, BGE-M3 embedder (ollama/bge-m3, 1,024-d), cross-encoder BAAI/bge-reranker-v2-m3 over the top 30 hybrid candidates.
@@ -260,4 +238,24 @@ Clause chunker, BGE-M3 embedder (ollama/bge-m3, 1,024-d), cross-encoder BAAI/bge
 | bm25 | restricted (10) | 1.000 [1.00, 1.00] | 0.867 [0.67, 1.00] |
 | tsrank | answerable (73) | 0.260 [0.16, 0.37] | 0.260 [0.16, 0.37] |
 | tsrank | restricted (10) | 0.500 [0.20, 0.80] | 0.500 [0.20, 0.80] |
+
+### ci-subset
+
+- Command: `pnpm --filter @kit/eval eval:retrieval --label ci-subset --subset ci --chunker clause --gate`
+- Commit: `5836936`; date 2026-12-22T05:47:37.089Z
+- Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
+- Subset: ci; chunker `clause`; embedding model `ollama/bge-m3`
+- Corpus: 21 documents, 169 chunks, ingested in 5.9 s
+- Questions scored: 21; unanswerable: 14; evidence split across chunks (unreachable): none
+
+| Mode | Subset | Recall@5 | MRR@10 |
+|---|---|---|---|
+| hybrid | answerable (19) | 1.000 [1.00, 1.00] | 0.939 [0.84, 1.00] |
+| hybrid | restricted (2) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
+| dense | answerable (19) | 1.000 [1.00, 1.00] | 0.947 [0.87, 1.00] |
+| dense | restricted (2) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
+| bm25 | answerable (19) | 0.947 [0.84, 1.00] | 0.862 [0.72, 0.97] |
+| bm25 | restricted (2) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
+| tsrank | answerable (19) | 0.211 [0.05, 0.42] | 0.211 [0.05, 0.42] |
+| tsrank | restricted (2) | 0.000 [0.00, 0.00] | 0.000 [0.00, 0.00] |
 

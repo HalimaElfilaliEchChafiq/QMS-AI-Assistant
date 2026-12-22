@@ -1,10 +1,10 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:leakage",
-    "commit": "c2e725b",
+    "commit": "5836936",
     "dirty": false,
     "diffHash": null,
-    "date": "2026-12-22T05:08:15.666Z",
+    "date": "2026-12-22T05:41:46.463Z",
     "node": "v24.17.0",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "memoryGb": 32,
@@ -194,22 +194,22 @@
     "control": {
       "search_chunks_fulltext": {
         "calls": 2144,
-        "restrictedRows": 3296,
+        "restrictedRows": 3295,
         "callsReachingRestricted": 2052
       },
       "search_chunks_bm25": {
         "calls": 2144,
-        "restrictedRows": 18664,
+        "restrictedRows": 18669,
         "callsReachingRestricted": 2142
       },
       "search_chunks_vector": {
         "calls": 123,
-        "restrictedRows": 2217,
+        "restrictedRows": 2088,
         "callsReachingRestricted": 123
       },
       "search_chunks_hybrid": {
         "calls": 2144,
-        "restrictedRows": 40179,
+        "restrictedRows": 38226,
         "callsReachingRestricted": 2144
       },
       "select documents (paginated)": {
@@ -236,6 +236,7 @@
     "restrictedDocuments": 8,
     "totalCalls": 16061,
     "totalLeakedRows": 0,
-    "examples": []
+    "examples": [],
+    "errorSamples": []
   }
 }
