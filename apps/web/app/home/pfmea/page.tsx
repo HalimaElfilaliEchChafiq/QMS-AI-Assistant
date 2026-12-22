@@ -316,7 +316,7 @@ function ReportCard({ report }: { report: PFMEAReport }) {
     }
   })();
 
-  const handleExport = async (format: 'docx' | 'pdf') => {
+  const handleExport = async (format: 'docx' | 'pdf' | 'xlsx') => {
     try {
       const res = await fetch('/api/qms/export', {
         method: 'POST',
@@ -352,12 +352,15 @@ function ReportCard({ report }: { report: PFMEAReport }) {
           <button
             onClick={() => handleExport('docx')}
             title="Export Word"
+            aria-label="Export Word"
             className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Download className="h-4 w-4" />
           </button>
           <button
             onClick={() => setExpanded(!expanded)}
+            aria-label={expanded ? 'Collapse report' : 'Expand report'}
+            aria-expanded={expanded}
             className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             {expanded ? (
@@ -398,6 +401,15 @@ function ReportCard({ report }: { report: PFMEAReport }) {
           )}
           {/* Export buttons */}
           <div className="mt-4 flex gap-2 border-t border-border/20 pt-3">
+            {report.rows && report.rows.length > 0 && (
+              <button
+                onClick={() => handleExport('xlsx')}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Excel (.xlsx, AIAG-VDA form)
+              </button>
+            )}
             <button
               onClick={() => handleExport('docx')}
               className="inline-flex items-center gap-1.5 rounded-lg border border-border/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"

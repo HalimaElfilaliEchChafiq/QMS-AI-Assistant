@@ -1,9 +1,10 @@
 /**
  * -------------------------------------------------------
- * API Route: Document Export — Word (.docx) & PDF
+ * API Route: Document Export — Word (.docx), PDF and, for PFMEA, Excel (.xlsx)
  *
  * POST /api/qms/export
- *   body: { type: 'pfmea' | 'checklist' | 'plan', id: string, format: 'docx' | 'pdf' }
+ *   body: { type: 'pfmea' | 'checklist' | 'plan', id: string, format: 'docx' | 'pdf' | 'xlsx' }
+ *   xlsx is available for PFMEA reports only (AIAG-VDA form layout).
  *
  * Generates and streams a .docx or .pdf file from stored
  * PFMEA reports, audit checklists, or audit plans.
@@ -25,6 +26,9 @@ import {
 } from 'docx';
 import { jsPDF } from 'jspdf';
 
+import { getConfiguredApTable } from '@kit/quality/ap-table-loader';
+import { type PfmeaRow } from '@kit/quality/pfmea';
+import { pfmeaWorkbook } from '@kit/quality/pfmea-export';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
@@ -32,7 +36,7 @@ import { getSupabaseServerClient } from '@kit/supabase/server-client';
 // Types
 // ---------------------------------------------------------------------------
 type ExportType = 'pfmea' | 'checklist' | 'plan';
-type ExportFormat = 'docx' | 'pdf';
+type ExportFormat = 'docx' | 'pdf' | 'xlsx';
 
 interface ChecklistItem {
   clause?: string;
@@ -499,11 +503,14 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
-    if (!format || !['docx', 'pdf'].includes(format)) {
+    if (!format || !['docx', 'pdf', 'xlsx'].includes(format)) {
       return NextResponse.json(
-        { error: 'Format must be docx or pdf' },
+        { error: 'Format must be docx, pdf or xlsx' },
         { status: 400 },
       );
+    }
+    if (format === 'xlsx' && type !== 'pfmea') {
+      return NextResponse.json({ error: 'Excel export is available for PFMEA reports only' }, { status: 400 });
     }
 
     const adminClient = getSupabaseServerAdminClient();
@@ -577,7 +584,22 @@ export async function POST(request: NextRequest) {
     let fileBuffer: Buffer;
     let contentType: string;
 
-    if (format === 'docx') {
+    if (format === 'xlsx') {
+      const apTable = getConfiguredApTable();
+      const rows = (Array.isArray(record.rows) ? record.rows : []) as PfmeaRow[];
+      fileBuffer = await pfmeaWorkbook(
+        {
+          company: process.env.QMS_COMPANY_NAME ?? '',
+          subject: `${sanitizeText(record.process)} PFMEA`,
+          product: sanitizeText(record.product),
+          pfmeaId: String(record.id),
+          startDate: String(record.created_at).slice(0, 10),
+          apStatement: record.ap_table_id === apTable.id ? apTable.statement : `Action Priority table ${sanitizeText(record.ap_table_id)}`,
+        },
+        rows,
+      );
+      contentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    } else if (format === 'docx') {
       let docxDoc: Document;
 
       if (type === 'pfmea') {
