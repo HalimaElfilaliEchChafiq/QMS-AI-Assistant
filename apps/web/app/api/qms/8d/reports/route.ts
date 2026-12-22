@@ -1,0 +1,42 @@
+/**
+ * POST /api/qms/8d/reports  Open an 8D report for a customer complaint.
+ *
+ * Creates the report with the complaint header (D0) filled in; the user
+ * completes D1-D8 on the report page. Row-level security sets the creator.
+ */
+import { NextRequest, NextResponse } from 'next/server';
+
+import { EightDReportSchema } from '@kit/quality/eight-d';
+import { getSupabaseServerClient } from '@kit/supabase/server-client';
+
+import { newEightDSchema } from '~/lib/eight-d-forms';
+
+export async function POST(request: NextRequest) {
+  const supabase = getSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const parsed = newEightDSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request.' }, { status: 400 });
+  const { reference, title, customer, part, receivedOn } = parsed.data;
+
+  const report = EightDReportSchema.parse({
+    complaint: { reference, customer, part, receivedOn },
+    d1Team: {},
+    d2Problem: { what: title },
+    d7Prevention: {},
+    d8Closure: {},
+  });
+  const { data, error } = await supabase
+    .from('eight_d_reports')
+    .insert({ reference, title, customer, part, received_on: receivedOn, report })
+    .select('id')
+    .single();
+  if (error) {
+    const duplicate = error.code === '23505';
+    return NextResponse.json({ error: duplicate ? `An 8D report ${reference} already exists.` : 'The report could not be created.' }, { status: duplicate ? 409 : 500 });
+  }
+  return NextResponse.json({ id: data.id }, { status: 201 });
+}
