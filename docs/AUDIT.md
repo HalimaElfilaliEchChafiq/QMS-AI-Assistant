@@ -132,4 +132,4 @@ The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was buil
 - N5 (two Supabase folders) and N7 (audit trail forgeable by its own user).
 - The re-index worker runs inside an admin API request; there is no admin screen for it yet (phase 6).
 - One unexplained failure of the re-index integration test (run right after editing a neighbouring test; output not kept). It did not recur in 7 consecutive runs. Gate logs are now kept in full.
-- Agent skills (B.8) not installed yet.
+- Agent skills (B.8) are installed (ADR 0009, `skills-lock.json`); they still have to be applied in the phase 6 design reviews and the Q7 docs pass.
