@@ -6,6 +6,7 @@ import {
   formatMonth,
   formatMonthShort,
   formatTime,
+  laterOf,
   relativeDue,
   todayIso,
 } from '../../components/quality/format';
@@ -40,5 +41,22 @@ describe('date formatting', () => {
     expect(todayIso(late, 'Europe/Berlin')).toBe('2026-12-23');
     expect(todayIso(late, 'America/New_York')).toBe('2026-12-22');
     expect(todayIso(late, 'UTC')).toBe('2026-12-22');
+  });
+});
+
+describe('laterOf', () => {
+  it('returns whichever timestamp is present', () => {
+    expect(laterOf(null, '2026-12-01T10:00:00Z')).toBe('2026-12-01T10:00:00Z');
+    expect(laterOf('2026-12-01T10:00:00Z', undefined)).toBe(
+      '2026-12-01T10:00:00Z',
+    );
+    expect(laterOf(null, null)).toBeNull();
+  });
+
+  it('compares instants, not strings', () => {
+    // 09:00 at +02:00 is 07:00 UTC, earlier than 08:00 UTC.
+    expect(laterOf('2026-12-01T09:00:00+02:00', '2026-12-01T08:00:00Z')).toBe(
+      '2026-12-01T08:00:00Z',
+    );
   });
 });

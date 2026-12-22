@@ -8,7 +8,7 @@ import {
   useTransition,
 } from 'react';
 
-import { AlertTriangle, Search } from 'lucide-react';
+import { AlertTriangle, Link2 } from 'lucide-react';
 
 import { Button } from '@kit/ui/button';
 import {
@@ -19,10 +19,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@kit/ui/dialog';
-import { Input } from '@kit/ui/input';
 import { PageBody, PageHeader } from '@kit/ui/page';
 import { Skeleton } from '@kit/ui/skeleton';
+import { cn } from '@kit/ui/utils';
 
+import {
+  FilterBar,
+  FilterSummary,
+  SearchField,
+} from '~/components/quality/filter-bar';
+import { formatDate } from '~/components/quality/format';
 import { LevelPill, Tag } from '~/components/quality/pills';
 import {
   DataTable,
@@ -34,6 +40,7 @@ import {
   Tr,
   nextSort,
 } from '~/components/quality/table';
+import pathsConfig from '~/config/paths.config';
 
 type AppRole = 'admin' | 'user';
 type Clearance = 'low' | 'medium' | 'high';
@@ -44,7 +51,11 @@ interface UserAccount {
   email: string | null;
   role: AppRole;
   criticality_level: Clearance;
+  last_active_at: string | null;
 }
+
+/** How long "Link copied" stays on the header button. */
+const COPIED_NOTICE_MS = 2000;
 
 const CLEARANCES: { value: Clearance; label: string; reads: string }[] = [
   { value: 'low', label: 'Low', reads: 'Low-criticality documents only' },
@@ -188,6 +199,24 @@ export default function AdminUsersPage() {
     direction: 'asc' | 'desc';
   } | null>({ key: 'name', direction: 'asc' });
   const [editing, setEditing] = useState<UserAccount | null>(null);
+  const [copied, setCopied] = useState<'yes' | 'failed' | null>(null);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(null), COPIED_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const copySignUpLink = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        new URL(pathsConfig.auth.signUp, window.location.origin).toString(),
+      );
+      setCopied('yes');
+    } catch {
+      setCopied('failed');
+    }
+  };
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -247,28 +276,33 @@ export default function AdminUsersPage() {
       <PageHeader
         title="Users"
         description="Roles and the document criticality each person is cleared to read."
-      />
+      >
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => void copySignUpLink()}
+        >
+          <Link2 className="mr-1.5 h-4 w-4" aria-hidden />
+          <span aria-live="polite">
+            {copied === 'yes'
+              ? 'Link copied'
+              : copied === 'failed'
+                ? 'Copy failed'
+                : 'Copy sign-up link'}
+          </span>
+        </Button>
+      </PageHeader>
       <PageBody>
         <div className="flex flex-col gap-3 pb-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative w-full max-w-xs">
-              <Search
-                className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2"
-                aria-hidden
-              />
-              <Input
-                type="search"
-                aria-label="Search users"
-                placeholder="Search by name or email"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="h-8 pl-8"
-              />
-            </div>
-            <p className="text-muted-foreground ml-auto text-sm tabular-nums">
-              {loading ? ' ' : summary}
-            </p>
-          </div>
+          <FilterBar>
+            <SearchField
+              label="Search users"
+              placeholder="Search by name or email"
+              value={query}
+              onChange={setQuery}
+            />
+            <FilterSummary>{loading ? ' ' : summary}</FilterSummary>
+          </FilterBar>
 
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
             <section
@@ -281,6 +315,7 @@ export default function AdminUsersPage() {
                   <col />
                   <col className="w-24" />
                   <col className="w-32" />
+                  <col className="w-36" />
                   <col className="w-44" />
                 </colgroup>
                 <HeadRow>
@@ -296,13 +331,14 @@ export default function AdminUsersPage() {
                     direction={directionOf('clearance')}
                     onSort={() => setSort((s) => nextSort(s, 'clearance'))}
                   />
+                  <Th>Last active</Th>
                   <Th align="right">
                     <span className="sr-only">Actions</span>
                   </Th>
                 </HeadRow>
                 <tbody>
                   {loading ? (
-                    <SpanRow colSpan={5}>
+                    <SpanRow colSpan={6}>
                       <div
                         className="grid gap-2"
                         aria-busy="true"
@@ -314,7 +350,7 @@ export default function AdminUsersPage() {
                       </div>
                     </SpanRow>
                   ) : loadError ? (
-                    <SpanRow colSpan={5}>
+                    <SpanRow colSpan={6}>
                       <div
                         role="alert"
                         className="flex items-center justify-between gap-3 text-sm"
@@ -330,14 +366,14 @@ export default function AdminUsersPage() {
                       </div>
                     </SpanRow>
                   ) : rows.length === 0 ? (
-                    <SpanRow colSpan={5}>
+                    <SpanRow colSpan={6}>
                       <p className="text-muted-foreground py-6 text-center text-sm">
                         No user matches &ldquo;{query}&rdquo;.
                       </p>
                     </SpanRow>
                   ) : (
                     rows.map((user) => (
-                      <Tr key={user.id}>
+                      <Tr key={user.id} className="group/row">
                         <Td className="font-medium">
                           {user.name}
                           {user.id === currentUserId ? (
@@ -368,10 +404,22 @@ export default function AdminUsersPage() {
                         <Td>
                           <LevelPill level={user.criticality_level} />
                         </Td>
+                        <Td
+                          className={cn(
+                            'whitespace-nowrap tabular-nums',
+                            !user.last_active_at && 'text-muted-foreground',
+                          )}
+                        >
+                          {user.last_active_at
+                            ? formatDate(user.last_active_at)
+                            : 'Never'}
+                        </Td>
                         <Td align="right">
                           <Button
                             size="sm"
                             variant="ghost"
+                            className="h-7 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                            aria-label={`Change clearance of ${user.name}`}
                             onClick={() => setEditing(user)}
                           >
                             Change clearance

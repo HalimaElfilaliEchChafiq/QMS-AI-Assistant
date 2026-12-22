@@ -2,22 +2,37 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
+  FileSearch,
+  FileUp,
+  GitBranch,
+  LineChart,
+  type LucideIcon,
+  MessageSquare,
+  RefreshCw,
+  ScrollText,
+  ShieldCheck,
+} from 'lucide-react';
 
 import { Button } from '@kit/ui/button';
-import { Input } from '@kit/ui/input';
 import { PageBody, PageHeader } from '@kit/ui/page';
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '@kit/ui/select';
 import { Skeleton } from '@kit/ui/skeleton';
 
+import { FilterBar, SearchField } from '~/components/quality/filter-bar';
 import { formatDateTime } from '~/components/quality/format';
-import { Tag, humanise } from '~/components/quality/pills';
+import { humanise } from '~/components/quality/pills';
 import {
   DataTable,
   HeadRow,
@@ -49,27 +64,82 @@ interface Pagination {
 
 const PAGE_SIZE = 50;
 
-/** Labels for every action the API routes write (grep "action: '" under app/api). */
-const ACTION_LABEL: Record<string, string> = {
-  chat_query: 'Question',
-  document_upload: 'Upload',
-  document_edit: 'Document edit',
-  document_reindex: 'Re-index',
-  export_document: 'Export',
-  pfmea_generation: 'PFMEA drafted',
-  pfmea_edit: 'PFMEA saved',
-  eight_d_create: '8D opened',
-  eight_d_edit: '8D saved',
-  '8d_root_cause': '8D root cause drafted',
-  audit_program_plan: 'Programme planned',
-  audit_plan_generation: 'Audit plan',
-  checklist_generation: 'Checklist',
-  verify_document: 'Document check',
-  insights_generation: 'Insights drafted',
-  insight_deleted: 'Insight deleted',
-  sharepoint_sync: 'SharePoint sync',
-  sharepoint_sync_complete: 'SharePoint sync finished',
-};
+/**
+ * Every action the API routes write (grep "action: '" under app/api), grouped
+ * by the area of the product it belongs to. The icon matches that area's
+ * sidebar entry, so a row reads at a glance.
+ */
+const ACTION_GROUPS: {
+  label: string;
+  Icon: LucideIcon;
+  actions: Record<string, string>;
+}[] = [
+  {
+    label: 'Questions',
+    Icon: MessageSquare,
+    actions: { chat_query: 'Question' },
+  },
+  {
+    label: 'Documents',
+    Icon: FileUp,
+    actions: {
+      document_upload: 'Upload',
+      document_edit: 'Document edit',
+      document_reindex: 'Re-index',
+      export_document: 'Export',
+    },
+  },
+  {
+    label: 'PFMEA',
+    Icon: ShieldCheck,
+    actions: { pfmea_generation: 'PFMEA drafted', pfmea_edit: 'PFMEA saved' },
+  },
+  {
+    label: 'Document check',
+    Icon: FileSearch,
+    actions: { verify_document: 'Document check' },
+  },
+  {
+    label: '8D reports',
+    Icon: GitBranch,
+    actions: {
+      eight_d_create: '8D opened',
+      eight_d_edit: '8D saved',
+      '8d_root_cause': '8D root cause drafted',
+    },
+  },
+  {
+    label: 'Audit programme',
+    Icon: ClipboardCheck,
+    actions: {
+      audit_program_plan: 'Programme planned',
+      audit_plan_generation: 'Audit plan',
+      checklist_generation: 'Checklist',
+    },
+  },
+  {
+    label: 'Insights',
+    Icon: LineChart,
+    actions: {
+      insights_generation: 'Insights drafted',
+      insight_deleted: 'Insight deleted',
+    },
+  },
+  {
+    label: 'SharePoint',
+    Icon: RefreshCw,
+    actions: {
+      sharepoint_sync: 'SharePoint sync',
+      sharepoint_sync_complete: 'SharePoint sync finished',
+    },
+  },
+];
+
+const ACTION_INFO = new Map(
+  ACTION_GROUPS.flatMap(({ Icon, actions }) =>
+    Object.entries(actions).map(([value, label]) => [value, { label, Icon }]),
+  ),
+);
 
 const ALL = 'all';
 const MS_PER_HOUR = 3_600_000;
@@ -91,8 +161,16 @@ interface Person {
   email: string | null;
 }
 
-const actionLabel = (action: string) =>
-  ACTION_LABEL[action] ?? humanise(action);
+function ActionCell({ action }: { action: string }) {
+  const info = ACTION_INFO.get(action);
+  const Icon = info?.Icon ?? ScrollText;
+  return (
+    <span className="flex items-center gap-2 whitespace-nowrap">
+      <Icon className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
+      {info?.label ?? humanise(action)}
+    </span>
+  );
+}
 
 function relative(iso: string, now: number): string {
   const minutes = Math.round((now - new Date(iso).getTime()) / 60_000);
@@ -213,90 +291,88 @@ export default function AuditTrailPage() {
       <PageBody>
         <div className="flex flex-col gap-3 pb-8">
           <form
-            className="flex flex-wrap items-center gap-2"
             onSubmit={(e) => e.preventDefault()}
             aria-label="Filter the audit trail"
           >
-            <div className="relative w-full max-w-xs">
-              <Search
-                className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2"
-                aria-hidden
-              />
-              <Input
-                type="search"
-                aria-label="Search details"
+            <FilterBar>
+              <SearchField
+                label="Search details"
                 placeholder="Search details"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="h-8 pl-8"
+                onChange={setSearch}
               />
-            </div>
-            <Select value={person} onValueChange={setPerson}>
-              <SelectTrigger className="h-8 w-48" aria-label="Person">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>Everyone</SelectItem>
-                {people.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.name ?? p.email ?? 'Unnamed account'}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={action} onValueChange={setAction}>
-              <SelectTrigger className="h-8 w-52" aria-label="Action">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>All actions</SelectItem>
-                {Object.entries(ACTION_LABEL).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
-              value={period}
-              onValueChange={(v) => setPeriod(v as PeriodValue)}
-            >
-              <SelectTrigger className="h-8 w-40" aria-label="Period">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {PERIODS.map((p) => (
-                  <SelectItem key={p.value} value={p.value}>
-                    {p.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {filtered ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setSearch('');
-                  setAction(ALL);
-                  setPerson(ALL);
-                  setPeriod(ALL);
-                }}
+              <Select value={person} onValueChange={setPerson}>
+                <SelectTrigger className="h-8 w-48" aria-label="Person">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>Everyone</SelectItem>
+                  {people.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name ?? p.email ?? 'Unnamed account'}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={action} onValueChange={setAction}>
+                <SelectTrigger className="h-8 w-52" aria-label="Action">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>All actions</SelectItem>
+                  {ACTION_GROUPS.map((group) => (
+                    <SelectGroup key={group.label}>
+                      <SelectLabel>{group.label}</SelectLabel>
+                      {Object.entries(group.actions).map(([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select
+                value={period}
+                onValueChange={(v) => setPeriod(v as PeriodValue)}
               >
-                Clear filters
-              </Button>
-            ) : null}
-            <p
-              className="text-muted-foreground ml-auto text-sm tabular-nums"
-              aria-live="polite"
-            >
-              {loading
-                ? ' '
-                : pagination.total === 0
-                  ? 'No entries'
-                  : `${first}–${last} of ${pagination.total} entries`}
-            </p>
+                <SelectTrigger className="h-8 w-40" aria-label="Period">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PERIODS.map((p) => (
+                    <SelectItem key={p.value} value={p.value}>
+                      {p.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {filtered ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setSearch('');
+                    setAction(ALL);
+                    setPerson(ALL);
+                    setPeriod(ALL);
+                  }}
+                >
+                  Clear filters
+                </Button>
+              ) : null}
+              <p
+                className="text-muted-foreground ml-auto text-sm tabular-nums"
+                aria-live="polite"
+              >
+                {loading
+                  ? ' '
+                  : pagination.total === 0
+                    ? 'No entries'
+                    : `${first}–${last} of ${pagination.total} entries`}
+              </p>
+            </FilterBar>
           </form>
 
           <section
@@ -369,12 +445,17 @@ export default function AuditTrailPage() {
                         <span className="block truncate">{log.user_name}</span>
                       </Td>
                       <Td>
-                        <Tag className="text-foreground">
-                          {actionLabel(log.action)}
-                        </Tag>
+                        <ActionCell action={log.action} />
                       </Td>
                       <Td className="text-muted-foreground">
-                        <span className="line-clamp-2">
+                        <span
+                          className="line-clamp-1"
+                          title={
+                            [log.query, log.document_title]
+                              .filter(Boolean)
+                              .join(' ') || undefined
+                          }
+                        >
                           {log.query ?? ''}
                           {log.document_title &&
                           !(log.query ?? '').includes(log.document_title) ? (

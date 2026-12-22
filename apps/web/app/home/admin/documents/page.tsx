@@ -8,7 +8,7 @@ import {
   useTransition,
 } from 'react';
 
-import { Plus, Search } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 import { Button } from '@kit/ui/button';
 import {
@@ -24,6 +24,11 @@ import { PageBody, PageHeader } from '@kit/ui/page';
 import { Skeleton } from '@kit/ui/skeleton';
 import { cn } from '@kit/ui/utils';
 
+import {
+  FilterBar,
+  FilterSummary,
+  SearchField,
+} from '~/components/quality/filter-bar';
 import { formatDate, relativeDue, todayIso } from '~/components/quality/format';
 import { LevelPill, StatusPill, humanise } from '~/components/quality/pills';
 import { Segmented } from '~/components/quality/segmented';
@@ -81,7 +86,7 @@ function daysUntil(iso: string, today: string): number {
   );
 }
 
-type SortKey = 'title' | 'criticality' | 'review';
+type SortKey = 'title' | 'type' | 'criticality' | 'owner' | 'review';
 
 function CriticalityField({
   value,
@@ -381,6 +386,7 @@ export default function AdminDocumentsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [level, setLevel] = useState<Criticality | 'all'>('all');
+  const [overdueOnly, setOverdueOnly] = useState(false);
   const [sort, setSort] = useState<{
     key: SortKey;
     direction: 'asc' | 'desc';
@@ -443,6 +449,7 @@ export default function AdminDocumentsPage() {
     const filtered = documents.filter(
       (d) =>
         (level === 'all' || d.criticality === level) &&
+        (!overdueOnly || (d.review_due !== null && d.review_due < today)) &&
         (!q ||
           [d.title, d.doc_type, d.owner].some((v) =>
             (v ?? '').toLowerCase().includes(q),
@@ -453,6 +460,10 @@ export default function AdminDocumentsPage() {
     const compare = (a: QmsDocument, b: QmsDocument): number => {
       if (sort.key === 'criticality')
         return RANK[a.criticality] - RANK[b.criticality];
+      if (sort.key === 'type')
+        return (a.doc_type ?? '~').localeCompare(b.doc_type ?? '~');
+      if (sort.key === 'owner')
+        return (a.owner ?? '~').localeCompare(b.owner ?? '~');
       if (sort.key === 'review')
         return (a.review_due ?? '9999').localeCompare(b.review_due ?? '9999');
       return a.title.localeCompare(b.title);
@@ -460,7 +471,7 @@ export default function AdminDocumentsPage() {
     return [...filtered].sort(
       (a, b) => factor * compare(a, b) || a.title.localeCompare(b.title),
     );
-  }, [documents, level, query, sort]);
+  }, [documents, level, overdueOnly, query, sort, today]);
 
   const counts = useMemo(() => {
     const by = (c: Criticality) =>
@@ -496,26 +507,18 @@ export default function AdminDocumentsPage() {
       </PageHeader>
       <PageBody>
         <div className="flex flex-col gap-3 pb-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative w-full max-w-xs">
-              <Search
-                className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2"
-                aria-hidden
-              />
-              <Input
-                type="search"
-                aria-label="Search documents"
-                placeholder="Search title, type or owner"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="h-8 pl-8"
-              />
-            </div>
+          <FilterBar>
+            <SearchField
+              label="Search documents"
+              placeholder="Search title, type or owner"
+              value={query}
+              onChange={setQuery}
+            />
             <Segmented
               label="Criticality"
               value={level}
               onChange={setLevel}
-              options={(['all', 'low', 'medium', 'high'] as const).map(
+              options={(['all', 'high', 'medium', 'low'] as const).map(
                 (value) => ({
                   value,
                   label:
@@ -525,19 +528,26 @@ export default function AdminDocumentsPage() {
                 }),
               )}
             />
-            <p className="text-muted-foreground ml-auto text-sm tabular-nums">
+            <Segmented
+              label="Review"
+              value={overdueOnly ? 'overdue' : 'any'}
+              onChange={(v) => setOverdueOnly(v === 'overdue')}
+              options={[
+                { value: 'any', label: 'Any review date' },
+                { value: 'overdue', label: `Overdue ${counts.overdue}` },
+              ]}
+            />
+            <FilterSummary>
               {loading
                 ? ' '
                 : [
-                    counts.overdue
-                      ? `${counts.overdue} review${counts.overdue === 1 ? '' : 's'} overdue`
-                      : 'No review overdue',
+                    `${rows.length} of ${documents.length} documents`,
                     counts.failed ? `${counts.failed} not indexed` : null,
                   ]
                     .filter(Boolean)
                     .join(', ')}
-            </p>
-          </div>
+            </FilterSummary>
+          </FilterBar>
 
           {notice ? (
             <p
@@ -564,7 +574,12 @@ export default function AdminDocumentsPage() {
                   direction={directionOf('title')}
                   onSort={() => setSort((s) => nextSort(s, 'title'))}
                 />
-                <Th className="w-40">Type</Th>
+                <SortTh
+                  label="Type"
+                  direction={directionOf('type')}
+                  onSort={() => setSort((s) => nextSort(s, 'type'))}
+                  className="w-40"
+                />
                 <SortTh
                   label="Criticality"
                   direction={directionOf('criticality')}
@@ -574,7 +589,12 @@ export default function AdminDocumentsPage() {
                 <Th align="right" className="w-16">
                   Version
                 </Th>
-                <Th className="w-56">Owner</Th>
+                <SortTh
+                  label="Owner"
+                  direction={directionOf('owner')}
+                  onSort={() => setSort((s) => nextSort(s, 'owner'))}
+                  className="w-56"
+                />
                 <SortTh
                   label="Review due"
                   direction={directionOf('review')}
@@ -640,11 +660,11 @@ export default function AdminDocumentsPage() {
                       ? daysUntil(doc.review_due, today)
                       : null;
                     return (
-                      <Tr key={doc.id} className="group/row">
+                      <Tr key={doc.id} className="group/row h-14">
                         <Td>
                           <span className="flex min-w-0 items-baseline gap-2">
                             {code ? (
-                              <span className="text-muted-foreground w-24 shrink-0 text-xs tabular-nums">
+                              <span className="text-muted-foreground w-24 shrink-0 text-sm">
                                 {code}
                               </span>
                             ) : null}

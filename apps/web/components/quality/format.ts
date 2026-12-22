@@ -77,3 +77,13 @@ export function todayIso(
     day: '2-digit',
   }).format(now);
 }
+
+/** The later of two optional ISO timestamps, compared as instants. */
+export function laterOf(
+  a: string | null | undefined,
+  b: string | null | undefined,
+): string | null {
+  if (!a) return b ?? null;
+  if (!b) return a;
+  return Date.parse(a) >= Date.parse(b) ? a : b;
+}
