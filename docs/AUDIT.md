@@ -80,6 +80,7 @@ The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was buil
 |---|---|---|---|---|
 | 2026-12-21 | Phases 1-2 and the first quality package (commits up to `cd1459b`) | 5/10 | 20 (1 critical: the registry migration left only the legacy model active, which broke search and ingestion) | All 20 addressed in `3d20df8`, `bad298f`, `3deb5bf`, `59b1ee2`; see the closure table below |
 | 2026-12-21 | Fixes `cd1459b..59b1ee2` | 6/10 | 15 of the 20 earlier findings closed, 5 partly; 18 new (2 high: the admin users route returned 404 for every other user because RLS hid the pre-read; the re-index integration test re-embedded every chunk of whatever database it ran on) | All 18 addressed in the commit after `6a21368`; table below |
+| 2026-12-22 | Phase 4 (`06641cb..db27212`) and the SharePoint sync | 6.5/10 | 17 (3 high: SharePoint criticality failed open, duplicates on every sync, deleted files stayed searchable) | All 17 addressed: SharePoint in `20eeb94`; verifier, audit planner and export in `b879953`, `168b98d`; partial-gap gold cases in `6d9c03b`; route tests in `0802a9d` (see table below) |
 
 ### Second review: findings and resolution
 
@@ -104,6 +105,22 @@ The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was buil
 | 17 | Low | Raw upstream text stored in `ingestion_error` and returned | Only our own error messages are stored or returned; integration test with a garbled upstream error |
 | 18 | Low | French text in route headers | Translation pass over all remaining files (B.7), separate commit |
 
+### Phase 4 review: findings and resolution
+
+| # | Sev. | Finding | Resolution |
+|---|---|---|---|
+| 1-4, 16 | High/Med | SharePoint criticality failed open, by role name not audience, not re-checked; duplicates per sync; deletions not propagated | Audience-based criticality re-derived every sync, fail closed, item-id matching, removal of missing files (ADR 0011, N8, N9) |
+| 5 | Medium | Verifier accepted very short quotes matched inside words | Six-word minimum, whole-word matching, heading included |
+| 6 | Medium | A passage could instruct the model to report a requirement as met | Passages fenced as untrusted data; injection-like passages give needs-review (heuristic, ADR 0010) |
+| 7 | Medium | `validateProgram` reused planner helpers, so a planner bug could pass its own check | Independent validator; each unstaffed audit carries its own issue |
+| 8 | Medium | Excel export trusted the stored Action Priority | Rows revalidated and AP recomputed; invalid reports refused with 409 (route test) |
+| 9 | Medium | Verifier gold set had no partial gaps; accuracy mixed keyword-screen decisions | Three real partial cases scored strictly; model accuracy and partial recall reported; counts computed from data |
+| 10 | Low | Four requirement summaries close to normative wording | Rewritten in plain language |
+| 11 | Low | Heading detection and auditor-note pattern false positives | Stricter heading regex; the note pattern needs a colon |
+| 12, 13 | Low | No caps on planner input; verify route parsed any body size | Schema caps (200 processes, 100 auditors, 60 clauses); 413 from Content-Length before parsing |
+| 14 | Low | 8D accepted impossible dates and dates before the complaint | Calendar validation; D3 and D6 date order checks |
+| 15 | Low | Audit frequency and export header claims ahead of code | Frequency 3/2/1 by risk; export takes customer, team, responsibility and sets the revision date; export errors shown on the page |
+| 17 | Low | AP colour test only counted distinct fills; no route tests | Exact fill per priority; Vitest route tests in `apps/web/tests/unit` |
 
 ## Open issues
 
@@ -111,7 +128,7 @@ The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was buil
 - Reranker latency: bge-reranker-v2-m3 needs 271 ms p50 for 50 candidates, against the 150 ms budget (ONNX Runtime or TensorRT, fewer candidates and the GPU performance mode not yet tried).
 - Chat language modes: the French response mode is still offered by the language selector; remove it with the chat redesign (phase 6), the corpus and UI being English only (B.7).
 - When the client disconnects during a streamed answer, the question is stored without an answer.
-- PFMEA grid and Excel export, audit planner, verifier, 8D (phase 4).
+- PFMEA grid and 8D storage and pages (phase 6); the back-end deliverables of phase 4 are done.
 - N5 (two Supabase folders) and N7 (audit trail forgeable by its own user).
 - The re-index worker runs inside an admin API request; there is no admin screen for it yet (phase 6).
 - One unexplained failure of the re-index integration test (run right after editing a neighbouring test; output not kept). It did not recur in 7 consecutive runs. Gate logs are now kept in full.
