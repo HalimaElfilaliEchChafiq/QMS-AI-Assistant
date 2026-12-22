@@ -2,8 +2,8 @@
 
 import * as React from 'react';
 
-import { Check } from 'lucide-react';
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
+import { Check } from 'lucide-react';
 
 import { cn } from '../lib/utils';
 

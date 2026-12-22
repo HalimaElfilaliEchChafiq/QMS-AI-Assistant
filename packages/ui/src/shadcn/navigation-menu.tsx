@@ -2,9 +2,9 @@
 
 import * as React from 'react';
 
-import { ChevronDown } from 'lucide-react';
 import * as NavigationMenuPrimitive from '@radix-ui/react-navigation-menu';
 import { cva } from 'class-variance-authority';
+import { ChevronDown } from 'lucide-react';
 
 import { cn } from '../lib/utils';
 
