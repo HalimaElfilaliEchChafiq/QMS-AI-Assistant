@@ -1,0 +1,262 @@
+{
+  "$comment": "Requirement summaries written in our own words for planning and verification. Clause numbers and short headings only identify the requirement; no text of ISO 9001:2015 or IATF 16949:2016 is reproduced. Read the purchased standards for the normative wording.",
+  "version": "2026-12-22",
+  "clauses": [
+    {
+      "standard": "ISO9001",
+      "clause": "4.1",
+      "title": "Organization and its context",
+      "summary": "The organization identifies the internal and external issues that affect its ability to deliver conforming products, and reviews them periodically.",
+      "evidenceQuestions": ["Where are internal and external issues recorded, and when were they last reviewed?", "How do those issues feed into strategic and quality planning?"],
+      "keywords": ["context", "external issues", "internal issues", "swot", "strategy"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "4.2",
+      "title": "Interested parties",
+      "summary": "The organization determines which interested parties are relevant to the quality system and what they require, and keeps this information up to date.",
+      "evidenceQuestions": ["Which interested parties and requirements are listed, and who maintains the list?", "How is a change in customer or regulatory requirements captured?"],
+      "keywords": ["interested parties", "stakeholders", "customer requirements", "regulatory"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "4.4",
+      "title": "Quality management system and its processes",
+      "summary": "Processes needed for the quality system are defined with their inputs, outputs, sequence, interactions, owners, criteria and performance indicators.",
+      "evidenceQuestions": ["Show the process map and the owner of this process.", "Which indicators measure this process and what are the targets?"],
+      "keywords": ["process map", "turtle diagram", "process owner", "inputs", "outputs", "kpi"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "5.2",
+      "title": "Quality policy",
+      "summary": "Top management sets a quality policy suited to the organization, communicates it and makes it available to relevant parties.",
+      "evidenceQuestions": ["How was the quality policy communicated to this area?", "Can operators explain how their work relates to the policy?"],
+      "keywords": ["quality policy", "top management", "commitment"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "5.3",
+      "title": "Roles, responsibilities and authorities",
+      "summary": "Responsibilities and authorities for quality roles are assigned, communicated and understood, including who may stop production for quality problems.",
+      "evidenceQuestions": ["Where are responsibilities for this process defined?", "Who has authority to stop shipment or production, and on every shift?"],
+      "keywords": ["responsibilities", "authority", "organization chart", "job description", "stop production"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "6.1",
+      "title": "Actions to address risks and opportunities",
+      "summary": "Risks and opportunities are identified for the processes, actions are planned in proportion to their impact, and the effectiveness of those actions is evaluated.",
+      "evidenceQuestions": ["Show the risk register entries for this process and their current status.", "How was the effectiveness of a recent risk action checked?"],
+      "keywords": ["risk", "opportunity", "risk register", "contingency", "mitigation"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "6.2",
+      "title": "Quality objectives",
+      "summary": "Measurable quality objectives are set for relevant functions, with plans stating what will be done, by whom, with which resources and by when.",
+      "evidenceQuestions": ["Which quality objectives apply to this process and how are they trending?", "What happens when an objective is missed?"],
+      "keywords": ["objectives", "targets", "kpi", "action plan"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "7.1.5",
+      "title": "Monitoring and measuring resources",
+      "summary": "Measuring equipment is suitable for its use, calibrated or verified at planned intervals against traceable standards, identified, and protected; results measured with equipment found out of tolerance are re-evaluated.",
+      "evidenceQuestions": ["Pick three gauges in use: show their calibration status and records.", "What was done the last time a gauge was found out of tolerance?"],
+      "keywords": ["calibration", "gauge", "measuring equipment", "traceable", "out of tolerance"]
+    },
+    {
+      "standard": "IATF16949",
+      "clause": "7.1.5.1.1",
+      "title": "Measurement system analysis",
+      "summary": "Statistical studies such as gauge repeatability and reproducibility analyse the variation of every measurement system named in the control plan, using methods and acceptance criteria accepted by the customer.",
+      "evidenceQuestions": ["Show the MSA study for a gauge listed in the control plan and its acceptance result.", "Which acceptance criteria are used, and where does the customer accept them?"],
+      "keywords": ["msa", "gauge r&r", "grr", "repeatability", "reproducibility", "ndc", "measurement system"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "7.2",
+      "title": "Competence",
+      "summary": "Required competence is defined for roles affecting quality, people are trained or qualified accordingly, and the effectiveness of training is evaluated and recorded.",
+      "evidenceQuestions": ["Show the skills matrix for this area and the qualification of an operator on shift.", "How is training effectiveness evaluated?"],
+      "keywords": ["competence", "training", "skills matrix", "qualification", "training effectiveness"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "7.5",
+      "title": "Documented information",
+      "summary": "Documents are approved before use, identified with revision status, available at the point of use, and protected; obsolete documents are prevented from unintended use and records are retained for a defined period.",
+      "evidenceQuestions": ["Are the work instructions at this workstation the current approved revision?", "How long are records of this process kept and where?"],
+      "keywords": ["document control", "revision", "approval", "records", "retention", "obsolete"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "8.2",
+      "title": "Requirements for products and services",
+      "summary": "Customer requirements, including unstated and legal ones, are determined and reviewed before committing to supply, and changes to them are communicated internally.",
+      "evidenceQuestions": ["Show the contract or feasibility review for a recent order.", "How was the last customer engineering change communicated to production?"],
+      "keywords": ["contract review", "feasibility", "customer requirements", "order review"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "8.3",
+      "title": "Design and development",
+      "summary": "Design and development is planned in stages with reviews, verification and validation, inputs and outputs are recorded, and design changes are controlled.",
+      "evidenceQuestions": ["Show the design review records for a current project.", "How are design changes reviewed and approved?"],
+      "keywords": ["design review", "apqp", "verification", "validation", "design change"]
+    },
+    {
+      "standard": "IATF16949",
+      "clause": "8.3.3.3",
+      "title": "Special characteristics",
+      "summary": "Special characteristics are identified with the customer's symbols or an equivalent, carried through drawings, PFMEA, control plans and work instructions, and their control strategy is documented.",
+      "evidenceQuestions": ["Trace one special characteristic from the drawing to the PFMEA, the control plan and the work instruction.", "Which symbols are used and how do they map to the customer's?"],
+      "keywords": ["special characteristic", "critical characteristic", "significant characteristic", "cc", "sc", "symbol"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "8.4",
+      "title": "Control of externally provided processes, products and services",
+      "summary": "Suppliers are selected, evaluated, monitored and re-evaluated against defined criteria, and the controls applied to purchased products depend on their risk.",
+      "evidenceQuestions": ["Show the evaluation and current rating of a supplier of this process.", "Which incoming inspections apply to purchased parts here?"],
+      "keywords": ["supplier", "purchasing", "supplier evaluation", "incoming inspection", "approved supplier list"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "8.5.1",
+      "title": "Control of production and service provision",
+      "summary": "Production runs under controlled conditions: available characteristics and instructions, suitable equipment and monitoring, competent people, validated special processes, and actions to prevent human error.",
+      "evidenceQuestions": ["Are the process parameters on the machine within the set limits shown in the instruction?", "Which checks are done at start of shift and where are they recorded?"],
+      "keywords": ["work instruction", "process parameters", "setup", "first piece", "controlled conditions"]
+    },
+    {
+      "standard": "IATF16949",
+      "clause": "8.5.1.1",
+      "title": "Control plan",
+      "summary": "Control plans exist for prototype, pre-launch and production, list the controls for each process step and special characteristic with reaction plans, and are reviewed when the product, process or a nonconformity changes the risk.",
+      "evidenceQuestions": ["Compare the control plan with what is done at the station: frequencies, sample sizes, gauges.", "When was the control plan last reviewed and what triggered it?"],
+      "keywords": ["control plan", "reaction plan", "sample size", "frequency", "pre-launch"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "8.5.2",
+      "title": "Identification and traceability",
+      "summary": "Outputs are identified and their inspection status is known throughout production; where traceability is required, unique identification is controlled and recorded.",
+      "evidenceQuestions": ["Pick a finished part: trace it back to its material lot and production date.", "How is the inspection status of parts in this area shown?"],
+      "keywords": ["traceability", "identification", "lot", "batch", "label", "inspection status"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "8.5.6",
+      "title": "Control of changes",
+      "summary": "Changes affecting production are reviewed and authorised before implementation, verified afterwards, and recorded with the people who approved them.",
+      "evidenceQuestions": ["Show the record of the last process change and its approval.", "Was the customer informed where the change required it?"],
+      "keywords": ["change control", "change request", "process change", "approval", "ecn"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "8.6",
+      "title": "Release of products and services",
+      "summary": "Products are released only after the planned checks show that requirements are met, with records of conformity and of the person authorising release.",
+      "evidenceQuestions": ["Which checks must be complete before parts are released from this process?", "Who authorises release and where is it recorded?"],
+      "keywords": ["release", "final inspection", "conformity", "layout inspection"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "8.7",
+      "title": "Control of nonconforming outputs",
+      "summary": "Nonconforming outputs are identified and segregated to prevent unintended use or delivery, then corrected, quarantined, returned or accepted under concession, with records of the decision.",
+      "evidenceQuestions": ["Where is suspect or nonconforming material held and how is it identified?", "Show the disposition record of a recent nonconformity."],
+      "keywords": ["nonconforming", "quarantine", "segregation", "concession", "disposition", "scrap"]
+    },
+    {
+      "standard": "IATF16949",
+      "clause": "8.7.1.4",
+      "title": "Control of reworked product",
+      "summary": "Rework is decided with a risk analysis, follows approved instructions available to the operators, is verified afterwards, and keeps the traceability of the reworked parts.",
+      "evidenceQuestions": ["Show the rework instruction and the re-inspection record of a reworked part.", "Where was the risk of the rework assessed?"],
+      "keywords": ["rework", "repair", "re-inspection", "rework instruction"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "9.1.1",
+      "title": "Monitoring, measurement, analysis and evaluation",
+      "summary": "What is monitored and measured, how, when and by whom is defined, and the results are analysed to evaluate performance.",
+      "evidenceQuestions": ["Which data from this process are analysed and how often?", "Which decision was taken from the last analysis?"],
+      "keywords": ["monitoring", "measurement", "analysis", "performance"]
+    },
+    {
+      "standard": "IATF16949",
+      "clause": "9.1.1.1",
+      "title": "Monitoring and measurement of manufacturing processes",
+      "summary": "Process studies verify the capability of new manufacturing processes, and capability or performance indices are maintained as required by the customer, with reaction plans when they are not met.",
+      "evidenceQuestions": ["Show current Cpk or Ppk values for a special characteristic of this process.", "What was done when capability fell below the target?"],
+      "keywords": ["capability", "cpk", "ppk", "spc", "control chart", "process study"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "9.1.2",
+      "title": "Customer satisfaction",
+      "summary": "The organization monitors how customers perceive the degree to which their needs are met and acts on the results.",
+      "evidenceQuestions": ["Which customer scorecards or ratings are tracked, and what is the current status?", "Which actions followed the last negative feedback?"],
+      "keywords": ["customer satisfaction", "scorecard", "customer rating", "feedback"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "9.2",
+      "title": "Internal audit",
+      "summary": "Internal audits run at planned intervals under a programme that considers process importance, changes and previous results; auditors are objective and impartial and findings are reported and followed up.",
+      "evidenceQuestions": ["Show the audit programme and the last audit of this process.", "How was auditor impartiality ensured?"],
+      "keywords": ["internal audit", "audit programme", "audit plan", "auditor", "impartiality"]
+    },
+    {
+      "standard": "IATF16949",
+      "clause": "9.2.2.3",
+      "title": "Manufacturing process audit",
+      "summary": "Every manufacturing process is audited over each three-year period, on every shift where it runs, including the effective implementation of the PFMEA, control plan and associated documents.",
+      "evidenceQuestions": ["Were all shifts covered by the last process audit?", "Did the audit check the PFMEA and control plan against what is done?"],
+      "keywords": ["process audit", "manufacturing process audit", "shift", "pfmea", "layered process audit"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "9.3",
+      "title": "Management review",
+      "summary": "Top management reviews the quality system at planned intervals using defined inputs such as audit results, performance and customer feedback, and records decisions and actions.",
+      "evidenceQuestions": ["Show the minutes of the last management review and the open actions from it.", "Were the results of this process presented?"],
+      "keywords": ["management review", "review inputs", "review outputs", "top management"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "10.2",
+      "title": "Nonconformity and corrective action",
+      "summary": "Nonconformities, including complaints, are reacted to, their causes are analysed, corrective actions are implemented, and their effectiveness is reviewed.",
+      "evidenceQuestions": ["Show a recent corrective action: root cause, action and effectiveness check.", "How are similar processes checked for the same problem?"],
+      "keywords": ["corrective action", "root cause", "nonconformity", "effectiveness", "complaint"]
+    },
+    {
+      "standard": "IATF16949",
+      "clause": "10.2.3",
+      "title": "Problem solving",
+      "summary": "A documented problem-solving process defines approaches by problem type, including containment, root-cause analysis, systemic corrective action, verification of effectiveness and update of documents such as the PFMEA and control plan.",
+      "evidenceQuestions": ["Show an 8D or equivalent for a recent customer complaint and its effectiveness check.", "Were the PFMEA and control plan updated afterwards?"],
+      "keywords": ["8d", "problem solving", "containment", "5 why", "ishikawa", "root cause"]
+    },
+    {
+      "standard": "IATF16949",
+      "clause": "10.2.4",
+      "title": "Error-proofing",
+      "summary": "The use of error-proofing is determined through risk analysis, devices are documented in the PFMEA and control plan, and they are tested for failure at defined intervals with a reaction plan.",
+      "evidenceQuestions": ["Show the verification record of an error-proofing device at this station.", "What happens when a device fails its check?"],
+      "keywords": ["error-proofing", "poka-yoke", "mistake-proofing", "verification"]
+    },
+    {
+      "standard": "ISO9001",
+      "clause": "10.3",
+      "title": "Continual improvement",
+      "summary": "The organization continually improves the suitability and effectiveness of the quality system using the results of analysis, audits and reviews.",
+      "evidenceQuestions": ["Which improvement projects came from this process this year?", "How are improvement results measured?"],
+      "keywords": ["continual improvement", "kaizen", "improvement project", "lessons learned"]
+    }
+  ]
+}

@@ -15,7 +15,9 @@
     "./action-priority": "./src/action-priority.ts",
     "./pfmea": "./src/pfmea.ts",
     "./ap-table-loader": "./src/ap-table-loader.ts",
-    "./pfmea-generation": "./src/pfmea-generation.ts"
+    "./pfmea-generation": "./src/pfmea-generation.ts",
+    "./requirements": "./src/requirements.ts",
+    "./audit-program": "./src/audit-program.ts"
   },
   "devDependencies": {
     "@kit/eslint-config": "workspace:*",
