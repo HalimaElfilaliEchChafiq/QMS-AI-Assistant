@@ -20,7 +20,8 @@
     "./audit-program": "./src/audit-program.ts",
     "./verification": "./src/verification.ts",
     "./eight-d": "./src/eight-d.ts",
-    "./pfmea-export": "./src/pfmea-export.ts"
+    "./pfmea-export": "./src/pfmea-export.ts",
+    "./insights": "./src/insights.ts"
   },
   "devDependencies": {
     "@kit/eslint-config": "workspace:*",

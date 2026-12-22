@@ -1,382 +1,220 @@
 'use client';
 
-import { useCallback, useEffect, useState, useTransition } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-import {
-  AlertTriangle,
-  BarChart3,
-  ChevronDown,
-  ChevronUp,
-  FileText,
-  Lightbulb,
-  Loader2,
-  RefreshCw,
-  Trash2,
-  TrendingUp,
-} from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 
+import { Button } from '@kit/ui/button';
 import { PageBody, PageHeader } from '@kit/ui/page';
 import { Skeleton } from '@kit/ui/skeleton';
 
-// ─── Types ───────────────────────────────────────────────────────────────────
+import { Tag } from '~/components/quality/pills';
+
 interface Insight {
   id: string;
   recurring_finding: string;
-  linked_documents: string[] | string;
+  linked_documents: unknown;
   recommendation: string;
-  created_at: string;
+  created_at: string | null;
 }
 
-interface AnalysisScope {
-  checklists: number;
-  plans: number;
-  pfmeaReports: number;
+interface Scope {
+  eightD: number;
+  actions: number;
+  pfmeaRows: number;
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-function parseLinkedDocs(val: unknown): string[] {
-  if (Array.isArray(val)) return val;
-  if (typeof val === 'string') {
+/** Older rows stored the list as a JSON string; newer rows store a JSON array. */
+function linkedRecords(value: unknown): string[] {
+  let list = value;
+  if (typeof value === 'string') {
     try {
-      const parsed = JSON.parse(val);
-      return Array.isArray(parsed) ? parsed : [];
+      list = JSON.parse(value);
     } catch {
       return [];
     }
   }
-  return [];
+  return Array.isArray(list) ? list.filter((v): v is string => typeof v === 'string') : [];
 }
 
-// ─── Insight Card ────────────────────────────────────────────────────────────
-function InsightCard({
-  insight,
-  index,
-  onDelete,
-}: {
-  insight: Insight;
-  index: number;
-  onDelete: (id: string) => void;
-}) {
-  const [expanded, setExpanded] = useState(false);
+const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function plural(n: number, one: string, many = `${one}s`) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+async function readError(res: Response, fallback: string) {
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  return data.error ?? fallback;
+}
+
+function InsightRow({ insight, onDeleted }: { insight: Insight; onDeleted: (id: string) => void }) {
+  const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const linkedDocs = parseLinkedDocs(insight.linked_documents);
+  const [error, setError] = useState<string | null>(null);
+  const linked = linkedRecords(insight.linked_documents);
 
-  const severityColor =
-    index < 2
-      ? '  border-danger/30'
-      : index < 5
-        ? '  border-warning/30'
-        : '  border-success/30';
-
-  const severityIcon =
-    index < 2 ? (
-      <AlertTriangle className="text-danger h-4 w-4" />
-    ) : index < 5 ? (
-      <TrendingUp className="text-warning h-4 w-4" />
-    ) : (
-      <Lightbulb className="text-success h-4 w-4" />
-    );
-
-  const handleDelete = async () => {
-    if (!confirm('Delete this insight permanently?')) return;
+  async function remove() {
     setDeleting(true);
+    setError(null);
     try {
-      const res = await fetch(`/api/qms/insights?id=${insight.id}`, {
-        method: 'DELETE',
-      });
-      if (res.ok) {
-        onDelete(insight.id);
-      }
+      const res = await fetch(`/api/qms/insights?id=${encodeURIComponent(insight.id)}`, { method: 'DELETE' });
+      if (res.ok) return onDeleted(insight.id);
+      setError(await readError(res, 'The insight could not be deleted.'));
     } catch {
-      /* ignore */
+      setError('The server could not be reached.');
     } finally {
       setDeleting(false);
+      setConfirming(false);
     }
-  };
+  }
 
   return (
-    <div className={`bg-surface rounded-md border ${severityColor}`}>
-      <div className="flex items-start justify-between gap-3 px-5 py-4">
-        <div className="flex min-w-0 flex-1 items-start gap-3">
-          <div className="bg-card/80 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
-            {severityIcon}
-          </div>
-          <div className="min-w-0 flex-1">
-            <h4 className="leading-snug font-semibold">
-              {insight.recurring_finding}
-            </h4>
-            <p className="text-muted-foreground mt-0.5 text-xs">
-              {new Date(insight.created_at).toLocaleString('en-GB', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-              {linkedDocs.length > 0 && (
-                <span> · {linkedDocs.length} linked document(s)</span>
-              )}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1">
-          <button
-            onClick={handleDelete}
-            disabled={deleting}
-            title="Delete insight"
-            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive rounded-lg p-1.5 transition-colors"
-          >
-            {deleting ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Trash2 className="h-3.5 w-3.5" />
-            )}
-          </button>
-          <button
-            onClick={() => setExpanded(!expanded)}
-            className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-lg p-1.5 transition-colors"
-          >
-            {expanded ? (
-              <ChevronUp className="h-4 w-4" />
-            ) : (
-              <ChevronDown className="h-4 w-4" />
-            )}
-          </button>
-        </div>
-      </div>
-
-      {expanded && (
-        <div className="border-border/20 space-y-4 border-t px-5 py-4">
-          {/* Linked Documents */}
-          {linkedDocs.length > 0 && (
-            <div>
-              <p className="text-muted-foreground mb-1.5 text-xs font-semibold">
-                Linked Documents / Areas
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {linkedDocs.map((doc, i) => (
-                  <span
-                    key={i}
-                    className="border-primary/20 bg-primary/5 text-primary inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium"
-                  >
-                    <FileText className="h-3 w-3" />
-                    {doc}
-                  </span>
-                ))}
-              </div>
-            </div>
+    <li className="group grid gap-2 px-4 py-3">
+      <div className="flex items-start justify-between gap-4">
+        <h3 className="max-w-[100ch] text-sm leading-5 font-medium">{insight.recurring_finding}</h3>
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="text-muted-foreground text-xs tabular-nums">{insight.created_at ? DATE.format(new Date(insight.created_at)) : ''}</span>
+          {confirming ? (
+            <>
+              <Button size="sm" variant="destructive" className="h-7" disabled={deleting} onClick={() => void remove()}>
+                {deleting ? 'Deleting...' : 'Delete'}
+              </Button>
+              <Button size="sm" variant="ghost" className="h-7" onClick={() => setConfirming(false)}>
+                Keep
+              </Button>
+            </>
+          ) : (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="text-muted-foreground h-7 w-7 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
+              aria-label={`Delete insight: ${insight.recurring_finding}`}
+              onClick={() => setConfirming(true)}
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden />
+            </Button>
           )}
-
-          {/* Recommendation */}
-          <div>
-            <p className="text-muted-foreground mb-1.5 text-xs font-semibold">
-              Recommendation
-            </p>
-            <div className="border-border/30 bg-card/60 rounded-lg border px-4 py-3">
-              <p className="text-sm leading-relaxed whitespace-pre-wrap">
-                {insight.recommendation}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Summary Cards ───────────────────────────────────────────────────────────
-function ScopeCard({
-  label,
-  count,
-  icon,
-  color,
-}: {
-  label: string;
-  count: number;
-  icon: React.ReactNode;
-  color: string;
-}) {
-  return (
-    <div className={`bg-surface rounded-md border p-4 ${color}`}>
-      <div className="flex items-center gap-3">
-        <div className="bg-card/80 flex h-10 w-10 items-center justify-center rounded-lg">
-          {icon}
-        </div>
-        <div>
-          <p className="text-2xl font-bold">{count}</p>
-          <p className="text-muted-foreground text-xs">{label}</p>
         </div>
       </div>
-    </div>
+      <p className="text-muted-foreground max-w-[100ch] text-sm leading-6">
+        <span className="text-foreground font-medium">Recommendation. </span>
+        {insight.recommendation}
+      </p>
+      {linked.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1.5" aria-label="Supporting records">
+          <span className="text-muted-foreground text-xs">{plural(linked.length, 'record')}:</span>
+          {linked.map((label) => (
+            <Tag key={label}>
+              {label}
+            </Tag>
+          ))}
+        </div>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-danger text-sm">
+          {error}
+        </p>
+      ) : null}
+    </li>
   );
 }
 
-// ─── Main Page ───────────────────────────────────────────────────────────────
 export default function InsightsPage() {
-  const [insights, setInsights] = useState<Insight[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [generating, startGeneration] = useTransition();
-  const [genError, setGenError] = useState<string | null>(null);
-  const [lastScope, setLastScope] = useState<AnalysisScope | null>(null);
+  const [insights, setInsights] = useState<Insight[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [drafting, setDrafting] = useState(false);
+  const [draftError, setDraftError] = useState<string | null>(null);
+  const [lastRun, setLastRun] = useState<{ scope: Scope; added: number; dropped: number } | null>(null);
 
-  const fetchInsights = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async () => {
+    setLoadError(null);
     try {
       const res = await fetch('/api/qms/insights');
-      const data = await res.json();
-      if (res.ok) {
-        setInsights(data.insights || []);
-      }
+      if (!res.ok) return setLoadError(await readError(res, 'Insights could not be loaded.'));
+      setInsights(((await res.json()) as { insights: Insight[] }).insights);
     } catch {
-      /* ignore */
-    } finally {
-      setLoading(false);
+      setLoadError('The server could not be reached.');
     }
   }, []);
 
   useEffect(() => {
-    fetchInsights();
-  }, [fetchInsights]);
+    void load();
+  }, [load]);
 
-  const handleGenerate = () => {
-    setGenError(null);
-    startGeneration(async () => {
-      try {
-        const res = await fetch('/api/qms/insights', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({}),
-        });
-        const data = await res.json();
+  async function draft() {
+    setDrafting(true);
+    setDraftError(null);
+    try {
+      const res = await fetch('/api/qms/insights', { method: 'POST' });
+      if (!res.ok) return setDraftError(await readError(res, 'Insights could not be drafted.'));
+      const data = (await res.json()) as { insights: Insight[]; scope: Scope; dropped: number };
+      setLastRun({ scope: data.scope, added: data.insights.length, dropped: data.dropped });
+      setInsights((current) => [...data.insights, ...(current ?? [])]);
+    } catch {
+      setDraftError('The server could not be reached.');
+    } finally {
+      setDrafting(false);
+    }
+  }
 
-        if (data.success === false && data.message) {
-          setGenError(data.message);
-          return;
-        }
-        if (!res.ok) {
-          setGenError(data.error || 'Generation failed');
-          return;
-        }
-
-        if (data.analysisScope) {
-          setLastScope(data.analysisScope);
-        }
-
-        fetchInsights();
-      } catch {
-        setGenError('Network error — please try again');
-      }
-    });
-  };
-
-  const handleDelete = (id: string) => {
-    setInsights((prev) => prev.filter((ins) => ins.id !== id));
-  };
+  const draftButton = (
+    <Button size="sm" onClick={() => void draft()} disabled={drafting}>
+      {drafting ? 'Reading records...' : 'Draft insights'}
+    </Button>
+  );
 
   return (
     <>
-      <PageHeader
-        title="Insights"
-        description="Recurring themes in audit findings and questions, drafted by the local model for review."
-      >
-        <button
-          onClick={handleGenerate}
-          disabled={generating}
-          className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-50"
-        >
-          {generating ? 'Drafting insights...' : 'Draft insights'}
-        </button>
+      <PageHeader title="Insights" description="Themes that recur across 8D reports, open actions and High-priority PFMEA rows. Each one cites at least two records.">
+        {insights && insights.length > 0 ? draftButton : null}
       </PageHeader>
       <PageBody>
-        <div className="mb-8 flex flex-col gap-4">
-          {/* Error message */}
-          {genError && (
-            <div className="bg-destructive/10 text-destructive flex items-start gap-2 rounded-md px-5 py-4 text-sm">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{genError}</span>
-            </div>
-          )}
+        <div className="grid max-w-5xl gap-3 pb-8">
+          {draftError ? (
+            <p role="alert" className="text-danger text-sm">
+              {draftError}
+            </p>
+          ) : null}
+          {lastRun ? (
+            <p role="status" className="text-muted-foreground text-sm">
+              Read {plural(lastRun.scope.eightD, '8D report')}, {plural(lastRun.scope.actions, 'open action')} and {plural(lastRun.scope.pfmeaRows, 'High-priority PFMEA row')}.{' '}
+              {lastRun.added === 0 ? 'No theme was supported by two or more records.' : `${plural(lastRun.added, 'new insight')}.`}
+              {lastRun.dropped > 0 ? ` ${plural(lastRun.dropped, 'theme')} without enough supporting records ${lastRun.dropped === 1 ? 'was' : 'were'} dropped.` : ''}
+            </p>
+          ) : null}
 
-          {/* Last analysis scope */}
-          {lastScope && (
-            <div className="grid gap-3 sm:grid-cols-3">
-              <ScopeCard
-                label="Checklists Analyzed"
-                count={lastScope.checklists}
-                icon={<BarChart3 className="text-info h-5 w-5" />}
-                color="  border-info/30"
-              />
-              <ScopeCard
-                label="Audit Plans Analyzed"
-                count={lastScope.plans}
-                icon={<FileText className="text-info h-5 w-5" />}
-                color="  border-info/30"
-              />
-              <ScopeCard
-                label="PFMEA Reports Analyzed"
-                count={lastScope.pfmeaReports}
-                icon={<TrendingUp className="text-primary h-5 w-5" />}
-                color="  border-primary/30"
-              />
+          {loadError ? (
+            <div role="alert" className="grid gap-2">
+              <p className="text-danger text-sm">{loadError}</p>
+              <Button size="sm" variant="outline" className="justify-self-start" onClick={() => void load()}>
+                Retry
+              </Button>
             </div>
-          )}
-
-          {/* Insights list */}
-          <div>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">
-                Improvement insights
-                {!loading && (
-                  <span className="text-muted-foreground ml-2 text-sm font-normal">
-                    ({insights.length})
-                  </span>
-                )}
-              </h2>
-              {!loading && insights.length > 0 && (
-                <button
-                  onClick={fetchInsights}
-                  className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  Refresh
-                </button>
-              )}
+          ) : insights === null ? (
+            <div className="bg-surface grid gap-3 rounded-md border p-4" aria-busy="true" aria-label="Loading insights">
+              <Skeleton className="h-5 w-2/3" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-5 w-1/2" />
             </div>
-
-            {loading ? (
-              <div
-                className="flex flex-col gap-3"
-                aria-label="Loading insights"
-              >
-                <Skeleton className="h-24 w-full" />
-                <Skeleton className="h-24 w-full" />
-              </div>
-            ) : insights.length === 0 ? (
-              <div className="border-border/60 bg-muted/20 rounded-md border border-dashed py-16 text-center">
-                <Lightbulb
-                  className="text-muted-foreground mx-auto h-8 w-8"
-                  aria-hidden
-                />
-                <p className="mt-3 text-sm font-medium">No insights yet</p>
-                <p className="text-muted-foreground mt-1 text-sm">
-                  Select &quot;Draft insights&quot; to have the local model
-                  summarise recurring themes for your review.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {insights.map((insight, i) => (
-                  <InsightCard
-                    key={insight.id}
-                    insight={insight}
-                    index={i}
-                    onDelete={handleDelete}
-                  />
+          ) : insights.length === 0 ? (
+            <section className="bg-surface grid max-w-2xl justify-items-start gap-2 rounded-md border px-5 py-5">
+              <h2 className="text-sm font-semibold">No insights yet</h2>
+              <p className="text-muted-foreground text-sm">
+                The local model reads the latest 8D reports, the open actions and the High-priority PFMEA rows, and proposes system-level changes for
+                themes that appear in at least two of them. Nothing is changed until you act on an insight.
+              </p>
+              <div className="mt-1">{draftButton}</div>
+            </section>
+          ) : (
+            <section className="bg-surface rounded-md border" aria-label="Insights">
+              <ul className="divide-y">
+                {insights.map((insight) => (
+                  <InsightRow key={insight.id} insight={insight} onDeleted={(id) => setInsights((list) => (list ?? []).filter((i) => i.id !== id))} />
                 ))}
-              </div>
-            )}
-          </div>
+              </ul>
+            </section>
+          )}
         </div>
       </PageBody>
     </>
