@@ -5,6 +5,7 @@ import { cn } from '@kit/ui/utils';
 import { ApBadge } from '~/components/quality/ap-badge';
 import { formatDate, formatMonth, relativeDue } from '~/components/quality/format';
 import { PanelEmpty } from '~/components/quality/panel';
+import { StatusPill, type StatusTone } from '~/components/quality/pills';
 import {
   AP_ORDER,
   type ActionRecord,
@@ -49,16 +50,16 @@ export function KpiStrip({ items }: { items: Kpi[] }) {
 
 /* ------------------------------------------------------- actions by AP */
 
-const AP_BAR: Record<(typeof AP_ORDER)[number], { solid: string; soft: string; name: string }> = {
-  H: { solid: 'bg-ap-high', soft: 'bg-ap-high-bg', name: 'High' },
-  M: { solid: 'bg-ap-medium', soft: 'bg-ap-medium-bg', name: 'Medium' },
-  L: { solid: 'bg-ap-low', soft: 'bg-ap-low-bg', name: 'Low' },
+const AP_BAR: Record<(typeof AP_ORDER)[number], { solid: string; name: string }> = {
+  H: { solid: 'bg-ap-high', name: 'High' },
+  M: { solid: 'bg-ap-medium', name: 'Medium' },
+  L: { solid: 'bg-ap-low', name: 'Low' },
 };
 
 export function ActionsByPriority({ summary }: { summary: ActionSummary }) {
   const rows = [
-    ...AP_ORDER.map((ap) => ({ key: ap, label: `AP ${AP_BAR[ap].name}`, ...summary.byPriority[ap], solid: AP_BAR[ap].solid, soft: AP_BAR[ap].soft })),
-    { key: 'none', label: '8D and audit', ...summary.withoutPriority, solid: 'bg-border-strong', soft: 'bg-muted' },
+    ...AP_ORDER.map((ap) => ({ key: ap, label: `AP ${AP_BAR[ap].name}`, ...summary.byPriority[ap], solid: AP_BAR[ap].solid })),
+    { key: 'none', label: '8D and audit', ...summary.withoutPriority, solid: 'bg-muted-foreground' },
   ];
   const max = Math.max(1, ...rows.map((r) => r.open));
   if (summary.open === 0) return <PanelEmpty>No open actions. New actions come from PFMEA rows, 8D reports and audit findings.</PanelEmpty>;
@@ -66,20 +67,18 @@ export function ActionsByPriority({ summary }: { summary: ActionSummary }) {
     <div className="px-4 py-4">
       <ul className="space-y-3">
         {rows.map((r) => (
-          <li key={r.key} className="grid grid-cols-[7rem_1fr_4.5rem] items-center gap-3 text-sm">
-            <span className="text-muted-foreground text-xs">{r.label}</span>
-            <span className="bg-surface-sunken flex h-3 overflow-hidden rounded-sm" role="img" aria-label={`${r.open} open, ${r.overdue} overdue`}>
-              <span className={r.solid} style={{ width: `${(r.overdue / max) * 100}%` }} />
-              <span className={r.soft} style={{ width: `${((r.open - r.overdue) / max) * 100}%` }} />
+          <li key={r.key} className="grid grid-cols-[6.5rem_1fr_5.5rem] items-center gap-3 text-sm">
+            <span>{r.label}</span>
+            <span className="bg-surface-sunken flex h-2.5 overflow-hidden rounded-sm" role="img" aria-label={`${r.open} open, ${r.overdue} overdue`}>
+              <span className={r.solid} style={{ width: `${(r.open / max) * 100}%` }} />
             </span>
-            <span className="text-right text-xs tabular-nums">
+            <span className="text-right tabular-nums">
               <span className="font-semibold">{r.open}</span>
-              {r.overdue > 0 ? <span className="text-danger"> / {r.overdue} late</span> : null}
+              {r.overdue > 0 ? <span className="text-danger text-xs"> {r.overdue} late</span> : null}
             </span>
           </li>
         ))}
       </ul>
-      <p className="text-muted-foreground mt-4 text-xs">The darker part of each bar is overdue.</p>
     </div>
   );
 }
@@ -87,6 +86,7 @@ export function ActionsByPriority({ summary }: { summary: ActionSummary }) {
 /* ----------------------------------------------------- open actions table */
 
 const STATUS_LABEL: Record<ActionStatus, string> = { open: 'Open', in_progress: 'In progress', done: 'Done' };
+const STATUS_TONE: Record<ActionStatus, StatusTone> = { open: 'neutral', in_progress: 'info', done: 'success' };
 const SOURCE_LABEL: Record<ActionRecord['source'], string> = { pfmea: 'PFMEA', '8d': '8D', audit: 'Audit' };
 
 export function OpenActionsTable({ actions, today, limit }: { actions: ActionRecord[]; today: string; limit: number }) {
@@ -123,7 +123,9 @@ export function OpenActionsTable({ actions, today, limit }: { actions: ActionRec
                   <div>{formatDate(a.due_date)}</div>
                   <div className={cn('text-xs', daysLeft < 0 ? 'text-danger font-medium' : 'text-muted-foreground')}>{relativeDue(daysLeft)}</div>
                 </td>
-                <td className="py-2 pr-4 align-top whitespace-nowrap">{STATUS_LABEL[a.status]}</td>
+                <td className="py-2 pr-4 align-top">
+                  <StatusPill tone={STATUS_TONE[a.status]}>{STATUS_LABEL[a.status]}</StatusPill>
+                </td>
               </tr>
             );
           })}
@@ -147,17 +149,30 @@ function cellClass(audits: number, max: number): string {
   return cn(SEQ[step], step >= 2 ? 'text-primary-foreground' : 'text-foreground');
 }
 
-export function CoverageHeatmapView({ map, programTitle }: { map: CoverageHeatmap; programTitle: string }) {
+export interface HeatmapRows {
+  /** Header of the row column. */
+  header: string;
+  /** Row label, for example "Chapter 8". */
+  label: (row: string) => string;
+  /** Note on an uncovered row, for example "1 of 12 not covered". */
+  uncoveredNote: (row: string) => string;
+  /** Monospace labels for clause numbers. */
+  mono: boolean;
+}
+
+const CLAUSE_ROWS: HeatmapRows = { header: 'Clause', label: (c) => c, uncoveredNote: () => 'not covered', mono: true };
+
+export function CoverageHeatmapView({ map, programTitle, rows = CLAUSE_ROWS }: { map: CoverageHeatmap; programTitle: string; rows?: HeatmapRows }) {
   if (map.clauses.length === 0) return <PanelEmpty>No audit programme yet. Plan one in the audit programme screen.</PanelEmpty>;
   const uncovered = new Set(map.uncovered);
   return (
     <div className="overflow-x-auto px-4 py-3">
-      <table className="w-full table-fixed border-separate border-spacing-0.5 text-xs" style={{ minWidth: `${8 + map.processes.length * 5.5}rem` }}>
+      <table className="w-full table-fixed border-separate border-spacing-0.5 text-xs" style={{ minWidth: `${(rows.mono ? 8 : 12) + map.processes.length * 5.5}rem` }}>
         <caption className="sr-only">
-          Planned audits per clause and process in {programTitle}. Empty cells: the process does not include the clause.
+          Planned audits per {rows.header.toLowerCase()} and process in {programTitle}. Empty cells: the process does not include the clause.
         </caption>
         <colgroup>
-          <col className="w-32" />
+          <col className={rows.mono ? 'w-32' : 'w-48'} />
           {map.processes.map((p) => (
             <col key={p.id} />
           ))}
@@ -165,7 +180,7 @@ export function CoverageHeatmapView({ map, programTitle }: { map: CoverageHeatma
         <thead>
           <tr>
             <th scope="col" className="text-muted-foreground pb-1 text-left align-bottom font-medium">
-              Clause
+              {rows.header}
             </th>
             {map.processes.map((p) => (
               <th key={p.id} scope="col" className="text-muted-foreground px-0.5 pb-1 text-center align-bottom leading-tight font-medium text-balance">
@@ -177,9 +192,9 @@ export function CoverageHeatmapView({ map, programTitle }: { map: CoverageHeatma
         <tbody>
           {map.clauses.map((clause) => (
             <tr key={clause}>
-              <th scope="row" className="pr-2 text-left font-mono font-normal whitespace-nowrap">
-                {clause}
-                {uncovered.has(clause) ? <span className="text-warning ml-1.5 font-sans font-medium">not covered</span> : null}
+              <th scope="row" className={cn('pr-2 text-left font-normal whitespace-nowrap', rows.mono && 'font-mono')}>
+                {rows.label(clause)}
+                {uncovered.has(clause) ? <span className="text-warning ml-1.5 font-sans font-medium">{rows.uncoveredNote(clause)}</span> : null}
               </th>
               {map.processes.map((p) => {
                 const cell = map.cells[clause]?.[p.id];
@@ -188,7 +203,7 @@ export function CoverageHeatmapView({ map, programTitle }: { map: CoverageHeatma
                     {cell ? (
                       <span
                         className={cn('flex h-6 items-center justify-center rounded-sm font-medium tabular-nums', cellClass(cell.audits, map.maxAudits))}
-                        title={`${clause} in ${p.name}: ${cell.audits} audit${cell.audits === 1 ? '' : 's'} (${cell.months.map(formatMonth).join(', ')})`}
+                        title={`${rows.label(clause)} in ${p.name}: ${cell.audits} audit${cell.audits === 1 ? '' : 's'} (${cell.months.map(formatMonth).join(', ')})`}
                       >
                         {cell.audits}
                       </span>
@@ -210,7 +225,7 @@ export function CoverageHeatmapView({ map, programTitle }: { map: CoverageHeatma
           </span>
         ))}
         <span className="flex items-center gap-1.5">
-          <span className="bg-surface-sunken inline-block h-2.5 w-4 rounded-sm border" aria-hidden /> clause not in the process scope
+          <span className="bg-surface-sunken inline-block h-2.5 w-4 rounded-sm border" aria-hidden /> {rows.header.toLowerCase()} not in the process scope
         </span>
       </p>
     </div>

@@ -103,6 +103,61 @@ export function coverageHeatmap(program: AuditProgram, processNames: Record<stri
   };
 }
 
+/** A heat map rolled up to clause chapters, with how many clauses each chapter holds and leaves uncovered. */
+export interface ChapterHeatmap {
+  map: CoverageHeatmap;
+  clauseCount: Record<string, number>;
+  uncoveredCount: Record<string, number>;
+}
+
+/** "8" for "8.5.1.1": the top-level clause of the standard. */
+export function clauseChapter(clause: string): string {
+  return clause.split('.')[0]!;
+}
+
+/**
+ * The clause x process map rolled up to chapter x process for a compact view.
+ * One audit of a process may cover several clauses of a chapter, so a chapter
+ * cell counts distinct audit months, not the sum of its clause cells.
+ */
+export function heatmapByChapter(map: CoverageHeatmap): ChapterHeatmap {
+  const chapters: string[] = [];
+  const clauseCount: Record<string, number> = {};
+  const uncoveredCount: Record<string, number> = {};
+  const months: Record<string, Record<string, Set<string>>> = {};
+  const uncovered = new Set(map.uncovered);
+  for (const clause of map.clauses) {
+    const chapter = clauseChapter(clause);
+    if (!(chapter in clauseCount)) {
+      chapters.push(chapter);
+      clauseCount[chapter] = 0;
+      uncoveredCount[chapter] = 0;
+      months[chapter] = {};
+    }
+    clauseCount[chapter]! += 1;
+    if (uncovered.has(clause)) uncoveredCount[chapter]! += 1;
+    for (const [processId, cell] of Object.entries(map.cells[clause] ?? {})) {
+      const set = (months[chapter]![processId] ??= new Set());
+      for (const m of cell.months) set.add(m);
+    }
+  }
+  const cells: CoverageHeatmap['cells'] = {};
+  let maxAudits = 0;
+  for (const chapter of chapters) {
+    cells[chapter] = {};
+    for (const [processId, set] of Object.entries(months[chapter]!)) {
+      const sorted = [...set].sort();
+      cells[chapter][processId] = { audits: sorted.length, months: sorted };
+      maxAudits = Math.max(maxAudits, sorted.length);
+    }
+  }
+  return {
+    map: { clauses: chapters, processes: map.processes, cells, uncovered: chapters.filter((c) => uncoveredCount[c]! > 0), maxAudits },
+    clauseCount,
+    uncoveredCount,
+  };
+}
+
 export interface ReviewRecord {
   id: string;
   title: string;

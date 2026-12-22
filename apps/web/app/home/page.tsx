@@ -12,6 +12,8 @@ import {
   type ReviewRecord,
   complaintStatus,
   coverageHeatmap,
+  daysBetween,
+  heatmapByChapter,
   reviewsDue,
   summarizeActions,
 } from '~/lib/cockpit';
@@ -27,6 +29,17 @@ import {
 
 export const metadata = { title: 'Cockpit' };
 
+/** Chapter titles of the ISO 9001 / IATF 16949 structure, in our own short words. */
+const CHAPTER_TITLE: Record<string, string> = {
+  '4': 'Context',
+  '5': 'Leadership',
+  '6': 'Planning',
+  '7': 'Support',
+  '8': 'Operation',
+  '9': 'Performance evaluation',
+  '10': 'Improvement',
+};
+
 /** Open actions shown on the cockpit; the rest are counted. */
 const ACTION_ROWS = 8;
 /** Complaints listed: open first, then the most recently received. */
@@ -34,19 +47,27 @@ const COMPLAINT_ROWS = 5;
 
 async function loadCockpit() {
   const client = getSupabaseServerClient();
-  const [actions, complaints, programs, documents] = await Promise.all([
+  const [actions, complaints, openReports, programs, documents, auth] = await Promise.all([
     client
       .from('quality_actions')
       .select('id, title, process, source, source_ref, action_priority, owner_name, due_date, status')
       .neq('status', 'done'),
-    client.from('eight_d_reports').select('id, reference, title, customer, received_on, closed_on, report').order('received_on', { ascending: false }).limit(20),
+    client.from('eight_d_reports').select('id, reference, title, customer, received_on, closed_on, report').order('received_on', { ascending: false }).limit(COMPLAINT_ROWS * 4),
+    // Counted on their own: the list above is capped, the KPI must not be.
+    client.from('eight_d_reports').select('received_on').is('closed_on', null).order('received_on', { ascending: true }),
     client.from('audit_programs').select('title, request, program, created_at').order('created_at', { ascending: false }).limit(1),
     client.from('documents').select('id, title, review_due, owner').not('review_due', 'is', null),
+    client.auth.getUser(),
   ]);
-  for (const result of [actions, complaints, programs, documents]) {
+  for (const result of [actions, complaints, openReports, programs, documents]) {
     if (result.error) throw new Error(`Could not load the cockpit: ${result.error.message}`);
   }
+  const { data: account } = auth.data.user
+    ? await client.from('accounts').select('role').eq('id', auth.data.user.id).maybeSingle()
+    : { data: null };
   return {
+    isAdmin: account?.role === 'admin',
+    openReports: openReports.data ?? [],
     actions: (actions.data ?? []) as ActionRecord[],
     complaints: complaints.data ?? [],
     program: programs.data?.[0] as { title: string; request: AuditProgramRequest; program: AuditProgram; created_at: string } | undefined,
@@ -68,14 +89,14 @@ export default async function CockpitPage() {
     })
     .sort((a, b) => Number(a.closed) - Number(b.closed) || b.receivedOn.localeCompare(a.receivedOn))
     .slice(0, COMPLAINT_ROWS);
-  const openComplaints = complaints.filter((c) => !c.closed);
+  const oldestOpen = data.openReports[0];
   const processNames = Object.fromEntries((data.program?.request.processes ?? []).map((p) => [p.id, p.name]));
-  const heatmap = data.program ? coverageHeatmap(data.program.program, processNames) : null;
+  const heatmap = data.program ? heatmapByChapter(coverageHeatmap(data.program.program, processNames)) : null;
   const overdueReviews = reviews.filter((r) => r.daysLeft < 0).length;
 
   return (
     <>
-      <PageHeader title="Quality cockpit" description={`Riverton plant, ${formatDate(today)}`} />
+      <PageHeader title="Quality cockpit" description={[process.env.QMS_COMPANY_NAME, formatDate(today)].filter(Boolean).join(', ')} />
       <PageBody>
         <div className="flex flex-col gap-4 pb-8">
           <KpiStrip
@@ -90,8 +111,8 @@ export default async function CockpitPage() {
               },
               {
                 label: 'Open 8D reports',
-                value: openComplaints.length,
-                detail: openComplaints.length ? `oldest ${Math.max(...openComplaints.map((c) => c.ageDays))} d` : 'none open',
+                value: data.openReports.length,
+                detail: oldestOpen ? `oldest ${daysBetween(oldestOpen.received_on, today)} d` : 'none open',
                 href: pathsConfig.app.eightD,
               },
               {
@@ -124,19 +145,32 @@ export default async function CockpitPage() {
             <div className="xl:col-span-8">
               <Panel
                 title="Audit coverage"
-                description={data.program ? `${data.program.title}: planned audits per clause and process` : undefined}
+                description={data.program ? `${data.program.title}: planned audits per chapter and process. The programme shows each clause.` : undefined}
                 href={pathsConfig.app.audit}
                 hrefLabel="Audit programme"
               >
                 {heatmap ? (
-                  <CoverageHeatmapView map={heatmap} programTitle={data.program!.title} />
+                  <CoverageHeatmapView
+                    map={heatmap.map}
+                    programTitle={data.program!.title}
+                    rows={{
+                      header: 'Chapter',
+                      label: (c) => `${c} ${CHAPTER_TITLE[c] ?? ''}`.trim(),
+                      uncoveredNote: (c) => `${heatmap.uncoveredCount[c]} of ${heatmap.clauseCount[c]} clauses not covered`,
+                      mono: false,
+                    }}
+                  />
                 ) : (
                   <CoverageHeatmapView map={{ clauses: [], processes: [], cells: {}, uncovered: [], maxAudits: 0 }} programTitle="" />
                 )}
               </Panel>
             </div>
             <div id="reviews" className="xl:col-span-4">
-              <Panel title="Document reviews due" description="Overdue and due within 30 days" href={pathsConfig.app.adminDocuments} hrefLabel="Documents">
+              <Panel
+                title="Document reviews due"
+                description="Overdue and due within 30 days"
+                {...(data.isAdmin ? { href: pathsConfig.app.adminDocuments, hrefLabel: 'Documents' } : {})}
+              >
                 <ReviewsDueList items={reviews} />
               </Panel>
             </div>

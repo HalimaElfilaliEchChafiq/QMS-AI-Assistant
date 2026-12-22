@@ -3,7 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { type AuditProgram } from '@kit/quality/audit-program';
 import { EightDReportSchema } from '@kit/quality/eight-d';
 
-import { type ActionRecord, complaintStatus, coverageHeatmap, daysBetween, reviewsDue, summarizeActions } from '../../lib/cockpit';
+import {
+  type ActionRecord,
+  type CoverageHeatmap,
+  clauseChapter,
+  complaintStatus,
+  coverageHeatmap,
+  daysBetween,
+  heatmapByChapter,
+  reviewsDue,
+  summarizeActions,
+} from '../../lib/cockpit';
 
 const TODAY = '2026-12-22';
 
@@ -85,6 +95,45 @@ describe('coverageHeatmap', () => {
       { id: 'QA', name: 'QA' },
     ]);
     expect(map.uncovered).toEqual(['9.2']);
+  });
+});
+
+describe('heatmapByChapter', () => {
+  const map: CoverageHeatmap = {
+    clauses: ['7.1.5', '7.2', '8.3', '8.5.1'],
+    processes: [
+      { id: 'MCH', name: 'Machining' },
+      { id: 'ENG', name: 'Engineering' },
+    ],
+    cells: {
+      '7.1.5': { MCH: { audits: 2, months: ['2027-01', '2027-07'] } },
+      '7.2': { MCH: { audits: 2, months: ['2027-01', '2027-07'] }, ENG: { audits: 1, months: ['2027-03'] } },
+      '8.3': {},
+      '8.5.1': { MCH: { audits: 1, months: ['2027-04'] } },
+    },
+    uncovered: ['8.3'],
+    maxAudits: 2,
+  };
+  const rolled = heatmapByChapter(map);
+
+  it('takes the chapter from the first number of the clause', () => {
+    expect(clauseChapter('8.5.1.1')).toBe('8');
+    expect(clauseChapter('10')).toBe('10');
+  });
+
+  it('keeps chapters in clause order and counts their clauses', () => {
+    expect(rolled.map.clauses).toEqual(['7', '8']);
+    expect(rolled.clauseCount).toEqual({ '7': 2, '8': 2 });
+    expect(rolled.uncoveredCount).toEqual({ '7': 0, '8': 1 });
+    expect(rolled.map.uncovered).toEqual(['8']);
+  });
+
+  it('counts distinct audit months, not the sum of clause cells', () => {
+    expect(rolled.map.cells['7']!.MCH).toEqual({ audits: 2, months: ['2027-01', '2027-07'] });
+    expect(rolled.map.cells['7']!.ENG).toEqual({ audits: 1, months: ['2027-03'] });
+    expect(rolled.map.cells['8']!.MCH).toEqual({ audits: 1, months: ['2027-04'] });
+    expect(rolled.map.cells['8']!.ENG).toBeUndefined();
+    expect(rolled.map.maxAudits).toBe(2);
   });
 });
 
