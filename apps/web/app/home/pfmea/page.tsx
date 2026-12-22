@@ -30,6 +30,19 @@ export default async function PfmeaListPage() {
       validation.invalid.length +
       (Array.isArray(r.invalid_rows) ? r.invalid_rows.length : 0);
     const counts = apCounts(validation.rows.map((row) => row.actionPriority));
+    const hasAction = (row: (typeof validation.rows)[number]) =>
+      Boolean(row.preventionAction?.trim() || row.detectionAction?.trim());
+    // Step 6 actions planned on the form and not yet completed or abandoned.
+    const openActions = validation.rows.filter(
+      (row) =>
+        hasAction(row) &&
+        row.actionStatus !== 'completed' &&
+        row.actionStatus !== 'not_implemented',
+    ).length;
+    // AIAG-VDA: an AP High row needs an action (or a documented rationale).
+    const highWithoutAction = validation.rows.filter(
+      (row) => row.actionPriority === 'H' && !hasAction(row),
+    ).length;
     return {
       id: r.id,
       process: r.process,
@@ -37,6 +50,8 @@ export default async function PfmeaListPage() {
       rowCount: validation.rows.length,
       review,
       counts: { H: counts.H, M: counts.M, L: counts.L },
+      openActions,
+      highWithoutAction,
       createdOn: String(r.created_at).slice(0, 10),
     } satisfies PfmeaSummary;
   });

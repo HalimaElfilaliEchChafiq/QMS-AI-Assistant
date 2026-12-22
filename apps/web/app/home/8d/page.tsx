@@ -34,6 +34,7 @@ export default async function EightDListPage() {
       part: r.part,
       receivedOn: r.received_on,
       complaintRef: parsed.success ? parsed.data.complaint.reference : null,
+      owner: parsed.success ? parsed.data.d1Team.leader.trim() || null : null,
       status: status && {
         closed: status.closed,
         ageDays: status.ageDays,
