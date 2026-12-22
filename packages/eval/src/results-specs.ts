@@ -1,0 +1,117 @@
+/**
+ * The numbers of docs/RESULTS.md and where each one is read from. Add a row
+ * here before quoting a new number anywhere in the README, the docs or the video.
+ */
+import { type ResultSpec } from './results';
+
+type Path = ResultSpec['path'];
+
+const withInterval = (path: Path): Pick<ResultSpec, 'path' | 'interval'> => ({
+  path: [...path, 'mean'],
+  interval: { low: [...path, 'low'], high: [...path, 'high'] },
+});
+
+const retrieval = (section: string, label: string, source: string, mode: string, subset?: string): ResultSpec[] => {
+  const base: Path = subset ? ['run', 'modes', mode, 'bySubset', subset] : ['run', 'modes', mode, 'summary'];
+  return [
+    { section, metric: `${label} recall@5`, source, format: 'ratio', ...withInterval([...base, 'recall', '@5']) },
+    { section, metric: `${label} MRR@10`, source, format: 'ratio', ...withInterval([...base, 'mrr']) },
+  ];
+};
+
+const RETRIEVAL_BASELINE = 'reports/eval/retrieval-baseline.json';
+const RETRIEVAL_FINAL = 'reports/eval/retrieval-final.json';
+const BAKEOFF = 'reports/eval/embeddings-bakeoff.json';
+const ANSWERS_FINAL = 'reports/eval/answers-gemma4-e4b-text.json';
+const VRAM_BEFORE = 'reports/eval/answers-vram-before.json';
+const VRAM_AFTER = 'reports/eval/answers-vram-after.json';
+
+const EMBEDDERS = ['bge-m3', 'nomic-embed-text-v1.5', 'qwen3-embedding-0.6b', 'embeddinggemma-300m'];
+const RERANKERS = ['bge-reranker-v2-m3', 'qwen3-reranker-0.6b', 'mxbai-rerank-large-v2'];
+const LLMS = ['gemma4-e4b-text', 'qwen3.5-4b', 'qwen3.5-9b'];
+
+export const RESULT_SPECS: ResultSpec[] = [
+  // Retrieval: the original pipeline replayed on the current gold set, then the final pipeline.
+  ...retrieval('Retrieval (173-question gold set)', 'Baseline (original hybrid, paragraph chunks, nomic)', RETRIEVAL_BASELINE, 'legacy'),
+  ...retrieval('Retrieval (173-question gold set)', 'Final hybrid without reranker', RETRIEVAL_FINAL, 'hybrid'),
+  ...retrieval('Retrieval (173-question gold set)', 'Final hybrid + reranker', RETRIEVAL_FINAL, 'rerank'),
+  ...retrieval('Retrieval (173-question gold set)', 'Final, paraphrase questions,', RETRIEVAL_FINAL, 'rerank', 'paraphrase'),
+  ...retrieval('Retrieval (173-question gold set)', 'Final, two-document questions,', RETRIEVAL_FINAL, 'rerank', 'multi-doc'),
+  ...retrieval('Retrieval (173-question gold set)', 'Final, ISO 9001 vs IATF 16949 questions,', RETRIEVAL_FINAL, 'rerank', 'near-duplicate'),
+  { section: 'Retrieval (173-question gold set)', metric: 'Final retrieval latency p95 (hybrid + reranker)', source: RETRIEVAL_FINAL, path: ['run', 'modes', 'rerank', 'latencyMs', 'p95'], format: 'ms' },
+  { section: 'Retrieval (173-question gold set)', metric: 'Low-clearance queries that returned a restricted chunk', source: RETRIEVAL_FINAL, path: ['run', 'modes', 'rerank', 'leakage', 'leakedQueries'], format: 'count' },
+
+  // Embedding bake-off.
+  { section: 'Embedding bake-off', metric: 'Winner by the pre-registered rule', source: BAKEOFF, path: ['winner'], format: 'text' },
+  ...EMBEDDERS.flatMap((m): ResultSpec[] => [
+    { section: 'Embedding bake-off', metric: `${m} recall@5`, source: BAKEOFF, format: 'ratio', ...withInterval(['results', `[label=${m}]`, 'summary', 'recall', '@5']) },
+    { section: 'Embedding bake-off', metric: `${m} MRR@10`, source: BAKEOFF, format: 'ratio', ...withInterval(['results', `[label=${m}]`, 'summary', 'mrr']) },
+  ]),
+  ...EMBEDDERS.filter((m) => m !== 'bge-m3').flatMap((m): ResultSpec[] => [
+    { section: 'Embedding bake-off', metric: `bge-m3 minus ${m}, recall@5 (paired)`, source: BAKEOFF, format: 'ratio', ...withInterval(['comparisons', m, 'recallAt5']) },
+    { section: 'Embedding bake-off', metric: `bge-m3 minus ${m}, MRR@10 (paired)`, source: BAKEOFF, format: 'ratio', ...withInterval(['comparisons', m, 'mrrAt10']) },
+    { section: 'Embedding bake-off', metric: `bge-m3 vs ${m}, reading`, source: BAKEOFF, path: ['comparisons', m, 'reading'], format: 'text' },
+  ]),
+
+  // Reranker bake-off (same retrieval run, rerank mode).
+  ...RERANKERS.flatMap((r): ResultSpec[] => [
+    ...retrieval('Reranker bake-off', r, `reports/eval/retrieval-rerank-${r}.json`, 'rerank'),
+    { section: 'Reranker bake-off', metric: `${r} latency p95, 50 candidates`, source: `reports/rerank/latency-${r}-50.json`, path: ['server_ms', 'p95'], format: 'ms' },
+  ]),
+
+  // Grounded answers with the application's model, full gold set.
+  ...[
+    ['Abstention accuracy', 'abstentionAccuracy'],
+    ['Answer rate on answerable questions', 'answerRate'],
+    ['Citation precision (document)', 'citationPrecisionDocument'],
+    ['Citation precision (passage)', 'citationPrecisionPassage'],
+    ['Grounded hit rate', 'groundedHitRate'],
+    ['Supported sentence rate', 'supportedSentenceRate'],
+  ].map(([metric, key]): ResultSpec => ({ section: 'Grounded answers (gemma4-e4b-text, full gold set)', metric: metric!, source: ANSWERS_FINAL, path: ['run', 'summary', key!], format: 'ratio' })),
+  { section: 'Grounded answers (gemma4-e4b-text, full gold set)', metric: 'Time to first token p95', source: ANSWERS_FINAL, path: ['run', 'summary', 'latencyMs', 'timeToFirstTokenP95'], format: 'ms' },
+  { section: 'Grounded answers (gemma4-e4b-text, full gold set)', metric: 'Full answer p95', source: ANSWERS_FINAL, path: ['run', 'summary', 'latencyMs', 'totalP95'], format: 'ms' },
+  { section: 'Grounded answers (gemma4-e4b-text, full gold set)', metric: 'PFMEA rows schema-valid on first generation', source: ANSWERS_FINAL, path: ['run', 'pfmea', 'summary', 'firstPassValidRate'], format: 'ratio' },
+  { section: 'Grounded answers (gemma4-e4b-text, full gold set)', metric: 'PFMEA rows valid after repair', source: ANSWERS_FINAL, path: ['run', 'pfmea', 'summary', 'validAfterRepairRate'], format: 'ratio' },
+
+  // LLM bake-off.
+  ...LLMS.flatMap((m): ResultSpec[] => [
+    { section: 'LLM bake-off', metric: `${m} abstention accuracy`, source: `reports/eval/answers-${m}.json`, path: ['run', 'summary', 'abstentionAccuracy'], format: 'ratio' },
+    { section: 'LLM bake-off', metric: `${m} citation precision (document)`, source: `reports/eval/answers-${m}.json`, path: ['run', 'summary', 'citationPrecisionDocument'], format: 'ratio' },
+    { section: 'LLM bake-off', metric: `${m} time to first token p95`, source: `reports/eval/answers-${m}.json`, path: ['run', 'summary', 'latencyMs', 'timeToFirstTokenP95'], format: 'ms' },
+    { section: 'LLM bake-off', metric: `${m} full answer p95`, source: `reports/eval/answers-${m}.json`, path: ['run', 'summary', 'latencyMs', 'totalP95'], format: 'ms' },
+  ]),
+
+  // Calibrated abstention.
+  { section: 'Calibrated abstention', metric: 'Decision accuracy, calibrated model (cross-validated)', source: 'reports/eval/abstention-final.json', format: 'ratio', ...withInterval(['calibrated', 'accuracy']) },
+  { section: 'Calibrated abstention', metric: 'Decision accuracy, original similarity rule', source: 'reports/eval/abstention-final.json', format: 'ratio', ...withInterval(['legacy', 'accuracy']) },
+  { section: 'Calibrated abstention', metric: 'Brier score', source: 'reports/eval/abstention-final.json', path: ['brier'], format: 'ratio' },
+  { section: 'Calibrated abstention', metric: 'Expected calibration error', source: 'reports/eval/abstention-final.json', path: ['ece'], format: 'ratio' },
+
+  // Access control.
+  { section: 'Access control', metric: 'Adversarial search calls', source: 'reports/eval/leakage.json', path: ['run', 'totalCalls'], format: 'count' },
+  { section: 'Access control', metric: 'Restricted rows leaked', source: 'reports/eval/leakage.json', path: ['run', 'totalLeakedRows'], format: 'count' },
+
+  // Document verifier.
+  { section: 'Document verifier', metric: 'Accuracy on the verifier cases', source: 'reports/eval/verifier-gemma4-e4b-text.json', format: 'ratio', ...withInterval(['summary', 'accuracy']) },
+  { section: 'Document verifier', metric: 'Gap recall', source: 'reports/eval/verifier-gemma4-e4b-text.json', path: ['summary', 'gapRecall'], format: 'ratio' },
+
+  // GPU memory and latency of the local stack.
+  { section: 'GPU memory and latency', metric: 'Free VRAM, all models loaded, before (multimodal LLM, GPU embeddings)', source: 'reports/vram/stack-before.json', path: ['free_mib_all_loaded'], format: 'mib' },
+  { section: 'GPU memory and latency', metric: 'Free VRAM, all models loaded, after (text-only LLM, CPU embeddings)', source: 'reports/vram/stack-after.json', path: ['free_mib_all_loaded'], format: 'mib' },
+  { section: 'GPU memory and latency', metric: 'Peak VRAM used while recording a chat session', source: 'reports/vram/recording.json', path: ['peak_used_mib'], format: 'mib' },
+  { section: 'GPU memory and latency', metric: 'Time to first token p95, CI subset, before', source: VRAM_BEFORE, path: ['run', 'summary', 'latencyMs', 'timeToFirstTokenP95'], format: 'ms' },
+  { section: 'GPU memory and latency', metric: 'Time to first token p95, CI subset, after', source: VRAM_AFTER, path: ['run', 'summary', 'latencyMs', 'timeToFirstTokenP95'], format: 'ms' },
+  { section: 'GPU memory and latency', metric: 'Full answer p95, CI subset, before', source: VRAM_BEFORE, path: ['run', 'summary', 'latencyMs', 'totalP95'], format: 'ms' },
+  { section: 'GPU memory and latency', metric: 'Full answer p95, CI subset, after', source: VRAM_AFTER, path: ['run', 'summary', 'latencyMs', 'totalP95'], format: 'ms' },
+  { section: 'GPU memory and latency', metric: 'Reranker p95, 30 candidates, GPU', source: 'reports/vram/rerank-gpu-30.json', path: ['server_ms', 'p95'], format: 'ms' },
+  { section: 'GPU memory and latency', metric: 'Reranker p95, 30 candidates, CPU', source: 'reports/vram/rerank-cpu-30.json', path: ['server_ms', 'p95'], format: 'ms' },
+
+  // Tests.
+  { section: 'Tests', metric: 'Unit tests (Vitest and node:test)', source: 'reports/tests.json', path: ['unitTests'], format: 'count' },
+  { section: 'Tests', metric: 'pgTAP assertions', source: 'reports/tests.json', path: ['suites', 'pgtap', 'tests'], format: 'count' },
+  { section: 'Tests', metric: 'Failed tests', source: 'reports/tests.json', path: ['failed'], format: 'count' },
+  ...(['llm', 'ingestion', 'quality', 'eval'] as const).flatMap((p): ResultSpec[] => [
+    { section: 'Tests', metric: `${p} line coverage`, source: 'reports/tests.json', path: ['suites', p, 'coverage', 'lines'], format: 'percent' },
+    { section: 'Tests', metric: `${p} branch coverage`, source: 'reports/tests.json', path: ['suites', p, 'coverage', 'branches'], format: 'percent' },
+  ]),
+];

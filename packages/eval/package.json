@@ -18,7 +18,8 @@
     "eval:leakage": "tsx src/cli/leakage.ts",
     "eval:embeddings": "tsx src/cli/embeddings.ts",
     "seed:demo": "tsx src/cli/seed-demo.ts",
-    "eval:db": "tsx src/cli/eval-db.ts"
+    "eval:db": "tsx src/cli/eval-db.ts",
+    "results": "tsx src/cli/results.ts"
   },
   "prettier": "@kit/prettier-config",
   "exports": {

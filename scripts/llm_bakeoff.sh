@@ -14,10 +14,11 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PORT="${RERANK_PORT:-8090}"
 mkdir -p "$ROOT/reports/llm"
 
-# slug | Ollama model (tags checked 2026-12-22)
+# slug | Ollama model (tags checked 2026-12-22; the gemma entry is the text-only
+# model built by `pnpm models:setup`, the one the application uses)
 CANDIDATES=(
   "qwen3.5-9b|qwen3.5:9b"
-  "gemma4-e4b|gemma4:e4b"
+  "gemma4-e4b-text|qualitypilot/gemma4-e4b-text"
   "qwen3.5-4b|qwen3.5:4b"
 )
 

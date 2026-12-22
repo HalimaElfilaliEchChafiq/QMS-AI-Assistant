@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { loadCorpus } from '../corpus';
-import { CANDIDATES, renderBakeoffMarkdown, runEmbeddingBakeoff } from '../embedding-bakeoff';
+import { CANDIDATES, compareWithWinner, describeComparison, renderBakeoffMarkdown, ruleWinner, runEmbeddingBakeoff } from '../embedding-bakeoff';
 import { loadGoldSet } from '../gold';
 import { runContext } from '../run-context';
 import { REPO_ROOT } from '../supabase';
@@ -62,6 +62,11 @@ await unloadOwnModels();
 
 const dir = join(REPO_ROOT, 'reports', 'eval');
 mkdirSync(dir, { recursive: true });
-writeFileSync(join(dir, 'embeddings-bakeoff.json'), `${JSON.stringify({ context, vramLog, vram, results }, null, 2)}\n`);
+const winner = ruleWinner(results);
+// Paired comparisons of the rule winner with every other candidate, saved so the reported wording can be traced.
+const comparisons = winner
+  ? Object.fromEntries(compareWithWinner(winner, results).map((c) => [c.other, { ...c, reading: describeComparison(winner.label, c) }]))
+  : {};
+writeFileSync(join(dir, 'embeddings-bakeoff.json'), `${JSON.stringify({ context, vramLog, vram, winner: winner?.label ?? null, comparisons, results }, null, 2)}\n`);
 writeFileSync(join(REPO_ROOT, 'reports', 'embeddings.md'), renderBakeoffMarkdown(results, vram, context) + `\nVRAM measurement: ${vramLog.join('; ')}.\n`);
 process.stdout.write('Saved reports/embeddings.md\n');

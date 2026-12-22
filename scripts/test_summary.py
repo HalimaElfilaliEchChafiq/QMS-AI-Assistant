@@ -1,0 +1,94 @@
+"""Run every test suite and record counts and coverage with provenance.
+
+Writes reports/tests.json (read by docs/RESULTS.md) and the coverage summaries
+under reports/coverage/<package>/. Needs the local Supabase stack for pgTAP.
+
+    python scripts/test_summary.py
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from provenance import provenance
+
+ROOT = Path(__file__).resolve().parent.parent
+REPORT = ROOT / "reports" / "tests.json"
+
+# (key, pnpm filter, measure coverage): coverage targets apply to the core packages.
+VITEST_PACKAGES = [
+    ("llm", "@kit/llm", True),
+    ("ingestion", "@kit/ingestion", True),
+    ("quality", "@kit/quality", True),
+    ("eval", "@kit/eval", True),
+    ("web", "web", False),
+]
+
+
+def run(command: str) -> subprocess.CompletedProcess[str]:
+    """Run a shell command from the repository root and capture its output."""
+    return subprocess.run(command, cwd=ROOT, shell=True, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)  # noqa: S602 - fixed commands built from constants
+
+
+def vitest(key: str, name: str, coverage: bool, scratch: Path) -> dict[str, object]:
+    """Run one package's Vitest suite; return counts and, for core packages, coverage."""
+    out = scratch / f"{key}.json"
+    command = f"pnpm -s --filter {name} exec vitest run --reporter=json --outputFile={out.as_posix()}"
+    cov_dir = ROOT / "reports" / "coverage" / key
+    if coverage:
+        command += f" --coverage --coverage.reporter=json-summary --coverage.reportsDirectory={cov_dir.as_posix()}"
+    result = run(command)
+    if not out.exists():
+        sys.exit(f"{name}: Vitest wrote no report (exit {result.returncode}):\n{result.stderr[-2000:]}")
+    data = json.loads(out.read_text(encoding="utf-8"))
+    entry: dict[str, object] = {"tests": data["numTotalTests"], "passed": data["numPassedTests"], "failed": data["numFailedTests"]}
+    if coverage:
+        total = json.loads((cov_dir / "coverage-summary.json").read_text(encoding="utf-8"))["total"]
+        entry["coverage"] = {"lines": total["lines"]["pct"], "branches": total["branches"]["pct"]}
+    return entry
+
+
+def node_scripts() -> dict[str, object]:
+    """Count the node:test tests of the repository scripts."""
+    result = run("pnpm -s test:scripts")
+    tests = re.search(r"^# tests (\d+)", result.stdout, re.MULTILINE)
+    passed = re.search(r"^# pass (\d+)", result.stdout, re.MULTILINE)
+    if not tests or not passed:
+        sys.exit(f"Script tests printed no summary:\n{result.stdout[-2000:]}{result.stderr[-2000:]}")
+    return {"tests": int(tests.group(1)), "passed": int(passed.group(1)), "failed": int(tests.group(1)) - int(passed.group(1))}
+
+
+def pgtap() -> dict[str, object]:
+    """Run the pgTAP suite on the local stack and count its assertions."""
+    result = run("npx supabase test db")
+    text = result.stdout + result.stderr
+    match = re.search(r"Files=(\d+), Tests=(\d+)", text)
+    if not match:
+        sys.exit(f"pgTAP printed no summary:\n{text[-2000:]}")
+    tests = int(match.group(2))
+    return {"files": int(match.group(1)), "tests": tests, "passed": tests if "Result: PASS" in text else 0, "failed": 0 if "Result: PASS" in text else tests}
+
+
+def main() -> None:
+    """Run all suites and write the report."""
+    context = provenance()
+    with tempfile.TemporaryDirectory() as tmp:
+        suites = {key: vitest(key, name, cov, Path(tmp)) for key, name, cov in VITEST_PACKAGES}
+    suites["scripts"] = node_scripts()
+    suites["pgtap"] = pgtap()
+    total = sum(int(s["tests"]) for s in suites.values())
+    failed = sum(int(s["failed"]) for s in suites.values())
+    unit = sum(int(suites[key]["tests"]) for key, _, _ in VITEST_PACKAGES) + int(suites["scripts"]["tests"])
+    REPORT.write_text(json.dumps({"context": context, "suites": suites, "unitTests": unit, "totalTests": total, "failed": failed}, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"unitTests": unit, "totalTests": total, "failed": failed}))
+    if failed:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
