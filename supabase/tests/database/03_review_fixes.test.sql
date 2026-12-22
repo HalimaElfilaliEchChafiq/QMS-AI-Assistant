@@ -77,7 +77,7 @@ select is(
   'first:ollama/nomic-embed-text:4.2,second:ollama/nomic-embed-text:-',
   'new chunks carry the model id and metadata');
 
-select is((select local_model from public.llm_config where id = 1), 'gemma4:e4b', 'the default local model matches .env.example');
+select is((select local_model from public.llm_config where id = 1), 'qualitypilot/gemma4-e4b-text', 'the default local model matches .env.example');
 
 select * from finish();
 rollback;

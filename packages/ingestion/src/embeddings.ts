@@ -103,23 +103,44 @@ async function inBatches(texts: string[], run: (batch: string[]) => Promise<numb
   return out;
 }
 
+/**
+ * Where Ollama runs the embedding model. 'cpu' keeps it off the GPU
+ * (num_gpu 0): on the 8 GB laptop GPU that frees about 765 MiB for the LLM
+ * and the reranker, and a short query embeds as fast on the CPU (p50 52 ms vs
+ * 51 ms, reports/vram/); bulk indexing is about 3.4 times slower. 'gpu' lets
+ * Ollama place it, which is faster for a large re-index.
+ */
+export type EmbeddingDevice = 'cpu' | 'gpu';
+export const DEFAULT_EMBEDDING_DEVICE: EmbeddingDevice = 'cpu';
+
+export function embeddingDeviceFromEnv(env: Env): EmbeddingDevice {
+  const value = env.EMBEDDING_DEVICE?.trim().toLowerCase();
+  if (!value) return DEFAULT_EMBEDDING_DEVICE;
+  if (value === 'cpu' || value === 'gpu') return value;
+  throw new EmbeddingError(`EMBEDDING_DEVICE must be "cpu" or "gpu", got "${env.EMBEDDING_DEVICE}"`);
+}
+
 export class OllamaEmbeddingProvider extends PrefixedProvider {
   private readonly model: string;
   private readonly baseUrl: string;
   private readonly fetchImpl: FetchLike;
+  private readonly device: EmbeddingDevice;
 
-  constructor(row: EmbeddingModelRow, options: { baseUrl?: string; fetchImpl?: FetchLike } = {}) {
+  /** `device` defaults to 'gpu' (Ollama's own placement), as in the bake-off; the app reads EMBEDDING_DEVICE. */
+  constructor(row: EmbeddingModelRow, options: { baseUrl?: string; fetchImpl?: FetchLike; device?: EmbeddingDevice } = {}) {
     super(row);
     this.model = row.model;
     this.baseUrl = (options.baseUrl ?? DEFAULT_OLLAMA_URL).replace(/\/+$/, '');
     this.fetchImpl = options.fetchImpl ?? ((u, i) => fetch(u, i));
+    this.device = options.device ?? 'gpu';
   }
 
   protected async embedRaw(batch: string[]): Promise<number[][]> {
     const res = await this.fetchImpl(`${this.baseUrl}/api/embed`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: this.model, input: batch }),
+      // Every caller must send the same options: Ollama reloads a model whose options change.
+      body: JSON.stringify({ model: this.model, input: batch, ...(this.device === 'cpu' ? { options: { num_gpu: 0 } } : {}) }),
       signal: AbortSignal.timeout(EMBEDDING_TIMEOUT_MS),
     });
     if (!res.ok) throw new EmbeddingError(`Ollama embedding failed with HTTP ${res.status}`);
@@ -171,7 +192,7 @@ export function createEmbeddingProviderForModel(
 ): EmbeddingProvider {
   switch (row.provider) {
     case 'ollama':
-      return new OllamaEmbeddingProvider(row, { baseUrl: env.OLLAMA_BASE_URL, fetchImpl });
+      return new OllamaEmbeddingProvider(row, { baseUrl: env.OLLAMA_BASE_URL, fetchImpl, device: embeddingDeviceFromEnv(env) });
     case 'openai':
       return new OpenAIEmbeddingProvider(row, { apiKey: env.EMBEDDING_API_KEY, fetchImpl });
     default:

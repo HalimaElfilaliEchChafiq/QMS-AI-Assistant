@@ -26,6 +26,8 @@
     "test:e2e": "pnpm --filter web-e2e test",
     "test:db": "supabase test db",
     "eval:db": "pnpm --filter @kit/eval eval:db",
+    "models:setup": "node scripts/setup-ollama-models.mjs",
+    "test:scripts": "node --test scripts/tests/setup-ollama-models.test.mjs",
     "update": "pnpm update -r",
     "syncpack:list": "pnpm dlx syncpack list-mismatches",
     "syncpack:fix": "pnpm dlx syncpack fix-mismatches",

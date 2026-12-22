@@ -39,7 +39,7 @@ end $$;
 reset role;
 select pg_temp.login('00000000-0000-0000-0000-00000000000b');
 
-select is((select count(*)::int from public.documents), 1, 'low user sees only the low document');
+select is((select count(*)::int from public.documents where id::text like '10000000-%'), 1, 'low user sees only the low document');
 
 select throws_ok(
   $$ update public.accounts set role = 'admin' where id = auth.uid() $$,
@@ -81,9 +81,9 @@ reset role;
 revoke update (role, criticality_level) on public.accounts from authenticated;
 select pg_temp.login('00000000-0000-0000-0000-00000000000b');
 
-select is((select count(*)::int from public.documents), 1, 'after the attempts the low user still sees one document');
+select is((select count(*)::int from public.documents where id::text like '10000000-%'), 1, 'after the attempts the low user still sees one document');
 select is(
-  (select count(*)::int from public.search_chunks_fulltext('calibration interval', 50)),
+  (select count(*)::int from public.search_chunks_fulltext('calibration interval', 50) where document_id::text like '10000000-%'),
   1, 'fulltext search returns only the low chunk');
 select is(
   (select count(*)::int from public.search_chunks_fulltext('secret canary', 50)),
@@ -95,7 +95,7 @@ select is(
 -- ------------------------------------------------------ medium clearance
 reset role;
 select pg_temp.login('00000000-0000-0000-0000-00000000000c');
-select is((select count(*)::int from public.documents), 2, 'medium user sees low and medium documents');
+select is((select count(*)::int from public.documents where id::text like '10000000-%'), 2, 'medium user sees low and medium documents');
 select is(
   (select count(*)::int from public.search_chunks_fulltext('canary', 50)),
   2, 'medium user search excludes the high chunk');
@@ -110,7 +110,7 @@ select hasnt_column('public', 'llm_config', 'cloud_key', 'no API key column exis
 -- ---------------------------------------------------------------- admin
 reset role;
 select pg_temp.login('00000000-0000-0000-0000-00000000000a');
-select is((select count(*)::int from public.documents), 3, 'admin sees every document');
+select is((select count(*)::int from public.documents where id::text like '10000000-%'), 3, 'admin sees every document');
 select is((select count(*)::int from public.llm_config), 1, 'admin reads llm_config');
 
 select lives_ok(

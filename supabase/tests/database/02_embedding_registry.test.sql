@@ -95,7 +95,8 @@ select is(
     where document_id = '20000000-0000-0000-0000-000000000002'),
   0, '1,024-d hybrid search never returns the high canary to a low user');
 select is(
-  (select count(*)::int from public.search_chunks_hybrid(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text-v1.5-prefixed', 'torque wrench', 10, 0.5)),
+  (select count(*)::int from public.search_chunks_hybrid(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text-v1.5-prefixed', 'torque wrench', 10, 0.5)
+    where document_id::text like '20000000-%'),
   1, 'hybrid search hides the high chunk from a low user');
 select is(
   (select count(*)::int
@@ -118,7 +119,8 @@ select throws_ok(
 reset role;
 select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
 select is(
-  (select count(*)::int from public.search_chunks_hybrid(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text-v1.5-prefixed', 'torque wrench', 10, 0.5)),
+  (select count(*)::int from public.search_chunks_hybrid(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text-v1.5-prefixed', 'torque wrench', 10, 0.5)
+    where document_id::text like '20000000-%'),
   2, 'an admin finds both chunks');
 select is(
   (select count(*)::int from public.search_chunks_vector(current_setting('test.q1024')::extensions.vector, 'ollama/bge-m3', 10, 0.5)),

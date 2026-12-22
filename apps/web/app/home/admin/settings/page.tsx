@@ -17,7 +17,7 @@ type Status = { kind: 'success' | 'error'; message: string } | null;
 const DEFAULT_CONFIG: LlmConfigInput = {
   deployment_mode: 'local',
   local_url: 'http://127.0.0.1:11434',
-  local_model: 'qwen3.5:9b',
+  local_model: 'qualitypilot/gemma4-e4b-text',
   cloud_provider: 'openai',
   cloud_model: 'gpt-4.1-mini',
 };

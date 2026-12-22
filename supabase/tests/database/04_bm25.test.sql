@@ -11,6 +11,13 @@ set search_path = public, extensions;
 
 select plan(13);
 
+-- BM25 scores depend on corpus-wide statistics (document count, average
+-- length), so the expected values hold only for the four fixture chunks.
+-- Start from an empty corpus: this file runs in one transaction that ends in
+-- rollback, so rows already in the database (the demo) come back afterwards.
+delete from public.document_chunks;
+delete from public.documents;
+
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
 values
   ('00000000-0000-0000-0000-0000000000c1', 'low-bm25@atlas.test', '{}', 'authenticated', 'authenticated'),

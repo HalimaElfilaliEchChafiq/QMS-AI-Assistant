@@ -7,6 +7,7 @@ import {
   OllamaEmbeddingProvider,
   OpenAIEmbeddingProvider,
   createEmbeddingProviderForModel,
+  embeddingDeviceFromEnv,
 } from '../embeddings';
 
 const DIM = 4;
@@ -66,6 +67,25 @@ describe('OllamaEmbeddingProvider', () => {
     expect(calls.map((c) => (c.body.input as string[]).length)).toEqual([EMBEDDING_BATCH_SIZE, EMBEDDING_BATCH_SIZE, 3]);
     expect(out.map((v) => v[0])).toEqual(texts.map(Number));
     expect(calls[0]!.init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('keeps the model off the GPU only when asked (num_gpu 0), and sends no options otherwise', async () => {
+    const reply = () => fakeFetch((_u, body) => Response.json({ embeddings: (body.input as string[]).map(() => vec(0)) }));
+    const cpu = reply();
+    await new OllamaEmbeddingProvider(ollamaRow, { fetchImpl: cpu.fetchImpl, device: 'cpu' }).embedQuery('q');
+    expect(cpu.calls[0]!.body.options).toEqual({ num_gpu: 0 });
+    const gpu = reply();
+    await new OllamaEmbeddingProvider(ollamaRow, { fetchImpl: gpu.fetchImpl }).embedQuery('q');
+    expect(gpu.calls[0]!.body).not.toHaveProperty('options');
+  });
+
+  it('reads EMBEDDING_DEVICE, defaults to cpu and rejects anything else', async () => {
+    expect(embeddingDeviceFromEnv({})).toBe('cpu');
+    expect(embeddingDeviceFromEnv({ EMBEDDING_DEVICE: ' GPU ' })).toBe('gpu');
+    expect(() => embeddingDeviceFromEnv({ EMBEDDING_DEVICE: 'tpu' })).toThrow(EmbeddingError);
+    const { calls, fetchImpl } = fakeFetch((_u, body) => Response.json({ embeddings: (body.input as string[]).map(() => vec(0)) }));
+    await createEmbeddingProviderForModel(ollamaRow, {}, fetchImpl).embedQuery('q');
+    expect(calls[0]!.body.options).toEqual({ num_gpu: 0 });
   });
 
   it('exposes the registry id and dimension', () => {
