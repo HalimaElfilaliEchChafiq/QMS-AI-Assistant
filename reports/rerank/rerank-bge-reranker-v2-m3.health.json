@@ -1,0 +1,1 @@
+{"status":"ok","model":"BAAI/bge-reranker-v2-m3","revision":"953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e","device":"cuda","dtype":"float16","peak_gpu_memory_mb":1191.3}

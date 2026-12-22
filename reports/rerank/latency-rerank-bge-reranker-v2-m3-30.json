@@ -1,0 +1,20 @@
+{
+  "model": "BAAI/bge-reranker-v2-m3",
+  "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+  "device": "cuda",
+  "dtype": "float16",
+  "passages_per_request": 30,
+  "passage_chars": "clause-chunk mix (p50 251, p90 380, max 1466)",
+  "requests": 30,
+  "server_ms": {
+    "p50": 166.7,
+    "p95": 228.6,
+    "mean": 179.3
+  },
+  "round_trip_ms": {
+    "p50": 174.7,
+    "p95": 230.9
+  },
+  "peak_gpu_memory_mb": 1191.3,
+  "date": "2026-12-22T01:05:24+0000"
+}

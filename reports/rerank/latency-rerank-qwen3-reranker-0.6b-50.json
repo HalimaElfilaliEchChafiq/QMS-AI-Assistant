@@ -1,0 +1,20 @@
+{
+  "model": "Qwen/Qwen3-Reranker-0.6B",
+  "revision": "e61197ed45024b0ed8a2d74b80b4d909f1255473",
+  "device": "cuda",
+  "dtype": "float16",
+  "passages_per_request": 50,
+  "passage_chars": "clause-chunk mix (p50 251, p90 380, max 1466)",
+  "requests": 30,
+  "server_ms": {
+    "p50": 776.3,
+    "p95": 816.3,
+    "mean": 761.6
+  },
+  "round_trip_ms": {
+    "p50": 778.2,
+    "p95": 821.8
+  },
+  "peak_gpu_memory_mb": 1263.9,
+  "date": "2026-12-22T01:08:44+0000"
+}

@@ -1,0 +1,20 @@
+{
+  "model": "mixedbread-ai/mxbai-rerank-large-v2",
+  "revision": "ca7e1ee484c37c0ddd8d178a9a5c33cec575c5e6",
+  "device": "cuda",
+  "dtype": "float16",
+  "passages_per_request": 30,
+  "passage_chars": "clause-chunk mix (p50 251, p90 380, max 1466)",
+  "requests": 30,
+  "server_ms": {
+    "p50": 1038.5,
+    "p95": 1170.1,
+    "mean": 1045.2
+  },
+  "round_trip_ms": {
+    "p50": 1041.1,
+    "p95": 1172.7
+  },
+  "peak_gpu_memory_mb": 3223.8,
+  "date": "2026-12-22T01:13:11+0000"
+}

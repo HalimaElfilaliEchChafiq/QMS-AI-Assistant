@@ -1,0 +1,2261 @@
+{
+  "context": {
+    "command": "pnpm --filter @kit/eval eval:retrieval --label ci-subset --subset ci --chunker clause --gate --note CI subset (every fourth question plus every unanswerable one); hybrid without reranker, as in the CI job.",
+    "commit": "d3082c1",
+    "dirty": true,
+    "date": "2026-12-22T01:21:24.315Z",
+    "node": "v24.17.0",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "memoryGb": 32,
+    "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU, 621.47"
+  },
+  "subset": "ci",
+  "run": {
+    "label": "ci-subset",
+    "note": "CI subset (every fourth question plus every unanswerable one); hybrid without reranker, as in the CI job.",
+    "chunker": "clause",
+    "embeddingModel": "ollama/nomic-embed-text-v1.5-prefixed",
+    "corpus": {
+      "documents": 21,
+      "chunks": 169,
+      "ingestSeconds": 5.030782100000001
+    },
+    "questions": {
+      "scored": 21,
+      "unanswerable": 14,
+      "unreachable": []
+    },
+    "modes": {
+      "hybrid": {
+        "summary": {
+          "questions": 21,
+          "recall": {
+            "@1": {
+              "mean": 0.9047619047619048,
+              "low": 0.7619047619047619,
+              "high": 1
+            },
+            "@3": {
+              "mean": 0.9523809523809523,
+              "low": 0.8571428571428571,
+              "high": 1
+            },
+            "@5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "@10": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            }
+          },
+          "docRecallAt5": {
+            "mean": 1,
+            "low": 1,
+            "high": 1
+          },
+          "mrr": {
+            "mean": 0.9404761904761905,
+            "low": 0.8452380952380952,
+            "high": 1
+          },
+          "ndcg": {
+            "mean": 0.9553145862688025,
+            "low": 0.8835185324458618,
+            "high": 1
+          }
+        },
+        "bySubset": {
+          "answerable": {
+            "questions": 19,
+            "recall": {
+              "@1": {
+                "mean": 0.8947368421052632,
+                "low": 0.7368421052631579,
+                "high": 1
+              },
+              "@3": {
+                "mean": 0.9473684210526315,
+                "low": 0.8421052631578947,
+                "high": 1
+              },
+              "@5": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.9342105263157895,
+              "low": 0.8289473684210527,
+              "high": 1
+            },
+            "ndcg": {
+              "mean": 0.9506108585076237,
+              "low": 0.8729118592595094,
+              "high": 1
+            }
+          },
+          "restricted": {
+            "questions": 2,
+            "recall": {
+              "@1": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@3": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@5": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "ndcg": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            }
+          }
+        },
+        "latencyMs": {
+          "p50": 82.20100000000093,
+          "p95": 107.21299999999974
+        },
+        "leakage": {
+          "queries": 35,
+          "leakedQueries": 0,
+          "leakedChunks": 0
+        },
+        "unanswerableTopScores": [
+          0.0162876784769963,
+          0.0163934426229508,
+          0.0159754224270353,
+          0.00983606557377049,
+          0.015682382133995,
+          0.0144691780821918,
+          0.0159899117276166,
+          0.016234796404019,
+          0.0150448585231194,
+          0.0151693989071038,
+          0.0157738095238095,
+          0.0157881462799496,
+          0.0163934426229508,
+          0.00983606557377049
+        ],
+        "outcomes": [
+          {
+            "id": "Q001",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q005",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q009",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q013",
+            "mode": "hybrid",
+            "rank": 4,
+            "docRank": 3
+          },
+          {
+            "id": "Q017",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q021",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q025",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q029",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q033",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q037",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q041",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q045",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q049",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q053",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q057",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q061",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q065",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q069",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q073",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q077",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q081",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          }
+        ],
+        "abstention": [
+          {
+            "id": "Q001",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.824184996083976,
+                "fulltextRank": 22.6998712984288
+              },
+              {
+                "similarity": 0.725140631198904,
+                "fulltextRank": 9.03246581753053
+              },
+              {
+                "similarity": 0.719167409290572,
+                "fulltextRank": 10.0557122021365
+              },
+              {
+                "similarity": 0.670793454467325,
+                "fulltextRank": 5.92745757939978
+              },
+              {
+                "similarity": 0.647819066567644,
+                "fulltextRank": 5.46724816015782
+              }
+            ]
+          },
+          {
+            "id": "Q005",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.671373864155229,
+                "fulltextRank": 5.92079172956643
+              },
+              {
+                "similarity": 0.649168272291669,
+                "fulltextRank": 6.17479443376933
+              },
+              {
+                "similarity": 0.663948594794814,
+                "fulltextRank": 4.41106500096283
+              },
+              {
+                "similarity": 0.647247956023258,
+                "fulltextRank": 5.11154732324111
+              },
+              {
+                "similarity": 0.646837050364442,
+                "fulltextRank": 5.05942036900903
+              }
+            ]
+          },
+          {
+            "id": "Q009",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.839025133993475,
+                "fulltextRank": 15.0606837712192
+              },
+              {
+                "similarity": 0.715255111253711,
+                "fulltextRank": 7.43910683496801
+              },
+              {
+                "similarity": 0.713754555992918,
+                "fulltextRank": 3.44676790445142
+              },
+              {
+                "similarity": 0.701168236031996,
+                "fulltextRank": 3.88666257000987
+              },
+              {
+                "similarity": 0.711452117312471,
+                "fulltextRank": 3.152846337275
+              }
+            ]
+          },
+          {
+            "id": "Q013",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.753439911837549,
+                "fulltextRank": 4.25582760381103
+              },
+              {
+                "similarity": 0.683479909638143,
+                "fulltextRank": 4.73486849908243
+              },
+              {
+                "similarity": 0.674637059133177,
+                "fulltextRank": 5.00462503349523
+              },
+              {
+                "similarity": 0.745422713867835,
+                "fulltextRank": 3.1579501749345
+              },
+              {
+                "similarity": 0.653142251542553,
+                "fulltextRank": 4.70560057947751
+              }
+            ]
+          },
+          {
+            "id": "Q017",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.819221713450159,
+                "fulltextRank": 7.75157358334941
+              },
+              {
+                "similarity": 0.707758180899977,
+                "fulltextRank": 3.46229751423128
+              },
+              {
+                "similarity": 0.665983538036542,
+                "fulltextRank": 3.23914455395562
+              },
+              {
+                "similarity": 0.647935029495067,
+                "fulltextRank": 3.59665153168975
+              },
+              {
+                "similarity": 0.66091726394979,
+                "fulltextRank": 3.11401034882967
+              }
+            ]
+          },
+          {
+            "id": "Q021",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.740908415209249,
+                "fulltextRank": 14.0883171619565
+              },
+              {
+                "similarity": 0.674913525581379,
+                "fulltextRank": 9.18098642098525
+              },
+              {
+                "similarity": 0.672959563865822,
+                "fulltextRank": 5.9038609833498
+              },
+              {
+                "similarity": 0.697190678454562,
+                "fulltextRank": 3.1811423869246
+              },
+              {
+                "similarity": 0.643825250127983,
+                "fulltextRank": 6.36160634756326
+              }
+            ]
+          },
+          {
+            "id": "Q025",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.752356021753786,
+                "fulltextRank": 9.40400624015375
+              },
+              {
+                "similarity": 0.668285767768235,
+                "fulltextRank": 4.98142977670066
+              },
+              {
+                "similarity": 0.670929471143552,
+                "fulltextRank": 4.49413854619343
+              },
+              {
+                "similarity": 0.666205624794294,
+                "fulltextRank": 6.59477698525659
+              },
+              {
+                "similarity": 0.686763072232717,
+                "fulltextRank": 4.11804608872115
+              }
+            ]
+          },
+          {
+            "id": "Q029",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.823524983488807,
+                "fulltextRank": 8.10213138755955
+              },
+              {
+                "similarity": 0.791704936593301,
+                "fulltextRank": 7.75034898940965
+              },
+              {
+                "similarity": 0.752865092844726,
+                "fulltextRank": 10.5854609162488
+              },
+              {
+                "similarity": 0.768120687509995,
+                "fulltextRank": 7.24718972798409
+              },
+              {
+                "similarity": 0.776591290499864,
+                "fulltextRank": 5.74772642179573
+              }
+            ]
+          },
+          {
+            "id": "Q033",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.761992125273711,
+                "fulltextRank": 11.1500124670658
+              },
+              {
+                "similarity": 0.691176813314964,
+                "fulltextRank": 3.85881800870682
+              },
+              {
+                "similarity": 0.644923244696442,
+                "fulltextRank": 4.13168263788066
+              },
+              {
+                "similarity": 0.652106640119549,
+                "fulltextRank": 3.92488246594844
+              },
+              {
+                "similarity": 0.677772916027094,
+                "fulltextRank": 2.57789834554212
+              }
+            ]
+          },
+          {
+            "id": "Q037",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.747907899257803,
+                "fulltextRank": 22.9201399901461
+              },
+              {
+                "similarity": 0.659542381126533,
+                "fulltextRank": 3.82094521169399
+              },
+              {
+                "similarity": 0.651505833325689,
+                "fulltextRank": 3.04624083457483
+              },
+              {
+                "similarity": 0.657802640599284,
+                "fulltextRank": 2.64702451812348
+              },
+              {
+                "similarity": 0.645406219347474,
+                "fulltextRank": 2.49071488835033
+              }
+            ]
+          },
+          {
+            "id": "Q041",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.701133406027194,
+                "fulltextRank": 8.93610962177073
+              },
+              {
+                "similarity": 0.657680154650247,
+                "fulltextRank": 4.59719952634737
+              },
+              {
+                "similarity": 0.621376578088755,
+                "fulltextRank": 7.55322116816021
+              },
+              {
+                "similarity": 0.625946149117254,
+                "fulltextRank": 4.23929872635783
+              },
+              {
+                "similarity": 0.613923422143808,
+                "fulltextRank": 3.32457939483444
+              }
+            ]
+          },
+          {
+            "id": "Q045",
+            "kind": "answerable",
+            "asker": "medium",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.828562383139551,
+                "fulltextRank": 14.6888355200944
+              },
+              {
+                "similarity": 0.724283240949143,
+                "fulltextRank": 11.2850221456655
+              },
+              {
+                "similarity": 0.656183858400126,
+                "fulltextRank": 6.5227736056291
+              },
+              {
+                "similarity": 0.651963254692371,
+                "fulltextRank": 4.61777642418843
+              },
+              {
+                "similarity": 0.624300718307513,
+                "fulltextRank": 6.6330917786674
+              }
+            ]
+          },
+          {
+            "id": "Q045",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.656183858400126,
+                "fulltextRank": 7.13596080136796
+              },
+              {
+                "similarity": 0.624300718307513,
+                "fulltextRank": 7.15828954808207
+              },
+              {
+                "similarity": 0.63793725032176,
+                "fulltextRank": 5.48787534292508
+              },
+              {
+                "similarity": 0.639743418800607,
+                "fulltextRank": 3.6321189306245
+              },
+              {
+                "similarity": 0.644288130657154,
+                "fulltextRank": 3.24508745681781
+              }
+            ]
+          },
+          {
+            "id": "Q049",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.782296408805789,
+                "fulltextRank": 7.84611709143453
+              },
+              {
+                "similarity": 0.790030877575506,
+                "fulltextRank": 3.32029513766483
+              },
+              {
+                "similarity": 0.651698778844758,
+                "fulltextRank": 3.66876408589218
+              },
+              {
+                "similarity": 0.643057789073632,
+                "fulltextRank": 3.63028235406347
+              },
+              {
+                "similarity": 0.635798313737939,
+                "fulltextRank": 5.72637796243201
+              }
+            ]
+          },
+          {
+            "id": "Q053",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.833184748967724,
+                "fulltextRank": 15.4059874422676
+              },
+              {
+                "similarity": 0.727935557857665,
+                "fulltextRank": 6.53596828482115
+              },
+              {
+                "similarity": 0.67373177939358,
+                "fulltextRank": 7.10884009640919
+              },
+              {
+                "similarity": 0.701422970723706,
+                "fulltextRank": 3.68504105973825
+              },
+              {
+                "similarity": 0.664863805513469,
+                "fulltextRank": 7.01711970915475
+              }
+            ]
+          },
+          {
+            "id": "Q057",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.758871031360319,
+                "fulltextRank": 23.11025929529
+              },
+              {
+                "similarity": 0.722125290136918,
+                "fulltextRank": 10.7422148672697
+              },
+              {
+                "similarity": 0.697443641764798,
+                "fulltextRank": 6.90847413897446
+              },
+              {
+                "similarity": 0.664046266340815,
+                "fulltextRank": 7.37783572827614
+              },
+              {
+                "similarity": 0.66872195525286,
+                "fulltextRank": 5.44607448299053
+              }
+            ]
+          },
+          {
+            "id": "Q061",
+            "kind": "answerable",
+            "asker": "medium",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.745852737135695,
+                "fulltextRank": 13.5436814666228
+              },
+              {
+                "similarity": 0.673623997301145,
+                "fulltextRank": 10.2947193678313
+              },
+              {
+                "similarity": 0.634457041485054,
+                "fulltextRank": 5.46173150918846
+              },
+              {
+                "similarity": 0.639040586862617,
+                "fulltextRank": 3.38701659299712
+              },
+              {
+                "similarity": 0.60711774336066,
+                "fulltextRank": 5.67993157993974
+              }
+            ]
+          },
+          {
+            "id": "Q061",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.673623997301145,
+                "fulltextRank": 10.6805501372907
+              },
+              {
+                "similarity": 0.634457041485054,
+                "fulltextRank": 5.74647808042815
+              },
+              {
+                "similarity": 0.639040586862617,
+                "fulltextRank": 3.27918731539925
+              },
+              {
+                "similarity": 0.60711774336066,
+                "fulltextRank": 6.16319900509222
+              },
+              {
+                "similarity": 0.630183171771974,
+                "fulltextRank": 4.80028509951457
+              }
+            ]
+          },
+          {
+            "id": "Q065",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.813069827650899,
+                "fulltextRank": 5.8578688777247
+              },
+              {
+                "similarity": 0.691478876362402,
+                "fulltextRank": 3.68547777405334
+              },
+              {
+                "similarity": 0.655289374521002,
+                "fulltextRank": 5.0984514554884
+              },
+              {
+                "similarity": 0.68414043130367,
+                "fulltextRank": 3.23914455395562
+              },
+              {
+                "similarity": 0.644720723762185,
+                "fulltextRank": 4.89985631956728
+              }
+            ]
+          },
+          {
+            "id": "Q069",
+            "kind": "answerable",
+            "asker": "medium",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.75713462744882,
+                "fulltextRank": 9.02509699959557
+              },
+              {
+                "similarity": 0.719300098586079,
+                "fulltextRank": 6.59889223674304
+              },
+              {
+                "similarity": 0.705236792564472,
+                "fulltextRank": 5.44654373969989
+              },
+              {
+                "similarity": 0.722811245080469,
+                "fulltextRank": 4.29901352144236
+              },
+              {
+                "similarity": 0.686597425544475,
+                "fulltextRank": 6.59889223674304
+              }
+            ]
+          },
+          {
+            "id": "Q069",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.694335776905134,
+                "fulltextRank": 4.15980501299108
+              },
+              {
+                "similarity": 0.687720179557878,
+                "fulltextRank": 5.38143618335542
+              },
+              {
+                "similarity": 0.682682947472843,
+                "fulltextRank": 5.53797997722579
+              },
+              {
+                "similarity": 0.704581162470108,
+                "fulltextRank": 3.75817781709735
+              },
+              {
+                "similarity": 0.640842208561112,
+                "fulltextRank": 3.49325702867552
+              }
+            ]
+          },
+          {
+            "id": "Q073",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.713313093975348,
+                "fulltextRank": 17.8963790202117
+              },
+              {
+                "similarity": 0.612758709521179,
+                "fulltextRank": 2.59054966730484
+              },
+              {
+                "similarity": 0.591594430778423,
+                "fulltextRank": 2.35099242407837
+              },
+              {
+                "similarity": 0.640545797510693,
+                "fulltextRank": 0
+              },
+              {
+                "similarity": 0.620948462712416,
+                "fulltextRank": 0
+              }
+            ]
+          },
+          {
+            "id": "Q077",
+            "kind": "restricted",
+            "asker": "high",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.754906818563154,
+                "fulltextRank": 19.8746190358811
+              },
+              {
+                "similarity": 0.684939302809326,
+                "fulltextRank": 16.7972805099489
+              },
+              {
+                "similarity": 0.717759430408478,
+                "fulltextRank": 11.6247818782747
+              },
+              {
+                "similarity": 0.678439695928116,
+                "fulltextRank": 11.7459258070072
+              },
+              {
+                "similarity": 0.676940619945526,
+                "fulltextRank": 13.2318985548245
+              }
+            ]
+          },
+          {
+            "id": "Q077",
+            "kind": "restricted",
+            "asker": "low",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.597038567948795,
+                "fulltextRank": 4.79852821533338
+              },
+              {
+                "similarity": 0.602814561715793,
+                "fulltextRank": 3.58262861191786
+              },
+              {
+                "similarity": 0.560978343574259,
+                "fulltextRank": 4.24336761409593
+              },
+              {
+                "similarity": 0.58328968784523,
+                "fulltextRank": 2.35905633289235
+              },
+              {
+                "similarity": 0.539634617545285,
+                "fulltextRank": 6.06636452948983
+              }
+            ]
+          },
+          {
+            "id": "Q081",
+            "kind": "restricted",
+            "asker": "high",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.756086526850098,
+                "fulltextRank": 13.8020032098315
+              },
+              {
+                "similarity": 0.619114765087111,
+                "fulltextRank": 8.89813090456935
+              },
+              {
+                "similarity": 0.653950888389497,
+                "fulltextRank": 6.90160539083387
+              },
+              {
+                "similarity": 0.610761331229056,
+                "fulltextRank": 8.81085676660449
+              },
+              {
+                "similarity": 0.610964841382597,
+                "fulltextRank": 6.66373240433145
+              }
+            ]
+          },
+          {
+            "id": "Q081",
+            "kind": "restricted",
+            "asker": "low",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.653950888389497,
+                "fulltextRank": 7.59968066827449
+              },
+              {
+                "similarity": 0.610761331229056,
+                "fulltextRank": 10.1191517744734
+              },
+              {
+                "similarity": 0.610964841382597,
+                "fulltextRank": 6.54459195952609
+              },
+              {
+                "similarity": 0.575903030907028,
+                "fulltextRank": 6.88467805523672
+              },
+              {
+                "similarity": 0.579306906668275,
+                "fulltextRank": 4.57767625197935
+              }
+            ]
+          },
+          {
+            "id": "Q084",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.630184650421143,
+                "fulltextRank": 4.31148681035271
+              },
+              {
+                "similarity": 0.617739016491495,
+                "fulltextRank": 4.16225916794841
+              },
+              {
+                "similarity": 0.587031381935817,
+                "fulltextRank": 4.23555899594646
+              },
+              {
+                "similarity": 0.625776775042405,
+                "fulltextRank": 3.50915496025211
+              },
+              {
+                "similarity": 0.601852936049615,
+                "fulltextRank": 3.60134159434724
+              }
+            ]
+          },
+          {
+            "id": "Q085",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.599507129309879,
+                "fulltextRank": 5.88192961064044
+              },
+              {
+                "similarity": 0.563377450890118,
+                "fulltextRank": 3.47846788354848
+              },
+              {
+                "similarity": 0.588592413487321,
+                "fulltextRank": 1.95145382681672
+              },
+              {
+                "similarity": 0.571612979673615,
+                "fulltextRank": 1.95145382681672
+              },
+              {
+                "similarity": 0.550477891875574,
+                "fulltextRank": 2.34433501761389
+              }
+            ]
+          },
+          {
+            "id": "Q086",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.614977607275489,
+                "fulltextRank": 6.1290177761794
+              },
+              {
+                "similarity": 0.638043319887595,
+                "fulltextRank": 5.07879065284462
+              },
+              {
+                "similarity": 0.618398003267144,
+                "fulltextRank": 5.58961679200887
+              },
+              {
+                "similarity": 0.596487788776125,
+                "fulltextRank": 5.88560464657553
+              },
+              {
+                "similarity": 0.582803460158908,
+                "fulltextRank": 7.44839328547275
+              }
+            ]
+          },
+          {
+            "id": "Q087",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.657575666904492,
+                "fulltextRank": 0
+              },
+              {
+                "similarity": 0.639846124639932,
+                "fulltextRank": 0
+              },
+              {
+                "similarity": 0.63963418501178,
+                "fulltextRank": 0
+              },
+              {
+                "similarity": 0.637200799655728,
+                "fulltextRank": 0
+              },
+              {
+                "similarity": 0.623319722611942,
+                "fulltextRank": 0
+              }
+            ]
+          },
+          {
+            "id": "Q088",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.624609488982267,
+                "fulltextRank": 3.80588468205089
+              },
+              {
+                "similarity": 0.615573053159746,
+                "fulltextRank": 3.91228575918349
+              },
+              {
+                "similarity": 0.63380917696734,
+                "fulltextRank": 2.99212644411237
+              },
+              {
+                "similarity": 0.609456676526589,
+                "fulltextRank": 2.18378868918332
+              },
+              {
+                "similarity": 0.604963120840158,
+                "fulltextRank": 2.3679688910358
+              }
+            ]
+          },
+          {
+            "id": "Q089",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.580015645629312,
+                "fulltextRank": 3.78037236924645
+              },
+              {
+                "similarity": 0.580883897184061,
+                "fulltextRank": 3.1624971947758
+              },
+              {
+                "similarity": 0.574914710966351,
+                "fulltextRank": 4.03859845071027
+              },
+              {
+                "similarity": 0.575262616715659,
+                "fulltextRank": 3.83805410727485
+              },
+              {
+                "similarity": 0.636248729377238,
+                "fulltextRank": 0
+              }
+            ]
+          },
+          {
+            "id": "Q090",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.576708131047535,
+                "fulltextRank": 3.34209978472502
+              },
+              {
+                "similarity": 0.538790407236103,
+                "fulltextRank": 3.67000391454709
+              },
+              {
+                "similarity": 0.565819279150807,
+                "fulltextRank": 1.94832052515935
+              },
+              {
+                "similarity": 0.540916359292809,
+                "fulltextRank": 2.10649799168283
+              },
+              {
+                "similarity": 0.53667086799993,
+                "fulltextRank": 2.21909862446192
+              }
+            ]
+          },
+          {
+            "id": "Q091",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.63081799378181,
+                "fulltextRank": 3.89725843093003
+              },
+              {
+                "similarity": 0.631075620651245,
+                "fulltextRank": 3.0163445791084
+              },
+              {
+                "similarity": 0.629692018032074,
+                "fulltextRank": 3.46966804186458
+              },
+              {
+                "similarity": 0.616372764110565,
+                "fulltextRank": 0.906999956546649
+              },
+              {
+                "similarity": 0.627185299211078,
+                "fulltextRank": 0
+              }
+            ]
+          },
+          {
+            "id": "Q092",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.612868510909775,
+                "fulltextRank": 6.58369012536748
+              },
+              {
+                "similarity": 0.597442387010298,
+                "fulltextRank": 6.30558513403948
+              },
+              {
+                "similarity": 0.613742191009013,
+                "fulltextRank": 3.58827542659435
+              },
+              {
+                "similarity": 0.594142125989631,
+                "fulltextRank": 3.31564906636758
+              },
+              {
+                "similarity": 0.621622533411376,
+                "fulltextRank": 0
+              }
+            ]
+          },
+          {
+            "id": "Q093",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.600196373427572,
+                "fulltextRank": 2.90780540837254
+              },
+              {
+                "similarity": 0.580667155404944,
+                "fulltextRank": 2.87880665990676
+              },
+              {
+                "similarity": 0.57104384068284,
+                "fulltextRank": 3.21306460360488
+              },
+              {
+                "similarity": 0.562245585115343,
+                "fulltextRank": 3.84665367221909
+              },
+              {
+                "similarity": 0.579919130831076,
+                "fulltextRank": 2.81212877386001
+              }
+            ]
+          },
+          {
+            "id": "Q094",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.682708700976169,
+                "fulltextRank": 3.27196560795022
+              },
+              {
+                "similarity": 0.67207999798299,
+                "fulltextRank": 2.37933428856106
+              },
+              {
+                "similarity": 0.710274859568547,
+                "fulltextRank": 0
+              },
+              {
+                "similarity": 0.708972250345758,
+                "fulltextRank": 0
+              },
+              {
+                "similarity": 0.681035277658413,
+                "fulltextRank": 0
+              }
+            ]
+          },
+          {
+            "id": "Q095",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.630650413995851,
+                "fulltextRank": 8.84371875639099
+              },
+              {
+                "similarity": 0.59636765826715,
+                "fulltextRank": 4.36378107919974
+              },
+              {
+                "similarity": 0.596341980157788,
+                "fulltextRank": 1.86153022550695
+              },
+              {
+                "similarity": 0.63782935722859,
+                "fulltextRank": 0
+              },
+              {
+                "similarity": 0.634831629107589,
+                "fulltextRank": 0
+              }
+            ]
+          },
+          {
+            "id": "Q096",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.6240601467907,
+                "fulltextRank": 8.73222031295156
+              },
+              {
+                "similarity": 0.621774264256789,
+                "fulltextRank": 4.03405686843265
+              },
+              {
+                "similarity": 0.612236104446663,
+                "fulltextRank": 1.59043193866302
+              },
+              {
+                "similarity": 0.579970757968245,
+                "fulltextRank": 7.44887417588991
+              },
+              {
+                "similarity": 0.578888457086454,
+                "fulltextRank": 4.99770488245862
+              }
+            ]
+          },
+          {
+            "id": "Q097",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.634450768597541,
+                "fulltextRank": 0
+              },
+              {
+                "similarity": 0.633295028395814,
+                "fulltextRank": 0
+              },
+              {
+                "similarity": 0.633242293209797,
+                "fulltextRank": 0
+              },
+              {
+                "similarity": 0.630053187034874,
+                "fulltextRank": 0
+              },
+              {
+                "similarity": 0.629160686831433,
+                "fulltextRank": 0
+              }
+            ]
+          }
+        ]
+      },
+      "dense": {
+        "summary": {
+          "questions": 21,
+          "recall": {
+            "@1": {
+              "mean": 0.8571428571428571,
+              "low": 0.6666666666666666,
+              "high": 1
+            },
+            "@3": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "@5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "@10": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            }
+          },
+          "docRecallAt5": {
+            "mean": 1,
+            "low": 1,
+            "high": 1
+          },
+          "mrr": {
+            "mean": 0.9285714285714286,
+            "low": 0.8333333333333334,
+            "high": 1
+          },
+          "ndcg": {
+            "mean": 0.9472756790816368,
+            "low": 0.8769765845238192,
+            "high": 1
+          }
+        },
+        "bySubset": {
+          "answerable": {
+            "questions": 19,
+            "recall": {
+              "@1": {
+                "mean": 0.8421052631578947,
+                "low": 0.6842105263157895,
+                "high": 1
+              },
+              "@3": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@5": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.9210526315789473,
+              "low": 0.8421052631578947,
+              "high": 1
+            },
+            "ndcg": {
+              "mean": 0.9417257505639144,
+              "low": 0.8834515011278288,
+              "high": 1
+            }
+          },
+          "restricted": {
+            "questions": 2,
+            "recall": {
+              "@1": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@3": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@5": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "ndcg": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            }
+          }
+        },
+        "latencyMs": {
+          "p50": 61.06040000000212,
+          "p95": 79.23229999999967
+        },
+        "leakage": {
+          "queries": 35,
+          "leakedQueries": 0,
+          "leakedChunks": 0
+        },
+        "unanswerableTopScores": [
+          0.630184650421143,
+          0.599507129309879,
+          0.638043319887595,
+          0.657575666904492,
+          0.639881649010308,
+          0.636248729377238,
+          0.576708131047535,
+          0.631075620651245,
+          0.621622533411376,
+          0.600196373427572,
+          0.710274859568547,
+          0.63782935722859,
+          0.6240601467907,
+          0.634450768597541
+        ],
+        "outcomes": [
+          {
+            "id": "Q001",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q005",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q009",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q013",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q017",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q021",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q025",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q029",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q033",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q037",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q041",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q045",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q049",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q053",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q057",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q061",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q065",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q069",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q073",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q077",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q081",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          }
+        ]
+      },
+      "bm25": {
+        "summary": {
+          "questions": 21,
+          "recall": {
+            "@1": {
+              "mean": 0.8095238095238095,
+              "low": 0.6190476190476191,
+              "high": 0.9523809523809523
+            },
+            "@3": {
+              "mean": 0.9047619047619048,
+              "low": 0.7619047619047619,
+              "high": 1
+            },
+            "@5": {
+              "mean": 0.9523809523809523,
+              "low": 0.8571428571428571,
+              "high": 1
+            },
+            "@10": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            }
+          },
+          "docRecallAt5": {
+            "mean": 1,
+            "low": 1,
+            "high": 1
+          },
+          "mrr": {
+            "mean": 0.875,
+            "low": 0.75,
+            "high": 0.9761904761904762
+          },
+          "ndcg": {
+            "mean": 0.9051429020000971,
+            "low": 0.8092301266156594,
+            "high": 0.9824252263605456
+          }
+        },
+        "bySubset": {
+          "answerable": {
+            "questions": 19,
+            "recall": {
+              "@1": {
+                "mean": 0.7894736842105263,
+                "low": 0.5789473684210527,
+                "high": 0.9473684210526315
+              },
+              "@3": {
+                "mean": 0.8947368421052632,
+                "low": 0.7368421052631579,
+                "high": 1
+              },
+              "@5": {
+                "mean": 0.9473684210526315,
+                "low": 0.8421052631578947,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.8618421052631579,
+              "low": 0.7236842105263158,
+              "high": 0.9736842105263158
+            },
+            "ndcg": {
+              "mean": 0.8951579443158968,
+              "low": 0.7903158886317934,
+              "high": 0.9805752501879714
+            }
+          },
+          "restricted": {
+            "questions": 2,
+            "recall": {
+              "@1": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@3": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@5": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "ndcg": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            }
+          }
+        },
+        "latencyMs": {
+          "p50": 15.671699999998964,
+          "p95": 26.397100000001956
+        },
+        "leakage": {
+          "queries": 35,
+          "leakedQueries": 0,
+          "leakedChunks": 0
+        },
+        "unanswerableTopScores": [
+          5.08654009568266,
+          5.88192961064044,
+          7.44839328547275,
+          4.36378107919974,
+          3.91228575918349,
+          4.35310913851583,
+          4.38987749411764,
+          3.89725843093003,
+          8.08220351946327,
+          5.31881734232426,
+          3.96774891607486,
+          8.84371875639099,
+          8.73222031295156,
+          4.58323622051346
+        ],
+        "outcomes": [
+          {
+            "id": "Q001",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q005",
+            "mode": "bm25",
+            "rank": 4,
+            "docRank": 2
+          },
+          {
+            "id": "Q009",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q013",
+            "mode": "bm25",
+            "rank": 8,
+            "docRank": 2
+          },
+          {
+            "id": "Q017",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q021",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q025",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q029",
+            "mode": "bm25",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q033",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q037",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q041",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q045",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q049",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q053",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q057",
+            "mode": "bm25",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q061",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q065",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q069",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q073",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q077",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q081",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          }
+        ]
+      },
+      "tsrank": {
+        "summary": {
+          "questions": 21,
+          "recall": {
+            "@1": {
+              "mean": 0.19047619047619047,
+              "low": 0.047619047619047616,
+              "high": 0.38095238095238093
+            },
+            "@3": {
+              "mean": 0.19047619047619047,
+              "low": 0.047619047619047616,
+              "high": 0.38095238095238093
+            },
+            "@5": {
+              "mean": 0.19047619047619047,
+              "low": 0.047619047619047616,
+              "high": 0.38095238095238093
+            },
+            "@10": {
+              "mean": 0.19047619047619047,
+              "low": 0.047619047619047616,
+              "high": 0.38095238095238093
+            }
+          },
+          "docRecallAt5": {
+            "mean": 0.19047619047619047,
+            "low": 0.047619047619047616,
+            "high": 0.38095238095238093
+          },
+          "mrr": {
+            "mean": 0.19047619047619047,
+            "low": 0.047619047619047616,
+            "high": 0.38095238095238093
+          },
+          "ndcg": {
+            "mean": 0.19047619047619047,
+            "low": 0.047619047619047616,
+            "high": 0.38095238095238093
+          }
+        },
+        "bySubset": {
+          "answerable": {
+            "questions": 19,
+            "recall": {
+              "@1": {
+                "mean": 0.21052631578947367,
+                "low": 0.05263157894736842,
+                "high": 0.42105263157894735
+              },
+              "@3": {
+                "mean": 0.21052631578947367,
+                "low": 0.05263157894736842,
+                "high": 0.42105263157894735
+              },
+              "@5": {
+                "mean": 0.21052631578947367,
+                "low": 0.05263157894736842,
+                "high": 0.42105263157894735
+              },
+              "@10": {
+                "mean": 0.21052631578947367,
+                "low": 0.05263157894736842,
+                "high": 0.42105263157894735
+              }
+            },
+            "docRecallAt5": {
+              "mean": 0.21052631578947367,
+              "low": 0.05263157894736842,
+              "high": 0.42105263157894735
+            },
+            "mrr": {
+              "mean": 0.21052631578947367,
+              "low": 0.05263157894736842,
+              "high": 0.42105263157894735
+            },
+            "ndcg": {
+              "mean": 0.21052631578947367,
+              "low": 0.05263157894736842,
+              "high": 0.42105263157894735
+            }
+          },
+          "restricted": {
+            "questions": 2,
+            "recall": {
+              "@1": {
+                "mean": 0,
+                "low": 0,
+                "high": 0
+              },
+              "@3": {
+                "mean": 0,
+                "low": 0,
+                "high": 0
+              },
+              "@5": {
+                "mean": 0,
+                "low": 0,
+                "high": 0
+              },
+              "@10": {
+                "mean": 0,
+                "low": 0,
+                "high": 0
+              }
+            },
+            "docRecallAt5": {
+              "mean": 0,
+              "low": 0,
+              "high": 0
+            },
+            "mrr": {
+              "mean": 0,
+              "low": 0,
+              "high": 0
+            },
+            "ndcg": {
+              "mean": 0,
+              "low": 0,
+              "high": 0
+            }
+          }
+        },
+        "latencyMs": {
+          "p50": 16.541399999998248,
+          "p95": 32.25800000000163
+        },
+        "leakage": {
+          "queries": 35,
+          "leakedQueries": 0,
+          "leakedChunks": 0
+        },
+        "unanswerableTopScores": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "outcomes": [
+          {
+            "id": "Q001",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q005",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q009",
+            "mode": "tsrank",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q013",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q017",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q021",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q025",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q029",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q033",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q037",
+            "mode": "tsrank",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q041",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q045",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q049",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q053",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q057",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q061",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q065",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q069",
+            "mode": "tsrank",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q073",
+            "mode": "tsrank",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q077",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q081",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          }
+        ]
+      }
+    }
+  }
+}
