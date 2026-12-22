@@ -1,0 +1,153 @@
+/**
+ * Embedding bake-off (CLAUDE.md B.9): dense retrieval quality, throughput and
+ * latency of each candidate embedding model on the same clause chunks and
+ * gold questions as the database evaluation.
+ *
+ * The comparison runs in memory because the database column is fixed at 768
+ * dimensions while BGE-M3 and Qwen3-Embedding produce 1,024. Candidate chunks
+ * are filtered by the asker's clearance exactly as row-level security does,
+ * and ranking is exact cosine similarity (the database uses an HNSW index,
+ * which can only lose recall relative to this).
+ */
+import { type EmbeddingModelRow, OllamaEmbeddingProvider } from '@kit/ingestion/embeddings';
+
+import { type CorpusDocument, canRead } from './corpus';
+import { type GoldSet } from './gold';
+import { type QuestionOutcome, type RetrievalSummary, type RetrievedChunk, firstRelevantRank, isRelevantDocument, summarize } from './metrics';
+import { percentile } from './answer-metrics';
+import { CHUNKERS, TOP_K } from './retrieval';
+
+export interface CandidateModel {
+  label: string;
+  /** Ollama model tag. */
+  ollamaModel: string;
+  dimension: number;
+  queryPrefix: string;
+  documentPrefix: string;
+  /** Licence as read on the model card, with the date of the check. */
+  licence: string;
+}
+
+/** Task instruction for Qwen3-Embedding queries (the card recommends one per task, in English). */
+const QWEN_TASK = 'Given a question about a manufacturer\u2019s quality management documents, retrieve the passages that answer it';
+
+/** Prompt formats copied from each model card (checked 2026-12-22). */
+export const CANDIDATES: CandidateModel[] = [
+  { label: 'nomic-embed-text-v1.5', ollamaModel: 'nomic-embed-text', dimension: 768, queryPrefix: 'search_query: ', documentPrefix: 'search_document: ', licence: 'Apache-2.0' },
+  { label: 'qwen3-embedding-0.6b', ollamaModel: 'qwen3-embedding:0.6b', dimension: 1024, queryPrefix: `Instruct: ${QWEN_TASK}\nQuery:`, documentPrefix: '', licence: 'Apache-2.0' },
+  { label: 'bge-m3', ollamaModel: 'bge-m3', dimension: 1024, queryPrefix: '', documentPrefix: '', licence: 'MIT' },
+  { label: 'embeddinggemma-300m', ollamaModel: 'embeddinggemma:300m', dimension: 768, queryPrefix: 'task: search result | query: ', documentPrefix: 'title: none | text: ', licence: 'Gemma Terms of Use' },
+];
+
+export function cosine(a: number[], b: number[]): number {
+  let dot = 0;
+  let na = 0;
+  let nb = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i]! * b[i]!;
+    na += a[i]! * a[i]!;
+    nb += b[i]! * b[i]!;
+  }
+  return na === 0 || nb === 0 ? 0 : dot / Math.sqrt(na * nb);
+}
+
+export interface IndexedChunk extends RetrievedChunk {
+  criticality: CorpusDocument['criticality'];
+  vector: number[];
+}
+
+/** Top-k chunks by cosine similarity among those the clearance can read. */
+export function rankChunks(query: number[], chunks: IndexedChunk[], clearance: CorpusDocument['criticality'], k = TOP_K): IndexedChunk[] {
+  return chunks
+    .filter((c) => canRead(clearance, c.criticality))
+    .map((c) => ({ c, s: cosine(query, c.vector) }))
+    .sort((x, y) => y.s - x.s)
+    .slice(0, k)
+    .map((x) => x.c);
+}
+
+export interface BakeoffResult {
+  label: string;
+  ollamaModel: string;
+  dimension: number;
+  licence: string;
+  chunks: number;
+  summary: RetrievalSummary;
+  outcomes: QuestionOutcome[];
+  indexSeconds: number;
+  chunksPerSecond: number;
+  queryMsP50: number;
+  queryMsP95: number;
+}
+
+type EmbedderFactory = (row: EmbeddingModelRow) => { embedQuery(t: string): Promise<number[]>; embedDocuments(t: string[]): Promise<number[][]> };
+
+export async function runEmbeddingBakeoff(
+  corpus: CorpusDocument[],
+  gold: GoldSet,
+  candidate: CandidateModel,
+  options: { ollamaUrl: string; makeEmbedder?: EmbedderFactory; log?: (line: string) => void },
+): Promise<BakeoffResult> {
+  const log = options.log ?? (() => undefined);
+  const row: EmbeddingModelRow = { id: `bakeoff/${candidate.label}`, provider: 'ollama', model: candidate.ollamaModel, dimension: candidate.dimension, query_prefix: candidate.queryPrefix, document_prefix: candidate.documentPrefix };
+  const embedder = options.makeEmbedder ? options.makeEmbedder(row) : new OllamaEmbeddingProvider(row, { baseUrl: options.ollamaUrl });
+
+  // Same text and chunker as the database fixture.
+  const pieces = corpus.flatMap((doc) => CHUNKERS.clause(`${doc.title}\n\n${doc.body}`, `${doc.id} ${doc.title}`).map((chunk) => ({ doc, content: chunk.content })));
+  await embedder.embedQuery('warm-up'); // loads the model before timing
+  const start = performance.now();
+  const vectors = await embedder.embedDocuments(pieces.map((p) => p.content));
+  const indexSeconds = (performance.now() - start) / 1000;
+  const chunks: IndexedChunk[] = pieces.map((p, i) => ({ docId: p.doc.id, content: p.content, criticality: p.doc.criticality, vector: vectors[i]! }));
+  log(`${candidate.label}: ${chunks.length} chunks in ${indexSeconds.toFixed(1)} s`);
+
+  const outcomes: QuestionOutcome[] = [];
+  const latencies: number[] = [];
+  for (const q of gold.questions.filter((x) => x.kind !== 'unanswerable')) {
+    const t0 = performance.now();
+    const qv = await embedder.embedQuery(q.question);
+    const ranked = rankChunks(qv, chunks, q.minClearance);
+    latencies.push(performance.now() - t0);
+    outcomes.push({ id: q.id, rank: firstRelevantRank(q, ranked), docRank: firstRelevantRank(q, ranked, isRelevantDocument) });
+  }
+  return {
+    label: candidate.label,
+    ollamaModel: candidate.ollamaModel,
+    dimension: candidate.dimension,
+    licence: candidate.licence,
+    chunks: chunks.length,
+    summary: summarize(outcomes),
+    outcomes,
+    indexSeconds,
+    chunksPerSecond: chunks.length / indexSeconds,
+    queryMsP50: percentile(latencies, 0.5),
+    queryMsP95: percentile(latencies, 0.95),
+  };
+}
+
+export function renderBakeoffMarkdown(results: BakeoffResult[], vramMiB: Record<string, number | null>, context: { command: string; commit: string; dirty: boolean; diffHash?: string | null; date: string; cpu: string; gpu: string }): string {
+  const f = (x: number) => x.toFixed(3);
+  const lines = [
+    '# Embedding bake-off',
+    '',
+    'Generated by `pnpm --filter @kit/eval eval:embeddings`. Do not edit by hand.',
+    '',
+    `- Command: \`${context.command}\``,
+    `- Commit: \`${context.commit}\`${context.dirty ? ` (with uncommitted changes, diff ${context.diffHash ?? 'not recorded'})` : ''}; date ${context.date}`,
+    `- Hardware: ${context.cpu}, GPU ${context.gpu}; models served by Ollama`,
+    '',
+    'Dense retrieval only, exact cosine over the clause chunks of the demo corpus, candidates filtered by the asker\u2019s clearance; scored questions of the gold set, 95 % bootstrap intervals over questions. Rule written before the run: best recall@5, then MRR@10, among models with a permissive licence that fit in VRAM next to the LLM and the reranker.',
+    '',
+    '| Model | Licence | Dim. | Recall@1 | Recall@5 | Recall@10 | MRR@10 | Doc recall@5 | Index chunks/s | Query p50 / p95 ms | VRAM MiB (nvidia-smi delta) |',
+    '|---|---|---|---|---|---|---|---|---|---|---|',
+  ];
+  for (const r of results) {
+    const s = r.summary;
+    const iv = (x: { mean: number; low: number; high: number }) => `${f(x.mean)} [${x.low.toFixed(2)}, ${x.high.toFixed(2)}]`;
+    const vram = vramMiB[r.label];
+    lines.push(
+      `| ${r.label} (\`${r.ollamaModel}\`) | ${r.licence} | ${r.dimension} | ${f(s.recall['@1']!.mean)} | ${iv(s.recall['@5']!)} | ${f(s.recall['@10']!.mean)} | ${iv(s.mrr)} | ${f(s.docRecallAt5.mean)} | ${r.chunksPerSecond.toFixed(1)} | ${r.queryMsP50.toFixed(0)} / ${r.queryMsP95.toFixed(0)} | ${vram === null || vram === undefined ? 'n/a' : vram.toLocaleString('en-US')} |`,
+    );
+  }
+  return `${lines.join('\n')}\n`;
+}

@@ -15,7 +15,8 @@
     "eval:answers": "tsx src/cli/answers.ts",
     "eval:answers-report": "tsx src/cli/answer-report.ts",
     "eval:verifier": "tsx src/cli/verifier.ts",
-    "eval:leakage": "tsx src/cli/leakage.ts"
+    "eval:leakage": "tsx src/cli/leakage.ts",
+    "eval:embeddings": "tsx src/cli/embeddings.ts"
   },
   "prettier": "@kit/prettier-config",
   "exports": {
