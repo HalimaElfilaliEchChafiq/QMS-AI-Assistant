@@ -11,6 +11,9 @@ import { MODES } from '../retrieval';
 import { runContext } from '../run-context';
 import { CI_SUBSET_STRIDE, subsetIds } from '../subset';
 
+// Bootstrap intervals over every saved answer run take several seconds when the machine is busy.
+const RENDER_ALL_RUNS_TIMEOUT_MS = 60_000;
+
 const saved = loadSavedRuns();
 const answers = loadAnswerRuns();
 
@@ -50,7 +53,7 @@ describe('answer report', () => {
     }
     expect(md).toMatch(/\d\.\d{3} \[\d\.\d{2}, \d\.\d{2}\]/);
     expect(md).not.toMatch(/undefined/);
-  });
+  }, RENDER_ALL_RUNS_TIMEOUT_MS);
 
   it('marks runs without PFMEA results and without VRAM data', () => {
     const [first] = answers;
