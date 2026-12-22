@@ -75,6 +75,11 @@ const TONE: Record<StatusTone, string> = {
   danger: 'bg-danger-subtle text-danger',
 };
 
+/** The colours of a status tone, for controls that must look like a StatusPill (a status select). */
+export function statusToneClass(tone: StatusTone): string {
+  return TONE[tone];
+}
+
 /** Workflow status: the only other place colour is spent besides Action Priority. */
 export function StatusPill({
   tone,

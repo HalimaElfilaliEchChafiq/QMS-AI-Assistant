@@ -37,6 +37,7 @@ import {
 import {
   PFMEA_ACTION_STATUSES,
   PFMEA_ACTION_STATUS_LABEL,
+  type PfmeaActionStatus,
 } from '@kit/quality/pfmea';
 import { Button } from '@kit/ui/button';
 import { Input } from '@kit/ui/input';
@@ -44,6 +45,7 @@ import { cn } from '@kit/ui/utils';
 
 import { ApBadge, apLabel } from '~/components/quality/ap-badge';
 import { formatDate } from '~/components/quality/format';
+import { type StatusTone, statusToneClass } from '~/components/quality/pills';
 import { AP_ORDER } from '~/lib/cockpit';
 import {
   type EditableRow,
@@ -169,24 +171,35 @@ function TextCell({
 }) {
   const required = !OPTIONAL_TEXT.has(field);
   const missing = required && row[field].trim() === '';
+  // At rest the textarea's own text is hidden under a two-line clamp that ends
+  // in an ellipsis (a textarea cannot); editing shows the whole text.
   return (
-    <textarea
-      value={row[field]}
-      onChange={(e) => onChange(e.target.value)}
-      aria-label={`${FREE_TEXT_LABEL[field]}, row ${number}`}
-      aria-invalid={missing || undefined}
-      placeholder={
-        required ? 'Required' : STEP6_TEXT.has(field) ? undefined : 'None'
-      }
-      rows={1}
-      title={row[field] || undefined}
-      className={cn(
-        'block [field-sizing:content] min-h-8 w-full resize-none rounded-sm border border-transparent bg-transparent px-1.5 py-1 text-sm leading-snug',
-        CLAMPED_TEXT,
-        'hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none',
-        missing && 'placeholder:text-danger bg-danger-subtle',
-      )}
-    />
+    <div className="group/text relative">
+      <textarea
+        value={row[field]}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={`${FREE_TEXT_LABEL[field]}, row ${number}`}
+        aria-invalid={missing || undefined}
+        placeholder={
+          required ? 'Required' : STEP6_TEXT.has(field) ? undefined : 'None'
+        }
+        rows={1}
+        title={row[field] || undefined}
+        className={cn(
+          'block [field-sizing:content] min-h-8 w-full resize-none rounded-sm border border-transparent bg-transparent px-1.5 py-1 text-sm leading-snug',
+          CLAMPED_TEXT,
+          'focus-visible:text-foreground text-transparent caret-current',
+          'hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none',
+          missing && 'placeholder:text-danger bg-danger-subtle',
+        )}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 border border-transparent px-1.5 py-1 text-sm leading-snug break-words group-focus-within/text:hidden"
+      >
+        <span className="line-clamp-2">{row[field]}</span>
+      </div>
+    </div>
   );
 }
 
@@ -257,7 +270,8 @@ function DateCell({
 }) {
   const invalid = rowProblems(row).targetDate !== undefined;
   // The native date field shows a locale placeholder (mm/dd/yyyy) in every empty
-  // row; at rest the cell shows the date as written elsewhere, or a dash.
+  // row; at rest the cell shows the date as written elsewhere, or stays blank
+  // like the other empty step-6 cells.
   const [editing, setEditing] = useState(false);
   if (!editing) {
     return (
@@ -273,7 +287,7 @@ function DateCell({
           invalid && 'bg-danger-subtle text-danger',
         )}
       >
-        {row.targetDate ? formatDate(row.targetDate) : '\u2014'}
+        {row.targetDate ? formatDate(row.targetDate) : ''}
       </button>
     );
   }
@@ -296,6 +310,40 @@ function DateCell({
   );
 }
 
+/** Step-6 status in the one status-pill vocabulary of the app. */
+const ACTION_STATUS_TONE: Record<PfmeaActionStatus, StatusTone> = {
+  open: 'info',
+  decision_pending: 'warning',
+  implementation_pending: 'info',
+  completed: 'success',
+  not_implemented: 'neutral',
+};
+
+/**
+ * The first column of the failure, risk and optimisation groups: a rule down
+ * the body continues the group dividers of the header, so the AIAG-VDA steps
+ * stay apart while the form scrolls.
+ */
+function startsGroup(column: {
+  id: string;
+  parent?: { id: string; columns: { id: string }[] };
+}): boolean {
+  const parent = column.parent;
+  return (
+    parent !== undefined &&
+    parent.id !== 'structure' &&
+    parent.id !== 'actions' &&
+    parent.columns[0]?.id === column.id
+  );
+}
+
+/** The row's status is free text until saved; an unknown value reads as neutral. */
+function actionStatusTone(status: string): StatusTone {
+  return (PFMEA_ACTION_STATUSES as readonly string[]).includes(status)
+    ? ACTION_STATUS_TONE[status as PfmeaActionStatus]
+    : 'neutral';
+}
+
 function StatusCell({
   row,
   number,
@@ -313,9 +361,10 @@ function StatusCell({
         onChange={(e) => onChange(e.target.value)}
         aria-label={`Action status, row ${number}`}
         className={cn(
-          cellInput,
-          'appearance-none pr-6',
-          !row.actionStatus && 'text-muted-foreground',
+          'hover:border-border focus-visible:border-ring my-1.5 block [field-sizing:content] h-5 max-w-full appearance-none rounded-sm border border-transparent px-1.5 text-xs font-medium group-focus-within/status:pr-6 group-hover/status:pr-6 focus-visible:outline-none',
+          row.actionStatus
+            ? statusToneClass(actionStatusTone(row.actionStatus))
+            : 'text-muted-foreground bg-transparent',
         )}
       >
         <option value="">No action</option>
@@ -326,7 +375,7 @@ function StatusCell({
         ))}
       </select>
       <ChevronDown
-        className="text-muted-foreground pointer-events-none absolute top-2 right-1.5 h-4 w-4 opacity-0 group-focus-within/status:opacity-100 group-hover/status:opacity-100"
+        className="text-muted-foreground pointer-events-none absolute top-2 right-1 h-4 w-4 opacity-0 group-focus-within/status:opacity-100 group-hover/status:opacity-100"
         aria-hidden
       />
     </div>
@@ -935,6 +984,7 @@ export function PfmeaGrid({
                         'text-muted-foreground relative px-2 py-2 text-left align-bottom text-xs font-medium',
                         meta?.width,
                         !meta?.sticky && 'snap-start',
+                        startsGroup(header.column) && 'border-l',
                         meta?.sortKey &&
                           ['severity', 'occurrence', 'detection'].includes(
                             meta.sortKey,
@@ -1021,6 +1071,7 @@ export function PfmeaGrid({
                         key={cell.id}
                         className={cn(
                           'px-0.5 py-0.5 align-top',
+                          startsGroup(cell.column) && 'border-l',
                           cell.column.columnDef.meta?.sticky &&
                             cn(
                               'bg-surface group-hover:bg-surface-sunken sticky left-10 z-10',
