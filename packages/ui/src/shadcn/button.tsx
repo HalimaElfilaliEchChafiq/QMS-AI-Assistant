@@ -6,21 +6,22 @@ import type { VariantProps } from 'class-variance-authority';
 
 import { cn } from '../lib/utils';
 
-// Disabled buttons of every variant look the same: muted text, and a muted fill
-// and border for the filled and outline variants (no opacity fade).
+// A disabled button keeps its variant's look at half opacity, so it reads as the
+// same control, unavailable, and never as another enabled button style. The
+// reason it is disabled goes in its title or in the text next to it.
 const buttonVariants = cva(
-  'focus-visible:ring-ring disabled:text-muted-foreground inline-flex items-center justify-center rounded-md text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-1 focus-visible:outline-hidden disabled:pointer-events-none disabled:shadow-none',
+  'focus-visible:ring-ring inline-flex items-center justify-center rounded-md text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-1 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none',
   {
     variants: {
       variant: {
         default:
-          'bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-muted disabled:border-border shadow-xs disabled:border',
+          'bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs',
         destructive:
-          'bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:bg-muted disabled:border-border shadow-xs disabled:border',
+          'bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-xs',
         outline:
-          'border-input bg-background hover:bg-accent hover:text-accent-foreground disabled:bg-muted disabled:border-border border shadow-xs disabled:border',
+          'border-input bg-background hover:bg-accent hover:text-accent-foreground border shadow-xs',
         secondary:
-          'bg-secondary text-secondary-foreground hover:bg-secondary/80 disabled:bg-muted disabled:border-border shadow-xs disabled:border',
+          'bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-xs',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
         link: 'decoration-primary underline-offset-4 hover:underline',
       },

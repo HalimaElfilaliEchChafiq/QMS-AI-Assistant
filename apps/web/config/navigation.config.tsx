@@ -2,6 +2,7 @@ import {
   ClipboardCheck,
   FileSearch,
   FileUp,
+  FolderSync,
   Gauge,
   GitBranch,
   LineChart,
@@ -101,6 +102,11 @@ const routes = [
         label: 'common:routes.adminInsights',
         path: pathsConfig.app.adminInsights,
         Icon: <LineChart className={iconClasses} />,
+      },
+      {
+        label: 'common:routes.adminSharepoint',
+        path: pathsConfig.app.adminSharepoint,
+        Icon: <FolderSync className={iconClasses} />,
       },
       {
         label: 'Model settings',

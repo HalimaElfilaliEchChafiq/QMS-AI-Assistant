@@ -114,9 +114,13 @@ async function readError(res: Response): Promise<string> {
   return data.error ?? `Request failed with HTTP ${res.status}`;
 }
 
+/**
+ * Name, quantisation and download size. Ollama's parameter count is left
+ * out: for Gemma 4 E4B it reports the raw 7.5B next to a name that says
+ * "effective 4B", which reads as a contradiction.
+ */
 function modelLabel(m: InstalledModel): string {
   const facts = [
-    m.parameters,
     m.quantization,
     m.sizeBytes ? `${(m.sizeBytes / GIB).toFixed(1)} GB` : null,
   ].filter(Boolean);
@@ -248,11 +252,18 @@ function EmbeddingPanel() {
             </dd>
             <dt className="text-muted-foreground">Last job</dt>
             <dd>
-              {openJob
-                ? `${humanise(openJob.status)}: ${openJob.done_chunks ?? 0} of ${openJob.total_chunks ?? 'unknown'} passages`
-                : registry.jobs[0]
-                  ? `${humanise(registry.jobs[0].status)}, ${modelName(registry.jobs[0].target_model_id)}`
-                  : 'None run yet'}
+              {openJob ? (
+                `${humanise(openJob.status)}: ${openJob.done_chunks ?? 0} of ${openJob.total_chunks ?? 'unknown'} passages`
+              ) : registry.jobs[0] ? (
+                <>
+                  {humanise(registry.jobs[0].status)},{' '}
+                  <code className="font-mono text-xs">
+                    {modelName(registry.jobs[0].target_model_id)}
+                  </code>
+                </>
+              ) : (
+                'None run yet'
+              )}
             </dd>
           </dl>
           <footer className="grid gap-2 border-t px-4 py-3">

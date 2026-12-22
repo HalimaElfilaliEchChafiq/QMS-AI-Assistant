@@ -17,6 +17,7 @@ const ADMIN_PATHS = [
   pathsConfig.app.adminUsers,
   pathsConfig.app.adminAuditTrail,
   pathsConfig.app.adminInsights,
+  pathsConfig.app.adminSharepoint,
   pathsConfig.app.adminSettings,
 ];
 

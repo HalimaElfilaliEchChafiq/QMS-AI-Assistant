@@ -21,6 +21,7 @@ const PathsSchema = z.object({
     adminUsers: z.string().min(1),
     adminAuditTrail: z.string().min(1),
     adminInsights: z.string().min(1),
+    adminSharepoint: z.string().min(1),
     adminSettings: z.string().min(1),
   }),
 });
@@ -46,6 +47,7 @@ const pathsConfig = PathsSchema.parse({
     adminUsers: '/home/admin/users',
     adminAuditTrail: '/home/admin/audit',
     adminInsights: '/home/admin/insights',
+    adminSharepoint: '/home/admin/sharepoint',
     adminSettings: '/home/admin/settings',
   },
 } satisfies z.infer<typeof PathsSchema>);

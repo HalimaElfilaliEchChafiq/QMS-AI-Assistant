@@ -53,7 +53,6 @@ const STATUS: Record<FindingStatus, { label: string; tone: StatusTone }> = {
 };
 const STATUS_ORDER = Object.keys(STATUS) as FindingStatus[];
 /** Assessments longer than this are clamped to two lines (about two lines at the column width). */
-const LONG_ASSESSMENT_CHARS = 160;
 
 const STANDARDS: { value: Standard; label: string; hint: string }[] = [
   { value: 'IATF16949', label: 'IATF 16949', hint: 'Includes ISO 9001' },
@@ -125,7 +124,7 @@ function Dropzone({
         accept(e.dataTransfer.files[0]);
       }}
       className={cn(
-        'focus-within:ring-ring bg-background flex cursor-pointer items-center gap-3 rounded-md border-2 border-dashed px-4 py-4 transition-colors focus-within:ring-2',
+        'focus-within:ring-ring bg-surface flex cursor-pointer items-center gap-3 rounded-md border-2 border-dashed px-4 py-4 transition-colors focus-within:ring-2',
         dragging
           ? 'border-primary bg-muted/60'
           : file
@@ -174,25 +173,10 @@ function ResultsSkeleton({ count }: { count: number }) {
   );
 }
 
-/** Two lines of a long assessment, with the rest one click away. */
-function ClampedText({ text }: { text: string }) {
-  const [open, setOpen] = useState(false);
-  const long = text.length > LONG_ASSESSMENT_CHARS;
-  return (
-    <div>
-      <p className={cn(!open && long && 'line-clamp-2')}>{text}</p>
-      {long ? (
-        <button
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          className="text-foreground mt-0.5 text-xs font-medium hover:underline focus-visible:underline"
-        >
-          {open ? 'Show less' : 'Show more'}
-        </button>
-      ) : null}
-    </div>
-  );
+/** "P4" (the fourth passage of the uploaded procedure) as "Passage 4". */
+function passageLabel(id: string): string {
+  const match = /^P(\d+)$/.exec(id);
+  return match ? `Passage ${match[1]}` : id;
 }
 
 function Results({ result }: { result: VerifyResult }) {
@@ -211,8 +195,13 @@ function Results({ result }: { result: VerifyResult }) {
           </h2>
           <p className="text-muted-foreground text-xs">
             {result.findings.length} requirements against {result.passages}{' '}
-            passages, checked by{' '}
-            <span className="font-mono">{result.model}</span>
+            passages, checked by the{' '}
+            <span
+              className="underline decoration-dotted underline-offset-2"
+              title={result.model}
+            >
+              local model
+            </span>
           </p>
         </div>
         <ul
@@ -221,16 +210,12 @@ function Results({ result }: { result: VerifyResult }) {
         >
           {STATUS_ORDER.map((s) => (
             <li key={s}>
-              {result.summary[s] > 0 ? (
-                <StatusPill tone={STATUS[s].tone}>
-                  <span className="tabular-nums">{result.summary[s]}</span>
-                  &nbsp;{STATUS[s].label.toLowerCase()}
-                </StatusPill>
-              ) : (
-                <span className="text-muted-foreground text-xs tabular-nums">
-                  0 {STATUS[s].label.toLowerCase()}
-                </span>
-              )}
+              <StatusPill
+                tone={result.summary[s] > 0 ? STATUS[s].tone : 'neutral'}
+              >
+                <span className="tabular-nums">{result.summary[s]}</span>
+                &nbsp;{STATUS[s].label.toLowerCase()}
+              </StatusPill>
             </li>
           ))}
         </ul>
@@ -261,8 +246,8 @@ function Results({ result }: { result: VerifyResult }) {
                   <blockquote className="border-l-2 pl-3">
                     <p>&ldquo;{f.quote}&rdquo;</p>
                     <footer className="text-muted-foreground mt-1 text-xs tabular-nums">
-                      {f.passageId}
-                      {f.heading ? `, ${f.heading}` : ''}
+                      {f.passageId ? passageLabel(f.passageId) : null}
+                      {f.heading ? `, section ${f.heading}` : ''}
                     </footer>
                   </blockquote>
                 ) : (
@@ -271,9 +256,7 @@ function Results({ result }: { result: VerifyResult }) {
                   </span>
                 )}
               </Td>
-              <Td className="text-muted-foreground">
-                <ClampedText text={f.explanation} />
-              </Td>
+              <Td className="text-muted-foreground">{f.explanation}</Td>
             </Tr>
           ))}
         </tbody>

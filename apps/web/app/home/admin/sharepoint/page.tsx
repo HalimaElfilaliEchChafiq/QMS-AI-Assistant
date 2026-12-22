@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { Check, X } from 'lucide-react';
+
 import { Button } from '@kit/ui/button';
 import { PageBody, PageHeader } from '@kit/ui/page';
 import { Skeleton } from '@kit/ui/skeleton';
@@ -211,14 +213,35 @@ export default function SharePointAdminPage() {
                       <code className="font-mono text-xs">
                         apps/web/.env.local
                       </code>
-                      . Missing now:{' '}
-                      {missing.map((name, i) => (
-                        <span key={name}>
-                          {i > 0 ? ', ' : null}
-                          <code className="font-mono text-xs">{name}</code>
-                        </span>
-                      ))}
-                      .
+                      :
+                      <ul className="mt-2 grid gap-1">
+                        {env.map(([name, set]) => (
+                          <li
+                            key={name}
+                            className="flex items-center gap-2 text-xs"
+                          >
+                            {set ? (
+                              <Check
+                                className="text-success h-3.5 w-3.5"
+                                aria-hidden
+                              />
+                            ) : (
+                              <X
+                                className="text-muted-foreground h-3.5 w-3.5"
+                                aria-hidden
+                              />
+                            )}
+                            <code className="font-mono">{name}</code>
+                            <span
+                              className={
+                                set ? 'text-success' : 'text-muted-foreground'
+                              }
+                            >
+                              {set ? 'set' : 'missing'}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
                     </li>
                     <li>Restart the web app, then test the connection here.</li>
                   </ol>
