@@ -3,7 +3,8 @@
  * database through the production pipeline, ask every gold question as a
  * user whose clearance matches the question, and score the ranked chunks of
  * each mode: hybrid (dense + BM25, the application path), dense-only,
- * BM25-only and the legacy ts_rank_cd full-text ranking (baseline). Every gold question is also
+ * BM25-only, the ts_rank_cd full-text ranking, and the original hybrid search
+ * (dense + ts_rank_cd, legacy-hybrid.ts) as the baseline. Every gold question is also
  * asked by a low-clearance user to measure criticality leakage. All rows and
  * users created here are removed at the end, even on failure.
  */
@@ -18,6 +19,7 @@ import { type Reranker } from '@kit/ingestion/rerank';
 
 import { type CorpusDocument, type Criticality, canRead } from './corpus';
 import { withEvalFixture } from './fixture';
+import { LEGACY_BRANCH_FACTOR, LEGACY_SIMILARITY_THRESHOLD, type LegacyRow, legacyHybridFuse } from './legacy-hybrid';
 import { GOLD_CATEGORIES, type GoldQuestion, type GoldSet } from './gold';
 import {
   type QuestionOutcome,
@@ -29,7 +31,7 @@ import {
 } from './metrics';
 import { type Connection } from './supabase';
 
-export const MODES = ['rerank', 'hybrid', 'dense', 'bm25', 'tsrank'] as const;
+export const MODES = ['rerank', 'hybrid', 'dense', 'bm25', 'tsrank', 'legacy'] as const;
 export type Mode = (typeof MODES)[number];
 
 /** Results requested per question and mode. */
@@ -146,6 +148,20 @@ async function retrieve(
     const { data, error } = await client.rpc('search_chunks_bm25', { search_query: query, match_count: TOP_K });
     if (error) throw new Error(`BM25 search failed: ${error.message}`);
     rows = (data ?? []) as Array<{ document_id: string; content: string; score: number }>;
+  } else if (mode === 'legacy') {
+    const vector = await provider.embedQuery(query);
+    const [dense, fulltext] = await Promise.all([
+      client.rpc('search_chunks_vector', {
+        query_embedding: `[${vector.join(',')}]`,
+        query_model_id: provider.modelId,
+        match_count: TOP_K * LEGACY_BRANCH_FACTOR,
+        similarity_threshold: LEGACY_SIMILARITY_THRESHOLD,
+      }),
+      client.rpc('search_chunks_fulltext', { search_query: query, match_count: TOP_K * LEGACY_BRANCH_FACTOR }),
+    ]);
+    if (dense.error) throw new Error(`Dense search failed: ${dense.error.message}`);
+    if (fulltext.error) throw new Error(`Full-text search failed: ${fulltext.error.message}`);
+    rows = legacyHybridFuse((dense.data ?? []) as LegacyRow[], (fulltext.data ?? []) as LegacyRow[], TOP_K);
   } else {
     const { data, error } = await client.rpc('search_chunks_fulltext', { search_query: query, match_count: TOP_K });
     if (error) throw new Error(`Full-text search failed: ${error.message}`);

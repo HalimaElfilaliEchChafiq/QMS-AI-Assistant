@@ -1,5 +1,5 @@
 /**
- * pnpm --filter @kit/eval eval:retrieval --label baseline [--chunker paragraph] [--subset ci] [--note "what changed"] [--reranker http://127.0.0.1:8090] [--gate]
+ * pnpm --filter @kit/eval eval:retrieval --label baseline [--chunker paragraph] [--subset ci] [--note "what changed"] [--reranker http://127.0.0.1:8090] [--gate] [--embedding-model ollama/nomic-embed-text]
  *
  * --gate exits with status 1 when the run leaks a restricted chunk or falls below CI_GATE.
  *
@@ -17,6 +17,7 @@ import { CHUNKERS, type ChunkerName, runRetrievalEval } from '../retrieval';
 import { writeMarkdownReport } from '../report';
 import { runContext } from '../run-context';
 import { subsetIds } from '../subset';
+import { withActiveEmbeddingModel } from '../fixture';
 import { REPO_ROOT, findEvalConnection } from '../supabase';
 import { HttpReranker } from '@kit/ingestion/rerank';
 
@@ -32,6 +33,7 @@ const { values } = parseArgs({
     note: { type: 'string' },
     reranker: { type: 'string' },
     gate: { type: 'boolean', default: false },
+    'embedding-model': { type: 'string' },
   },
   allowPositionals: true,
 });
@@ -48,7 +50,8 @@ if (problems.length) throw new Error(`The gold set does not match the corpus:\n$
 const questionIds = subsetIds(gold, values.subset);
 
 const context = runContext(`pnpm --filter @kit/eval eval:retrieval ${argv.join(' ')}`.trim());
-const run = await runRetrievalEval(findEvalConnection(), corpus, gold, {
+const conn = findEvalConnection();
+const evaluate = () => runRetrievalEval(conn, corpus, gold, {
   label,
   note: values.note,
   chunker: values.chunker as ChunkerName,
@@ -57,6 +60,8 @@ const run = await runRetrievalEval(findEvalConnection(), corpus, gold, {
   reranker: values.reranker ? new HttpReranker({ baseUrl: values.reranker }) : undefined,
   log: (m) => process.stdout.write(`${m}\n`),
 });
+const embeddingModel = values['embedding-model'];
+const run = embeddingModel ? await withActiveEmbeddingModel(conn, embeddingModel, evaluate) : await evaluate();
 
 const dir = join(REPO_ROOT, 'reports', 'eval');
 mkdirSync(dir, { recursive: true });

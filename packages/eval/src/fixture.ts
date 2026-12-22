@@ -112,3 +112,27 @@ export async function withEvalFixture<T>(
     }
   }
 }
+
+/**
+ * Run `body` with another registered embedding model active in the evaluation
+ * database, then restore the model that was active before, even on failure.
+ * Used to measure the baseline embedder without changing the database for good.
+ */
+export async function withActiveEmbeddingModel<T>(conn: Connection, modelId: string, body: () => Promise<T>): Promise<T> {
+  const admin = serviceClient(conn);
+  const activate = async (id: string) => {
+    const off = await admin.from('embedding_models').update({ is_active: false }).eq('is_active', true);
+    if (off.error) throw new Error(`Could not deactivate the embedding model: ${off.error.message}`);
+    const on = await admin.from('embedding_models').update({ is_active: true }).eq('id', id).select('id');
+    if (on.error) throw new Error(`Could not activate ${id}: ${on.error.message}`);
+    if (!on.data?.length) throw new Error(`Embedding model ${id} is not registered.`);
+  };
+  const previous = await getActiveEmbeddingModel(admin);
+  if (previous?.id === modelId) return body();
+  await activate(modelId);
+  try {
+    return await body();
+  } finally {
+    if (previous) await activate(previous.id);
+  }
+}
