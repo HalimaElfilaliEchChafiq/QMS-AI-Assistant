@@ -6,6 +6,7 @@ import {
   SidebarFooter,
   SidebarHeader,
   SidebarNavigation,
+  SidebarTrigger,
 } from '@kit/ui/shadcn-sidebar';
 
 import { AppLogo } from '~/components/app-logo';
@@ -21,10 +22,12 @@ export function HomeSidebar(props: {
   return (
     <Sidebar collapsible={'icon'}>
       <SidebarHeader className={'gap-3 pt-4'}>
-        <div className={'flex h-8 items-center justify-between space-x-2'}>
-          <div>
+        {/* The collapse control lives here, not above every page title; collapsed, it replaces the logo. */}
+        <div className={'flex h-8 items-center justify-between gap-2'}>
+          <div className="min-w-0 group-data-[collapsible=icon]:hidden">
             <AppLogo className={'max-w-full'} />
           </div>
+          <SidebarTrigger className="text-muted-foreground hover:text-foreground h-8 w-8 shrink-0" />
         </div>
         <CommandPalette isAdmin={props.account?.role === 'admin'} />
       </SidebarHeader>

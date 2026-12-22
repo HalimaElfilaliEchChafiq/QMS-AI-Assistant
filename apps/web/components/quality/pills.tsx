@@ -26,7 +26,7 @@ export function LevelPill({
   return (
     <span
       className={cn(
-        'bg-muted text-foreground inline-flex h-5 items-center gap-1.5 rounded-sm px-1.5 text-xs font-medium',
+        'bg-muted text-foreground inline-flex h-5 items-center gap-1.5 rounded-sm px-1.5 text-xs font-medium whitespace-nowrap',
         className,
       )}
     >

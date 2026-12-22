@@ -41,7 +41,14 @@ const cellInput =
   'bg-background focus-visible:border-ring h-8 w-full rounded-sm border px-2 text-sm focus-visible:outline-none';
 
 /** Plan a new programme, prefilled from the latest one so a re-plan changes only what moved. */
-export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
+/** `replan` labels the trigger for a programme that exists: the dialog then starts from its input. */
+export function PlanProgramDialog({
+  initial,
+  replan = false,
+}: {
+  initial: ProgramForm;
+  replan?: boolean;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<ProgramForm>(initial);
@@ -103,7 +110,7 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
       <DialogTrigger asChild>
         <Button size="sm">
           <CalendarPlus className="mr-1.5 h-4 w-4" aria-hidden />
-          Plan programme
+          {replan ? 'Re-plan programme' : 'Plan programme'}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">

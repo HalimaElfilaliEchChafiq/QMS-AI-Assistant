@@ -413,6 +413,10 @@ const STEP_VIEWS: ReadonlyArray<{
     columns: [
       'processStep',
       'failureCause',
+      // The ratings before the action, next to the revised ones under "result".
+      'severity',
+      'occurrence',
+      'detection',
       'ap',
       'preventionAction',
       'detectionAction',

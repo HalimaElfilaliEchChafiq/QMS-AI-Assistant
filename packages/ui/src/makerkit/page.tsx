@@ -13,9 +13,9 @@ type PageProps = React.PropsWithChildren<{
   sticky?: boolean;
 }>;
 
-const ENABLE_SIDEBAR_TRIGGER = process.env.NEXT_PUBLIC_ENABLE_SIDEBAR_TRIGGER
-  ? process.env.NEXT_PUBLIC_ENABLE_SIDEBAR_TRIGGER === 'true'
-  : true;
+// Off by default: the app shell puts the sidebar trigger in the sidebar header.
+const ENABLE_SIDEBAR_TRIGGER =
+  process.env.NEXT_PUBLIC_ENABLE_SIDEBAR_TRIGGER === 'true';
 
 export function Page(props: PageProps) {
   switch (props.style) {

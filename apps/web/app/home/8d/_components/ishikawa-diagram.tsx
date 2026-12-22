@@ -5,6 +5,7 @@ import {
   ISHIKAWA_LABELS,
   type Ishikawa,
 } from '@kit/quality/eight-d';
+import { cn } from '@kit/ui/utils';
 
 import { boneRise, wrapCause } from '~/lib/ishikawa';
 
@@ -57,14 +58,19 @@ export function IshikawaDiagram({ data }: { data: Ishikawa }) {
           y1={tipY}
           x2={x}
           y2={spineY}
-          className="stroke-border-strong"
+          className={causes.length ? 'stroke-border-strong' : 'stroke-border'}
           strokeWidth={1}
+          // An empty category is drawn dashed so it does not read as a populated bone.
+          strokeDasharray={causes.length ? undefined : '4 4'}
         />
         <text
           x={tipX}
           y={above ? tipY - 12 : tipY + 22}
           textAnchor="middle"
-          className="fill-foreground text-sm font-semibold"
+          className={cn(
+            'text-sm font-semibold',
+            causes.length ? 'fill-foreground' : 'fill-muted-foreground',
+          )}
         >
           {ISHIKAWA_LABELS[category]}
           {causes.length === 0 ? (

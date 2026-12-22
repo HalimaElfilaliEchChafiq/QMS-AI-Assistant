@@ -19,7 +19,7 @@ import {
 import { Skeleton } from '@kit/ui/skeleton';
 import { cn } from '@kit/ui/utils';
 
-import { formatTime } from '~/components/quality/format';
+import { formatDateTime, formatTime } from '~/components/quality/format';
 import { StatusPill, humanise } from '~/components/quality/pills';
 import { type LlmConfigInput, llmConfigSchema } from '~/lib/llm-config.schema';
 
@@ -119,12 +119,21 @@ async function readError(res: Response): Promise<string> {
  * out: for Gemma 4 E4B it reports the raw 7.5B next to a name that says
  * "effective 4B", which reads as a contradiction.
  */
-function modelLabel(m: InstalledModel): string {
+function ModelLabel({ model: m }: { model: InstalledModel }) {
   const facts = [
     m.quantization,
     m.sizeBytes ? `${(m.sizeBytes / GIB).toFixed(1)} GB` : null,
   ].filter(Boolean);
-  return facts.length ? `${m.name} (${facts.join(', ')})` : m.name;
+  return (
+    <span className="inline-flex items-baseline gap-2">
+      <code className="font-mono text-xs">{m.name}</code>
+      {facts.length ? (
+        <span className="text-muted-foreground text-xs">
+          {facts.join(', ')}
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
 function EmbeddingPanel() {
@@ -260,6 +269,10 @@ function EmbeddingPanel() {
                   <code className="font-mono text-xs">
                     {modelName(registry.jobs[0].target_model_id)}
                   </code>
+                  , {formatDateTime(registry.jobs[0].updated_at)}
+                  {registry.jobs[0].total_chunks != null
+                    ? `, ${registry.jobs[0].total_chunks} passages`
+                    : ''}
                 </>
               ) : (
                 'None run yet'
@@ -341,6 +354,9 @@ export default function AdminSettingsPage() {
   const [connection, setConnection] = useState<Connection>({ kind: 'idle' });
   const [cloudKeys, setCloudKeys] = useState<CloudKeys>(NO_KEYS);
   const [config, setConfig] = useState<LlmConfigInput>(DEFAULT_CONFIG);
+  // The settings as last loaded or saved: Save is offered only when the form differs.
+  const [savedConfig, setSavedConfig] =
+    useState<LlmConfigInput>(DEFAULT_CONFIG);
   const [installed, setInstalled] = useState<InstalledModel[] | null>(null);
   const [installedError, setInstalledError] = useState<string | null>(null);
   const ids = {
@@ -366,7 +382,9 @@ export default function AdminSettingsPage() {
           ...DEFAULT_CONFIG,
           ...pickSettings(rest),
         });
-        setConfig(parsed.success ? parsed.data : DEFAULT_CONFIG);
+        const loaded = parsed.success ? parsed.data : DEFAULT_CONFIG;
+        setConfig(loaded);
+        setSavedConfig(loaded);
         setCloudKeys(cloud_keys ?? NO_KEYS);
       })
       .catch(
@@ -443,6 +461,7 @@ export default function AdminSettingsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(config),
       });
+      if (res.ok) setSavedConfig(config);
       setSaveStatus(
         res.ok
           ? {
@@ -460,6 +479,8 @@ export default function AdminSettingsPage() {
       setSaving(false);
     }
   }
+
+  const dirty = JSON.stringify(config) !== JSON.stringify(savedConfig);
 
   const modelInList =
     installed?.some((m) => m.name === config.local_model) ?? false;
@@ -616,12 +637,15 @@ export default function AdminSettingsPage() {
                           <SelectContent>
                             {!modelInList ? (
                               <SelectItem value={config.local_model}>
-                                {config.local_model} (not installed)
+                                <code className="font-mono text-xs">
+                                  {config.local_model}
+                                </code>{' '}
+                                (not installed)
                               </SelectItem>
                             ) : null}
                             {installed.map((m) => (
                               <SelectItem key={m.name} value={m.name}>
-                                {modelLabel(m)}
+                                <ModelLabel model={m} />
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -738,7 +762,12 @@ export default function AdminSettingsPage() {
                     ? 'Testing...'
                     : 'Test connection'}
                 </Button>
-                <Button size="sm" onClick={() => void save()} disabled={saving}>
+                <Button
+                  size="sm"
+                  onClick={() => void save()}
+                  disabled={saving || !dirty}
+                  title={dirty ? undefined : 'No changes to save'}
+                >
                   {saving ? 'Saving...' : 'Save'}
                 </Button>
                 {saveStatus ? (

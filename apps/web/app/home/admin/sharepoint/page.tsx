@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { Check, X } from 'lucide-react';
+import { Check } from 'lucide-react';
 
 import { Button } from '@kit/ui/button';
 import { PageBody, PageHeader } from '@kit/ui/page';
 import { Skeleton } from '@kit/ui/skeleton';
 
-import { StatusPill } from '~/components/quality/pills';
+import { LevelPill, StatusPill } from '~/components/quality/pills';
 
 /**
  * -------------------------------------------------------
@@ -226,10 +226,12 @@ export default function SharePointAdminPage() {
                                 aria-hidden
                               />
                             ) : (
-                              <X
-                                className="text-muted-foreground h-3.5 w-3.5"
+                              <span
+                                className="flex h-3.5 w-3.5 items-center justify-center"
                                 aria-hidden
-                              />
+                              >
+                                <span className="bg-muted-foreground h-1.5 w-1.5 rounded-full" />
+                              </span>
                             )}
                             <code className="font-mono">{name}</code>
                             <span
@@ -237,7 +239,7 @@ export default function SharePointAdminPage() {
                                 set ? 'text-success' : 'text-muted-foreground'
                               }
                             >
-                              {set ? 'set' : 'missing'}
+                              {set ? 'Set' : 'Missing'}
                             </span>
                           </li>
                         ))}
@@ -340,9 +342,26 @@ export default function SharePointAdminPage() {
                 </p>
               </header>
               <ul className="grid gap-2 px-4 py-3 text-sm">
-                {(config?.criticalityDescription ?? []).map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
+                {(config?.criticalityDescription ?? []).map((line) => {
+                  // "Low: shared with ..." from describeAudiencePolicy: the level leads each line.
+                  const match = /^(Low|Medium|High):\s*(.*)$/.exec(line);
+                  if (!match) return <li key={line}>{line}</li>;
+                  return (
+                    <li
+                      key={line}
+                      className="grid grid-cols-[5.5rem_1fr] gap-2"
+                    >
+                      <span>
+                        <LevelPill
+                          level={
+                            match[1]!.toLowerCase() as 'low' | 'medium' | 'high'
+                          }
+                        />
+                      </span>
+                      <span>{match[2]}</span>
+                    </li>
+                  );
+                })}
               </ul>
               <p className="text-muted-foreground border-t px-4 py-3 text-xs">
                 Organisation-wide groups come from{' '}

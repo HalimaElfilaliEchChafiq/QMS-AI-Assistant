@@ -49,10 +49,11 @@ const COUNT_TEXT: Record<ActionPriority, string> = {
   M: 'text-ap-medium',
   L: 'text-ap-low',
 };
+/** Column headers name the measure, so the counts do not read as a generic priority. */
 const AP_HEADER: Record<ActionPriority, string> = {
-  H: 'High',
-  M: 'Medium',
-  L: 'Low',
+  H: 'AP High',
+  M: 'AP Medium',
+  L: 'AP Low',
 };
 
 export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
@@ -153,7 +154,7 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
                 align="right"
                 direction={direction(ap)}
                 onSort={() => setSort(nextSort(sort, ap))}
-                className="w-24"
+                className="w-28"
               />
             ))}
             <SortTh
@@ -161,7 +162,7 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
               align="right"
               direction={direction('open')}
               onSort={() => setSort(nextSort(sort, 'open'))}
-              className="w-32"
+              className="w-64"
             />
             {showReview ? (
               <Th align="right" className="w-28">
@@ -215,16 +216,19 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
                       {r.counts[ap]}
                     </Td>
                   ))}
-                  <Td align="right" className="tabular-nums">
+                  {/* One line per row: the overdue and uncovered counts follow the total. */}
+                  <Td align="right" className="whitespace-nowrap tabular-nums">
                     {r.openActions}
                     {r.overdueActions > 0 ? (
-                      <span className="text-danger block text-xs font-medium">
+                      <span className="text-danger text-xs font-medium">
+                        {' · '}
                         {r.overdueActions} overdue
                       </span>
                     ) : null}
                     {r.highWithoutAction > 0 ? (
-                      <span className="text-warning block text-xs font-medium">
-                        {r.highWithoutAction} High without action
+                      <span className="text-warning text-xs font-medium">
+                        {' · '}
+                        {r.highWithoutAction} AP High without action
                       </span>
                     ) : null}
                   </Td>

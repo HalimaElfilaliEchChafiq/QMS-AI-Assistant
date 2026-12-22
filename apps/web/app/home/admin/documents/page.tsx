@@ -660,7 +660,7 @@ export default function AdminDocumentsPage() {
                       ? daysUntil(doc.review_due, today)
                       : null;
                     return (
-                      <Tr key={doc.id} className="group/row h-11">
+                      <Tr key={doc.id} className="group/row h-9">
                         <Td>
                           <span className="flex min-w-0 items-baseline gap-2">
                             {code ? (

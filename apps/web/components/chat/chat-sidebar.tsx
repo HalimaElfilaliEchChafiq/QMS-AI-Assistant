@@ -78,7 +78,7 @@ export function ChatSidebar({
                   >
                     <span
                       className={cn(
-                        'w-full truncate text-sm',
+                        'line-clamp-2 w-full text-sm break-words',
                         active
                           ? 'font-medium'
                           : 'text-muted-foreground group-hover:text-foreground',

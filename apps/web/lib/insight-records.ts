@@ -74,3 +74,46 @@ export function splitEightDReferences(text: string): TextSegment[] {
     segments.push({ kind: 'text', text: text.slice(last) });
   return segments;
 }
+
+/** Share of an action's content words a recommendation must repeat to count as the same action. */
+const REPEAT_SHARE = 0.6;
+const STEM_CHARS = 5;
+const MIN_WORD_CHARS = 4;
+const FILLER = new Set([
+  'with',
+  'from',
+  'that',
+  'this',
+  'into',
+  'each',
+  'every',
+]);
+
+function stems(text: string): Set<string> {
+  const out = new Set<string>();
+  for (const word of text.toLowerCase().match(/[a-z0-9]+/g) ?? [])
+    if (word.length >= MIN_WORD_CHARS && !FILLER.has(word))
+      out.add(word.slice(0, STEM_CHARS));
+  return out;
+}
+
+/**
+ * The title of a cited open action that the recommendation restates (most of
+ * the action's words appear in it), or null when the recommendation is new.
+ */
+export function repeatedAction(
+  recommendation: string,
+  linked: readonly string[],
+): string | null {
+  const said = stems(recommendation);
+  for (const label of linked) {
+    const record = parseRecordLabel(label);
+    if (record.kind !== 'Action') continue;
+    const words = stems(record.text);
+    if (words.size === 0) continue;
+    let shared = 0;
+    for (const w of words) if (said.has(w)) shared++;
+    if (shared / words.size >= REPEAT_SHARE) return record.text;
+  }
+  return null;
+}

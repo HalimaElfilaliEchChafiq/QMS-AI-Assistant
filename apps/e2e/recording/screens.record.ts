@@ -22,7 +22,7 @@ const SETTLE_MS = 600;
 const CHAT_QUESTION =
   'What does our procedure require for measurement-system analysis?';
 const ANSWER_TIMEOUT_MS = 2 * 60 * 1000;
-/** The document check asks the local model about four requirements. */
+/** The document check asks the local model about three requirements. */
 const CHECK_TIMEOUT_MS = 4 * 60 * 1000;
 /** Insights: one model call over every record, plus at most one repair. */
 const DRAFT_TIMEOUT_MS = 4 * 60 * 1000;
@@ -84,13 +84,15 @@ test('capture key screens', async ({ page }) => {
   await page
     .locator('input[type="file"]')
     .setInputFiles(`${CORPUS}/PR-QA-08-calibration.md`);
-  for (const clause of ['7.1.5', '7.1.5.1.1', '7.5', '10.2']) {
+  // Requirements a calibration procedure must answer itself; 7.5 governs how
+  // documents are controlled and MSA has its own procedure (PR-QA-07).
+  for (const clause of ['7.1.5', '8.7', '10.2']) {
     await page
       .locator('label', { has: page.getByText(clause, { exact: true }) })
       .getByRole('checkbox')
       .click();
   }
-  await page.getByRole('button', { name: /^Check 4 requirements$/ }).click();
+  await page.getByRole('button', { name: /^Check 3 requirements$/ }).click();
   await expect(page.getByText(/requirements against \d+ passages/)).toBeVisible(
     { timeout: CHECK_TIMEOUT_MS },
   );

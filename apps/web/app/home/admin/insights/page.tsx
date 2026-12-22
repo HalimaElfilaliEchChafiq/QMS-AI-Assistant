@@ -18,6 +18,7 @@ import {
   groupByDay,
   linkedRecords,
   parseRecordLabel,
+  repeatedAction,
 } from '~/lib/insight-records';
 
 interface Insight {
@@ -55,6 +56,7 @@ function InsightRow({
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const linked = linkedRecords(insight.linked_documents);
+  const restates = repeatedAction(insight.recommendation, linked);
 
   async function remove() {
     setDeleting(true);
@@ -95,6 +97,11 @@ function InsightRow({
               Recommendation
             </p>
             <p className="text-sm leading-6">{insight.recommendation}</p>
+            {restates ? (
+              <p className="text-muted-foreground text-xs">
+                Already an open action: {restates}
+              </p>
+            ) : null}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {confirming ? (
@@ -159,10 +166,11 @@ const KIND_LABEL: Record<RecordKind, string> = {
   PFMEA: 'PFMEA',
 };
 
-/** Where a record chip leads: the 8D by reference, the PFMEA by process. */
+/** Where a record chip leads: the 8D by reference, the PFMEA by process, an action to the cockpit's full action list. */
 function recordHref(kind: RecordKind | null, text: string): string | null {
   if (kind === '8D')
     return `${pathsConfig.app.eightD}/by-reference/${encodeURIComponent(text)}`;
+  if (kind === 'Action') return `${pathsConfig.app.home}?actions=all`;
   if (kind === 'PFMEA') {
     // "HSG-100 housing line, OP 20 Boring": the process comes before the step.
     const process = text.split(', ')[0]?.trim();
@@ -279,7 +287,7 @@ export default function InsightsPage() {
     <>
       <PageHeader
         title="Insights"
-        description="Themes that recur across 8D reports, open actions and High-priority PFMEA rows. Each one cites at least two records."
+        description="Themes that recur across 8D reports, open actions and AP High PFMEA rows. Each one cites at least two records."
       >
         {insights && insights.length > 0 ? draftButton : null}
       </PageHeader>
@@ -294,7 +302,7 @@ export default function InsightsPage() {
             <p role="status" className="text-muted-foreground text-sm">
               Read {plural(lastRun.scope.eightD, '8D report')},{' '}
               {plural(lastRun.scope.actions, 'open action')} and{' '}
-              {plural(lastRun.scope.pfmeaRows, 'High-priority PFMEA row')}.{' '}
+              {plural(lastRun.scope.pfmeaRows, 'AP High PFMEA row')}.{' '}
               {lastRun.added === 0
                 ? 'No theme was supported by two or more records.'
                 : `${plural(lastRun.added, 'new insight')}.`}
@@ -331,9 +339,9 @@ export default function InsightsPage() {
               <h2 className="text-sm font-semibold">No insights yet</h2>
               <p className="text-muted-foreground text-sm">
                 The local model reads the latest 8D reports, the open actions
-                and the High-priority PFMEA rows, and proposes system-level
-                changes for themes that appear in at least two of them. Nothing
-                is changed until you act on an insight.
+                and the AP High PFMEA rows, and proposes system-level changes
+                for themes that appear in at least two of them. Nothing is
+                changed until you act on an insight.
               </p>
               <div className="mt-1">{draftButton}</div>
             </section>
@@ -353,9 +361,8 @@ export default function InsightsPage() {
                     {group.day
                       ? `Drafted by the model on ${formatDate(group.day)}`
                       : 'Undated'}
-                    , {plural(group.items.length, 'insight')}. Wording is the
-                    model&rsquo;s; check each recommendation against the linked
-                    records before acting.
+                    . Wording is the model&rsquo;s; check each recommendation
+                    against the linked records before acting.
                   </h2>
                   <ul className="bg-surface divide-y rounded-md border">
                     {group.items.map((insight) => (

@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+
+import { createPortal } from 'react-dom';
 
 import { ArrowDown, ChevronRight, PenLine, Plus, X } from 'lucide-react';
 
@@ -81,9 +83,8 @@ function WhyChain({
             <div
               className={cn(
                 'group/why relative rounded-md border px-3 py-2.5',
-                // The root cause is the result of the chain: a heavy left rule and its own label.
-                i === last &&
-                  'border-border-strong border-l-foreground bg-surface-sunken border-l-[3px]',
+                // The root cause is the result of the chain: a left rule and its own label.
+                i === last && 'border-l-foreground border-l-2',
               )}
             >
               {!disabled && chain.steps.length > MIN_WHYS ? (
@@ -173,6 +174,9 @@ const CRITICALITY_WORD = {
   high: 'High',
 } as const;
 
+/** Id of the slot in the discipline header where the D4 draft action is rendered. */
+export const DISCIPLINE_ACTIONS_ID = 'discipline-actions';
+
 export function RootCauseEditor({
   reportId,
   report,
@@ -185,6 +189,11 @@ export function RootCauseEditor({
   disabled: boolean;
 }) {
   const [drafting, setDrafting] = useState(false);
+  // The header slot exists only in the browser, after the discipline section has mounted.
+  const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setActionSlot(document.getElementById(DISCIPLINE_ACTIONS_ID));
+  }, []);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [references, setReferences] = useState<string[]>([]);
   const [raisedTo, setRaisedTo] = useState<DraftResponse['criticality']>(null);
@@ -295,7 +304,8 @@ export function RootCauseEditor({
   return (
     <div className="grid gap-6">
       {/* The toolbar holds only editing controls and notices: absent in read mode. */}
-      {draftButton || references.length || draftError ? (
+      {draftButton && actionSlot ? createPortal(draftButton, actionSlot) : null}
+      {references.length || draftError ? (
         <div className="flex flex-wrap items-start justify-between gap-3">
           {references.length ? (
             <p className="text-muted-foreground max-w-prose text-xs">
@@ -311,7 +321,6 @@ export function RootCauseEditor({
               {draftError}
             </p>
           ) : null}
-          <div className="ml-auto">{draftButton}</div>
         </div>
       ) : null}
 

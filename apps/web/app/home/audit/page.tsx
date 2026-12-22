@@ -116,6 +116,7 @@ export default async function AuditProgramPage({
             </Link>
           </Button>
           <PlanProgramDialog
+            replan={Boolean(selected && request?.success)}
             initial={
               selected && request?.success
                 ? requestToForm(

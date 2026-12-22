@@ -218,7 +218,7 @@ export function ProgramCalendar({
                     {p.name}
                   </th>
                   <td className="pr-2">
-                    <LevelPill level={p.risk} suffix="risk" />
+                    <LevelPill level={p.risk} />
                   </td>
                   {program.months.map((m) => {
                     const audit = byCell.get(`${p.id}|${m}`);

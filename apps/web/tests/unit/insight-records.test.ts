@@ -4,6 +4,7 @@ import {
   groupByDay,
   linkedRecords,
   parseRecordLabel,
+  repeatedAction,
   splitEightDReferences,
 } from '~/lib/insight-records';
 
@@ -83,5 +84,36 @@ describe('splitEightDReferences', () => {
       { kind: 'text', text: 'X8D-2026-017 and 8D-26-1' },
     ]);
     expect(splitEightDReferences('')).toEqual([]);
+  });
+});
+
+describe('repeatedAction', () => {
+  const linked = [
+    '8D-2026-019',
+    'Action: Torque-angle monitoring on the cover screws (station 30)',
+    'Action: Add leak-test master part verification at shift start',
+  ];
+
+  it('names the cited action a recommendation restates', () => {
+    expect(
+      repeatedAction(
+        'Implement automated torque-angle monitoring on Station 30 for the cover screws',
+        linked,
+      ),
+    ).toBe('Torque-angle monitoring on the cover screws (station 30)');
+  });
+
+  it('returns null for a recommendation that goes beyond the cited actions', () => {
+    expect(
+      repeatedAction(
+        'Fit a tool-life counter to every O-ring insertion tool',
+        linked,
+      ),
+    ).toBeNull();
+  });
+
+  it('ignores 8D and PFMEA records and empty titles', () => {
+    expect(repeatedAction('8D 2026 019 review', ['8D-2026-019'])).toBeNull();
+    expect(repeatedAction('anything', ['Action: a b'])).toBeNull();
   });
 });

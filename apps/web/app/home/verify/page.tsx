@@ -222,9 +222,9 @@ function Results({ result }: { result: VerifyResult }) {
       </header>
       <DataTable>
         <HeadRow>
-          <Th className="w-56">Requirement</Th>
+          <Th className="w-72">Requirement</Th>
           <Th className="w-28">Status</Th>
-          <Th className="w-[40%]">Evidence in the procedure</Th>
+          <Th className="w-[34%]">Evidence in the procedure</Th>
           <Th>Assessment</Th>
         </HeadRow>
         <tbody>
@@ -235,6 +235,10 @@ function Results({ result }: { result: VerifyResult }) {
                   {f.clause}
                 </span>
                 <span className="block font-medium">{f.title}</span>
+                {/* The requirement checked, so the status can be judged without opening the standard. */}
+                <span className="text-muted-foreground mt-1 block text-xs leading-5">
+                  {f.requirement}
+                </span>
               </Td>
               <Td>
                 <StatusPill tone={STATUS[f.status].tone}>
@@ -251,7 +255,7 @@ function Results({ result }: { result: VerifyResult }) {
                     </footer>
                   </blockquote>
                 ) : (
-                  <span className="text-muted-foreground">
+                  <span className="text-muted-foreground italic">
                     No passage quoted
                   </span>
                 )}

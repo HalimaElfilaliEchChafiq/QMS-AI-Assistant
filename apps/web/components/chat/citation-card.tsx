@@ -148,29 +148,37 @@ export function SourceList({
   cited: number[];
 }) {
   if (cited.length === 0) return null;
+  // One line per document, its cited sections after it in source order.
+  const byDocument = new Map<string, number[]>();
+  for (const index of [...cited].sort((x, y) => x - y)) {
+    const title = sources[index]!.documentTitle;
+    byDocument.set(title, [...(byDocument.get(title) ?? []), index]);
+  }
   return (
-    <ul className="flex flex-col gap-1" aria-label="Cited sources">
-      {[...cited]
-        .sort((a, b) => a - b)
-        .map((index) => {
-          const source = sources[index]!;
-          const label = source.label ?? `S${index + 1}`;
-          return (
-            <li key={label} className="flex min-w-0 items-center gap-2 text-xs">
-              <CitationChip source={source} label={label} />
-              <FileText
-                className="text-muted-foreground h-3.5 w-3.5 shrink-0"
-                aria-hidden
-              />
-              <span className="shrink-0">{source.documentTitle}</span>
-              {source.clause ? (
-                <span className="text-muted-foreground truncate">
-                  {sectionLine(source)}
+    <ul className="flex flex-col gap-1.5" aria-label="Cited sources">
+      {[...byDocument].map(([title, indexes]) => (
+        <li key={title} className="flex min-w-0 items-start gap-2 text-xs">
+          <FileText
+            className="text-muted-foreground mt-0.5 h-3.5 w-3.5 shrink-0"
+            aria-hidden
+          />
+          <span className="grid min-w-0 gap-1">
+            <span className="font-medium">{title}</span>
+            {indexes.map((index) => {
+              const source = sources[index]!;
+              const label = source.label ?? `S${index + 1}`;
+              return (
+                <span key={label} className="flex min-w-0 items-center gap-2">
+                  <CitationChip source={source} label={label} />
+                  <span className="text-muted-foreground truncate">
+                    {source.clause ? sectionLine(source) : 'Passage'}
+                  </span>
                 </span>
-              ) : null}
-            </li>
-          );
-        })}
+              );
+            })}
+          </span>
+        </li>
+      ))}
     </ul>
   );
 }
