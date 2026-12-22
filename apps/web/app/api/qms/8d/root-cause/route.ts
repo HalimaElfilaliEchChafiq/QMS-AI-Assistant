@@ -4,9 +4,11 @@
  * Returns occurrence and escape 5-Why chains and an Ishikawa diagram as
  * structured data the user edits. The draft is schema-validated and repaired
  * once; plant documents are searched with the user's own client, so RLS
- * limits the references to documents the user may read. When reportId names a
- * report the caller can edit, its criticality is raised to the highest
- * criticality of those references, so the drafted text stays at that clearance.
+ * limits the references to documents the user may read. reportId is required
+ * and must name a report the caller can edit (checked before retrieval); its
+ * criticality is raised to the highest criticality of the references, so the
+ * drafted text stays at that clearance, and the response carries the report's
+ * new updated_at for the editor's next save.
  */
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -25,6 +27,7 @@ import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import { recordAudit } from '~/lib/audit-trail';
 import {
+  canEditEightD,
   highestCriticality,
   raiseEightDCriticality,
 } from '~/lib/server/eight-d-access';
@@ -37,8 +40,12 @@ const requestSchema = z.object({
   problem: z.string().trim().min(1, 'Describe the problem.').max(MAX_TEXT),
   where: z.string().trim().max(MAX_TEXT).optional(),
   howDetected: z.string().trim().max(MAX_TEXT).optional(),
-  /** The report being drafted: its criticality is raised to that of the references used. */
-  reportId: z.string().uuid().optional(),
+  /**
+   * The report being drafted, required: its criticality is raised to that of
+   * the references used, so drafted text never exists outside a report kept at
+   * that clearance.
+   */
+  reportId: z.string().uuid(),
 });
 
 export async function POST(request: NextRequest) {
@@ -58,6 +65,21 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     );
   }
+
+  // Only the report's author or an admin may draft into it: checked before any
+  // retrieval, so nobody else receives text drafted from restricted documents.
+  const { data: target } = await supabase
+    .from('eight_d_reports')
+    .select('created_by')
+    .eq('id', parsed.data.reportId)
+    .maybeSingle();
+  if (!target)
+    return NextResponse.json({ error: '8D report not found' }, { status: 404 });
+  if (!(await canEditEightD(supabase, user.id, target.created_by)))
+    return NextResponse.json(
+      { error: 'Only the author of this 8D report or an admin can draft it.' },
+      { status: 403 },
+    );
 
   const logger = await getLogger();
   try {
@@ -98,18 +120,17 @@ export async function POST(request: NextRequest) {
     const level = highestCriticality(
       references.map((r) => r.document.criticality),
     );
-    const criticality =
-      parsed.data.reportId && level
-        ? await raiseEightDCriticality(
-            supabase,
-            user.id,
-            parsed.data.reportId,
-            level,
-          )
-        : null;
+    const raised = await raiseEightDCriticality(
+      supabase,
+      user.id,
+      parsed.data.reportId,
+      level ?? 'low',
+    );
     return NextResponse.json({
       analysis: draft.analysis,
-      criticality,
+      criticality: raised?.criticality ?? null,
+      // The raise moves updated_at; the editor saves against this value.
+      updatedAt: raised?.updatedAt ?? null,
       repairRequested: draft.repairRequested,
       model: llm.model,
       references: references.map((r) => ({

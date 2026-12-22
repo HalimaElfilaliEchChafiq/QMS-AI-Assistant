@@ -427,6 +427,7 @@ export function EightDEditor({
                 reportId={id}
                 report={report}
                 onChange={(d4) => set('d4RootCause', d4)}
+                onUpdatedAt={setUpdatedAt}
                 disabled={disabled}
               />
             ) : null}

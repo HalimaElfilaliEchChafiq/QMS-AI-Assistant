@@ -24,6 +24,9 @@ export interface MockState {
 
 type Client = 'user' | 'admin';
 
+/** The updated_at the mock's touch trigger gives an updated row. */
+export const UPDATED_AT = '2026-12-22T00:00:00Z';
+
 export const state: MockState = {
   user: null,
   rows: {},
@@ -78,14 +81,25 @@ function query(table: string, client: Client) {
           state.filters.push({ table, column, value });
           return chain;
         },
-        // `.update().eq().select()` returns the updated rows.
-        select: async () => ({
-          data: Array.from({ length: state.updatedRows }, () => ({
+        // `.update().eq().select()` returns the updated rows; `.single()` the one row, with the new values.
+        select: () => {
+          const rows = Array.from({ length: state.updatedRows }, () => ({
             id: 'updated',
-            updated_at: '2026-12-22T00:00:00Z',
-          })),
-          error: null,
-        }),
+            updated_at: UPDATED_AT,
+          }));
+          const done = Promise.resolve({ data: rows, error: null });
+          return {
+            then: done.then.bind(done),
+            single: async () => ({
+              data: {
+                ...(state.rows[table] ?? {}),
+                ...(values as object),
+                updated_at: UPDATED_AT,
+              },
+              error: null,
+            }),
+          };
+        },
       };
       return chain;
     },

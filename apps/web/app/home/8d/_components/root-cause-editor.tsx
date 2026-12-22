@@ -165,6 +165,8 @@ interface DraftResponse {
   references?: Array<{ title: string }>;
   /** The report's criticality after the draft, when its references raised it. */
   criticality?: 'low' | 'medium' | 'high' | null;
+  /** The report's updated_at after the draft: raising the criticality moves it. */
+  updatedAt?: string | null;
   error?: string;
 }
 
@@ -181,11 +183,14 @@ export function RootCauseEditor({
   reportId,
   report,
   onChange,
+  onUpdatedAt,
   disabled,
 }: {
   reportId: string;
   report: EightDReport;
   onChange: (d4: D4 | null) => void;
+  /** Called with the report's new updated_at, so the next save is not refused as stale. */
+  onUpdatedAt: (updatedAt: string) => void;
   disabled: boolean;
 }) {
   const [drafting, setDrafting] = useState(false);
@@ -232,6 +237,7 @@ export function RootCauseEditor({
         setDraftError(body.error ?? 'The draft failed. Try again.');
         return;
       }
+      if (body.updatedAt) onUpdatedAt(body.updatedAt);
       onChange({ ...body.analysis, verifiedBy: d4?.verifiedBy ?? '' });
       setReferences((body.references ?? []).map((r) => r.title));
       setRaisedTo(

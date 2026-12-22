@@ -43,28 +43,34 @@ export async function canEditEightD(
  * Raises the report's criticality to `level` when the caller may edit it and
  * the level is higher than the stored one; never lowers it. A D4 draft built
  * from a High procedure makes the report High, so readers without that
- * clearance stop seeing it (migration 20261222001000). Returns the level now
- * stored, or null when the report is not editable by the caller.
+ * clearance stop seeing it (migration 20261222001000).
+ *
+ * Returns the level now stored and the report's `updated_at` (the touch trigger
+ * moves it on a raise, and the editor's next save is checked against it), or
+ * null when the report is not editable by the caller.
  */
 export async function raiseEightDCriticality(
   supabase: SupabaseClient<Database>,
   userId: string,
   reportId: string,
   level: Criticality,
-): Promise<Criticality | null> {
+): Promise<{ criticality: Criticality; updatedAt: string } | null> {
   const { data: stored } = await supabase
     .from('eight_d_reports')
-    .select('created_by, criticality')
+    .select('created_by, criticality, updated_at')
     .eq('id', reportId)
     .maybeSingle();
   if (!stored || !(await canEditEightD(supabase, userId, stored.created_by)))
     return null;
-  if (ORDER[level] <= ORDER[stored.criticality]) return stored.criticality;
-  const { error } = await getSupabaseServerAdminClient()
+  if (ORDER[level] <= ORDER[stored.criticality])
+    return { criticality: stored.criticality, updatedAt: stored.updated_at };
+  const { data: raised, error } = await getSupabaseServerAdminClient()
     .from('eight_d_reports')
     .update({ criticality: level })
-    .eq('id', reportId);
+    .eq('id', reportId)
+    .select('criticality, updated_at')
+    .single();
   if (error)
     throw new Error(`Could not raise the report criticality: ${error.message}`);
-  return level;
+  return { criticality: raised.criticality, updatedAt: raised.updated_at };
 }
