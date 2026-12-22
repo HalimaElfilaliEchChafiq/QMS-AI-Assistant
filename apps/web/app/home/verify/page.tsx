@@ -456,73 +456,6 @@ export default function VerifyPage() {
               </div>
             </fieldset>
 
-            <div className="grid gap-1.5">
-              <div className="flex items-baseline justify-between">
-                <h2 className="text-sm font-medium">Requirements</h2>
-                <span
-                  className={cn(
-                    'text-xs tabular-nums',
-                    full ? 'text-warning' : 'text-muted-foreground',
-                  )}
-                >
-                  {chosen.length} selected, up to {maxClauses}
-                </span>
-              </div>
-              {chosen.length === 0 ? (
-                <p className="text-muted-foreground text-xs">
-                  Select the clauses to check in the list.
-                </p>
-              ) : (
-                <ul className="flex flex-wrap gap-1.5">
-                  {chosen.map((c) => (
-                    <li key={c.clause}>
-                      <button
-                        type="button"
-                        onClick={() => toggle(c.clause)}
-                        className="bg-muted hover:bg-accent focus-visible:ring-ring inline-flex h-6 items-center gap-1 rounded-sm px-1.5 text-xs tabular-nums focus-visible:ring-1 focus-visible:outline-hidden"
-                        aria-label={`Remove ${c.clause} ${c.title}`}
-                      >
-                        {c.clause}
-                        <X className="h-3 w-3" aria-hidden />
-                      </button>
-                    </li>
-                  ))}
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => setSelected([])}
-                      className="text-muted-foreground hover:text-foreground h-6 px-1 text-xs underline-offset-2 hover:underline"
-                    >
-                      Clear
-                    </button>
-                  </li>
-                </ul>
-              )}
-            </div>
-
-            {error ? (
-              <p role="alert" className="text-danger text-sm">
-                {error}
-              </p>
-            ) : null}
-
-            <div className="grid gap-1.5">
-              <Button
-                onClick={() => void check()}
-                disabled={running || !file || chosen.length === 0}
-              >
-                {running
-                  ? `Checking ${chosen.length} requirements, ${elapsed} s`
-                  : chosen.length > 0
-                    ? `Check ${chosen.length} requirements`
-                    : 'Check'}
-              </Button>
-              <p className="text-muted-foreground text-xs">
-                Requirements are short summaries identified by clause number,
-                written for planning. The standards themselves hold the
-                normative text.
-              </p>
-            </div>
             <section className="grid gap-2" aria-labelledby="catalogue-title">
               <header className="grid gap-2">
                 <h2 id="catalogue-title" className="text-sm font-medium">
@@ -541,6 +474,10 @@ export default function VerifyPage() {
                   aria-label="Filter requirements"
                   className="h-8 text-sm"
                 />
+                <p className="text-muted-foreground text-xs">
+                  Short summaries identified by clause number, written for
+                  planning. The standards themselves hold the normative text.
+                </p>
               </header>
               {catalogueError ? (
                 <div role="alert" className="grid gap-2 px-4 py-3">
@@ -630,6 +567,73 @@ export default function VerifyPage() {
                 ))
               )}
             </section>
+
+            {/* The selection and the button follow the list, pinned to the
+                bottom of the view while the list scrolls past. */}
+            <div className="bg-surface sticky bottom-0 -mx-4 grid gap-3 border-t px-4 pt-3 pb-4">
+              <div className="grid gap-1.5">
+                <div className="flex items-baseline justify-between">
+                  <h2 className="text-sm font-medium">Selected</h2>
+                  <span
+                    className={cn(
+                      'text-xs tabular-nums',
+                      full ? 'text-warning' : 'text-muted-foreground',
+                    )}
+                  >
+                    {chosen.length} selected, up to {maxClauses}
+                  </span>
+                </div>
+                {chosen.length === 0 ? (
+                  <p className="text-muted-foreground text-xs">
+                    Tick the requirements to check in the list above.
+                  </p>
+                ) : (
+                  <ul className="flex flex-wrap gap-1.5">
+                    {chosen.map((c) => (
+                      <li key={c.clause}>
+                        <button
+                          type="button"
+                          onClick={() => toggle(c.clause)}
+                          className="bg-muted hover:bg-accent focus-visible:ring-ring inline-flex h-6 items-center gap-1 rounded-sm px-1.5 text-xs tabular-nums focus-visible:ring-1 focus-visible:outline-hidden"
+                          aria-label={`Remove ${c.clause} ${c.title}`}
+                        >
+                          {c.clause}
+                          <X className="h-3 w-3" aria-hidden />
+                        </button>
+                      </li>
+                    ))}
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => setSelected([])}
+                        className="text-muted-foreground hover:text-foreground h-6 px-1 text-xs underline-offset-2 hover:underline"
+                      >
+                        Clear
+                      </button>
+                    </li>
+                  </ul>
+                )}
+              </div>
+
+              {error ? (
+                <p role="alert" className="text-danger text-sm">
+                  {error}
+                </p>
+              ) : null}
+
+              <div className="grid gap-1.5">
+                <Button
+                  onClick={() => void check()}
+                  disabled={running || !file || chosen.length === 0}
+                >
+                  {running
+                    ? `Checking ${chosen.length} requirements, ${elapsed} s`
+                    : chosen.length > 0
+                      ? `Check ${chosen.length} requirements`
+                      : 'Check'}
+                </Button>
+              </div>
+            </div>
           </aside>
 
           <div className="grid min-w-0 gap-4">

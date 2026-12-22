@@ -13,7 +13,12 @@ import { Button } from '@kit/ui/button';
 import { PageBody, PageHeader } from '@kit/ui/page';
 import { cn } from '@kit/ui/utils';
 
-import { formatDate, formatMonth, todayIso } from '~/components/quality/format';
+import {
+  formatDate,
+  formatMonth,
+  programmeName,
+  todayIso,
+} from '~/components/quality/format';
 import { Panel, PanelEmpty } from '~/components/quality/panel';
 import pathsConfig from '~/config/paths.config';
 import { CoverageHeatmapView } from '~/home/_components/cockpit/cockpit-sections';
@@ -210,8 +215,8 @@ function programmeDescription(
   months: string[],
   plannedOn: string,
 ): string {
-  // Stored titles end with the start month ("... 2026-12"); the span says it better.
-  const name = title.replace(/\s\d{4}-\d{2}$/, '');
+  // The span says more than the start month the stored title ends with.
+  const name = programmeName(title);
   const first = months[0];
   const last = months.at(-1);
   const span =

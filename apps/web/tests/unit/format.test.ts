@@ -7,6 +7,7 @@ import {
   formatMonthShort,
   formatTime,
   laterOf,
+  programmeName,
   relativeDue,
   todayIso,
 } from '../../components/quality/format';
@@ -58,5 +59,14 @@ describe('laterOf', () => {
     expect(laterOf('2026-12-01T09:00:00+02:00', '2026-12-01T08:00:00Z')).toBe(
       '2026-12-01T08:00:00Z',
     );
+  });
+});
+
+describe('programmeName', () => {
+  it('drops the start month a stored title ends with', () => {
+    expect(programmeName('IATF 16949 internal audit programme 2026-12')).toBe(
+      'IATF 16949 internal audit programme',
+    );
+    expect(programmeName('Supplier audits')).toBe('Supplier audits');
   });
 });

@@ -6,7 +6,11 @@ import { EightDReportSchema } from '@kit/quality/eight-d';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import { PageBody, PageHeader } from '@kit/ui/page';
 
-import { formatDate, todayIso } from '~/components/quality/format';
+import {
+  formatDate,
+  programmeName,
+  todayIso,
+} from '~/components/quality/format';
 import { Panel } from '~/components/quality/panel';
 import pathsConfig from '~/config/paths.config';
 import {
@@ -227,7 +231,7 @@ export default async function CockpitPage() {
                 title="Audit coverage"
                 description={
                   data.program
-                    ? `${data.program.title}: planned audits per chapter and process. The programme shows each clause.`
+                    ? `${programmeName(data.program.title)}: planned audits per chapter and process. The programme shows each clause.`
                     : undefined
                 }
                 href={pathsConfig.app.audit}

@@ -87,3 +87,8 @@ export function laterOf(
   if (!b) return a;
   return Date.parse(a) >= Date.parse(b) ? a : b;
 }
+
+/** A stored programme title without the start month it ends with ("... 2026-12"). */
+export function programmeName(title: string): string {
+  return title.replace(/\s\d{4}-\d{2}$/, '');
+}

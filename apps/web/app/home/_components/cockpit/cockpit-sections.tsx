@@ -216,7 +216,7 @@ export function OpenActionsTable({
                 <td className="py-2 pr-4 align-top">
                   <div className="leading-snug">{a.title}</div>
                   {a.source_ref ? (
-                    <div className="text-muted-foreground mt-0.5 text-xs tabular-nums">
+                    <div className="text-muted-foreground mt-0.5 text-xs">
                       {a.source_ref.startsWith(SOURCE_LABEL[a.source])
                         ? a.source_ref
                         : `${SOURCE_LABEL[a.source]} ${a.source_ref}`}
@@ -472,9 +472,7 @@ export function ComplaintList({
             className="hover:bg-surface-sunken focus-visible:bg-surface-sunken block px-4 py-2.5"
           >
             <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="text-xs font-medium tabular-nums">
-                {c.reference}
-              </span>
+              <span className="text-xs font-medium">{c.reference}</span>
               <span
                 className={cn(
                   'text-xs',
@@ -501,11 +499,7 @@ export function ComplaintList({
                     key={i}
                     className={cn(
                       'h-1.5 w-3 rounded-sm',
-                      i < c.completedSteps
-                        ? c.closed
-                          ? 'bg-success'
-                          : 'bg-foreground/70'
-                        : 'bg-border',
+                      i < c.completedSteps ? 'bg-foreground/70' : 'bg-border',
                     )}
                   />
                 ))}
