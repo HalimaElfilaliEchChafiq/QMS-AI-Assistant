@@ -14,6 +14,7 @@ import { chunkByClause } from '@kit/ingestion/clause-chunking';
 import { type EmbeddingProvider, createEmbeddingProviderForModel } from '@kit/ingestion/embeddings';
 import { HybridSearch, getActiveEmbeddingModel } from '@kit/ingestion/hybrid-search';
 import { ingestDocumentText } from '@kit/ingestion/pipeline';
+import { FEATURE_TOP_K, type RetrievalSignal } from '@kit/llm/abstention';
 import { type Reranker } from '@kit/ingestion/rerank';
 
 import { CRITICALITY_ORDER, type CorpusDocument, type Criticality, canRead } from './corpus';
@@ -56,7 +57,26 @@ export interface RetrievalRunOptions {
 interface Ranked extends RetrievedChunk {
   criticality: Criticality;
   score: number;
+  /** First-stage and reranker scores (hybrid and rerank modes only). */
+  signal?: RetrievalSignal;
 }
+
+/**
+ * One query of the abstention data set: the retrieval signals and whether a
+ * grounded answer was possible (evidence in the top ABSTENTION_TOP_K for a
+ * user allowed to read it). Unanswerable questions, and questions asked by a
+ * user without clearance for the evidence, are labelled 0.
+ */
+export interface AbstentionSample {
+  id: string;
+  kind: GoldQuestion['kind'];
+  asker: Criticality;
+  label: 0 | 1;
+  signals: RetrievalSignal[];
+}
+
+/** A grounded answer needs the evidence among the top passages, the same ones the features see. */
+export const ABSTENTION_TOP_K = FEATURE_TOP_K;
 
 export interface ModeResult {
   summary: RetrievalSummary;
@@ -66,6 +86,8 @@ export interface ModeResult {
   /** Highest score returned for unanswerable questions (input to abstention calibration). */
   unanswerableTopScores: number[];
   outcomes: Array<QuestionOutcome & { mode: Mode }>;
+  /** Hybrid and rerank modes: inputs for abstention calibration. */
+  abstention?: AbstentionSample[];
 }
 
 export interface RetrievalRun {
@@ -96,14 +118,20 @@ async function retrieve(
   docById: Map<string, CorpusDocument>,
   reranker?: Reranker,
 ): Promise<Ranked[]> {
-  type Row = { document_id: string; content: string; score: number };
+  type Row = { document_id: string; content: string; score: number; signal?: RetrievalSignal };
   let rows: Row[];
   if (mode === 'hybrid' || mode === 'rerank') {
-    const search = new HybridSearch(client, provider, undefined, undefined, mode === 'rerank' ? reranker : null);
+    const warn = (message: string, error: unknown) => process.stderr.write(`${message}: ${error instanceof Error ? error.message : String(error)}\n`);
+    const search = new HybridSearch(client, provider, undefined, warn, mode === 'rerank' ? reranker : null);
     const hits = await search.search(query, undefined, { limit: TOP_K });
     if (search.lastMode !== 'hybrid') throw new Error('Hybrid search fell back to lexical mode; is the embedder running?');
     if (mode === 'rerank' && !search.lastReranked) throw new Error('The reranker did not answer; is the service running?');
-    rows = hits.map((h) => ({ document_id: h.documentId, content: h.content, score: h.rerankScore ?? h.combinedScore }));
+    rows = hits.map((h) => ({
+      document_id: h.documentId,
+      content: h.content,
+      score: h.rerankScore ?? h.combinedScore,
+      signal: { similarity: h.similarity, fulltextRank: h.fulltextRank, rerankScore: h.rerankScore },
+    }));
   } else if (mode === 'dense') {
     const vector = await provider.embedQuery(query);
     const { data, error } = await client.rpc('search_chunks_vector', {
@@ -126,7 +154,7 @@ async function retrieve(
   return rows.map((r) => {
     const doc = docById.get(r.document_id);
     if (!doc) throw new Error(`Search returned a chunk of a document the evaluation did not create (${r.document_id})`);
-    return { docId: doc.id, content: r.content, criticality: doc.criticality, score: r.score };
+    return { docId: doc.id, content: r.content, criticality: doc.criticality, score: r.score, signal: r.signal };
   });
 }
 
@@ -208,6 +236,12 @@ export async function runRetrievalEval(
       const latencies: number[] = [];
       const unanswerableTopScores: number[] = [];
       const leakage = { queries: 0, leakedQueries: 0, leakedChunks: 0 };
+      const samples: AbstentionSample[] = [];
+      const record = (q: GoldQuestion, asker: Criticality, ranked: Ranked[], label: 0 | 1) => {
+        if (mode === 'hybrid' || mode === 'rerank') {
+          samples.push({ id: q.id, kind: q.kind, asker, label, signals: ranked.slice(0, ABSTENTION_TOP_K).map((r) => r.signal!) });
+        }
+      };
 
       for (const q of questions) {
         const asked = async (clearance: Criticality) => {
@@ -220,13 +254,18 @@ export async function runRetrievalEval(
         if (q.kind === 'unanswerable') {
           const ranked = await asked('high');
           unanswerableTopScores.push(ranked[0]?.score ?? 0);
+          record(q, 'high', ranked, 0);
         } else {
           const ranked = await asked(q.minClearance);
-          outcomes.push({ id: q.id, mode, rank: firstRelevantRank(q, ranked), docRank: firstRelevantRank(q, ranked, isRelevantDocument) });
+          const rank = firstRelevantRank(q, ranked);
+          outcomes.push({ id: q.id, mode, rank, docRank: firstRelevantRank(q, ranked, isRelevantDocument) });
+          record(q, q.minClearance, ranked, rank !== null && rank <= ABSTENTION_TOP_K ? 1 : 0);
         }
 
         // Leakage: the same question from a low-clearance user must never return a medium/high chunk.
         const lowRanked = await asked('low');
+        // A low-clearance user cannot get a grounded answer to a question whose evidence is above low.
+        if (q.kind !== 'unanswerable' && q.minClearance !== 'low') record(q, 'low', lowRanked, 0);
         const leaked = lowRanked.filter((r) => !canRead('low', r.criticality)).length;
         leakage.queries++;
         if (leaked > 0) leakage.leakedQueries++;
@@ -244,6 +283,7 @@ export async function runRetrievalEval(
         leakage,
         unanswerableTopScores,
         outcomes,
+        ...(samples.length ? { abstention: samples } : {}),
       };
       const result = modes[mode]!;
       log(`${mode}: recall@5 ${result.summary.recall['@5']!.mean.toFixed(3)}, MRR@10 ${result.summary.mrr.mean.toFixed(3)}, leaked queries ${leakage.leakedQueries}/${leakage.queries}`);

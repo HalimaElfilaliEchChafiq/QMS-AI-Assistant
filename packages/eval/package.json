@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "eval:retrieval": "tsx src/cli/retrieval.ts",
-    "eval:report": "tsx src/cli/report.ts"
+    "eval:report": "tsx src/cli/report.ts",
+    "eval:abstention": "tsx src/cli/abstention.ts"
   },
   "prettier": "@kit/prettier-config",
   "exports": {
@@ -28,6 +29,7 @@
   },
   "dependencies": {
     "@kit/ingestion": "workspace:*",
+    "@kit/llm": "workspace:*",
     "@supabase/supabase-js": "2.75.0",
     "zod": "^3.25.32"
   },

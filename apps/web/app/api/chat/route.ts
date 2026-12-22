@@ -20,11 +20,9 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import {
-  calculateConfidence,
-  type ConfidenceLevel,
-  passesHallucinationGuard,
-} from '@kit/llm/confidence';
+import { decideAbstention } from '@kit/llm/abstention';
+import { getAbstentionModel } from '@kit/llm/abstention-loader';
+import { confidenceFromDecision } from '@kit/llm/confidence';
 import { createLLMProvider } from '@kit/llm/client';
 import {
   extractAndStoreSemanticFacts,
@@ -149,22 +147,11 @@ export async function POST(request: NextRequest) {
       if (searchResults.length >= MAX_TOTAL_CHUNKS) break;
     }
 
-    // 6. Anti-hallucination guard
-    const similarities = searchResults.map((r) => r.similarity);
-    const guardPassed = passesHallucinationGuard(similarities);
-
-    // 7. Confidence scoring
-    const distinctDocs = new Set(searchResults.map((r) => r.documentId));
-    const docDates = searchResults.map(
-      (r) => r.document.version || null,
-    );
-    const confidenceResult = guardPassed
-      ? calculateConfidence({
-        similarities,
-        distinctDocuments: distinctDocs.size,
-        documentDates: docDates,
-      })
-      : { level: 'low' as ConfidenceLevel, score: 0, details: { avgSimilarity: 0, coverageScore: 0, freshnessScore: 0 } };
+    // 6-7. Calibrated abstention (reports/abstention.md): features come from
+    // the raw ranking, as at fit time, not from the diversified list.
+    const abstention = decideAbstention(getAbstentionModel(), searchResultsRaw, search.lastReranked);
+    const guardPassed = abstention.answer;
+    const confidenceResult = { level: confidenceFromDecision(abstention), score: abstention.probability };
 
     // 8. Gather memory
     const [episodicMemory, semanticFacts] = await Promise.all([
@@ -239,7 +226,7 @@ export async function POST(request: NextRequest) {
         sources,
         confidenceLevel: confidenceResult.level,
         confidenceScore: confidenceResult.score,
-        confidenceDetails: confidenceResult.details,
+        abstentionMethod: abstention.method,
         createdAt: assistantMsg?.created_at,
       },
     });

@@ -15,9 +15,11 @@
         "./prompts": "./src/prompts.ts",
         "./memory": "./src/memory.ts",
         "./confidence": "./src/confidence.ts",
+        "./abstention": "./src/abstention.ts",
         "./procedural-rules": "./src/procedural-rules.ts",
         "./providers": "./src/providers.ts",
-        "./url-allowlist": "./src/url-allowlist.ts"
+        "./url-allowlist": "./src/url-allowlist.ts",
+        "./abstention-loader": "./src/abstention-loader.ts"
     },
     "devDependencies": {
         "@kit/eslint-config": "workspace:*",
@@ -27,7 +29,8 @@
     },
     "dependencies": {
         "@kit/ingestion": "workspace:*",
-        "@supabase/supabase-js": "2.75.0"
+        "@supabase/supabase-js": "2.75.0",
+        "zod": "^3.25.32"
     },
     "typesVersions": {
         "*": {

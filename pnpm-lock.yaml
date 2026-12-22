@@ -225,6 +225,9 @@ importers:
       '@kit/ingestion':
         specifier: workspace:*
         version: link:../ingestion
+      '@kit/llm':
+        specifier: workspace:*
+        version: link:../llm
       '@supabase/supabase-js':
         specifier: 2.75.0
         version: 2.75.0
@@ -454,6 +457,9 @@ importers:
       '@supabase/supabase-js':
         specifier: 2.75.0
         version: 2.75.0
+      zod:
+        specifier: ^3.25.32
+        version: 3.25.76
     devDependencies:
       '@kit/eslint-config':
         specifier: workspace:*
