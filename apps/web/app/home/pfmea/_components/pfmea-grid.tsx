@@ -466,12 +466,15 @@ function StatusCell({
           'hover:border-border focus-visible:border-ring my-1.5 block [field-sizing:content] h-5 max-w-full appearance-none rounded-sm border border-transparent px-1.5 text-xs font-medium group-focus-within/status:pr-6 group-hover/status:pr-6 focus-visible:outline-none',
           row.actionStatus
             ? statusToneClass(actionStatusTone(row.actionStatus))
-            : 'text-muted-foreground bg-transparent',
+            : // Blank until the row is pointed at or focused, so a column of rows without an action stays quiet.
+              'group-hover/status:text-muted-foreground focus-visible:text-muted-foreground pointer-coarse:text-muted-foreground bg-transparent text-transparent',
         )}
       >
-        <option value="">No action</option>
+        <option value="" className="text-foreground">
+          No action
+        </option>
         {PFMEA_ACTION_STATUSES.map((status) => (
-          <option key={status} value={status}>
+          <option key={status} value={status} className="text-foreground">
             {PFMEA_ACTION_STATUS_LABEL[status]}
           </option>
         ))}
