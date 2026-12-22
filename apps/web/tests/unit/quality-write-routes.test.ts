@@ -101,6 +101,23 @@ describe('PUT /api/qms/pfmea/:id', () => {
     expect(auditEntries()).toHaveLength(1);
   });
 
+  it('keeps the id of a saved row and gives a new row its own', async () => {
+    state.user = { id: OWNER };
+    state.rows.pfmea_reports = { id: ID };
+    const kept = '3f2b8c1e-5d4a-4e7b-9c1d-2a6f8e0b7c54';
+    const res = await put({ rows: [{ ...row, id: kept }, row] });
+    expect(res.status).toBe(200);
+    const [write] = adminWrites();
+    const ids = (write?.values as { rows: Array<{ id: string }> }).rows.map(
+      (r) => r.id,
+    );
+    expect(ids[0]).toBe(kept);
+    expect(ids[1]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(ids[1]).not.toBe(kept);
+    const body = (await res.json()) as { rows: Array<{ id: string }> };
+    expect(body.rows.map((r) => r.id)).toEqual(ids);
+  });
+
   it('rejects invalid rows with the issues and writes nothing', async () => {
     state.user = { id: OWNER };
     state.rows.pfmea_reports = { id: ID };

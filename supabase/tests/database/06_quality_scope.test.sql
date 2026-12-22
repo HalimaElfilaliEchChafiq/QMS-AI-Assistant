@@ -1,13 +1,15 @@
--- pgTAP: migration 20261222001000. 8D reports are read under the clearance of
--- the documents they were drafted from; quality records outlive a deleted
--- user; the Action Priority of an action is read from the PFMEA row it cites;
--- only the server writes the audit trail; creators and admins can still delete.
+-- pgTAP: migrations 20261222001000 and 20261222001100. 8D reports, and the
+-- actions they raised, are read under the clearance of the documents the
+-- report was drafted from; quality records outlive a deleted user; the Action
+-- Priority of an action is read from the PFMEA row it cites by id, wherever
+-- that row moves; only the server writes the audit trail; creators and admins
+-- can still delete.
 -- Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(16);
+select plan(25);
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
 values
@@ -34,13 +36,17 @@ values
    '2026-12-02', 'low', '00000000-0000-0000-0000-0000000006b1');
 insert into public.pfmea_reports (id, user_id, process, product, defects, rows)
 values ('61000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000006b1', 'Scope line', 'Scope part', '[]',
-        '[{"processStep": "OP 10", "actionPriority": "H"}, {"processStep": "OP 20", "actionPriority": "L"}]');
-insert into public.quality_actions (id, title, process, source, source_ref, pfmea_report_id, pfmea_row, owner_name, due_date, created_by)
+        '[{"id": "row-a", "processStep": "OP 10", "actionPriority": "H"}, {"id": "row-b", "processStep": "OP 20", "actionPriority": "L"}]');
+insert into public.quality_actions (id, title, process, source, source_ref, pfmea_report_id, pfmea_row_id, eight_d_report_id, owner_name, due_date, created_by)
 values
   ('62000000-0000-0000-0000-000000000001', 'Action on row 1', 'Scope line', 'pfmea', 'PFMEA SCOPE row 1',
-   '61000000-0000-0000-0000-000000000001', 1, 'Someone', '2027-01-15', '00000000-0000-0000-0000-0000000006b1'),
+   '61000000-0000-0000-0000-000000000001', 'row-a', null, 'Someone', '2027-01-15', '00000000-0000-0000-0000-0000000006b1'),
   ('62000000-0000-0000-0000-000000000002', 'Audit finding', 'Receiving', 'audit', 'Audit 2026-11',
-   null, null, 'Someone', '2027-01-20', '00000000-0000-0000-0000-0000000006b1');
+   null, null, null, 'Someone', '2027-01-20', '00000000-0000-0000-0000-0000000006b1'),
+  ('62000000-0000-0000-0000-000000000003', 'Containment from the High 8D', 'Scope line', '8d', '8D-SCOPE-001 D3',
+   null, null, '60000000-0000-0000-0000-000000000001', 'Someone', '2027-01-25', '00000000-0000-0000-0000-0000000006b1'),
+  ('62000000-0000-0000-0000-000000000004', 'Containment from the Low 8D', 'Scope line', '8d', '8D-SCOPE-002 D3',
+   null, null, '60000000-0000-0000-0000-000000000002', 'Someone', '2027-01-26', '00000000-0000-0000-0000-0000000006b1');
 insert into public.audit_programs (id, title, standard, request, program, created_by)
 values ('63000000-0000-0000-0000-000000000001', 'Scope programme', 'ISO9001', '{"x": 1}', '{"audits": []}',
         '00000000-0000-0000-0000-0000000006b1');
@@ -79,12 +85,55 @@ select is((select count(*)::int from public.pfmea_reports where id = '61000000-0
 reset role;
 set local role service_role;
 update public.pfmea_reports
-   set rows = '[{"processStep": "OP 10", "actionPriority": "M"}, {"processStep": "OP 20", "actionPriority": "L"}]'
+   set rows = '[{"id": "row-a", "processStep": "OP 10", "actionPriority": "M"}, {"id": "row-b", "processStep": "OP 20", "actionPriority": "L"}]'
  where id = '61000000-0000-0000-0000-000000000001';
 reset role;
 select pg_temp.login('00000000-0000-0000-0000-0000000006c1');
 select is((select action_priority from public.open_quality_actions() where id = '62000000-0000-0000-0000-000000000001'), 'M',
   'when the row is re-rated, the action follows: the AP cannot go stale');
+
+-- A row is inserted above the cited one: the action still cites the same row.
+reset role;
+set local role service_role;
+update public.pfmea_reports
+   set rows = '[{"id": "row-new", "processStep": "OP 5", "actionPriority": "L"}, {"id": "row-b", "processStep": "OP 20", "actionPriority": "L"}, {"id": "row-a", "processStep": "OP 10", "actionPriority": "H"}]'
+ where id = '61000000-0000-0000-0000-000000000001';
+reset role;
+select pg_temp.login('00000000-0000-0000-0000-0000000006c1');
+select is((select action_priority from public.open_quality_actions() where id = '62000000-0000-0000-0000-000000000001'), 'H',
+  'after rows are added and reordered, the action reads the AP of the row it cited, not of the row now at its old position');
+select is((select source_ref from public.open_quality_actions() where id = '62000000-0000-0000-0000-000000000001'), 'PFMEA SCOPE row 3',
+  'the reference names the cited row''s current position');
+
+reset role;
+set local role service_role;
+update public.pfmea_reports
+   set rows = '[{"id": "row-b", "processStep": "OP 20", "actionPriority": "L"}]'
+ where id = '61000000-0000-0000-0000-000000000001';
+reset role;
+select pg_temp.login('00000000-0000-0000-0000-0000000006c1');
+select is((select action_priority from public.open_quality_actions() where id = '62000000-0000-0000-0000-000000000001'), null,
+  'when the cited row is deleted, the action shows no AP instead of another row''s');
+select is((select source_ref from public.open_quality_actions() where id = '62000000-0000-0000-0000-000000000001'), 'PFMEA SCOPE row removed',
+  'and its reference says the row was removed');
+
+-- ------------------------------------------- 8D actions follow the clearance
+select is((select count(*)::int from public.open_quality_actions() where id = '62000000-0000-0000-0000-000000000003'), 0,
+  'a low-clearance user does not see an action raised by an 8D drafted from High documents');
+select is((select count(*)::int from public.quality_actions where id = '62000000-0000-0000-0000-000000000003'), 0,
+  'nor can they read it from the table');
+select is((select count(*)::int from public.open_quality_actions() where id = '62000000-0000-0000-0000-000000000004'), 1,
+  'they do see the action of an 8D they can read');
+
+reset role;
+select pg_temp.login('00000000-0000-0000-0000-0000000006b1');
+select is((select count(*)::int from public.open_quality_actions() where id in ('62000000-0000-0000-0000-000000000003', '62000000-0000-0000-0000-000000000004')), 2,
+  'a high-clearance user sees the actions of both reports');
+
+reset role;
+select pg_temp.login('00000000-0000-0000-0000-0000000006a1');
+select is((select count(*)::int from public.open_quality_actions() where id = '62000000-0000-0000-0000-000000000003'), 1,
+  'an admin sees every action');
 
 reset role;
 set local role anon;

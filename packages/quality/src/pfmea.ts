@@ -48,6 +48,9 @@ export const PFMEA_ACTION_STATUS_LABEL: Record<PfmeaActionStatus, string> = {
 
 /** What the model is asked to produce for one failure chain. */
 export const pfmeaDraftRowSchema = z.object({
+  // Stable row id, kept across saves so an action can cite the row even after
+  // rows are added, deleted or reordered. Assigned by the server (withRowIds).
+  id: z.string().uuid().optional(),
   processStep: text,
   processFunction: text,
   failureMode: text,
@@ -190,6 +193,22 @@ export function validatePfmeaRows(
     repairedIndexes,
     firstPassValidRate: rawRows.length === 0 ? 0 : firstPass / rawRows.length,
   };
+}
+
+/**
+ * Give every row a stable id: a row keeps the id it has, and a row without one
+ * (new, generated, or a duplicate of an id already used) gets a fresh UUID.
+ */
+export function withRowIds<T extends { id?: string }>(
+  rows: readonly T[],
+  newId: () => string = () => crypto.randomUUID(),
+): Array<T & { id: string }> {
+  const seen = new Set<string>();
+  return rows.map((row) => {
+    const id = row.id !== undefined && !seen.has(row.id) ? row.id : newId();
+    seen.add(id);
+    return { ...row, id };
+  });
 }
 
 /**

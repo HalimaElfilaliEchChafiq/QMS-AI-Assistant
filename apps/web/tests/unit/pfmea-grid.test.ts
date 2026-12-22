@@ -209,6 +209,22 @@ describe('rowsToMarkdown', () => {
   });
 });
 
+describe('stored row id', () => {
+  const ID = '3f2b8c1e-5d4a-4e7b-9c1d-2a6f8e0b7c54';
+
+  it('is kept from the stored row and sent back on save', () => {
+    const row = fromRaw({ ...DRAFT, id: ID }, 'k');
+    expect(row.id).toBe(ID);
+    expect(row.key).toBe('k');
+    expect(toDraft(row).id).toBe(ID);
+  });
+
+  it('is left out of the draft for a row not saved yet', () => {
+    expect(toDraft(emptyRow('k')).id).toBeUndefined();
+    expect(toEditable(DRAFT, 'k').id).toBe('');
+  });
+});
+
 describe('fromRaw', () => {
   it('keeps what a failed model row has, repaired, and leaves the rest blank', () => {
     const row = fromRaw(

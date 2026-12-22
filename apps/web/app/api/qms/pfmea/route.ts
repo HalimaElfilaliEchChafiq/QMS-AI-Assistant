@@ -20,6 +20,7 @@ import {
   ProviderNetworkError,
 } from '@kit/llm/providers';
 import { getConfiguredApTable } from '@kit/quality/ap-table-loader';
+import { withRowIds } from '@kit/quality/pfmea';
 import { generatePfmeaRows } from '@kit/quality/pfmea-generation';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
@@ -122,6 +123,7 @@ export async function POST(request: NextRequest) {
     }));
     // Reports are written by the server only (no insert policy lets a user add
     // one under RLS), so a stored Action Priority is always one this code computed.
+    const rows = withRowIds(validation.rows);
     const { data: report, error: insertError } =
       await getSupabaseServerAdminClient()
         .from('pfmea_reports')
@@ -130,9 +132,9 @@ export async function POST(request: NextRequest) {
           process: processName,
           product,
           defects: defects as Json,
-          generated_content: rowsToMarkdown(validation.rows),
+          generated_content: rowsToMarkdown(rows),
           template_ids: templateIds,
-          rows: validation.rows as unknown as Json,
+          rows: rows as unknown as Json,
           invalid_rows: validation.invalid as unknown as Json,
           ap_table_id: apTable.id,
         })
@@ -153,7 +155,7 @@ export async function POST(request: NextRequest) {
         process: processName,
         product,
         defects,
-        rows: validation.rows,
+        rows,
         invalidRows: validation.invalid,
         repairedIndexes: validation.repairedIndexes,
         firstPassValidRate: validation.firstPassValidRate,

@@ -21,6 +21,7 @@ import {
   type PfmeaActionStatus,
   type PfmeaDraftRow,
   validatePfmeaRows,
+  withRowIds,
 } from '@kit/quality/pfmea';
 
 type ActionPriority = 'H' | 'M' | 'L';
@@ -1199,9 +1200,10 @@ export async function seedWorkspace(
       created_by: creatorId,
     };
   });
-  const { error: reportError } = await admin
+  const { data: reportIds, error: reportError } = await admin
     .from('eight_d_reports')
-    .insert(reports);
+    .insert(reports)
+    .select('id, reference');
   if (reportError)
     throw new Error(`Could not seed 8D reports: ${reportError.message}`);
 
@@ -1229,7 +1231,7 @@ export async function seedWorkspace(
       process: p.process,
       product: p.product,
       defects: p.defects.map((description) => ({ description })),
-      rows: validated.rows,
+      rows: withRowIds(validated.rows),
       invalid_rows: [],
       ap_table_id: DEFAULT_AP_TABLE.id,
       created_at: new Date(
@@ -1240,31 +1242,47 @@ export async function seedWorkspace(
   const { data: pfmeaIds, error: pfmeaError } = await admin
     .from('pfmea_reports')
     .insert(pfmeas)
-    .select('id, process');
+    .select('id, process, rows');
   if (pfmeaError)
     throw new Error(`Could not seed the PFMEAs: ${pfmeaError.message}`);
-  const idByCode = new Map(
+  const reportByCode = new Map(
     DEMO_PFMEAS.map((p) => [
       p.code,
-      (pfmeaIds as Array<{ id: string; process: string }>).find(
-        (r) => r.process === p.process,
-      )?.id,
+      (
+        pfmeaIds as Array<{
+          id: string;
+          process: string;
+          rows: Array<{ id: string }>;
+        }>
+      ).find((r) => r.process === p.process),
     ]),
   );
+  const eightDIdByReference = new Map(
+    (reportIds ?? []).map((r) => [r.reference, r.id]),
+  );
 
-  // An action on a PFMEA row points at that row; the cockpit reads its AP from there.
+  // An action on a PFMEA row points at that row by its stable id; the cockpit reads its AP from there.
+  // An action raised by an 8D points at the report, so it is read under that report's clearance.
   const actions = DEMO_ACTIONS.map((a) => {
     const cited = pfmeaCitation(a.sourceRef);
-    const reportId = cited ? idByCode.get(cited.code) : undefined;
-    if (a.source === 'pfmea' && (!cited || !reportId))
+    const report = cited ? reportByCode.get(cited.code) : undefined;
+    const rowId = cited ? report?.rows[cited.row - 1]?.id : undefined;
+    if (a.source === 'pfmea' && (!report || !rowId))
       throw new Error(`The action "${a.title}" cites no seeded PFMEA row.`);
+    const eightDId =
+      a.source === '8d'
+        ? eightDIdByReference.get(a.sourceRef.split(' ')[0] ?? '')
+        : undefined;
+    if (a.source === '8d' && !eightDId)
+      throw new Error(`The action "${a.title}" cites no seeded 8D report.`);
     return {
       title: a.title,
       process: a.process,
       source: a.source,
       source_ref: a.sourceRef,
-      pfmea_report_id: reportId ?? null,
-      pfmea_row: cited?.row ?? null,
+      pfmea_report_id: report?.id ?? null,
+      pfmea_row_id: rowId ?? null,
+      eight_d_report_id: eightDId ?? null,
       owner_name: a.owner,
       due_date: isoDay(base, a.dueInDays),
       status: a.status,

@@ -13,7 +13,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { getConfiguredApTable } from '@kit/quality/ap-table-loader';
-import { validatePfmeaRows } from '@kit/quality/pfmea';
+import { validatePfmeaRows, withRowIds } from '@kit/quality/pfmea';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
@@ -81,12 +81,14 @@ export async function PUT(
     );
   }
 
+  // Rows keep their id across saves, so an action that cites a row still finds it.
+  const rows = withRowIds(validation.rows);
   const { error } = await getSupabaseServerAdminClient()
     .from('pfmea_reports')
     .update({
-      rows: validation.rows as unknown as Json,
+      rows: rows as unknown as Json,
       invalid_rows: [] as Json,
-      generated_content: rowsToMarkdown(validation.rows),
+      generated_content: rowsToMarkdown(rows),
       ap_table_id: apTable.id,
     })
     .eq('id', id);
@@ -100,11 +102,11 @@ export async function PUT(
   await recordAudit({
     userId: user.id,
     action: 'pfmea_edit',
-    summary: `Saved PFMEA ${visible.process} / ${visible.product} (${validation.rows.length} rows)`,
+    summary: `Saved PFMEA ${visible.process} / ${visible.product} (${rows.length} rows)`,
   });
   return NextResponse.json({
     id,
-    rows: validation.rows,
+    rows,
     apTableId: apTable.id,
   });
 }

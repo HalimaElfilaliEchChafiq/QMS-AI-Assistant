@@ -583,10 +583,11 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           due_date: string;
+          eight_d_report_id: string | null;
           id: string;
           owner_name: string;
           pfmea_report_id: string | null;
-          pfmea_row: number | null;
+          pfmea_row_id: string | null;
           process: string;
           source: Database['public']['Enums']['action_source'];
           source_ref: string | null;
@@ -599,10 +600,11 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           due_date: string;
+          eight_d_report_id?: string | null;
           id?: string;
           owner_name: string;
           pfmea_report_id?: string | null;
-          pfmea_row?: number | null;
+          pfmea_row_id?: string | null;
           process: string;
           source: Database['public']['Enums']['action_source'];
           source_ref?: string | null;
@@ -615,10 +617,11 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           due_date?: string;
+          eight_d_report_id?: string | null;
           id?: string;
           owner_name?: string;
           pfmea_report_id?: string | null;
-          pfmea_row?: number | null;
+          pfmea_row_id?: string | null;
           process?: string;
           source?: Database['public']['Enums']['action_source'];
           source_ref?: string | null;
@@ -627,6 +630,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'quality_actions_eight_d_report_id_fkey';
+            columns: ['eight_d_report_id'];
+            isOneToOne: false;
+            referencedRelation: 'eight_d_reports';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'quality_actions_pfmea_report_id_fkey';
             columns: ['pfmea_report_id'];

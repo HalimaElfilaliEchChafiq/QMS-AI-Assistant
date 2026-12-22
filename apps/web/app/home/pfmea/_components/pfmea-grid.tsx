@@ -710,6 +710,7 @@ export function PfmeaGrid({
         });
         const body = (await response.json().catch(() => ({}))) as {
           error?: string;
+          rows?: Array<{ id?: string }>;
         };
         if (!response.ok) {
           setStatus({
@@ -718,7 +719,16 @@ export function PfmeaGrid({
           });
           return;
         }
-        setBaseline(serialize(snapshot));
+        // The server gives new rows their stable id; keep it so the next save sends it back.
+        const savedIds = new Map(
+          snapshot.map((row, i) => [row.key, body.rows?.[i]?.id ?? row.id]),
+        );
+        const withIds = (row: EditableRow) => {
+          const id = savedIds.get(row.key);
+          return id !== undefined && row.id !== id ? { ...row, id } : row;
+        };
+        setRows((current) => current.map(withIds));
+        setBaseline(serialize(snapshot.map(withIds)));
         setStatus({ kind: 'saved' });
       } catch {
         setStatus({

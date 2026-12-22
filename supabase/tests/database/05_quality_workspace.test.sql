@@ -52,8 +52,8 @@ select lives_ok(
   'the server can record an action');
 
 select throws_ok(
-  $$ insert into public.quality_actions (title, process, source, pfmea_row, owner_name, due_date, created_by)
-     values ('PFMEA row on an audit action', 'Receiving', 'audit', 3, 'Someone', '2027-01-15', '00000000-0000-0000-0000-0000000000b1') $$,
+  $$ insert into public.quality_actions (title, process, source, pfmea_row_id, owner_name, due_date, created_by)
+     values ('PFMEA row on an audit action', 'Receiving', 'audit', 'row-3', 'Someone', '2027-01-15', '00000000-0000-0000-0000-0000000000b1') $$,
   '23514', null, 'only PFMEA actions can point at a PFMEA row');
 
 select throws_ok(

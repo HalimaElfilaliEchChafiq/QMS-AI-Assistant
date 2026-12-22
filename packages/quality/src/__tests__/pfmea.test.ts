@@ -4,6 +4,7 @@ import {
   PFMEA_DRAFT_JSON_SCHEMA,
   repairDraftRow,
   validatePfmeaRows,
+  withRowIds,
 } from '../pfmea';
 
 const valid = {
@@ -214,5 +215,44 @@ describe('validatePfmeaRows: results of the action', () => {
     expect(
       validatePfmeaRows([{ ...valid, completionDate: '10/02/2027' }]).invalid,
     ).toHaveLength(1);
+  });
+});
+
+describe('row ids', () => {
+  const ID = '3f2b8c1e-5d4a-4e7b-9c1d-2a6f8e0b7c54';
+
+  it('keeps a valid row id through validation', () => {
+    const { rows } = validatePfmeaRows([{ ...valid, id: ID }]);
+    expect(rows[0]?.id).toBe(ID);
+  });
+
+  it('rejects an id that is not a UUID', () => {
+    const { invalid } = validatePfmeaRows([{ ...valid, id: 'row 1' }]);
+    expect(invalid[0]?.issues[0]?.path).toBe('id');
+  });
+
+  it('keeps existing ids and gives new rows a fresh one', () => {
+    let n = 0;
+    const next = () => `new-${++n}`;
+    const out = withRowIds([{ id: 'a' }, {}, { id: 'b' }, {}], next);
+    expect(out.map((r) => r.id)).toEqual(['a', 'new-1', 'b', 'new-2']);
+  });
+
+  it('gives a duplicated id to the first row only', () => {
+    let n = 0;
+    const out = withRowIds([{ id: 'a' }, { id: 'a' }], () => `new-${++n}`);
+    expect(out.map((r) => r.id)).toEqual(['a', 'new-1']);
+  });
+
+  it('generates distinct UUIDs by default', () => {
+    const out = withRowIds([{}, {}, {}]);
+    expect(new Set(out.map((r) => r.id)).size).toBe(3);
+    for (const row of out) expect(row.id).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('does not change the rows it is given', () => {
+    const input = [{ id: undefined as string | undefined, x: 1 }];
+    withRowIds(input);
+    expect(input[0]?.id).toBeUndefined();
   });
 });

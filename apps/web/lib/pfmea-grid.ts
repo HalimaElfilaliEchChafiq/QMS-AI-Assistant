@@ -62,7 +62,11 @@ export type PfmeaField =
   | PfmeaRevisedRatingField;
 
 /** One grid row while it is being edited: ratings are kept as typed. */
-export type EditableRow = { key: string } & Record<PfmeaField, string>;
+/** `id` is the stored row id ('' for a row not saved yet); `key` is the React key. */
+export type EditableRow = { key: string; id: string } & Record<
+  PfmeaField,
+  string
+>;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -179,6 +183,7 @@ export function needsAction(
 export function toEditable(row: PfmeaDraftRow, key: string): EditableRow {
   return {
     key,
+    id: row.id ?? '',
     processStep: row.processStep,
     processFunction: row.processFunction,
     failureMode: row.failureMode,
@@ -216,6 +221,7 @@ export function fromRaw(raw: unknown, key: string): EditableRow {
       ? (repaired as Record<string, unknown>)
       : {};
   const row = emptyRow(key);
+  if (typeof source.id === 'string') row.id = source.id;
   for (const field of [
     ...PFMEA_TEXT_FIELDS,
     ...PFMEA_RATING_FIELDS,
@@ -242,6 +248,7 @@ export function toDraft(
   const optionalRating = (v: string) =>
     v.trim() === '' ? undefined : rating(v);
   return {
+    id: optional(row.id),
     processStep: row.processStep.trim(),
     processFunction: row.processFunction.trim(),
     failureMode: row.failureMode.trim(),
@@ -268,6 +275,7 @@ export function toDraft(
 export function emptyRow(key: string, processStep = ''): EditableRow {
   return {
     key,
+    id: '',
     processStep,
     processFunction: '',
     failureMode: '',
