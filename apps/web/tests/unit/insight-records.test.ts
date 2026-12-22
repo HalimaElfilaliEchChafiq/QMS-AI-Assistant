@@ -45,22 +45,30 @@ describe('linkedRecords', () => {
 });
 
 describe('groupByDay', () => {
-  it('starts a new group when the local day changes and keeps undated items apart', () => {
-    const at = (y: number, m: number, d: number, h: number) =>
-      new Date(y, m - 1, d, h).toISOString();
+  it('groups by the plant calendar day and keeps undated items apart', () => {
     const items = [
-      { id: 1, created_at: at(2026, 12, 22, 15) },
-      { id: 2, created_at: at(2026, 12, 22, 9) },
-      { id: 3, created_at: at(2026, 12, 20, 9) },
-      { id: 4, created_at: null },
+      // 23:30 UTC on 22 Dec is 00:30 on 23 Dec in Berlin.
+      { id: 1, created_at: '2026-12-22T23:30:00Z' },
+      { id: 2, created_at: '2026-12-22T15:00:00Z' },
+      { id: 3, created_at: '2026-12-22T08:00:00Z' },
+      { id: 4, created_at: '2026-12-20T09:00:00Z' },
+      { id: 5, created_at: null },
     ];
     expect(
-      groupByDay(items).map((g) => [g.day, g.items.map((i) => i.id)]),
+      groupByDay(items, 'Europe/Berlin').map((g) => [
+        g.day,
+        g.items.map((i) => i.id),
+      ]),
     ).toEqual([
-      ['2026-12-22', [1, 2]],
-      ['2026-12-20', [3]],
-      [null, [4]],
+      ['2026-12-23', [1]],
+      ['2026-12-22', [2, 3]],
+      ['2026-12-20', [4]],
+      [null, [5]],
     ]);
+    expect(groupByDay(items, 'UTC')[0]).toEqual({
+      day: '2026-12-22',
+      items: items.slice(0, 3),
+    });
   });
 });
 

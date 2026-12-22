@@ -118,6 +118,21 @@ describe('PUT /api/qms/pfmea/:id', () => {
     expect(body.rows.map((r) => r.id)).toEqual(ids);
   });
 
+  it('refuses a completion date after today and writes nothing', async () => {
+    state.user = { id: OWNER };
+    state.rows.pfmea_reports = { id: ID };
+    const res = await put({
+      rows: [
+        { ...row, actionStatus: 'completed', completionDate: '2999-01-01' },
+      ],
+    });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toMatch(
+      /after today/,
+    );
+    expect(adminWrites()).toHaveLength(0);
+  });
+
   it('rejects invalid rows with the issues and writes nothing', async () => {
     state.user = { id: OWNER };
     state.rows.pfmea_reports = { id: ID };

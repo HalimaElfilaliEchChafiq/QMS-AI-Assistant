@@ -16,10 +16,10 @@ import {
 } from '@kit/llm/providers';
 
 import { type EightDReport, EightDReportSchema } from './eight-d';
-import { pfmeaDraftRowSchema } from './pfmea';
+import { pfmeaDraftRowObject } from './pfmea';
 
 /** A stored PFMEA row: the AP was computed by computeActionPriority when it was saved. */
-const StoredPfmeaRowSchema = pfmeaDraftRowSchema.extend({
+const StoredPfmeaRowSchema = pfmeaDraftRowObject.extend({
   actionPriority: z.enum(['H', 'M', 'L']),
 });
 

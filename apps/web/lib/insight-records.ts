@@ -3,6 +3,7 @@
  * written by @kit/quality/insights (buildEvidence): "8D-2026-017",
  * "Action: <title>" and "PFMEA <process>, <step>".
  */
+import { PLANT_TIME_ZONE, todayIso } from '~/components/quality/format';
 
 export type RecordKind = '8D' | 'Action' | 'PFMEA';
 
@@ -36,15 +37,15 @@ export function linkedRecords(value: unknown): string[] {
     : [];
 }
 
-/** Groups items by calendar day of `created_at` (local time), keeping their order. */
+/** Groups items by the plant's calendar day of `created_at`, keeping their order. */
 export function groupByDay<T extends { created_at: string | null }>(
   items: readonly T[],
+  timeZone: string = PLANT_TIME_ZONE,
 ): { day: string | null; items: T[] }[] {
   const groups: { day: string | null; items: T[] }[] = [];
   for (const item of items) {
-    const d = item.created_at ? new Date(item.created_at) : null;
-    const day = d
-      ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    const day = item.created_at
+      ? todayIso(new Date(item.created_at), timeZone)
       : null;
     const last = groups.at(-1);
     if (last && last.day === day) last.items.push(item);

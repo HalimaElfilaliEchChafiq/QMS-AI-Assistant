@@ -13,11 +13,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { getConfiguredApTable } from '@kit/quality/ap-table-loader';
-import { validatePfmeaRows, withRowIds } from '@kit/quality/pfmea';
+import {
+  futureCompletionIssues,
+  validatePfmeaRows,
+  withRowIds,
+} from '@kit/quality/pfmea';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
+import { todayIso } from '~/components/quality/format';
 import { recordAudit } from '~/lib/audit-trail';
 import type { Json } from '~/lib/database.types';
 import { rowsToMarkdown } from '~/lib/pfmea-grid';
@@ -80,6 +85,13 @@ export async function PUT(
       { status: 400 },
     );
   }
+
+  const future = futureCompletionIssues(validation.rows, todayIso());
+  if (future.length > 0)
+    return NextResponse.json(
+      { error: future[0]!.message, issues: future },
+      { status: 400 },
+    );
 
   // Rows keep their id across saves, so an action that cites a row still finds it.
   const rows = withRowIds(validation.rows);

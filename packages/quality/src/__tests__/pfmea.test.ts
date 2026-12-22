@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  COMPLETED_NEEDS_DATE,
   PFMEA_DRAFT_JSON_SCHEMA,
+  futureCompletionIssues,
+  isCalendarDate,
   repairDraftRow,
   validatePfmeaRows,
   withRowIds,
@@ -254,5 +257,57 @@ describe('row ids', () => {
     const input = [{ id: undefined as string | undefined, x: 1 }];
     withRowIds(input);
     expect(input[0]?.id).toBeUndefined();
+  });
+});
+
+describe('step 6 dates', () => {
+  it('accepts real calendar dates only', () => {
+    expect(isCalendarDate('2028-02-29')).toBe(true);
+    expect(isCalendarDate('2026-02-29')).toBe(false);
+    expect(isCalendarDate('2026-02-31')).toBe(false);
+    expect(isCalendarDate('2026-13-01')).toBe(false);
+    expect(isCalendarDate('2026-1-01')).toBe(false);
+  });
+
+  it('flags an impossible target date', () => {
+    const { invalid } = validatePfmeaRows([
+      { ...valid, targetDate: '2026-02-31' },
+    ]);
+    expect(invalid[0]?.issues[0]).toMatchObject({
+      path: 'targetDate',
+      message: 'Not a calendar date',
+    });
+  });
+
+  it('needs a completion date when the action is completed', () => {
+    const { invalid, rows } = validatePfmeaRows([
+      { ...valid, actionStatus: 'completed' },
+      { ...valid, actionStatus: 'completed', completionDate: '2026-12-01' },
+    ]);
+    expect(invalid.map((r) => r.index)).toEqual([0]);
+    expect(invalid[0]?.issues[0]).toMatchObject({
+      path: 'completionDate',
+      message: COMPLETED_NEEDS_DATE,
+    });
+    expect(rows).toHaveLength(1);
+  });
+
+  it('reports completion dates after today', () => {
+    expect(
+      futureCompletionIssues(
+        [
+          { completionDate: '2026-12-22' },
+          { completionDate: '2026-12-23' },
+          { completionDate: undefined },
+        ],
+        '2026-12-22',
+      ),
+    ).toEqual([
+      {
+        index: 1,
+        path: 'completionDate',
+        message: 'Completion date 2026-12-23 is after today',
+      },
+    ]);
   });
 });

@@ -22,10 +22,21 @@ const rating = z.number().int().min(RATING_MIN).max(RATING_MAX);
 export const PFMEA_MAX_TEXT = 1000;
 const text = z.string().trim().min(1).max(PFMEA_MAX_TEXT);
 const optionalText = z.string().trim().max(PFMEA_MAX_TEXT).optional();
+/** True for a real calendar date written YYYY-MM-DD ("2026-02-31" is not one). */
+export function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return (
+    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+  );
+}
 const isoDate = z
   .union([
     z.literal(''),
-    z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
+    z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
+      .refine(isCalendarDate, 'Not a calendar date'),
   ])
   .optional();
 
@@ -46,8 +57,8 @@ export const PFMEA_ACTION_STATUS_LABEL: Record<PfmeaActionStatus, string> = {
   not_implemented: 'Not implemented',
 };
 
-/** What the model is asked to produce for one failure chain. */
-export const pfmeaDraftRowSchema = z.object({
+/** One failure chain, without the cross-field rules (extend this one). */
+export const pfmeaDraftRowObject = z.object({
   // Stable row id, kept across saves so an action can cite the row even after
   // rows are added, deleted or reordered. Assigned by the server (withRowIds).
   id: z.string().uuid().optional(),
@@ -77,7 +88,43 @@ export const pfmeaDraftRowSchema = z.object({
   revisedDetection: rating.optional(),
 });
 
+export const COMPLETED_NEEDS_DATE =
+  'A completed action needs its completion date';
+
+/** What the model is asked to produce for one failure chain, with the cross-field rules. */
+export const pfmeaDraftRowSchema = pfmeaDraftRowObject.superRefine(
+  (row, ctx) => {
+    if (row.actionStatus === 'completed' && !row.completionDate)
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['completionDate'],
+        message: COMPLETED_NEEDS_DATE,
+      });
+  },
+);
+
 export type PfmeaDraftRow = z.infer<typeof pfmeaDraftRowSchema>;
+
+/**
+ * Completion dates after `today` (the plant's date, YYYY-MM-DD): an action
+ * cannot have been completed in the future.
+ */
+export function futureCompletionIssues(
+  rows: ReadonlyArray<Pick<PfmeaDraftRow, 'completionDate'>>,
+  today: string,
+): RowIssue[] {
+  return rows.flatMap((row, index) =>
+    row.completionDate && row.completionDate > today
+      ? [
+          {
+            index,
+            path: 'completionDate',
+            message: `Completion date ${row.completionDate} is after today`,
+          },
+        ]
+      : [],
+  );
+}
 
 export interface PfmeaRow extends PfmeaDraftRow {
   actionPriority: ActionPriority;

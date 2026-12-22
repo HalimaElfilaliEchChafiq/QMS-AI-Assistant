@@ -32,7 +32,7 @@ import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
-import { formatDateTime } from '~/components/quality/format';
+import { formatDateTime, todayIso } from '~/components/quality/format';
 import { recordAudit } from '~/lib/audit-trail';
 
 const EXPORT_FORMAT_LABEL = {
@@ -782,7 +782,7 @@ export async function POST(request: NextRequest) {
           product: sanitizeText(record.product),
           pfmeaId: String(record.id),
           startDate: String(record.created_at).slice(0, 10),
-          revisionDate: new Date().toISOString().slice(0, 10),
+          revisionDate: todayIso(),
           customer: headerField(header?.customer),
           team: headerField(header?.team),
           responsibility: headerField(header?.responsibility),

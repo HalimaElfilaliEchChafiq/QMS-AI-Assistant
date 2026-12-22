@@ -42,6 +42,7 @@ import {
   Tr,
   nextSort,
 } from '~/components/quality/table';
+import { daysBetween } from '~/lib/cockpit';
 
 type Criticality = 'low' | 'medium' | 'high';
 
@@ -69,21 +70,12 @@ const CRITICALITIES: { value: Criticality; label: string; reads: string }[] = [
 const RANK: Record<Criticality, number> = { low: 0, medium: 1, high: 2 };
 /** Documents due for review within this many days are flagged. */
 const REVIEW_WARNING_DAYS = 30;
-const DAY_MS = 86_400_000;
-
 /** Splits "PR-QA-07 Measurement System Analysis" into its document code and title. */
 function splitCode(title: string): { code: string | null; name: string } {
   const match = /^([A-Z]{2,4}(?:-[A-Z0-9]+)+)\s+(.+)$/.exec(title);
   return match
     ? { code: match[1]!, name: match[2]! }
     : { code: null, name: title };
-}
-
-function daysUntil(iso: string, today: string): number {
-  return Math.round(
-    (Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) /
-      DAY_MS,
-  );
 }
 
 type SortKey = 'title' | 'type' | 'criticality' | 'owner' | 'review';
@@ -657,7 +649,7 @@ export default function AdminDocumentsPage() {
                   rows.map((doc) => {
                     const { code, name } = splitCode(doc.title);
                     const left = doc.review_due
-                      ? daysUntil(doc.review_due, today)
+                      ? daysBetween(today, doc.review_due)
                       : null;
                     return (
                       <Tr key={doc.id} className="group/row h-9">

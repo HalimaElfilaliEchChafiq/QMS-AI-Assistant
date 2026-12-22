@@ -14,10 +14,14 @@ import {
   computeActionPriority,
 } from '@kit/quality/action-priority';
 import {
+  COMPLETED_NEEDS_DATE,
   type PfmeaDraftRow,
   type PfmeaRow,
+  isCalendarDate,
   repairDraftRow,
 } from '@kit/quality/pfmea';
+
+import { todayIso } from '~/components/quality/format';
 
 export const PFMEA_TEXT_FIELDS = [
   'processStep',
@@ -162,8 +166,18 @@ function computeRowProblems(
       problems[field] = `Whole number ${RATING_MIN} to ${RATING_MAX}`;
   }
   for (const field of ['targetDate', 'completionDate'] as const) {
-    if (row[field].trim() !== '' && !ISO_DATE.test(row[field].trim()))
+    const value = row[field].trim();
+    if (value !== '' && !ISO_DATE.test(value))
       problems[field] = 'Use YYYY-MM-DD';
+    else if (value !== '' && !isCalendarDate(value))
+      problems[field] = 'Not a calendar date';
+  }
+  const completion = row.completionDate.trim();
+  if (!problems.completionDate) {
+    if (row.actionStatus === 'completed' && completion === '')
+      problems.completionDate = COMPLETED_NEEDS_DATE;
+    else if (completion !== '' && completion > todayIso())
+      problems.completionDate = 'After today';
   }
   return problems;
 }

@@ -336,3 +336,25 @@ describe('isActionOverdue', () => {
     ).toBe(false);
   });
 });
+
+describe('rowProblems on step 6 dates', () => {
+  const base = () => toEditable(DRAFT, 'k');
+
+  it('flags an impossible date and a completed action without a date', () => {
+    expect(
+      rowProblems({ ...base(), targetDate: '2026-02-31' }).targetDate,
+    ).toBe('Not a calendar date');
+    expect(
+      rowProblems({ ...base(), actionStatus: 'completed' }).completionDate,
+    ).toMatch(/completion date/);
+  });
+
+  it('flags a completion date after today', () => {
+    expect(
+      rowProblems({ ...base(), completionDate: '2999-01-01' }).completionDate,
+    ).toBe('After today');
+    expect(
+      rowProblems({ ...base(), completionDate: '2020-01-01' }).completionDate,
+    ).toBeUndefined();
+  });
+});

@@ -21,6 +21,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 
+import { todayIso } from '~/components/quality/format';
 import { recordAudit } from '~/lib/audit-trail';
 import { toCsv } from '~/lib/csv';
 import { adminOrResponse } from '~/lib/server/verify-admin-api';
@@ -178,7 +179,7 @@ export async function GET(request: NextRequest) {
         action: 'audit_trail_export',
         summary: `Exported ${logs.length} of ${count ?? logs.length} audit trail entries as CSV`,
       });
-      const day = new Date().toISOString().slice(0, 10);
+      const day = todayIso();
       return new NextResponse(body, {
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',

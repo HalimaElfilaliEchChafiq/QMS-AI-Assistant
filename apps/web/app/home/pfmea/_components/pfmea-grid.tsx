@@ -46,7 +46,7 @@ import { Input } from '@kit/ui/input';
 import { cn } from '@kit/ui/utils';
 
 import { ApBadge, apLabel } from '~/components/quality/ap-badge';
-import { formatDate } from '~/components/quality/format';
+import { formatDate, todayIso } from '~/components/quality/format';
 import { type StatusTone, statusToneClass } from '~/components/quality/pills';
 import { AP_ORDER } from '~/lib/cockpit';
 import {
@@ -580,7 +580,7 @@ export function PfmeaGrid({
     [apTable],
   );
   // Local calendar date; a target date is overdue from the day after it.
-  const [today] = useState(() => new Date().toLocaleDateString('en-CA'));
+  const [today] = useState(() => todayIso());
   const apOf = useCallback(
     (row: EditableRow) => rowActionPriority(row, apTable),
     [apTable],
