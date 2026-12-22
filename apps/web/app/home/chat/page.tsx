@@ -17,6 +17,8 @@ import type {
   Source,
 } from '~/components/chat/types';
 
+import { readChatStream } from '@kit/llm/chat-stream';
+
 /**
  * -------------------------------------------------------
  * Chat Page — Main orchestrator
@@ -38,6 +40,8 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [sending, setSending] = useState(false);
+  /** True once the streamed answer has started, so its bubble replaces the progress indicator. */
+  const [answering, setAnswering] = useState(false);
   const [loadingSessions, setLoadingSessions] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -138,6 +142,13 @@ export default function ChatPage() {
   }, []);
 
   // ── Send message ───────────────────────────────────────────────────────────
+  const appendError = useCallback((content: string) => {
+    setMessages((prev) => [
+      ...prev,
+      { id: `err-${Date.now()}`, role: 'assistant', content, sources: [], confidenceLevel: 'low', createdAt: new Date().toISOString() },
+    ]);
+  }, []);
+
   const handleSend = useCallback(async () => {
     const text = inputValue.trim();
     if (!text || sending) return;
@@ -168,6 +179,7 @@ export default function ChatPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          stream: true,
           message: text,
           sessionId: activeSessionId,
           languageMode,
@@ -184,56 +196,55 @@ export default function ChatPage() {
         }),
       });
 
-      const data = await res.json();
+      if (!res.ok || !res.body) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        appendError(`Error: ${data.error || 'Failed to get response'}`);
+        return;
+      }
 
-      if (res.ok) {
-        // If new session was created, update state
-        if (!activeSessionId && data.sessionId) {
-          setActiveSessionId(data.sessionId);
-          fetchSessions();
+      // Streamed answer (protocol: @kit/llm/chat-stream).
+      const assistantId = `resp-${Date.now()}`;
+      for await (const e of readChatStream(res.body)) {
+        if (e.event === 'meta') {
+          if (!activeSessionId && e.data.sessionId) {
+            setActiveSessionId(e.data.sessionId);
+            fetchSessions();
+          }
+          setAnswering(true);
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: assistantId,
+              role: 'assistant',
+              content: '',
+              sources: (e.data.sources as Source[]) || [],
+              confidenceLevel: e.data.confidenceLevel,
+              createdAt: new Date().toISOString(),
+            },
+          ]);
+        } else if (e.event === 'delta') {
+          const { text: fragment } = e.data;
+          setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, content: m.content + fragment } : m)));
+        } else if (e.event === 'done') {
+          const { id, createdAt } = e.data;
+          setMessages((prev) =>
+            prev.map((m) => (m.id === assistantId ? { ...m, id: id ?? m.id, createdAt: createdAt ?? m.createdAt } : m)),
+          );
+        } else {
+          appendError(`Error: ${e.data.message}`);
         }
-
-        // Add assistant response
-        const assistantMsg: ChatMessage = {
-          id: data.message.id || `resp-${Date.now()}`,
-          role: 'assistant',
-          content: data.message.content,
-          sources: data.message.sources || [],
-          confidenceLevel: data.message.confidenceLevel,
-          createdAt: data.message.createdAt || new Date().toISOString(),
-        };
-        setMessages((prev) => [...prev, assistantMsg]);
-      } else {
-        // Show error as assistant message
-        const errorMsg: ChatMessage = {
-          id: `err-${Date.now()}`,
-          role: 'assistant',
-          content: `Error: ${data.error || 'Failed to get response'}`,
-          sources: [],
-          confidenceLevel: 'low',
-          createdAt: new Date().toISOString(),
-        };
-        setMessages((prev) => [...prev, errorMsg]);
       }
     } catch {
-      const errorMsg: ChatMessage = {
-        id: `err-${Date.now()}`,
-        role: 'assistant',
-        content:
-          'Network error. Check your connection and try again.',
-        sources: [],
-        confidenceLevel: 'low',
-        createdAt: new Date().toISOString(),
-      };
-      setMessages((prev) => [...prev, errorMsg]);
+      appendError('Network error. Check your connection and try again.');
     } finally {
       setSending(false);
+      setAnswering(false);
       // Clean up preview URLs
       currentAttachments.forEach((att) => {
         if (att.previewUrl) URL.revokeObjectURL(att.previewUrl);
       });
     }
-  }, [inputValue, sending, activeSessionId, languageMode, fetchSessions, attachments]);
+  }, [inputValue, sending, activeSessionId, languageMode, fetchSessions, attachments, appendError]);
 
   // ── Auto-scroll ────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -303,7 +314,7 @@ export default function ChatPage() {
                   <MessageBubble msg={msg} />
                 </div>
               ))}
-              {sending && (
+              {sending && !answering && (
                 <div className="flex gap-3">
                   <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 text-xs font-bold text-white">
                     AI

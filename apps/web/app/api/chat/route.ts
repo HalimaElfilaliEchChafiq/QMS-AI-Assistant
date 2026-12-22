@@ -11,7 +11,8 @@
  *   4. Check anti-hallucination guard
  *   5. Calculate confidence score
  *   6. Build prompt (procedural + context + memory)
- *   7. Call LLM
+ *   7. Call LLM (streamed as server-sent events when the body has
+ *      `stream: true`; protocol in @kit/llm/chat-stream)
  *   8. Persist message + sources + confidence
  *   9. Extract semantic memory (fire-and-forget)
  *  10. Log to audit_trail
@@ -21,6 +22,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { decideAbstention } from '@kit/llm/abstention';
+import { CHAT_STREAM_CONTENT_TYPE, type ChatStreamEvent, encodeChatEvent } from '@kit/llm/chat-stream';
 import { getAbstentionModel } from '@kit/llm/abstention-loader';
 import { confidenceFromDecision } from '@kit/llm/confidence';
 import { createLLMProvider } from '@kit/llm/client';
@@ -68,6 +70,7 @@ export async function POST(request: NextRequest) {
       languageMode = 'source_language',
       attachmentContext,
       attachmentName,
+      stream = false,
     } = body as {
       message: string;
       sessionId?: string;
@@ -76,6 +79,8 @@ export async function POST(request: NextRequest) {
       attachmentContext?: string;
       /** Phase 6: name of the attached file */
       attachmentName?: string;
+      /** Stream the answer as server-sent events instead of one JSON response. */
+      stream?: boolean;
     };
 
     if (!message || !message.trim()) {
@@ -180,41 +185,90 @@ export async function POST(request: NextRequest) {
 
     // 10. Call LLM
     const llm = await createLLMProvider();
-    const llmResponse = await llm.chat([
-      { role: 'system', content: finalSystemPrompt },
-      { role: 'user', content: message },
-    ]);
+    const llmMessages = [
+      { role: 'system' as const, content: finalSystemPrompt },
+      { role: 'user' as const, content: message },
+    ];
 
-    // 11. Persist assistant response
-    const { data: assistantMsg } = await adminClient
-      .from('chat_messages')
-      .insert({
-        session_id: sessionId,
-        role: 'assistant',
-        content: llmResponse.content,
-        sources: JSON.stringify(sources),
-        confidence_level: confidenceResult.level,
-      })
-      .select('id, created_at')
-      .single();
+    // 11-13. Persist the answer, audit, extract memory (shared by both response modes)
+    const finish = async (content: string) => {
+      const { data: assistantMsg } = await adminClient
+        .from('chat_messages')
+        .insert({
+          session_id: sessionId,
+          role: 'assistant',
+          content,
+          sources: JSON.stringify(sources),
+          confidence_level: confidenceResult.level,
+        })
+        .select('id, created_at')
+        .single();
 
-    // 12. Audit trail (fire-and-forget)
-    adminClient
-      .from('audit_trail')
-      .insert({
-        user_id: user.id,
-        action: 'chat_query',
-        query: message.slice(0, 500),
-      })
-      .then(() => { });
+      adminClient
+        .from('audit_trail')
+        .insert({
+          user_id: user.id,
+          action: 'chat_query',
+          query: message.slice(0, 500),
+        })
+        .then(() => { });
 
-    // 13. Semantic memory extraction (fire-and-forget)
-    extractAndStoreSemanticFacts(
-      adminClient,
-      user.id,
-      message,
-      llmResponse.content,
-    ).catch(() => { });
+      extractAndStoreSemanticFacts(adminClient, user.id, message, content).catch(() => { });
+      return assistantMsg;
+    };
+
+    if (stream) {
+      const resolvedSessionId = sessionId as string;
+      const encoder = new TextEncoder();
+      // Set when the client goes away; writing to a cancelled stream would throw.
+      let cancelled = false;
+      const body = new ReadableStream<Uint8Array>({
+        cancel() {
+          cancelled = true;
+        },
+        async start(controller) {
+          const send = (e: ChatStreamEvent) => {
+            if (!cancelled) controller.enqueue(encoder.encode(encodeChatEvent(e)));
+          };
+          send({
+            event: 'meta',
+            data: {
+              sessionId: resolvedSessionId,
+              sources,
+              confidenceLevel: confidenceResult.level,
+              confidenceScore: confidenceResult.score,
+              abstentionMethod: abstention.method,
+            },
+          });
+          try {
+            let content = '';
+            for await (const e of llm.chatStream(llmMessages, { signal: request.signal })) {
+              if (e.type === 'delta') {
+                content += e.text;
+                send({ event: 'delta', data: { text: e.text } });
+              } else {
+                content = e.response.content;
+              }
+            }
+            const stored = await finish(content);
+            send({ event: 'done', data: { id: stored?.id ?? null, createdAt: stored?.created_at ?? null } });
+          } catch (err) {
+            if (!request.signal.aborted && !cancelled) {
+              console.error('[API /api/chat] Stream error:', err);
+              send({ event: 'error', data: { message: 'The answer could not be completed. Try again.' } });
+            }
+          } finally {
+            if (!cancelled) controller.close();
+          }
+        },
+      });
+      return new Response(body, {
+        headers: { 'Content-Type': CHAT_STREAM_CONTENT_TYPE, 'Cache-Control': 'no-cache, no-transform' },
+      });
+    }
+
+    const llmResponse = await llm.chat(llmMessages);
+    const assistantMsg = await finish(llmResponse.content);
 
     // 14. Return response
     return NextResponse.json({

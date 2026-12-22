@@ -19,7 +19,8 @@
         "./procedural-rules": "./src/procedural-rules.ts",
         "./providers": "./src/providers.ts",
         "./url-allowlist": "./src/url-allowlist.ts",
-        "./abstention-loader": "./src/abstention-loader.ts"
+        "./abstention-loader": "./src/abstention-loader.ts",
+        "./chat-stream": "./src/chat-stream.ts"
     },
     "devDependencies": {
         "@kit/eslint-config": "workspace:*",

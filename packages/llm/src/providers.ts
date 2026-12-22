@@ -9,6 +9,16 @@
  *  - Ollama /api/chat with `format` = JSON schema (structured outputs).
  *  - OpenAI-compatible /chat/completions with response_format json_schema.
  *  - Anthropic /v1/messages, header anthropic-version 2023-06-01.
+ *
+ * Streaming wire formats verified on 2026-12-22 against the official docs:
+ *  - Ollama: NDJSON, one `{message: {content}, done}` object per line; the
+ *    final line has `done: true`, `prompt_eval_count` and `eval_count`.
+ *  - OpenAI-compatible: SSE `data:` lines with `choices[0].delta.content`,
+ *    ended by `data: [DONE]`; `stream_options.include_usage` adds a last
+ *    chunk with `usage` and empty `choices`.
+ *  - Anthropic: SSE events `message_start` (usage.input_tokens),
+ *    `content_block_delta` (delta.text_delta), `message_delta`
+ *    (cumulative usage.output_tokens), `message_stop`, `ping`, `error`.
  */
 
 export type ChatRole = 'system' | 'user' | 'assistant';
@@ -37,10 +47,19 @@ export interface ChatResponse {
 
 export type ProviderName = 'ollama' | 'openai_compatible' | 'anthropic';
 
+/** A streamed answer: text deltas, then one `done` event with the full response. */
+export type StreamEvent = { type: 'delta'; text: string } | { type: 'done'; response: ChatResponse };
+
 export interface LLMProvider {
   readonly name: ProviderName;
   readonly model: string;
   chat(messages: ChatMessage[], options?: ChatOptions): Promise<ChatResponse>;
+  /**
+   * Streams the answer. Connection and retryable HTTP errors are retried
+   * before the first delta only; once text has been emitted an error ends
+   * the stream, so a caller never receives duplicated text.
+   */
+  chatStream(messages: ChatMessage[], options?: Omit<ChatOptions, 'jsonSchema'>): AsyncGenerator<StreamEvent, void, undefined>;
 }
 
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
@@ -53,6 +72,8 @@ export interface CallMetrics {
   outputTokens: number | null;
   attempt: number;
   ok: boolean;
+  /** Streaming calls only: time from request to first text delta. */
+  timeToFirstTokenMs?: number;
 }
 
 export type MetricsSink = (m: CallMetrics) => void;
@@ -81,6 +102,17 @@ export class ProviderHttpError extends Error {
   }
   get retryable(): boolean {
     return RETRYABLE_STATUS.has(this.status);
+  }
+}
+
+/** The provider sent a malformed stream, or reported an error inside it. */
+export class ProviderStreamError extends Error {
+  constructor(
+    readonly provider: ProviderName,
+    message: string,
+  ) {
+    super(`${provider} stream failed: ${message}`);
+    this.name = 'ProviderStreamError';
   }
 }
 
@@ -158,7 +190,80 @@ abstract class BaseProvider implements LLMProvider {
     }
   }
 
+  /** Request body and URL for a streaming call. */
+  protected abstract streamRequest(messages: ChatMessage[], options: ChatOptions): { url: string; body: unknown; headers: Record<string, string> };
+
+  /** Turns one framed message of the stream into text and usage updates. */
+  protected abstract parseStreamMessage(data: string): StreamUpdate;
+
+  /** How the stream is framed: one JSON object per line, or server-sent events. */
+  protected abstract readonly framing: 'ndjson' | 'sse';
+
+  async *chatStream(messages: ChatMessage[], options: Omit<ChatOptions, 'jsonSchema'> = {}): AsyncGenerator<StreamEvent, void, undefined> {
+    for (let attempt = 1; ; attempt++) {
+      const started = performance.now();
+      let firstTokenAt: number | undefined;
+      const usage: Usage = { model: this.model, inputTokens: null, outputTokens: null };
+      let content = '';
+      try {
+        const { url, body, headers } = this.streamRequest(messages, options);
+        const response = await this.post(url, body, headers, options.signal);
+        if (!response.body) throw new ProviderStreamError(this.name, 'response has no body');
+        let finished = false;
+        for await (const data of this.readFrames(response.body, options.signal)) {
+          const update = this.parseStreamMessage(data);
+          if (update.model) usage.model = update.model;
+          if (update.inputTokens !== undefined) usage.inputTokens = update.inputTokens;
+          if (update.outputTokens !== undefined) usage.outputTokens = update.outputTokens;
+          if (update.text) {
+            firstTokenAt ??= performance.now();
+            content += update.text;
+            yield { type: 'delta', text: update.text };
+          }
+          if (update.done) {
+            finished = true;
+            break;
+          }
+        }
+        if (!finished) throw new ProviderStreamError(this.name, 'stream ended before completion');
+        const latencyMs = performance.now() - started;
+        const timeToFirstTokenMs = firstTokenAt === undefined ? undefined : firstTokenAt - started;
+        this.onMetrics?.({ provider: this.name, model: usage.model, latencyMs, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, attempt, ok: true, timeToFirstTokenMs });
+        yield { type: 'done', response: { content, model: usage.model, provider: this.name, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, latencyMs } };
+        return;
+      } catch (error) {
+        const latencyMs = performance.now() - started;
+        this.onMetrics?.({ provider: this.name, model: usage.model, latencyMs, inputTokens: null, outputTokens: null, attempt, ok: false });
+        const retryable =
+          (error instanceof ProviderHttpError && error.retryable) || error instanceof ProviderNetworkError;
+        if (content || !retryable || attempt > this.maxRetries || options.signal?.aborted) throw error;
+        await this.sleep(RETRY_BASE_DELAY_MS * 2 ** (attempt - 1), options.signal);
+      }
+    }
+  }
+
+  /** Frames of the body; a broken connection while reading is a network error, as before the response. */
+  private async *readFrames(body: ReadableStream<Uint8Array>, signal?: AbortSignal): AsyncGenerator<string, void, undefined> {
+    const iterator = frames(body, this.framing);
+    for (;;) {
+      let next: IteratorResult<string, void>;
+      try {
+        next = await iterator.next();
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        throw new ProviderNetworkError(this.name, false, { cause: error });
+      }
+      if (next.done) return;
+      yield next.value;
+    }
+  }
+
   protected async postJson(url: string, body: unknown, headers: Record<string, string>, signal?: AbortSignal): Promise<unknown> {
+    const response = await this.post(url, body, headers, signal);
+    return response.json();
+  }
+
+  private async post(url: string, body: unknown, headers: Record<string, string>, signal?: AbortSignal): Promise<Response> {
     const timeout = AbortSignal.timeout(this.timeoutMs);
     let response: Response;
     try {
@@ -173,8 +278,68 @@ abstract class BaseProvider implements LLMProvider {
       throw new ProviderNetworkError(this.name, timeout.aborted, { cause: error });
     }
     if (!response.ok) throw new ProviderHttpError(this.name, response.status, await response.text());
-    return response.json();
+    return response;
   }
+}
+
+interface Usage {
+  model: string;
+  inputTokens: number | null;
+  outputTokens: number | null;
+}
+
+/** What one stream message contributes; absent fields leave the running values unchanged. */
+export interface StreamUpdate {
+  text?: string;
+  model?: string;
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  done?: boolean;
+}
+
+/**
+ * Splits a byte stream into messages: each non-empty line for NDJSON, the
+ * payload of each `data:` line for server-sent events (other SSE fields such
+ * as `event:` are ignored; the JSON payloads carry their own type).
+ */
+export async function* frames(body: ReadableStream<Uint8Array>, framing: 'ndjson' | 'sse'): AsyncGenerator<string, void, undefined> {
+  const decoder = new TextDecoder();
+  const reader = body.getReader();
+  let buffer = '';
+  const emit = function* (line: string) {
+    const trimmed = line.replace(/\r$/, '');
+    if (framing === 'ndjson') {
+      if (trimmed.trim()) yield trimmed;
+    } else if (trimmed.startsWith('data:')) {
+      yield trimmed.slice(5).trimStart();
+    }
+  };
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let newline: number;
+      while ((newline = buffer.indexOf('\n')) >= 0) {
+        yield* emit(buffer.slice(0, newline));
+        buffer = buffer.slice(newline + 1);
+      }
+    }
+    buffer += decoder.decode();
+    if (buffer) yield* emit(buffer);
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+function parseJsonLine(provider: ProviderName, data: string): Record<string, unknown> {
+  try {
+    const value: unknown = JSON.parse(data);
+    if (value && typeof value === 'object') return value as Record<string, unknown>;
+  } catch {
+    // reported below
+  }
+  throw new ProviderStreamError(provider, 'malformed stream message');
 }
 
 // --------------------------------------------------------------------------
@@ -188,22 +353,46 @@ export class OllamaProvider extends BaseProvider {
     this.baseUrl = config.baseUrl.replace(/\/+$/, '');
   }
 
-  protected async request(messages: ChatMessage[], options: ChatOptions) {
-    const data = (await this.postJson(
-      `${this.baseUrl}/api/chat`,
-      {
-        model: this.model,
-        messages,
-        stream: false,
-        ...(options.jsonSchema ? { format: options.jsonSchema } : {}),
-        options: {
-          temperature: options.temperature ?? DEFAULT_TEMPERATURE,
-          ...(options.maxTokens ? { num_predict: options.maxTokens } : {}),
-        },
+  protected readonly framing = 'ndjson' as const;
+
+  private body(messages: ChatMessage[], options: ChatOptions, stream: boolean) {
+    return {
+      model: this.model,
+      messages,
+      stream,
+      ...(options.jsonSchema ? { format: options.jsonSchema } : {}),
+      options: {
+        temperature: options.temperature ?? DEFAULT_TEMPERATURE,
+        ...(options.maxTokens ? { num_predict: options.maxTokens } : {}),
       },
-      {},
-      options.signal,
-    )) as { message?: { content?: string }; model?: string; prompt_eval_count?: number; eval_count?: number };
+    };
+  }
+
+  protected streamRequest(messages: ChatMessage[], options: ChatOptions) {
+    return { url: `${this.baseUrl}/api/chat`, body: this.body(messages, options, true), headers: {} };
+  }
+
+  protected parseStreamMessage(data: string): StreamUpdate {
+    const line = parseJsonLine(this.name, data) as {
+      message?: { content?: unknown };
+      model?: unknown;
+      done?: unknown;
+      error?: unknown;
+      prompt_eval_count?: unknown;
+      eval_count?: unknown;
+    };
+    if (typeof line.error === 'string') throw new ProviderStreamError(this.name, line.error);
+    return {
+      text: typeof line.message?.content === 'string' ? line.message.content : undefined,
+      model: typeof line.model === 'string' ? line.model : undefined,
+      ...(typeof line.prompt_eval_count === 'number' ? { inputTokens: line.prompt_eval_count } : {}),
+      ...(typeof line.eval_count === 'number' ? { outputTokens: line.eval_count } : {}),
+      done: line.done === true,
+    };
+  }
+
+  protected async request(messages: ChatMessage[], options: ChatOptions) {
+    const data = (await this.postJson(`${this.baseUrl}/api/chat`, this.body(messages, options, false), {}, options.signal)) as { message?: { content?: string }; model?: string; prompt_eval_count?: number; eval_count?: number };
     if (typeof data.message?.content !== 'string') throw new Error('Ollama returned no message content');
     return {
       content: data.message.content,
@@ -230,18 +419,50 @@ export class OpenAICompatibleProvider extends BaseProvider {
     this.baseUrl = (config.baseUrl ?? OPENAI_BASE_URL).replace(/\/+$/, '');
   }
 
+  protected readonly framing = 'sse' as const;
+
+  private body(messages: ChatMessage[], options: ChatOptions) {
+    return {
+      model: this.model,
+      messages,
+      temperature: options.temperature ?? DEFAULT_TEMPERATURE,
+      ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
+      ...(options.jsonSchema
+        ? { response_format: { type: 'json_schema', json_schema: { name: 'output', schema: options.jsonSchema, strict: true } } }
+        : {}),
+    };
+  }
+
+  protected streamRequest(messages: ChatMessage[], options: ChatOptions) {
+    return {
+      url: `${this.baseUrl}/chat/completions`,
+      body: { ...this.body(messages, options), stream: true, stream_options: { include_usage: true } },
+      headers: { Authorization: `Bearer ${this.apiKey}` },
+    };
+  }
+
+  protected parseStreamMessage(data: string): StreamUpdate {
+    if (data === '[DONE]') return { done: true };
+    const chunk = parseJsonLine(this.name, data) as {
+      choices?: Array<{ delta?: { content?: unknown } }>;
+      model?: unknown;
+      usage?: { prompt_tokens?: unknown; completion_tokens?: unknown } | null;
+      error?: { message?: unknown };
+    };
+    if (chunk.error) throw new ProviderStreamError(this.name, typeof chunk.error.message === 'string' ? chunk.error.message : 'error event');
+    const text = chunk.choices?.[0]?.delta?.content;
+    return {
+      text: typeof text === 'string' ? text : undefined,
+      model: typeof chunk.model === 'string' ? chunk.model : undefined,
+      ...(typeof chunk.usage?.prompt_tokens === 'number' ? { inputTokens: chunk.usage.prompt_tokens } : {}),
+      ...(typeof chunk.usage?.completion_tokens === 'number' ? { outputTokens: chunk.usage.completion_tokens } : {}),
+    };
+  }
+
   protected async request(messages: ChatMessage[], options: ChatOptions) {
     const data = (await this.postJson(
       `${this.baseUrl}/chat/completions`,
-      {
-        model: this.model,
-        messages,
-        temperature: options.temperature ?? DEFAULT_TEMPERATURE,
-        ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
-        ...(options.jsonSchema
-          ? { response_format: { type: 'json_schema', json_schema: { name: 'output', schema: options.jsonSchema, strict: true } } }
-          : {}),
-      },
+      this.body(messages, options),
       { Authorization: `Bearer ${this.apiKey}` },
       options.signal,
     )) as {
@@ -276,23 +497,59 @@ export class AnthropicProvider extends BaseProvider {
     this.baseUrl = (config.baseUrl ?? ANTHROPIC_BASE_URL).replace(/\/+$/, '');
   }
 
-  protected async request(messages: ChatMessage[], options: ChatOptions) {
+  protected readonly framing = 'sse' as const;
+
+  private body(messages: ChatMessage[], options: ChatOptions) {
     const system = messages.filter((m) => m.role === 'system').map((m) => m.content);
     if (options.jsonSchema) {
       system.push(`Respond with a single JSON object that validates against this JSON schema, and nothing else:\n${JSON.stringify(options.jsonSchema)}`);
     }
-    const data = (await this.postJson(
-      `${this.baseUrl}/v1/messages`,
-      {
-        model: this.model,
-        max_tokens: options.maxTokens ?? ANTHROPIC_DEFAULT_MAX_TOKENS,
-        temperature: options.temperature ?? DEFAULT_TEMPERATURE,
-        ...(system.length ? { system: system.join('\n\n') } : {}),
-        messages: messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role, content: m.content })),
-      },
-      { 'x-api-key': this.apiKey, 'anthropic-version': ANTHROPIC_VERSION },
-      options.signal,
-    )) as {
+    return {
+      model: this.model,
+      max_tokens: options.maxTokens ?? ANTHROPIC_DEFAULT_MAX_TOKENS,
+      temperature: options.temperature ?? DEFAULT_TEMPERATURE,
+      ...(system.length ? { system: system.join('\n\n') } : {}),
+      messages: messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role, content: m.content })),
+    };
+  }
+
+  private get headers() {
+    return { 'x-api-key': this.apiKey, 'anthropic-version': ANTHROPIC_VERSION };
+  }
+
+  protected streamRequest(messages: ChatMessage[], options: ChatOptions) {
+    return { url: `${this.baseUrl}/v1/messages`, body: { ...this.body(messages, options), stream: true }, headers: this.headers };
+  }
+
+  protected parseStreamMessage(data: string): StreamUpdate {
+    const event = parseJsonLine(this.name, data) as {
+      type?: unknown;
+      message?: { model?: unknown; usage?: { input_tokens?: unknown; output_tokens?: unknown } };
+      delta?: { type?: unknown; text?: unknown };
+      usage?: { output_tokens?: unknown };
+      error?: { message?: unknown };
+    };
+    switch (event.type) {
+      case 'message_start':
+        return {
+          model: typeof event.message?.model === 'string' ? event.message.model : undefined,
+          ...(typeof event.message?.usage?.input_tokens === 'number' ? { inputTokens: event.message.usage.input_tokens } : {}),
+        };
+      case 'content_block_delta':
+        return { text: event.delta?.type === 'text_delta' && typeof event.delta.text === 'string' ? event.delta.text : undefined };
+      case 'message_delta':
+        return typeof event.usage?.output_tokens === 'number' ? { outputTokens: event.usage.output_tokens } : {};
+      case 'message_stop':
+        return { done: true };
+      case 'error':
+        throw new ProviderStreamError(this.name, typeof event.error?.message === 'string' ? event.error.message : 'error event');
+      default:
+        return {};
+    }
+  }
+
+  protected async request(messages: ChatMessage[], options: ChatOptions) {
+    const data = (await this.postJson(`${this.baseUrl}/v1/messages`, this.body(messages, options), this.headers, options.signal)) as {
       content?: Array<{ type: string; text?: string }>;
       model?: string;
       usage?: { input_tokens?: number; output_tokens?: number };
