@@ -11,10 +11,10 @@ import {
 import { AppLogo } from '~/components/app-logo';
 import { ProfileAccountDropdownContainer } from '~/components/personal-account-dropdown-container';
 import { navigationConfig } from '~/config/navigation.config';
-import { Tables } from '~/lib/database.types';
+import type { SidebarAccount } from '~/lib/server/load-account';
 
 export function HomeSidebar(props: {
-  account?: Tables<'accounts'>;
+  account?: SidebarAccount;
   user: JwtPayload;
 }) {
   return (
