@@ -35,7 +35,12 @@ function query(table: string) {
     },
     insert: (values: unknown) => {
       state.inserts.push({ table, values });
-      return Promise.resolve({ data: null, error: null });
+      const done = Promise.resolve({ data: null, error: null });
+      // Awaited directly, or chained with .select().single() to read the inserted row.
+      return {
+        then: done.then.bind(done),
+        select: () => ({ single: async () => ({ data: state.rows[table] ?? { id: `${table}-1` }, error: null }) }),
+      };
     },
   };
   return builder;
@@ -44,6 +49,7 @@ function query(table: string) {
 export const serverClientModule = {
   getSupabaseServerClient: () => ({
     auth: { getUser: async () => ({ data: { user: state.user }, error: null }) },
+    from: (table: string) => query(table),
   }),
 };
 

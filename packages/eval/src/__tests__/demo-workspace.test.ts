@@ -46,10 +46,11 @@ describe('demo 8D reports', () => {
 });
 
 describe('demo audit programme', () => {
-  it('plans every process without auditor problems', () => {
+  it('plans every process and covers every clause in scope, with no planning issue', () => {
     const program = planAuditProgram(demoAuditRequest(BASE));
     expect(program.audits.length).toBeGreaterThan(0);
-    expect(program.issues.filter((i) => i.code === 'no-independent-auditor' || i.code === 'no-available-auditor')).toEqual([]);
+    expect(program.audits.every((a) => a.auditorId !== null)).toBe(true);
+    expect(program.issues).toEqual([]);
     expect(program.months[0]).toBe('2026-12');
   });
 });

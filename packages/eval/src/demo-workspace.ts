@@ -228,12 +228,12 @@ export function demoAuditRequest(base: Date): AuditProgramRequest {
     processes: [
       { id: 'MGT', name: 'Management', department: 'Management', ownerId: 'a-okafor', risk: 'medium', clauses: ['4.1', '4.2', '4.4', '5.2', '5.3', '6.1', '6.2', '9.3', '10.3'] },
       { id: 'ENG', name: 'Engineering', department: 'Engineering', ownerId: 'a-nair', risk: 'medium', clauses: ['8.2', '8.3', '8.3.3.3', '6.1'] },
-      { id: 'PUR', name: 'Purchasing', department: 'Purchasing', ownerId: 'o-purchasing', risk: 'medium', clauses: ['8.4', '9.1.2'] },
+      { id: 'PUR', name: 'Purchasing', department: 'Purchasing', ownerId: 'o-daniel-reed', risk: 'medium', clauses: ['8.4', '9.1.2'] },
       { id: 'MCH', name: 'Machining', department: 'Production', ownerId: 'a-weber', risk: 'high', clauses: ['8.5.1', '8.5.1.1', '7.1.5', '7.1.5.1.1', '8.5.6', '9.1.1.1'] },
-      { id: 'ASM', name: 'Assembly', department: 'Production', ownerId: 'o-assembly', risk: 'high', clauses: ['8.5.1', '8.5.1.1', '8.6', '8.7', '8.7.1.4'] },
+      { id: 'ASM', name: 'Assembly', department: 'Production', ownerId: 'o-sofia-marin', risk: 'high', clauses: ['8.5.1', '8.5.1.1', '8.6', '8.7', '8.7.1.4'] },
       { id: 'LOG', name: 'Logistics', department: 'Logistics', ownerId: 'a-brandt', risk: 'low', clauses: ['8.5.2', '7.5'] },
-      { id: 'QA', name: 'Quality assurance', department: 'Quality', ownerId: 'o-quality', risk: 'high', clauses: ['10.2', '10.2.3', '10.2.4', '9.1.1', '7.5'] },
-      { id: 'HR', name: 'Human resources', department: 'HR', ownerId: 'o-hr', risk: 'low', clauses: ['7.2'] },
+      { id: 'QA', name: 'Quality assurance', department: 'Quality', ownerId: 'a-okafor', risk: 'high', clauses: ['10.2', '10.2.3', '10.2.4', '9.1.1', '7.5', '9.2', '9.2.2.3'] },
+      { id: 'HR', name: 'Human resources', department: 'HR', ownerId: 'o-grace-lee', risk: 'low', clauses: ['7.2'] },
     ],
     auditors: [
       { id: 'a-okafor', name: 'Maya Okafor', department: 'Quality', standards: ['ISO9001', 'IATF16949'], maxAuditsPerMonth: 2 },
