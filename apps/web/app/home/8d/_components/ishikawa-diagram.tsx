@@ -14,12 +14,14 @@ const HEAD_X = 960;
 const HEAD_WIDTH = WIDTH - HEAD_X - 24;
 /** Horizontal reach of a bone from the spine to its tip, and the gap between bones. */
 const BONE_RUN = 110;
-const BONE_SPACING = 300;
+const BONE_SPACING = 320;
 /** Room above and below the bone tips for the category labels. */
 const LABEL_MARGIN = 48;
 const LINE_HEIGHT = 16;
-/** Narrower than the default, so 13 px text stops short of the next bone. */
-const CAUSE_CHARS_PER_LINE = 28;
+/** Narrow enough that 13 px text stops at least 20 px short of the next bone's tip. */
+const CAUSE_CHARS_PER_LINE = 24;
+/** Space between the arrowhead and the effect box. */
+const HEAD_GAP = 8;
 
 /**
  * Fishbone diagram rendered from the structured Ishikawa data: six bones
@@ -56,7 +58,7 @@ export function IshikawaDiagram({ data }: { data: Ishikawa }) {
           x2={x}
           y2={spineY}
           className="stroke-border-strong"
-          strokeWidth={1.5}
+          strokeWidth={1}
         />
         <text
           x={tipX}
@@ -123,14 +125,14 @@ export function IshikawaDiagram({ data }: { data: Ishikawa }) {
         x2={HEAD_X}
         y2={spineY}
         className="stroke-foreground"
-        strokeWidth={2}
+        strokeWidth={1.5}
       />
       <polygon
-        points={`${HEAD_X},${spineY - 6} ${HEAD_X + 10},${spineY} ${HEAD_X},${spineY + 6}`}
+        points={`${HEAD_X},${spineY - 5} ${HEAD_X + 8},${spineY} ${HEAD_X},${spineY + 5}`}
         className="fill-foreground"
       />
       <foreignObject
-        x={HEAD_X + 16}
+        x={HEAD_X + 8 + HEAD_GAP}
         y={spineY - 48}
         width={HEAD_WIDTH}
         height={96}

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { ArrowDown, ChevronRight, Minus, PenLine, Plus } from 'lucide-react';
+import { ArrowDown, ChevronRight, PenLine, Plus, X } from 'lucide-react';
 
 import {
   type EightDReport,
@@ -80,10 +80,27 @@ function WhyChain({
             />
             <div
               className={cn(
-                'rounded-md border px-3 py-2.5',
-                i === last && 'border-border-strong bg-surface-sunken',
+                'group/why relative rounded-md border px-3 py-2.5',
+                // The root cause is the result of the chain: a heavy left rule and its own label.
+                i === last &&
+                  'border-border-strong border-l-foreground bg-surface-sunken border-l-[3px]',
               )}
             >
+              {!disabled && chain.steps.length > MIN_WHYS ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      ...chain,
+                      steps: chain.steps.filter((_, k) => k !== i),
+                    })
+                  }
+                  aria-label={`Remove why ${i + 1}`}
+                  className="text-muted-foreground hover:text-danger focus-visible:ring-ring absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-sm opacity-0 group-focus-within/why:opacity-100 group-hover/why:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none pointer-coarse:opacity-100"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              ) : null}
               <div className="grid grid-cols-[4rem_1fr] items-center gap-x-3 gap-y-1.5">
                 <InlineTextField
                   label={`Why ${i + 1}`}
@@ -101,6 +118,7 @@ function WhyChain({
                 />
                 <InlineTextField
                   label={i === last ? 'Root cause' : 'Because'}
+                  strong={i === last}
                   srSuffix={`(why ${i + 1})`}
                   value={step.because}
                   onChange={(because) =>
@@ -134,19 +152,6 @@ function WhyChain({
           >
             <Plus className="mr-1.5 h-4 w-4" aria-hidden />
             Add a why
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={chain.steps.length <= MIN_WHYS}
-            onClick={() =>
-              onChange({ ...chain, steps: chain.steps.slice(0, -1) })
-            }
-            className="text-muted-foreground"
-          >
-            <Minus className="mr-1.5 h-4 w-4" aria-hidden />
-            Remove the last why
           </Button>
         </div>
       ) : null}
@@ -386,13 +391,20 @@ export function RootCauseEditor({
         </details>
       </div>
 
-      <TextAreaField
-        label="How the root causes were verified"
-        placeholder="For example: reproduced the defect with a worn tool on 20 parts"
-        value={d4.verifiedBy}
-        onChange={(verifiedBy) => onChange({ ...d4, verifiedBy })}
-        disabled={disabled}
-      />
+      <section className="grid gap-2 border-t pt-4">
+        <h4 className="text-sm font-semibold">Verification</h4>
+        <p className="text-muted-foreground max-w-prose text-xs">
+          The evidence a customer asks for: the test, trial or data that turned
+          each root cause on and off.
+        </p>
+        <TextAreaField
+          label="How the root causes were verified"
+          placeholder="For example: reproduced the defect with a worn tool on 20 parts"
+          value={d4.verifiedBy}
+          onChange={(verifiedBy) => onChange({ ...d4, verifiedBy })}
+          disabled={disabled}
+        />
+      </section>
     </div>
   );
 }

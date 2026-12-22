@@ -11,7 +11,7 @@ import { cn } from '@kit/ui/utils';
 
 import { formatMonth, formatMonthShort } from '~/components/quality/format';
 import { Panel, PanelEmpty } from '~/components/quality/panel';
-import { Tag, humanise } from '~/components/quality/pills';
+import { LevelPill } from '~/components/quality/pills';
 
 /** Months grouped by year, for the two-row calendar header. */
 function yearGroups(months: string[]): { year: string; span: number }[] {
@@ -115,6 +115,9 @@ export function ProgramIssues({ program }: { program: AuditProgram }) {
   );
 }
 
+/** Highest-risk processes first: IATF 16949 sets their audit frequency by risk. */
+const RISK_RANK = { high: 0, medium: 1, low: 2 } as const;
+
 /** Processes by month: who audits what and when; past months are muted, the current month is marked. */
 export function ProgramCalendar({
   program,
@@ -203,52 +206,54 @@ export function ProgramCalendar({
             </tr>
           </thead>
           <tbody>
-            {request.processes.map((p) => (
-              <tr key={p.id}>
-                <th
-                  scope="row"
-                  className="truncate pr-2 text-left text-sm font-medium"
-                  title={p.name}
-                >
-                  {p.name}
-                </th>
-                <td className="pr-2">
-                  <Tag className="text-foreground">{humanise(p.risk)} risk</Tag>
-                </td>
-                {program.months.map((m) => {
-                  const audit = byCell.get(`${p.id}|${m}`);
-                  if (!audit)
+            {[...request.processes]
+              .sort((a, b) => RISK_RANK[a.risk] - RISK_RANK[b.risk])
+              .map((p) => (
+                <tr key={p.id}>
+                  <th
+                    scope="row"
+                    className="truncate pr-2 text-left text-sm font-medium"
+                    title={p.name}
+                  >
+                    {p.name}
+                  </th>
+                  <td className="pr-2">
+                    <LevelPill level={p.risk} suffix="risk" />
+                  </td>
+                  {program.months.map((m) => {
+                    const audit = byCell.get(`${p.id}|${m}`);
+                    if (!audit)
+                      return (
+                        <td
+                          key={m}
+                          className="bg-surface-sunken h-8 rounded-sm"
+                        />
+                      );
+                    const auditor = audit.auditorId
+                      ? auditors.get(audit.auditorId)
+                      : undefined;
+                    const past = m < currentMonth;
                     return (
-                      <td
-                        key={m}
-                        className="bg-surface-sunken h-8 rounded-sm"
-                      />
+                      <td key={m} className="p-0">
+                        <a
+                          href={`#${audit.id}`}
+                          className={cn(
+                            'focus-visible:ring-ring flex h-8 items-center justify-center rounded-sm border text-xs font-semibold focus-visible:ring-2 focus-visible:outline-none',
+                            !auditor
+                              ? 'border-warning/40 bg-warning-subtle text-warning'
+                              : past
+                                ? 'bg-surface text-muted-foreground border-dashed'
+                                : 'border-border-strong bg-muted text-foreground hover:bg-surface-sunken',
+                          )}
+                          title={`${p.name}, ${formatMonth(m)}: ${auditor ? auditor.name : 'no auditor available'}, ${audit.clauses.length} clauses`}
+                        >
+                          {auditor ? initials(auditor.name) : '?'}
+                        </a>
+                      </td>
                     );
-                  const auditor = audit.auditorId
-                    ? auditors.get(audit.auditorId)
-                    : undefined;
-                  const past = m < currentMonth;
-                  return (
-                    <td key={m} className="p-0">
-                      <a
-                        href={`#${audit.id}`}
-                        className={cn(
-                          'focus-visible:ring-ring flex h-8 items-center justify-center rounded-sm border text-xs font-semibold focus-visible:ring-2 focus-visible:outline-none',
-                          !auditor
-                            ? 'border-warning/40 bg-warning-subtle text-warning'
-                            : past
-                              ? 'bg-surface text-muted-foreground border-dashed'
-                              : 'border-border-strong bg-muted text-foreground hover:bg-surface-sunken',
-                        )}
-                        title={`${p.name}, ${formatMonth(m)}: ${auditor ? auditor.name : 'no auditor available'}, ${audit.clauses.length} clauses`}
-                      >
-                        {auditor ? initials(auditor.name) : '?'}
-                      </a>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
+                  })}
+                </tr>
+              ))}
           </tbody>
         </table>
         <p className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">

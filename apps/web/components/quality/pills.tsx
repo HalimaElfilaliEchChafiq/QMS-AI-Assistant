@@ -9,7 +9,7 @@ const LEVEL_LABEL: Record<Level, string> = {
 };
 
 /**
- * Criticality of a document or clearance of a person. A classification, not a
+ * Criticality of a document, clearance of a person or risk of a process. A classification, not a
  * judgement: neutral colours, with three filled bars so the level reads at a glance
  * without using the AP or status colours (docs/DESIGN.md, "Colour").
  */

@@ -93,14 +93,24 @@ export function InlineTextField({
   onChange,
   disabled,
   placeholder,
-}: Omit<FieldProps, 'className'> & { srSuffix?: string }) {
+  strong = false,
+}: Omit<FieldProps, 'className'> & {
+  srSuffix?: string;
+  /** Labels the result of a chain (the root cause) in full-contrast text. */
+  strong?: boolean;
+}) {
   const id = useId();
   return (
     <>
       <Label
         htmlFor={disabled ? undefined : id}
         id={`${id}-label`}
-        className="text-muted-foreground text-xs font-medium"
+        className={cn(
+          'text-xs',
+          strong
+            ? 'text-foreground font-semibold'
+            : 'text-muted-foreground font-medium',
+        )}
       >
         {label}
         {srSuffix ? <span className="sr-only"> {srSuffix}</span> : null}
