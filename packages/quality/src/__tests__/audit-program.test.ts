@@ -192,7 +192,17 @@ describe('validateProgram catches tampered programmes', () => {
       const mfg = p.audits.filter((a) => a.processId === 'P-MFG');
       mfg[1]!.month = mfg[0]!.month;
     }, /audit \d of 3 is in/],
-    ['an unstaffed audit without an issue', (p: typeof program) => (p.audits[0]!.auditorId = null), /no issue explains it/],
+    ['an unstaffed audit without an issue', (p: typeof program) => (p.audits[0]!.auditorId = null), /no no-available-auditor issue/],
+    ['an unstaffed audit with a false no-available-auditor issue', (p: typeof program) => {
+      const audit = p.audits[0]!;
+      audit.auditorId = null;
+      p.issues.push({ code: 'no-available-auditor', processId: audit.processId, auditId: audit.id, message: 'fake' } as (typeof p.issues)[number]);
+    }, /left unstaffed although .* had capacity/],
+    ['an unstaffed audit blamed on independence while independent auditors exist', (p: typeof program) => {
+      const audit = p.audits[0]!;
+      audit.auditorId = null;
+      p.issues.push({ code: 'no-independent-auditor', processId: audit.processId, auditId: audit.id, message: 'fake' } as (typeof p.issues)[number]);
+    }, /no no-available-auditor issue/],
     ['an uncovered clause without an issue', (p: typeof program) => {
       const a = p.audits.find((x) => x.processId === 'P-ENG')!;
       a.clauses = a.clauses.filter((c) => c !== '8.3');
