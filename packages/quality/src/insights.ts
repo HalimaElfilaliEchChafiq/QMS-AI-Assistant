@@ -221,6 +221,8 @@ export function insightMessages(evidence: Evidence[]): ChatMessage[] {
 export interface ValidatedInsights {
   insights: InsightDraft[];
   issues: string[];
+  /** Themes the answer proposed that were rejected (one per theme, however many issues it had). */
+  rejected: number;
 }
 
 /** Keeps the themes whose citations are well formed and point at records that were sent. */
@@ -237,6 +239,7 @@ export function validateInsights(
       issues: [
         `Your answer was not valid JSON (${error instanceof Error ? error.message : 'parse error'}).`,
       ],
+      rejected: 0,
     };
   }
   const answer = InsightAnswerSchema.safeParse(json);
@@ -246,11 +249,13 @@ export function validateInsights(
       issues: answer.error.issues
         .slice(0, MAX_REPAIR_ISSUES)
         .map((i) => `${i.path.join('.') || 'answer'}: ${i.message}`),
+      rejected: 0,
     };
 
   const known = new Set(evidence.map((e) => e.id));
   const insights: InsightDraft[] = [];
   const issues: string[] = [];
+  let rejected = 0;
   answer.data.insights.forEach((raw, index) => {
     const parsed = InsightDraftSchema.safeParse(raw);
     if (!parsed.success) {
@@ -259,6 +264,7 @@ export function validateInsights(
           (i) => `insights.${index}.${i.path.join('.')}: ${i.message}`,
         ),
       );
+      rejected++;
       return;
     }
     const cited = [
@@ -269,17 +275,19 @@ export function validateInsights(
       issues.push(
         `insights.${index}.evidence: ${unknown.join(', ')} ${unknown.length === 1 ? 'is' : 'are'} not in the records.`,
       );
+      rejected++;
       return;
     }
     if (cited.length < MIN_EVIDENCE_PER_INSIGHT) {
       issues.push(
         `insights.${index}.evidence: cite at least ${MIN_EVIDENCE_PER_INSIGHT} different records, or drop the theme.`,
       );
+      rejected++;
       return;
     }
     insights.push({ ...parsed.data, evidence: cited });
   });
-  return { insights, issues: issues.slice(0, MAX_REPAIR_ISSUES) };
+  return { insights, issues: issues.slice(0, MAX_REPAIR_ISSUES), rejected };
 }
 
 export interface InsightResult {
@@ -306,7 +314,10 @@ function withLabels(
   }));
 }
 
-/** Drafts grounded themes; asks once for a repair, then keeps only the valid themes. */
+/**
+ * Drafts grounded themes; asks once for a repair, then keeps the valid themes
+ * of whichever answer has more of them. `dropped` counts rejected themes.
+ */
 export async function draftInsights(
   llm: LLMProvider,
   evidence: Evidence[],
@@ -342,9 +353,14 @@ export async function draftInsights(
     options,
   );
   const secondResult = validateInsights(second.content, evidence);
+  // A repair that keeps fewer valid themes than the first answer does not replace it.
+  const kept =
+    secondResult.insights.length >= firstResult.insights.length
+      ? secondResult
+      : firstResult;
   return {
-    insights: withLabels(secondResult.insights, evidence),
-    dropped: secondResult.issues.length,
+    insights: withLabels(kept.insights, evidence),
+    dropped: kept.rejected,
     repairRequested: true,
   };
 }

@@ -25,6 +25,7 @@ import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
+import { recordAudit } from '~/lib/audit-trail';
 import type { Json } from '~/lib/database.types';
 import { rowsToMarkdown } from '~/lib/pfmea-grid';
 
@@ -119,8 +120,8 @@ export async function POST(request: NextRequest) {
       documentId: r.documentId,
       title: r.document.title,
     }));
-    // Reports are written by the server only (users have no INSERT grant), so a
-    // stored Action Priority is always one this code computed.
+    // Reports are written by the server only (no insert policy lets a user add
+    // one under RLS), so a stored Action Priority is always one this code computed.
     const { data: report, error: insertError } =
       await getSupabaseServerAdminClient()
         .from('pfmea_reports')
@@ -139,10 +140,10 @@ export async function POST(request: NextRequest) {
         .single();
     if (insertError) throw insertError;
 
-    await supabase.from('audit_trail').insert({
-      user_id: user.id,
+    await recordAudit({
+      userId: user.id,
       action: 'pfmea_generation',
-      query: `PFMEA: ${processName} / ${product}`,
+      summary: `PFMEA: ${processName} / ${product}`,
     });
 
     return NextResponse.json({

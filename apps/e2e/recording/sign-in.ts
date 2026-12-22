@@ -1,7 +1,7 @@
 import { type Page, expect } from '@playwright/test';
 
 // Demo account from packages/eval/src/demo-seed.ts (local only).
-export const DEMO_EMAIL = 'quality.manager@atlas-components.example';
+export const DEMO_EMAIL = 'maya.okafor@atlas-components.example';
 export const DEMO_PASSWORD =
   process.env.DEMO_PASSWORD ?? 'QualityPilot-demo-2026';
 

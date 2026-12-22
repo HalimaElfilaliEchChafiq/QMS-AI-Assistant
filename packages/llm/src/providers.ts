@@ -173,7 +173,10 @@ abstract class BaseProvider implements LLMProvider {
   constructor(config: BaseConfig) {
     if (!config.model) throw new Error('An LLM model name is required');
     this.model = config.model;
-    this.fetchImpl = config.fetchImpl ?? ((input, init) => fetch(input, init));
+    // Provider URLs are allow-listed when configured; a redirect could lead anywhere, so it is an error.
+    this.fetchImpl =
+      config.fetchImpl ??
+      ((input, init) => fetch(input, { ...init, redirect: 'error' }));
     this.maxRetries = config.maxRetries ?? DEFAULT_MAX_RETRIES;
     this.timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.onMetrics = config.onMetrics;

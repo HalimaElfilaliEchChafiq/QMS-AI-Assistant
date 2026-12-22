@@ -46,6 +46,8 @@ export async function GET(request: NextRequest) {
     const response = await fetch(new URL('/api/tags', origin), {
       signal: AbortSignal.timeout(TAGS_TIMEOUT_MS),
       cache: 'no-store',
+      // The allow-list checked the first URL only: never follow a redirect elsewhere.
+      redirect: 'error',
     });
     if (!response.ok)
       return NextResponse.json(

@@ -7,6 +7,7 @@ import {
   formatMonthShort,
   formatTime,
   relativeDue,
+  todayIso,
 } from '../../components/quality/format';
 
 describe('date formatting', () => {
@@ -31,5 +32,13 @@ describe('date formatting', () => {
     expect(relativeDue(-6)).toBe('6 d overdue');
     expect(relativeDue(0)).toBe('due today');
     expect(relativeDue(11)).toBe('in 11 d');
+  });
+
+  it("takes today's date from the plant's time zone, not UTC", () => {
+    // 23:30 UTC on 22 Dec is already 23 Dec in Berlin and still 22 Dec in New York.
+    const late = new Date('2026-12-22T23:30:00Z');
+    expect(todayIso(late, 'Europe/Berlin')).toBe('2026-12-23');
+    expect(todayIso(late, 'America/New_York')).toBe('2026-12-22');
+    expect(todayIso(late, 'UTC')).toBe('2026-12-22');
   });
 });

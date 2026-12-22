@@ -20,7 +20,7 @@ export const newEightDSchema = z.object({
     .max(40)
     .regex(
       /^([A-Za-z0-9][A-Za-z0-9-]*)?$/,
-      'Use letters, digits and dashes, for example CC-2026-020.',
+      'Use letters, digits and dashes, for example NWM-QN-45120.',
     )
     .optional()
     .transform((v) => (v ? v : undefined)),
@@ -83,4 +83,34 @@ export function pruneBlankRows(report: EightDReport): EightDReport {
       (a) => !blank(a.action, a.owner),
     ),
   };
+}
+
+const SECTION_LABELS: Record<string, string> = {
+  complaint: 'Complaint',
+  d1Team: 'D1 Team',
+  d2Problem: 'D2 Problem description',
+  d3Containment: 'D3 Containment',
+  d4RootCause: 'D4 Root cause',
+  d5Actions: 'D5 Corrective actions',
+  d6Implementation: 'D6 Implementation',
+  d7Prevention: 'D7 Prevent recurrence',
+  d8Closure: 'D8 Closure',
+};
+
+/** "effectivenessCheck" -> "effectiveness check". */
+function words(field: string): string {
+  return field.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+}
+
+/**
+ * A schema issue path in the words of the form: "d5Actions.0.action" becomes
+ * "D5 Corrective actions, row 1, action". Unknown sections keep their key.
+ */
+export function issueLabel(path: string): string {
+  const [section, ...rest] = path.split('.').filter(Boolean);
+  if (!section) return 'Report';
+  const parts = [SECTION_LABELS[section] ?? words(section)];
+  for (const part of rest)
+    parts.push(/^\d+$/.test(part) ? `row ${Number(part) + 1}` : words(part));
+  return parts.join(', ');
 }

@@ -1,6 +1,6 @@
 -- pgTAP: Quality workspace tables (migrations 20261222000400 and 0800): read
 -- access for signed-in users only, writes only through the server routes
--- (service role), creator immutable, Action Priority only on PFMEA actions.
+-- (service role), creator immutable, a PFMEA link only on PFMEA actions.
 -- Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -27,9 +27,9 @@ end $$;
 select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
 
 select throws_ok(
-  $$ insert into public.quality_actions (title, process, source, action_priority, owner_name, due_date)
-     values ('Forged AP', 'Final assembly', 'pfmea', 'L', 'Tomas Reyes', '2027-01-15') $$,
-  '42501', null, 'a user cannot write an action (and so cannot set an Action Priority)');
+  $$ insert into public.quality_actions (title, process, source, owner_name, due_date)
+     values ('Forged action', 'Final assembly', 'pfmea', 'Tomas Reyes', '2027-01-15') $$,
+  '42501', null, 'a user cannot write an action');
 
 select throws_ok(
   $$ insert into public.eight_d_reports (reference, title, customer, part, received_on)
@@ -46,15 +46,15 @@ reset role;
 set local role service_role;
 
 select lives_ok(
-  $$ insert into public.quality_actions (id, title, process, source, action_priority, owner_name, due_date, created_by)
-     values ('30000000-0000-0000-0000-000000000001', 'Add torque audit at station 30', 'Final assembly', 'pfmea', 'H',
+  $$ insert into public.quality_actions (id, title, process, source, owner_name, due_date, created_by)
+     values ('30000000-0000-0000-0000-000000000001', 'Add torque audit at station 30', 'Final assembly', 'pfmea',
              'Tomas Reyes', '2027-01-15', '00000000-0000-0000-0000-0000000000b1') $$,
   'the server can record an action');
 
 select throws_ok(
-  $$ insert into public.quality_actions (title, process, source, action_priority, owner_name, due_date, created_by)
-     values ('AP on an audit action', 'Receiving', 'audit', 'H', 'Someone', '2027-01-15', '00000000-0000-0000-0000-0000000000b1') $$,
-  '23514', null, 'Action Priority is accepted only on PFMEA actions');
+  $$ insert into public.quality_actions (title, process, source, pfmea_row, owner_name, due_date, created_by)
+     values ('PFMEA row on an audit action', 'Receiving', 'audit', 3, 'Someone', '2027-01-15', '00000000-0000-0000-0000-0000000000b1') $$,
+  '23514', null, 'only PFMEA actions can point at a PFMEA row');
 
 select throws_ok(
   $$ update public.quality_actions set status = 'done' where id = '30000000-0000-0000-0000-000000000001' $$,

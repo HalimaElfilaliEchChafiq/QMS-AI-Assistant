@@ -24,6 +24,7 @@ import { extractTextFromBuffer } from '@kit/ingestion/text-extractor';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 
+import { recordAudit } from '~/lib/audit-trail';
 import { DOCUMENTS_BUCKET } from '~/lib/server/documents';
 import {
   AdminAuthError,
@@ -173,11 +174,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await db.from('audit_trail').insert({
-      user_id: user.id,
+    await recordAudit({
+      userId: user.id,
       action: 'document_upload',
-      document_id: doc.id,
-      query: `Uploaded: ${title} (${m.criticality})`,
+      documentId: doc.id,
+      summary: `Uploaded: ${title} (${m.criticality})`,
     });
 
     try {

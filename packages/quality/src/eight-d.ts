@@ -152,6 +152,38 @@ export const DISCIPLINES = [
 const FIRST_SEQUENTIAL = 3;
 export type Discipline = (typeof DISCIPLINES)[number];
 
+export interface DateIssue {
+  path: string;
+  message: string;
+}
+
+/**
+ * Dates that lie after `today` (ISO YYYY-MM-DD, the plant's date): a complaint
+ * cannot be received, an action implemented or a report closed in the future.
+ * ISO dates compare correctly as strings.
+ */
+export function futureDates(report: EightDReport, today: string): DateIssue[] {
+  const issues: DateIssue[] = [];
+  const check = (path: string, value: string | null, what: string) => {
+    if (value && value > today)
+      issues.push({ path, message: `${what} cannot be after today.` });
+  };
+  check(
+    'complaint.receivedOn',
+    report.complaint.receivedOn,
+    'The received date',
+  );
+  report.d6Implementation.forEach((r, i) =>
+    check(
+      `d6Implementation.${i}.implementedOn`,
+      r.implementedOn,
+      'The implementation date',
+    ),
+  );
+  check('d8Closure.closedOn', report.d8Closure.closedOn, 'The closure date');
+  return issues;
+}
+
 export interface DisciplineCheck {
   discipline: Discipline;
   complete: boolean;

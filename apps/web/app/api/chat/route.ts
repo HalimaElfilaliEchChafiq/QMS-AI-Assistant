@@ -44,6 +44,7 @@ import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
+import { recordAudit } from '~/lib/audit-trail';
 import { ownsChatSession } from '~/lib/chat-session';
 
 // ---------------------------------------------------------------------------
@@ -116,8 +117,12 @@ export async function POST(request: NextRequest) {
         .single();
 
       if (sessionError) {
+        (await getLogger()).error(
+          { error: sessionError },
+          'Creating the chat session failed',
+        );
         return NextResponse.json(
-          { error: `Session creation failed: ${sessionError.message}` },
+          { error: 'The conversation could not be created. Try again.' },
           { status: 500 },
         );
       }
@@ -228,14 +233,11 @@ export async function POST(request: NextRequest) {
         .select('id, created_at')
         .single();
 
-      adminClient
-        .from('audit_trail')
-        .insert({
-          user_id: user.id,
-          action: 'chat_query',
-          query: message.slice(0, 500),
-        })
-        .then(() => {});
+      void recordAudit({
+        userId: user.id,
+        action: 'chat_query',
+        summary: message.slice(0, 500),
+      });
 
       void extractAndStoreSemanticFacts(
         adminClient,

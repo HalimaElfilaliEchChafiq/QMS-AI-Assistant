@@ -47,7 +47,7 @@ export async function GET(
       .order('created_at', { ascending: true });
 
     if (msgError) {
-      return NextResponse.json({ error: msgError.message }, { status: 500 });
+      throw msgError; // Logged by the catch below; the client gets a fixed message.
     }
 
     // Parse sources JSON strings
@@ -91,7 +91,7 @@ export async function DELETE(
       .eq('id', id);
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      throw error; // Logged by the catch below; the client gets a fixed message.
     }
 
     return NextResponse.json({ success: true });

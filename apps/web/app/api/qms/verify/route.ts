@@ -30,8 +30,9 @@ import {
 } from '@kit/quality/requirements';
 import { verifyDocument } from '@kit/quality/verification';
 import { getLogger } from '@kit/shared/logger';
-import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
+
+import { recordAudit } from '~/lib/audit-trail';
 
 /** One model call per clause (two with repair): keep a request within about a minute locally. */
 const MAX_CLAUSES = 12;
@@ -188,13 +189,11 @@ export async function POST(request: NextRequest) {
       request.signal,
     );
 
-    await getSupabaseServerAdminClient()
-      .from('audit_trail')
-      .insert({
-        user_id: user.id,
-        action: 'verify_document',
-        query: `Verify ${file.name} against ${clauses.join(', ')}`,
-      });
+    await recordAudit({
+      userId: user.id,
+      action: 'verify_document',
+      summary: `Verify ${file.name} against ${clauses.join(', ')}`,
+    });
 
     return NextResponse.json({
       fileName: file.name,

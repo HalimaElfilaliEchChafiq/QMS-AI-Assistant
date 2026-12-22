@@ -53,12 +53,8 @@ async function loadCockpit() {
   const client = getSupabaseServerClient();
   const [actions, complaints, openReports, programs, documents, auth] =
     await Promise.all([
-      client
-        .from('quality_actions')
-        .select(
-          'id, title, process, source, source_ref, action_priority, owner_name, due_date, status',
-        )
-        .neq('status', 'done'),
+      // Open actions with the AP of the PFMEA row each one cites, read at query time (migration 20261222001000).
+      client.rpc('open_quality_actions'),
       client
         .from('eight_d_reports')
         .select(

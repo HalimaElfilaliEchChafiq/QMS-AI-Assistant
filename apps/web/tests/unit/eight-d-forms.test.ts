@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { EightDReportSchema, checkEightD } from '@kit/quality/eight-d';
 
 import {
+  issueLabel,
   newEightDSchema,
   orphanImplementations,
   pruneBlankRows,
@@ -173,5 +174,22 @@ describe('newEightDSchema', () => {
         false,
       );
     }
+  });
+});
+
+describe('issueLabel', () => {
+  it('names the discipline, the row and the field', () => {
+    expect(issueLabel('d5Actions.0.action')).toBe(
+      'D5 Corrective actions, row 1, action',
+    );
+    expect(issueLabel('d6Implementation.2.implementedOn')).toBe(
+      'D6 Implementation, row 3, implemented on',
+    );
+    expect(issueLabel('d8Closure.closedOn')).toBe('D8 Closure, closed on');
+  });
+
+  it('falls back to readable words for unknown paths', () => {
+    expect(issueLabel('')).toBe('Report');
+    expect(issueLabel('extraField')).toBe('extra field');
   });
 });

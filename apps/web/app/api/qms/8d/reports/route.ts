@@ -8,10 +8,11 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 
-import { EightDReportSchema } from '@kit/quality/eight-d';
+import { EightDReportSchema, futureDates } from '@kit/quality/eight-d';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
+import { todayIso } from '~/components/quality/format';
 import { recordAudit } from '~/lib/audit-trail';
 import { newEightDSchema } from '~/lib/eight-d-forms';
 
@@ -46,6 +47,9 @@ export async function POST(request: NextRequest) {
     d7Prevention: {},
     d8Closure: {},
   });
+  const future = futureDates(report, todayIso());
+  if (future.length)
+    return NextResponse.json({ error: future[0]!.message }, { status: 400 });
   const { data, error } = await getSupabaseServerAdminClient()
     .from('eight_d_reports')
     .insert({

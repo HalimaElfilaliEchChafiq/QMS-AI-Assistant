@@ -18,6 +18,8 @@ export interface MockState {
     table: string;
     values: unknown;
   }>;
+  /** Rows an `.update().eq().select()` reports as changed; 0 simulates a conditional update that matched nothing. */
+  updatedRows: number;
 }
 
 type Client = 'user' | 'admin';
@@ -28,6 +30,7 @@ export const state: MockState = {
   inserts: [],
   filters: [],
   writes: [],
+  updatedRows: 1,
 };
 
 export function resetState(): void {
@@ -36,6 +39,7 @@ export function resetState(): void {
   state.inserts = [];
   state.filters = [];
   state.writes = [];
+  state.updatedRows = 1;
 }
 
 function query(table: string, client: Client) {
@@ -76,7 +80,10 @@ function query(table: string, client: Client) {
         },
         // `.update().eq().select()` returns the updated rows.
         select: async () => ({
-          data: [{ id: 'updated', updated_at: '2026-12-22T00:00:00Z' }],
+          data: Array.from({ length: state.updatedRows }, () => ({
+            id: 'updated',
+            updated_at: '2026-12-22T00:00:00Z',
+          })),
           error: null,
         }),
       };

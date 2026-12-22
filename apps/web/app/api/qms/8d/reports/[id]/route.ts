@@ -5,20 +5,29 @@
  * becomes the report's closed_on. Only the creator or an admin can save; a
  * report the caller cannot edit returns 404. The complaint header (D0:
  * reference, customer, part, received date) is fixed when the report is opened,
- * so the stored header replaces whatever the body sends. Users cannot update
+ * so the stored header replaces whatever the body sends. A body with the
+ * updatedAt of an older version returns 409 instead of overwriting a newer save. Users cannot update
  * reports directly (migration 20261222000800): the service role writes here.
  */
 import { NextRequest, NextResponse } from 'next/server';
 
 import { z } from 'zod';
 
-import { EightDReportSchema, checkEightD } from '@kit/quality/eight-d';
+import {
+  EightDReportSchema,
+  checkEightD,
+  futureDates,
+} from '@kit/quality/eight-d';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
+import { todayIso } from '~/components/quality/format';
 import { recordAudit } from '~/lib/audit-trail';
+import { canEditEightD } from '~/lib/server/eight-d-access';
 
 const NOT_EDITABLE = 'Report not found, or you cannot edit it.';
+const STALE =
+  'Someone saved this report after you opened it. Reload the page to see their changes, then edit again.';
 
 const bodySchema = z.object({
   title: z
@@ -27,6 +36,8 @@ const bodySchema = z.object({
     .min(3, 'Give the report a title of at least 3 characters.')
     .max(200),
   report: EightDReportSchema,
+  /** updated_at of the version the editor started from; a newer stored version returns 409. */
+  updatedAt: z.string().min(1).optional(),
 });
 
 function storedComplaintRef(report: unknown): string | null {
@@ -67,20 +78,20 @@ export async function PUT(
 
   const { data: stored } = await supabase
     .from('eight_d_reports')
-    .select('created_by, reference, customer, part, received_on, report')
+    .select(
+      'created_by, reference, customer, part, received_on, report, updated_at',
+    )
     .eq('id', id)
     .maybeSingle();
   if (!stored)
     return NextResponse.json({ error: NOT_EDITABLE }, { status: 404 });
-  if (stored.created_by !== user.id) {
-    const { data: account } = await supabase
-      .from('accounts')
-      .select('role')
-      .eq('id', user.id)
-      .maybeSingle();
-    if (account?.role !== 'admin')
-      return NextResponse.json({ error: NOT_EDITABLE }, { status: 404 });
-  }
+  if (!(await canEditEightD(supabase, user.id, stored.created_by)))
+    return NextResponse.json({ error: NOT_EDITABLE }, { status: 404 });
+  if (
+    parsed.data.updatedAt &&
+    Date.parse(parsed.data.updatedAt) !== Date.parse(stored.updated_at)
+  )
+    return NextResponse.json({ error: STALE }, { status: 409 });
 
   const report = {
     ...parsed.data.report,
@@ -92,6 +103,12 @@ export async function PUT(
       receivedOn: stored.received_on,
     },
   };
+  const future = futureDates(report, todayIso());
+  if (future.length)
+    return NextResponse.json(
+      { error: 'Some dates are in the future.', issues: future },
+      { status: 400 },
+    );
   const checks = checkEightD(report);
   // A report is closed only when every discipline, D8 included, is complete.
   const closedOn = checks.every((c) => c.complete)
@@ -102,6 +119,8 @@ export async function PUT(
     .from('eight_d_reports')
     .update({ title, report, closed_on: closedOn })
     .eq('id', id)
+    // Conditional on the version read above: a save that raced another one fails instead of overwriting it.
+    .eq('updated_at', stored.updated_at)
     .select('id, updated_at');
   if (error)
     return NextResponse.json(
@@ -109,7 +128,7 @@ export async function PUT(
       { status: 500 },
     );
   if (!data?.length)
-    return NextResponse.json({ error: NOT_EDITABLE }, { status: 404 });
+    return NextResponse.json({ error: STALE }, { status: 409 });
   await recordAudit({
     userId: user.id,
     action: 'eight_d_edit',

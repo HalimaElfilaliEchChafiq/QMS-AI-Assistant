@@ -13,6 +13,8 @@ import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
+import { recordAudit } from '~/lib/audit-trail';
+
 const VALID_CRITICALITIES = ['low', 'medium', 'high'] as const;
 
 async function verifyAdmin() {
@@ -94,11 +96,11 @@ export async function PATCH(
     }
 
     // Log to audit_trail
-    await adminClient.from('audit_trail').insert({
-      user_id: user.id,
+    await recordAudit({
+      userId: user.id,
       action: 'document_edit',
-      document_id: id,
-      query: `Updated metadata: ${Object.keys(updateData)
+      documentId: id,
+      summary: `Updated metadata: ${Object.keys(updateData)
         .filter((k) => k !== 'updated_at')
         .join(', ')}`,
     });

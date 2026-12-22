@@ -15,10 +15,12 @@ import { cn } from '@kit/ui/utils';
 
 import { formatDate } from '~/components/quality/format';
 import {
+  issueLabel,
   orphanImplementations,
   pruneBlankRows,
   removeD5Action,
 } from '~/lib/eight-d-forms';
+import { useUnsavedChangesGuard } from '~/lib/unsaved-changes';
 
 import {
   CheckField,
@@ -60,11 +62,14 @@ export function EightDEditor({
   id,
   initialTitle,
   initialReport,
+  initialUpdatedAt,
   canEdit,
 }: {
   id: string;
   initialTitle: string;
   initialReport: EightDReport;
+  /** updated_at of the loaded version; the save is refused if someone saved after it. */
+  initialUpdatedAt: string;
   canEdit: boolean;
 }) {
   const [title, setTitle] = useState(initialTitle);
@@ -77,6 +82,7 @@ export function EightDEditor({
     () =>
       checkEightD(initialReport).find((c) => !c.complete)?.discipline ?? 'D8',
   );
+  const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<{
     message: string;
@@ -84,9 +90,10 @@ export function EightDEditor({
   } | null>(null);
 
   const checks = useMemo(() => checkEightD(report), [report]);
+  // Blank rows the user added but never filled are not unsaved work: the save drops them.
   const dirty =
     title !== saved.title ||
-    JSON.stringify(report) !== JSON.stringify(saved.report);
+    JSON.stringify(pruneBlankRows(report)) !== JSON.stringify(saved.report);
   const check = checks.find((c) => c.discipline === selected)!;
   const disabled = !canEdit;
 
@@ -99,11 +106,12 @@ export function EightDEditor({
       const response = await fetch(`/api/qms/8d/reports/${id}`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ title, report: toSave }),
+        body: JSON.stringify({ title, report: toSave, updatedAt }),
       });
       const body = (await response.json().catch(() => ({}))) as {
         error?: string;
         issues?: Issue[];
+        updatedAt?: string;
       };
       if (!response.ok) {
         setSaveError({
@@ -112,8 +120,9 @@ export function EightDEditor({
         });
         return;
       }
-      setReport(toSave);
+      // Only the baseline moves: edits typed while the request was in flight stay in the form.
       setSaved({ title, report: toSave });
+      if (body.updatedAt) setUpdatedAt(body.updatedAt);
     } catch {
       setSaveError({
         message:
@@ -123,7 +132,7 @@ export function EightDEditor({
     } finally {
       setSaving(false);
     }
-  }, [canEdit, dirty, id, report, saving, title]);
+  }, [canEdit, dirty, id, report, saving, title, updatedAt]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -136,12 +145,7 @@ export function EightDEditor({
     return () => window.removeEventListener('keydown', onKey);
   }, [save]);
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useUnsavedChangesGuard(dirty);
 
   const set = <K extends keyof EightDReport>(key: K, value: EightDReport[K]) =>
     setReport((r) => ({ ...r, [key]: value }));
@@ -215,7 +219,7 @@ export function EightDEditor({
             <ul className="mt-1 list-disc pl-5">
               {saveError.issues.slice(0, 6).map((i) => (
                 <li key={`${i.path}-${i.message}`}>
-                  <span className="font-mono text-xs">{i.path}</span>:{' '}
+                  <span className="font-medium">{issueLabel(i.path)}</span>:{' '}
                   {i.message}
                 </li>
               ))}
@@ -413,6 +417,7 @@ export function EightDEditor({
 
             {selected === 'D4' ? (
               <RootCauseEditor
+                reportId={id}
                 report={report}
                 onChange={(d4) => set('d4RootCause', d4)}
                 disabled={disabled}

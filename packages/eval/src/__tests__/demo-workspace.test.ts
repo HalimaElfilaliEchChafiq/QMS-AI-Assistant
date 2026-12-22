@@ -15,6 +15,7 @@ import {
   demoAuditRequest,
   isoDay,
   isoMonth,
+  pfmeaCitation,
   seedAuditTrail,
   withPlannedActions,
 } from '../demo-workspace';
@@ -219,5 +220,33 @@ describe('demo audit trail', () => {
         () => {},
       ),
     ).rejects.toThrow(/boom/);
+  });
+});
+
+describe('PFMEA citations', () => {
+  it('parses "PFMEA <code> row <n>" and nothing else', () => {
+    expect(pfmeaCitation('PFMEA HSG-100 row 4')).toEqual({
+      code: 'HSG-100',
+      row: 4,
+    });
+    expect(pfmeaCitation('8D-2026-017 D3')).toBeNull();
+    expect(pfmeaCitation('PFMEA HSG-100 row')).toBeNull();
+  });
+
+  it('points every PFMEA action at an existing row of a seeded PFMEA', () => {
+    for (const action of DEMO_ACTIONS.filter((a) => a.source === 'pfmea')) {
+      const cited = pfmeaCitation(action.sourceRef);
+      const pfmea = DEMO_PFMEAS.find((p) => p.code === cited?.code);
+      expect(pfmea, action.sourceRef).toBeDefined();
+      expect(cited!.row).toBeGreaterThanOrEqual(1);
+      expect(cited!.row).toBeLessThanOrEqual(pfmea!.rows.length);
+    }
+  });
+
+  it('names each person by a firstname.lastname address', () => {
+    for (const user of DEMO_USERS) {
+      const [first, last] = user.name.toLowerCase().split(' ');
+      expect(user.email).toBe(`${first}.${last}@${DEMO_EMAIL_DOMAIN}`);
+    }
   });
 });

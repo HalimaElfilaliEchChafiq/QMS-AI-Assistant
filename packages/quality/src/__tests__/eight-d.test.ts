@@ -16,8 +16,10 @@ import {
   RootCauseAnalysisSchema,
   checkEightD,
   draftRootCause,
+  futureDates,
   rootCauseMessages,
 } from '../eight-d';
+import { analysis, complete } from './eight-d-fixtures';
 
 function scripted(...answers: string[]) {
   const calls: Array<{ messages: ChatMessage[]; options?: ChatOptions }> = [];
@@ -43,122 +45,6 @@ function scripted(...answers: string[]) {
   };
   return { llm, calls };
 }
-
-const analysis: RootCauseAnalysis = {
-  occurrence: {
-    problem: 'Bearing pressed 0.3 mm short of depth on water pump housing',
-    steps: [
-      {
-        why: 'Why was the bearing short of depth?',
-        because: 'The press stopped before the programmed stroke.',
-      },
-      {
-        why: 'Why did the press stop early?',
-        because: 'The mechanical stop block was worn by 0.3 mm.',
-      },
-      {
-        why: 'Why was the stop block worn?',
-        because: 'The block is not in the preventive maintenance plan.',
-      },
-    ],
-  },
-  escape: {
-    problem: 'Short bearings were not detected at OP20',
-    steps: [
-      {
-        why: 'Why did the force monitor not reject the parts?',
-        because: 'The force window was widened during a trial.',
-      },
-      {
-        why: 'Why was the window left wide?',
-        because: 'Trial settings are not reset by a checklist.',
-      },
-      {
-        why: 'Why is there no reset checklist?',
-        because: 'The trial procedure does not cover monitoring limits.',
-      },
-    ],
-  },
-  ishikawa: {
-    effect: 'Bearing short of depth',
-    causes: {
-      man: [],
-      machine: ['Worn stop block'],
-      method: ['Trial settings not reset'],
-      material: [],
-      measurement: ['Force window too wide'],
-      environment: [],
-    },
-  },
-};
-
-const complete: EightDReportInput = {
-  complaint: {
-    reference: 'CC-2027-014',
-    customer: 'Northline Pumps',
-    part: 'WP-220 housing',
-    receivedOn: '2027-02-03',
-  },
-  d1Team: {
-    leader: 'Quality engineer',
-    members: [
-      { name: 'A. Moreau', role: 'Quality' },
-      { name: 'K. Brandt', role: 'Production' },
-    ],
-  },
-  d2Problem: {
-    what: 'Bearing short of depth',
-    where: 'Customer line',
-    when: 'Week 5',
-    howMany: '14 of 2,400',
-    howDetected: 'Customer end-of-line noise test',
-  },
-  d3Containment: [
-    {
-      action: 'Sort stock at plant and customer',
-      owner: 'Quality',
-      due: '2027-02-04',
-      verified: true,
-    },
-  ],
-  d4RootCause: {
-    ...analysis,
-    verifiedBy: 'Defect reproduced with the worn block on the trial press',
-  },
-  d5Actions: [
-    {
-      action: 'Add stop block to preventive maintenance',
-      owner: 'Maintenance',
-      due: '2027-02-20',
-      addresses: 'occurrence',
-    },
-    {
-      action: 'Lock force window and add reset checklist',
-      owner: 'Engineering',
-      due: '2027-02-15',
-      addresses: 'escape',
-    },
-  ],
-  d6Implementation: [
-    {
-      actionIndex: 0,
-      implementedOn: '2027-02-18',
-      effectiveness: 'No short parts in 6 weeks',
-    },
-    {
-      actionIndex: 1,
-      implementedOn: '2027-02-14',
-      effectiveness: 'Window audit passed',
-    },
-  ],
-  d7Prevention: {
-    pfmeaReviewed: true,
-    controlPlanReviewed: true,
-    lessonsLearned: 'Trial settings need a reset step',
-    similarProducts: 'WP-180 and WP-300 lines checked',
-  },
-  d8Closure: { closedOn: '2027-04-01', teamRecognised: true },
-};
 
 const draft = (input: EightDReportInput) => EightDReportSchema.parse(input);
 
@@ -191,6 +77,31 @@ describe('schemas', () => {
     expect(
       ROOT_CAUSE_JSON_SCHEMA.properties.ishikawa.properties.causes.required,
     ).toEqual([...ISHIKAWA_CATEGORIES]);
+  });
+});
+
+describe('futureDates', () => {
+  it('accepts dates up to and including today', () => {
+    // The latest date of the complete report is its closure, 1 Apr 2027.
+    expect(futureDates(draft(complete), '2027-04-01')).toEqual([]);
+  });
+
+  it('flags every date after today with its path', () => {
+    const report = draft(complete);
+    expect(futureDates(report, '2000-01-01').map((i) => i.path)).toEqual([
+      'complaint.receivedOn',
+      ...report.d6Implementation.map(
+        (_, i) => `d6Implementation.${i}.implementedOn`,
+      ),
+      ...(report.d8Closure.closedOn ? ['d8Closure.closedOn'] : []),
+    ]);
+  });
+
+  it('ignores an empty closure date', () => {
+    const report = draft({ ...complete, d8Closure: { closedOn: null } });
+    expect(futureDates(report, '2000-01-01').map((i) => i.path)).not.toContain(
+      'd8Closure.closedOn',
+    );
   });
 });
 

@@ -14,6 +14,8 @@ import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
+import { recordAudit } from '~/lib/audit-trail';
+
 const VALID_STANDARDS = ['ISO9001', 'IATF16949'] as const;
 
 // ---------------------------------------------------------------------------
@@ -161,14 +163,11 @@ Please provide a complete, structured audit checklist.`;
     }
 
     // 6. Audit trail
-    adminClient
-      .from('audit_trail')
-      .insert({
-        user_id: user.id,
-        action: 'checklist_generation',
-        query: `Checklist: ${standardLabel} — ${processScope}`,
-      })
-      .then(() => {});
+    void recordAudit({
+      userId: user.id,
+      action: 'checklist_generation',
+      summary: `Checklist: ${standardLabel} — ${processScope}`,
+    });
 
     return NextResponse.json({
       success: true,

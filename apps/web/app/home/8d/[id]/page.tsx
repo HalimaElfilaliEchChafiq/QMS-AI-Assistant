@@ -25,7 +25,9 @@ export default async function EightDReportPage({
   const [{ data: row, error }, { data: auth }] = await Promise.all([
     client
       .from('eight_d_reports')
-      .select('id, reference, title, customer, part, report, created_by')
+      .select(
+        'id, reference, title, customer, part, report, created_by, updated_at, criticality',
+      )
       .eq('id', id)
       .maybeSingle(),
     client.auth.getUser(),
@@ -61,6 +63,7 @@ export default async function EightDReportPage({
             id={row.id}
             initialTitle={row.title}
             initialReport={parsed.data}
+            initialUpdatedAt={row.updated_at}
             canEdit={canEdit}
           />
         ) : (

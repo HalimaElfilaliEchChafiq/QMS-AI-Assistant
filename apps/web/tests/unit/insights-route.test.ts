@@ -60,6 +60,14 @@ vi.mock('@kit/llm/client', () => ({
 }));
 vi.mock('@kit/supabase/server-admin-client', () => ({
   getSupabaseServerAdminClient: () => ({
+    // open_quality_actions() returns the open actions with the AP of their PFMEA row.
+    rpc: (fn: string) => ({
+      limit: async () => ({
+        data:
+          fn === 'open_quality_actions' ? (db.lists.quality_actions ?? []) : [],
+        error: null,
+      }),
+    }),
     from: (table: string) => {
       const list = { data: db.lists[table] ?? [], error: null };
       const reader = {

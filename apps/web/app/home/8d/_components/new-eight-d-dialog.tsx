@@ -34,7 +34,7 @@ const FIELDS: Array<{
   {
     name: 'complaintRef',
     label: 'Customer complaint number',
-    placeholder: 'CC-2026-020',
+    placeholder: 'NWM-QN-45120',
     optional: true,
   },
   { name: 'title', label: 'Complaint', placeholder: 'Burr on bracket edge' },

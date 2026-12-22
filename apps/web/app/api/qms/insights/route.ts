@@ -52,12 +52,8 @@ export async function POST() {
         .select('reference, title, part, report')
         .order('received_on', { ascending: false })
         .limit(RECENT_8D),
-      db
-        .from('quality_actions')
-        .select('title, process, source, source_ref, action_priority, due_date')
-        .neq('status', 'done')
-        .order('due_date', { ascending: true })
-        .limit(OPEN_ACTIONS),
+      // Ordered by due date; the AP comes from the cited PFMEA row.
+      db.rpc('open_quality_actions').limit(OPEN_ACTIONS),
       db
         .from('pfmea_reports')
         .select('process, product, rows')
@@ -74,7 +70,7 @@ export async function POST() {
         process: a.process,
         source: a.source,
         sourceRef: a.source_ref,
-        actionPriority: a.action_priority,
+        actionPriority: a.action_priority as 'H' | 'M' | 'L' | null,
         dueDate: a.due_date,
       })),
       pfmea: pfmea.data ?? [],

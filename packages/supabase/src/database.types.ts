@@ -84,7 +84,7 @@ export type Database = {
           process_scope: string;
           source_document_ids: Json;
           standard: string;
-          user_id: string;
+          user_id: string | null;
         };
         Insert: {
           content?: Json;
@@ -93,7 +93,7 @@ export type Database = {
           process_scope: string;
           source_document_ids?: Json;
           standard: string;
-          user_id: string;
+          user_id?: string | null;
         };
         Update: {
           content?: Json;
@@ -102,7 +102,7 @@ export type Database = {
           process_scope?: string;
           source_document_ids?: Json;
           standard?: string;
-          user_id?: string;
+          user_id?: string | null;
         };
         Relationships: [];
       };
@@ -141,7 +141,7 @@ export type Database = {
       audit_programs: {
         Row: {
           created_at: string;
-          created_by: string;
+          created_by: string | null;
           id: string;
           program: Json;
           request: Json;
@@ -150,7 +150,7 @@ export type Database = {
         };
         Insert: {
           created_at?: string;
-          created_by?: string;
+          created_by?: string | null;
           id?: string;
           program: Json;
           request: Json;
@@ -159,7 +159,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
-          created_by?: string;
+          created_by?: string | null;
           id?: string;
           program?: Json;
           request?: Json;
@@ -407,7 +407,8 @@ export type Database = {
         Row: {
           closed_on: string | null;
           created_at: string;
-          created_by: string;
+          created_by: string | null;
+          criticality: Database['public']['Enums']['criticality_level'];
           customer: string;
           id: string;
           part: string;
@@ -420,7 +421,8 @@ export type Database = {
         Insert: {
           closed_on?: string | null;
           created_at?: string;
-          created_by?: string;
+          created_by?: string | null;
+          criticality?: Database['public']['Enums']['criticality_level'];
           customer: string;
           id?: string;
           part: string;
@@ -433,7 +435,8 @@ export type Database = {
         Update: {
           closed_on?: string | null;
           created_at?: string;
-          created_by?: string;
+          created_by?: string | null;
+          criticality?: Database['public']['Enums']['criticality_level'];
           customer?: string;
           id?: string;
           part?: string;
@@ -544,7 +547,7 @@ export type Database = {
           product: string;
           rows: Json;
           template_ids: Json;
-          user_id: string;
+          user_id: string | null;
         };
         Insert: {
           ap_table_id?: string | null;
@@ -557,7 +560,7 @@ export type Database = {
           product: string;
           rows?: Json;
           template_ids?: Json;
-          user_id: string;
+          user_id?: string | null;
         };
         Update: {
           ap_table_id?: string | null;
@@ -570,19 +573,20 @@ export type Database = {
           product?: string;
           rows?: Json;
           template_ids?: Json;
-          user_id?: string;
+          user_id?: string | null;
         };
         Relationships: [];
       };
       quality_actions: {
         Row: {
-          action_priority: string | null;
           completed_on: string | null;
           created_at: string;
-          created_by: string;
+          created_by: string | null;
           due_date: string;
           id: string;
           owner_name: string;
+          pfmea_report_id: string | null;
+          pfmea_row: number | null;
           process: string;
           source: Database['public']['Enums']['action_source'];
           source_ref: string | null;
@@ -591,13 +595,14 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
-          action_priority?: string | null;
           completed_on?: string | null;
           created_at?: string;
-          created_by?: string;
+          created_by?: string | null;
           due_date: string;
           id?: string;
           owner_name: string;
+          pfmea_report_id?: string | null;
+          pfmea_row?: number | null;
           process: string;
           source: Database['public']['Enums']['action_source'];
           source_ref?: string | null;
@@ -606,13 +611,14 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
-          action_priority?: string | null;
           completed_on?: string | null;
           created_at?: string;
-          created_by?: string;
+          created_by?: string | null;
           due_date?: string;
           id?: string;
           owner_name?: string;
+          pfmea_report_id?: string | null;
+          pfmea_row?: number | null;
           process?: string;
           source?: Database['public']['Enums']['action_source'];
           source_ref?: string | null;
@@ -620,7 +626,15 @@ export type Database = {
           title?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'quality_actions_pfmea_report_id_fkey';
+            columns: ['pfmea_report_id'];
+            isOneToOne: false;
+            referencedRelation: 'pfmea_reports';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       reindex_jobs: {
         Row: {
@@ -688,6 +702,20 @@ export type Database = {
       current_user_role: {
         Args: never;
         Returns: Database['public']['Enums']['app_role'];
+      };
+      open_quality_actions: {
+        Args: never;
+        Returns: {
+          action_priority: string;
+          due_date: string;
+          id: string;
+          owner_name: string;
+          process: string;
+          source: Database['public']['Enums']['action_source'];
+          source_ref: string;
+          status: Database['public']['Enums']['action_status'];
+          title: string;
+        }[];
       };
       replace_document_chunks: {
         Args: { p_chunks: Json; p_document_id: string; p_model_id: string };

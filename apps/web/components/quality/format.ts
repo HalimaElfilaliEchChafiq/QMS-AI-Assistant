@@ -60,7 +60,20 @@ export function relativeDue(daysLeft: number): string {
   return `in ${daysLeft} d`;
 }
 
-/** Today's date as ISO YYYY-MM-DD (UTC). */
-export function todayIso(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
+/** The plant's time zone (IANA name); "today" and "overdue" follow the plant's calendar, not UTC. */
+export const PLANT_TIME_ZONE =
+  process.env.NEXT_PUBLIC_PLANT_TIME_ZONE || 'Europe/Berlin';
+
+/** Today's date as ISO YYYY-MM-DD in the plant's time zone. */
+export function todayIso(
+  now: Date = new Date(),
+  timeZone: string = PLANT_TIME_ZONE,
+): string {
+  // en-CA formats dates as YYYY-MM-DD.
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
 }

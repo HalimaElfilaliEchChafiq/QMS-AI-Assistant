@@ -33,6 +33,7 @@ import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client'
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import { formatDateTime } from '~/components/quality/format';
+import { recordAudit } from '~/lib/audit-trail';
 
 const EXPORT_FORMAT_LABEL = {
   xlsx: 'Excel',
@@ -823,14 +824,11 @@ export async function POST(request: NextRequest) {
     }
 
     // ─── Audit trail ────────────────────────────────────────────────────
-    adminClient
-      .from('audit_trail')
-      .insert({
-        user_id: user.id,
-        action: 'export_document',
-        query: `Exported ${subject} as ${EXPORT_FORMAT_LABEL[format as keyof typeof EXPORT_FORMAT_LABEL] ?? format}`,
-      })
-      .then(() => {});
+    void recordAudit({
+      userId: user.id,
+      action: 'export_document',
+      summary: `Exported ${subject} as ${EXPORT_FORMAT_LABEL[format as keyof typeof EXPORT_FORMAT_LABEL] ?? format}`,
+    });
 
     // ─── Return file ────────────────────────────────────────────────────
     return new NextResponse(fileBuffer as unknown as BodyInit, {

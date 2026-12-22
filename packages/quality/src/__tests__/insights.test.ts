@@ -309,6 +309,7 @@ describe('validateInsights', () => {
     expect(validateInsights(answer([]), evidence)).toEqual({
       insights: [],
       issues: [],
+      rejected: 0,
     });
     expect(validateInsights('not json', evidence).issues[0]).toContain(
       'not valid JSON',
@@ -404,6 +405,46 @@ describe('draftInsights', () => {
     );
     expect(result.repairRequested).toBe(true);
     expect(result.insights.map((i) => i.finding)).toEqual(['fixed']);
+    expect(result.dropped).toBe(1);
+  });
+
+  it('counts a theme with several problems as one dropped theme', async () => {
+    const { llm } = scripted(
+      answer([
+        { theme: 'Bad', finding: 'f', evidence: ['E9'], recommendation: 'r' },
+      ]),
+      answer([
+        {
+          theme: 'Good',
+          finding: 'kept',
+          evidence: ['E1', 'E2'],
+          recommendation: 'r',
+        },
+        // Empty finding and recommendation and a single citation: three issues, one theme.
+        { theme: 'Bad', finding: '', evidence: ['E1'], recommendation: '' },
+      ]),
+    );
+    const result = await draftInsights(llm, evidence);
+    expect(result.insights.map((i) => i.finding)).toEqual(['kept']);
+    expect(result.dropped).toBe(1);
+  });
+
+  it('keeps the first answer when the repair is worse', async () => {
+    const { llm } = scripted(
+      answer([
+        {
+          theme: 'Valid first',
+          finding: 'first',
+          evidence: ['E1', 'E2'],
+          recommendation: 'r',
+        },
+        { theme: 'Bad', finding: 'f', evidence: ['E9'], recommendation: 'r' },
+      ]),
+      'not json at all',
+    );
+    const result = await draftInsights(llm, evidence);
+    expect(result.repairRequested).toBe(true);
+    expect(result.insights.map((i) => i.finding)).toEqual(['first']);
     expect(result.dropped).toBe(1);
   });
 });

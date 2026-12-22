@@ -13,6 +13,8 @@ import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
+import { recordAudit } from '~/lib/audit-trail';
+
 // ---------------------------------------------------------------------------
 // POST /api/qms/audit/plan
 // ---------------------------------------------------------------------------
@@ -153,14 +155,11 @@ ${checklistJson}
     }
 
     // 6. Audit trail
-    adminClient
-      .from('audit_trail')
-      .insert({
-        user_id: user.id,
-        action: 'audit_plan_generation',
-        query: `Plan: ${standardLabel} — ${checklist.process_scope}`,
-      })
-      .then(() => {});
+    void recordAudit({
+      userId: user.id,
+      action: 'audit_plan_generation',
+      summary: `Plan: ${standardLabel} — ${checklist.process_scope}`,
+    });
 
     return NextResponse.json({
       success: true,

@@ -5,7 +5,7 @@
  */
 import { NextRequest } from 'next/server';
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   DEFAULT_AP_TABLE,
@@ -13,6 +13,7 @@ import {
 } from '@kit/quality/action-priority';
 import { PFMEA_MAX_TEXT } from '@kit/quality/pfmea';
 
+import { complete } from '../../../../packages/quality/src/__tests__/eight-d-fixtures';
 import {
   adminClientModule,
   loggerModule,
@@ -124,6 +125,7 @@ describe('PUT /api/qms/8d/reports/:id', () => {
     part: 'HSG-100',
     received_on: '2026-12-18',
     report: { complaint: { reference: 'CC-2026-019' } },
+    updated_at: '2026-12-20T10:00:00+00:00',
   };
   const report = {
     complaint: {
@@ -193,6 +195,88 @@ describe('PUT /api/qms/8d/reports/:id', () => {
         }
       ).report.complaint.reference,
     ).toBe('8D-2026-019');
+  });
+});
+
+describe('PUT /api/qms/8d/reports/:id, versions, dates and closure', () => {
+  const stored = {
+    created_by: OWNER,
+    reference: '8D-2027-014',
+    customer: 'Northline Pumps',
+    part: 'WP-220 housing',
+    received_on: '2027-02-03',
+    report: { complaint: { reference: 'CC-2027-014' } },
+    updated_at: '2027-04-02T08:00:00+00:00',
+  };
+  const put = (body: unknown) => eightDRoute.PUT(request('PUT', body), params);
+  const written = () =>
+    adminWrites()[0]?.values as { closed_on: string | null } | undefined;
+
+  beforeEach(() => {
+    // The complete fixture's dates run to 1 Apr 2027; "today" is after them.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-06-01T12:00:00Z'));
+    state.user = { id: OWNER };
+    state.rows.eight_d_reports = stored;
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('closes a report only when every discipline is complete', async () => {
+    expect(
+      (await put({ title: 'Bearing short', report: complete })).status,
+    ).toBe(200);
+    expect(written()?.closed_on).toBe('2027-04-01');
+  });
+
+  it('clears the closure of a report reopened with an incomplete discipline', async () => {
+    const reopened = {
+      ...complete,
+      d7Prevention: { ...complete.d7Prevention, lessonsLearned: '' },
+    };
+    expect(
+      (await put({ title: 'Bearing short', report: reopened })).status,
+    ).toBe(200);
+    expect(written()?.closed_on).toBeNull();
+  });
+
+  it('refuses dates after today and writes nothing', async () => {
+    vi.setSystemTime(new Date('2027-03-01T12:00:00Z'));
+    const res = await put({ title: 'Bearing short', report: complete });
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { issues: Array<{ path: string }> };
+    expect(body.issues.map((i) => i.path)).toContain('d8Closure.closedOn');
+    expect(adminWrites()).toEqual([]);
+  });
+
+  it('returns 409 when the editor started from an older version', async () => {
+    const res = await put({
+      title: 'Bearing short',
+      report: complete,
+      updatedAt: '2027-04-01T08:00:00+00:00',
+    });
+    expect(res.status).toBe(409);
+    expect(adminWrites()).toEqual([]);
+  });
+
+  it('accepts the same version written in another timestamp format', async () => {
+    const res = await put({
+      title: 'Bearing short',
+      report: complete,
+      updatedAt: '2027-04-02T08:00:00.000Z',
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it('makes the write conditional on the version it read, and reports a lost race as 409', async () => {
+    state.updatedRows = 0;
+    const res = await put({ title: 'Bearing short', report: complete });
+    expect(res.status).toBe(409);
+    expect(state.filters).toContainEqual({
+      table: 'eight_d_reports',
+      column: 'updated_at',
+      value: stored.updated_at,
+    });
+    expect(auditEntries()).toEqual([]);
   });
 });
 

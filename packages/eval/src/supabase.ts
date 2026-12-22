@@ -108,7 +108,14 @@ export function findEvalConnection(
   status: StatusRunner = runStatus,
 ): Connection {
   const explicit = fromEnv(env, 'EVAL_');
-  if (explicit) return explicit;
+  if (explicit) {
+    // Trusted as given (CI has one stack), but a local shell pointed at the demo database is worth a warning.
+    if (!env.CI && isAppStackUrl(explicit.url))
+      process.stderr.write(
+        `Warning: EVAL_SUPABASE_URL (${explicit.url}) is the app's demo database; evaluations will write test users there.\n`,
+      );
+    return explicit;
+  }
   const out = status(EVAL_WORKDIR_NAME);
   const conn = out ? parseStatusEnv(out) : null;
   if (!conn)

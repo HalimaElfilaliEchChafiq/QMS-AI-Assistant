@@ -227,7 +227,7 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
     receivedInDays: -16,
     report: (b) => ({
       complaint: {
-        reference: 'CC-2026-017',
+        reference: 'NWM-QN-44812',
         customer: 'Northwind Motors',
         part: 'HSG-100 pump housing',
         receivedOn: isoDay(b, -16),
@@ -339,7 +339,7 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
     receivedInDays: -4,
     report: (b) => ({
       complaint: {
-        reference: 'CC-2026-019',
+        reference: 'NWM-QN-45067',
         customer: 'Northwind Motors',
         part: 'HSG-100 pump housing',
         receivedOn: isoDay(b, -4),
@@ -385,7 +385,7 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
     closedInDays: -15,
     report: (b) => ({
       complaint: {
-        reference: 'CC-2026-011',
+        reference: 'CT-2026-0918',
         customer: 'Calder Trucks',
         part: 'BR-100 mounting bracket',
         receivedOn: isoDay(b, -62),
@@ -502,7 +502,7 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
     receivedInDays: -1,
     report: (b) => ({
       complaint: {
-        reference: 'CC-2026-021',
+        reference: 'CT-2026-0977',
         customer: 'Calder Trucks',
         part: 'BR-100 mounting bracket',
         receivedOn: isoDay(b, -1),
@@ -538,7 +538,7 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
     closedInDays: -6,
     report: (b) => ({
       complaint: {
-        reference: 'CC-2026-014',
+        reference: 'NWM-QN-43390',
         customer: 'Northwind Motors',
         part: 'ASM-210 pump assembly',
         receivedOn: isoDay(b, -48),
@@ -1136,6 +1136,14 @@ export function withPlannedActions(
   });
 }
 
+/** "PFMEA HSG-100 row 4" -> { code: 'HSG-100', row: 4 }; anything else -> null. */
+export function pfmeaCitation(
+  sourceRef: string,
+): { code: string; row: number } | null {
+  const match = /^PFMEA (\S+) row (\d+)$/.exec(sourceRef);
+  return match ? { code: match[1]!, row: Number(match[2]) } : null;
+}
+
 /** Every seeded PFMEA, newest first. */
 export const DEMO_PFMEAS: readonly DemoPfmea[] = [
   DEMO_PFMEA,
@@ -1145,8 +1153,9 @@ export const DEMO_PFMEAS: readonly DemoPfmea[] = [
 ];
 
 /**
- * Insert the workspace records as `creatorId` (the quality manager). Rows are
- * removed with their creator, so removing the demo users removes them too.
+ * Insert the workspace records as `creatorId` (the quality manager). Records
+ * outlive their creator (migration 20261222001000), so removeDemo deletes them
+ * explicitly.
  */
 export async function seedWorkspace(
   admin: SupabaseClient,
@@ -1154,27 +1163,6 @@ export async function seedWorkspace(
   base: Date,
   log: (m: string) => void,
 ): Promise<void> {
-  const actions = DEMO_ACTIONS.map((a) => ({
-    title: a.title,
-    process: a.process,
-    source: a.source,
-    source_ref: a.sourceRef,
-    action_priority: a.ap ?? null,
-    owner_name: a.owner,
-    due_date: isoDay(base, a.dueInDays),
-    status: a.status,
-    completed_on:
-      a.status === 'done'
-        ? isoDay(base, a.completedInDays ?? a.dueInDays)
-        : null,
-    created_by: creatorId,
-  }));
-  const { error: actionError } = await admin
-    .from('quality_actions')
-    .insert(actions);
-  if (actionError)
-    throw new Error(`Could not seed actions: ${actionError.message}`);
-
   const reports = DEMO_EIGHT_DS.map((d) => {
     const report = EightDReportSchema.parse(d.report(base));
     return {
@@ -1227,20 +1215,65 @@ export async function seedWorkspace(
       ).toISOString(),
     };
   });
-  const { error: pfmeaError } = await admin
+  const { data: pfmeaIds, error: pfmeaError } = await admin
     .from('pfmea_reports')
-    .insert(pfmeas);
+    .insert(pfmeas)
+    .select('id, process');
   if (pfmeaError)
     throw new Error(`Could not seed the PFMEAs: ${pfmeaError.message}`);
+  const idByCode = new Map(
+    DEMO_PFMEAS.map((p) => [
+      p.code,
+      (pfmeaIds as Array<{ id: string; process: string }>).find(
+        (r) => r.process === p.process,
+      )?.id,
+    ]),
+  );
+
+  // An action on a PFMEA row points at that row; the cockpit reads its AP from there.
+  const actions = DEMO_ACTIONS.map((a) => {
+    const cited = pfmeaCitation(a.sourceRef);
+    const reportId = cited ? idByCode.get(cited.code) : undefined;
+    if (a.source === 'pfmea' && (!cited || !reportId))
+      throw new Error(`The action "${a.title}" cites no seeded PFMEA row.`);
+    return {
+      title: a.title,
+      process: a.process,
+      source: a.source,
+      source_ref: a.sourceRef,
+      pfmea_report_id: reportId ?? null,
+      pfmea_row: cited?.row ?? null,
+      owner_name: a.owner,
+      due_date: isoDay(base, a.dueInDays),
+      status: a.status,
+      completed_on:
+        a.status === 'done'
+          ? isoDay(base, a.completedInDays ?? a.dueInDays)
+          : null,
+      created_by: creatorId,
+    };
+  });
+  const { error: actionError } = await admin
+    .from('quality_actions')
+    .insert(actions);
+  if (actionError)
+    throw new Error(`Could not seed actions: ${actionError.message}`);
 
   for (const [docId, days] of Object.entries(DEMO_REVIEW_DUE)) {
-    const { error } = await admin
+    // Escape LIKE wildcards in the id; a document that is not found is an error, not a silent skip.
+    const pattern = `${docId.replace(/[\\%_]/g, (c) => `\\${c}`)} %`;
+    const { data, error } = await admin
       .from('documents')
       .update({ review_due: isoDay(base, days) })
-      .like('title', `${docId} %`);
+      .like('title', pattern)
+      .select('id');
     if (error)
       throw new Error(
         `Could not set the review date of ${docId}: ${error.message}`,
+      );
+    if (!data?.length)
+      throw new Error(
+        `No demo document titled "${docId} ..." for its review date.`,
       );
   }
   log(
@@ -1267,14 +1300,14 @@ export interface DemoTrailEntry {
  */
 export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
   {
-    who: 'quality.engineer',
+    who: 'tomas.reyes',
     action: 'chat_query',
     detail: 'Which gauges need an MSA study before PPAP submission?',
     daysAgo: 0,
     at: '09:12',
   },
   {
-    who: 'line.operator',
+    who: 'lena.brandt',
     action: 'chat_query',
     detail:
       'What do I do when the leak tester reads above the limit twice in a row?',
@@ -1282,42 +1315,42 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     at: '08:41',
   },
   {
-    who: 'process.engineer.assembly',
+    who: 'priya.nair',
     action: 'pfmea_edit',
-    detail: 'Saved PFMEA ASM-210 cover assembly / ASM-210 pump cover (6 rows)',
+    detail: `Saved PFMEA ${ASM_210.process} / ${ASM_210.product} (${ASM_210.rows.length} rows)`,
     daysAgo: 1,
     at: '16:05',
   },
   {
-    who: 'quality.manager',
+    who: 'maya.okafor',
     action: 'eight_d_edit',
     detail: 'Saved 8D 8D-2026-017',
     daysAgo: 1,
     at: '14:30',
   },
   {
-    who: 'quality.engineer',
+    who: 'tomas.reyes',
     action: '8d_root_cause',
     detail: '8D D4: HSG-100 pump housing',
     daysAgo: 1,
     at: '11:18',
   },
   {
-    who: 'process.engineer.machining',
+    who: 'jonas.weber',
     action: 'chat_query',
     detail: 'How often must the air gauge for the bore diameter be mastered?',
     daysAgo: 2,
     at: '10:02',
   },
   {
-    who: 'quality.manager',
+    who: 'maya.okafor',
     action: 'eight_d_create',
     detail: 'Opened 8D 8D-2026-021: Burr on bracket mounting hole',
     daysAgo: 2,
     at: '08:55',
   },
   {
-    who: 'quality.engineer',
+    who: 'tomas.reyes',
     action: 'verify_document',
     detail:
       'Verify WI-ASM-021-torque-verification.md against 7.1.5, 7.1.5.2, 8.5.1',
@@ -1325,21 +1358,21 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     at: '15:40',
   },
   {
-    who: 'production.manager',
+    who: 'sofia.marin',
     action: 'chat_query',
     detail: 'Who approves a deviation to run with a gauge out of calibration?',
     daysAgo: 3,
     at: '13:22',
   },
   {
-    who: 'process.engineer.machining',
+    who: 'jonas.weber',
     action: 'pfmea_edit',
-    detail: 'Saved PFMEA HSG-100 housing line / HSG-100 pump housing (10 rows)',
+    detail: `Saved PFMEA ${DEMO_PFMEA.process} / ${DEMO_PFMEA.product} (${DEMO_PFMEA.rows.length} rows)`,
     daysAgo: 4,
     at: '17:10',
   },
   {
-    who: 'process.engineer.machining',
+    who: 'jonas.weber',
     action: 'export_document',
     detail:
       'Exported PFMEA HSG-100 housing line / HSG-100 pump housing as Excel',
@@ -1347,14 +1380,14 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     at: '17:14',
   },
   {
-    who: 'purchasing.manager',
+    who: 'daniel.reed',
     action: 'chat_query',
     detail: 'What must a new resin supplier submit before the first delivery?',
     daysAgo: 5,
     at: '11:47',
   },
   {
-    who: 'quality.manager',
+    who: 'maya.okafor',
     action: 'audit_program_plan',
     detail: (base) => {
       const request = demoAuditRequest(base);
@@ -1364,21 +1397,21 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     at: '09:30',
   },
   {
-    who: 'quality.manager',
+    who: 'maya.okafor',
     action: 'document_reindex',
     detail: 'Re-indexed: PR-QA-15 Internal Audit',
     daysAgo: 6,
     at: '09:05',
   },
   {
-    who: 'quality.engineer',
+    who: 'tomas.reyes',
     action: 'eight_d_edit',
     detail: 'Saved 8D 8D-2026-019',
     daysAgo: 7,
     at: '16:22',
   },
   {
-    who: 'hr.coordinator',
+    who: 'grace.lee',
     action: 'chat_query',
     detail:
       'Which training records does an auditor need to check for a new operator?',
@@ -1386,7 +1419,7 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     at: '10:15',
   },
   {
-    who: 'process.engineer.assembly',
+    who: 'priya.nair',
     action: 'pfmea_generation',
     detail:
       'PFMEA: PKG-050 packaging and labelling / Shipping packaging, all housings',
@@ -1394,14 +1427,14 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     at: '14:03',
   },
   {
-    who: 'quality.manager',
+    who: 'maya.okafor',
     action: 'eight_d_edit',
     detail: 'Saved 8D 8D-2026-014 (closed)',
     daysAgo: 9,
     at: '15:51',
   },
   {
-    who: 'line.operator',
+    who: 'lena.brandt',
     action: 'chat_query',
     detail:
       'Where is the reaction plan for a torque reading below the minimum?',
@@ -1409,14 +1442,14 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     at: '07:58',
   },
   {
-    who: 'quality.engineer',
+    who: 'tomas.reyes',
     action: 'checklist_generation',
     detail: 'Checklist: IATF 16949 — Machining',
     daysAgo: 11,
     at: '13:36',
   },
   {
-    who: 'quality.manager',
+    who: 'maya.okafor',
     action: 'document_upload',
     detail:
       'Uploaded: MR-2026-09 Management Review Minutes, September 2026 (medium)',
@@ -1424,7 +1457,7 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     at: '10:20',
   },
   {
-    who: 'production.manager',
+    who: 'sofia.marin',
     action: 'export_document',
     detail: 'Exported IATF 16949 checklist, Machining as PDF',
     daysAgo: 13,

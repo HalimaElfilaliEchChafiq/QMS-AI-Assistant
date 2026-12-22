@@ -4,7 +4,9 @@
  * Returns occurrence and escape 5-Why chains and an Ishikawa diagram as
  * structured data the user edits. The draft is schema-validated and repaired
  * once; plant documents are searched with the user's own client, so RLS
- * limits the references to documents the user may read.
+ * limits the references to documents the user may read. When reportId names a
+ * report the caller can edit, its criticality is raised to the highest
+ * criticality of those references, so the drafted text stays at that clearance.
  */
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -21,6 +23,12 @@ import { draftRootCause } from '@kit/quality/eight-d';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
+import { recordAudit } from '~/lib/audit-trail';
+import {
+  highestCriticality,
+  raiseEightDCriticality,
+} from '~/lib/server/eight-d-access';
+
 const REFERENCE_LIMIT = 4;
 const MAX_TEXT = 600;
 
@@ -29,6 +37,8 @@ const requestSchema = z.object({
   problem: z.string().trim().min(1, 'Describe the problem.').max(MAX_TEXT),
   where: z.string().trim().max(MAX_TEXT).optional(),
   howDetected: z.string().trim().max(MAX_TEXT).optional(),
+  /** The report being drafted: its criticality is raised to that of the references used. */
+  reportId: z.string().uuid().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -80,13 +90,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await supabase.from('audit_trail').insert({
-      user_id: user.id,
+    await recordAudit({
+      userId: user.id,
       action: '8d_root_cause',
-      query: `8D D4: ${parsed.data.part}`,
+      summary: `8D D4: ${parsed.data.part}`,
     });
+    const level = highestCriticality(
+      references.map((r) => r.document.criticality),
+    );
+    const criticality =
+      parsed.data.reportId && level
+        ? await raiseEightDCriticality(
+            supabase,
+            user.id,
+            parsed.data.reportId,
+            level,
+          )
+        : null;
     return NextResponse.json({
       analysis: draft.analysis,
+      criticality,
       repairRequested: draft.repairRequested,
       model: llm.model,
       references: references.map((r) => ({

@@ -171,14 +171,24 @@ function WhyChain({
 interface DraftResponse {
   analysis?: RootCauseAnalysis;
   references?: Array<{ title: string }>;
+  /** The report's criticality after the draft, when its references raised it. */
+  criticality?: 'low' | 'medium' | 'high' | null;
   error?: string;
 }
 
+const CRITICALITY_WORD = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+} as const;
+
 export function RootCauseEditor({
+  reportId,
   report,
   onChange,
   disabled,
 }: {
+  reportId: string;
   report: EightDReport;
   onChange: (d4: D4 | null) => void;
   disabled: boolean;
@@ -186,6 +196,7 @@ export function RootCauseEditor({
   const [drafting, setDrafting] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [references, setReferences] = useState<string[]>([]);
+  const [raisedTo, setRaisedTo] = useState<DraftResponse['criticality']>(null);
   const d4 = report.d4RootCause;
   // The cause editor starts folded when the diagram already shows causes.
   const [causesOpen, setCausesOpen] = useState(
@@ -195,6 +206,13 @@ export function RootCauseEditor({
   );
 
   async function draft() {
+    if (
+      d4 &&
+      !window.confirm(
+        'Replace both 5-Why chains and the Ishikawa diagram with a new draft? Your edits to them will be lost.',
+      )
+    )
+      return;
     setDrafting(true);
     setDraftError(null);
     try {
@@ -206,6 +224,7 @@ export function RootCauseEditor({
           problem: report.d2Problem.what || report.complaint.part,
           where: report.d2Problem.where || undefined,
           howDetected: report.d2Problem.howDetected || undefined,
+          reportId,
         }),
       });
       const body = (await response.json().catch(() => ({}))) as DraftResponse;
@@ -215,6 +234,11 @@ export function RootCauseEditor({
       }
       onChange({ ...body.analysis, verifiedBy: d4?.verifiedBy ?? '' });
       setReferences((body.references ?? []).map((r) => r.title));
+      setRaisedTo(
+        body.criticality && body.criticality !== 'low'
+          ? body.criticality
+          : null,
+      );
     } catch {
       setDraftError(
         'The server could not be reached. Check your connection and try again.',
@@ -245,10 +269,9 @@ export function RootCauseEditor({
     return (
       <div className="grid justify-items-start gap-3">
         <p className="text-muted-foreground max-w-prose text-sm">
-          Analyse why the defect occurred and why it escaped detection, with a
-          5-Why chain for each and an Ishikawa diagram of candidate causes. The
-          model can draft a first version from your procedures; you review and
-          edit every line.
+          {disabled
+            ? 'No root-cause analysis has been recorded yet.'
+            : 'Analyse why the defect occurred and why it escaped detection, with a 5-Why chain for each and an Ishikawa diagram of candidate causes. The model can draft a first version from your procedures; you review and edit every line.'}
         </p>
         <div className="flex gap-2">
           {draftButton}
@@ -288,6 +311,9 @@ export function RootCauseEditor({
             <p className="text-muted-foreground text-xs">
               Draft based on: {references.join('; ')}. Review every line before
               saving.
+              {raisedTo
+                ? ` The draft uses ${CRITICALITY_WORD[raisedTo]}-criticality documents, so only readers with ${CRITICALITY_WORD[raisedTo]} clearance can open this report.`
+                : null}
             </p>
           ) : null}
           {draftError ? (

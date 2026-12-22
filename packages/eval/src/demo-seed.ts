@@ -25,50 +25,50 @@ export interface DemoUser {
 /** Fictional people; the e-mail domain is reserved for examples (RFC 2606). */
 export const DEMO_USERS: readonly DemoUser[] = [
   {
-    email: `quality.manager@${DEMO_EMAIL_DOMAIN}`,
+    email: `maya.okafor@${DEMO_EMAIL_DOMAIN}`,
     name: 'Maya Okafor',
     role: 'admin',
     clearance: 'high',
   },
   {
-    email: `quality.engineer@${DEMO_EMAIL_DOMAIN}`,
+    email: `tomas.reyes@${DEMO_EMAIL_DOMAIN}`,
     name: 'Tomas Reyes',
     role: 'user',
     clearance: 'medium',
   },
   {
-    email: `line.operator@${DEMO_EMAIL_DOMAIN}`,
+    email: `lena.brandt@${DEMO_EMAIL_DOMAIN}`,
     name: 'Lena Brandt',
     role: 'user',
     clearance: 'low',
   },
   // Colleagues named as action owners and process owners elsewhere in the demo workspace.
   {
-    email: `process.engineer.machining@${DEMO_EMAIL_DOMAIN}`,
+    email: `jonas.weber@${DEMO_EMAIL_DOMAIN}`,
     name: 'Jonas Weber',
     role: 'user',
     clearance: 'medium',
   },
   {
-    email: `process.engineer.assembly@${DEMO_EMAIL_DOMAIN}`,
+    email: `priya.nair@${DEMO_EMAIL_DOMAIN}`,
     name: 'Priya Nair',
     role: 'user',
     clearance: 'medium',
   },
   {
-    email: `production.manager@${DEMO_EMAIL_DOMAIN}`,
+    email: `sofia.marin@${DEMO_EMAIL_DOMAIN}`,
     name: 'Sofia Marin',
     role: 'user',
     clearance: 'medium',
   },
   {
-    email: `purchasing.manager@${DEMO_EMAIL_DOMAIN}`,
+    email: `daniel.reed@${DEMO_EMAIL_DOMAIN}`,
     name: 'Daniel Reed',
     role: 'user',
     clearance: 'high',
   },
   {
-    email: `hr.coordinator@${DEMO_EMAIL_DOMAIN}`,
+    email: `grace.lee@${DEMO_EMAIL_DOMAIN}`,
     name: 'Grace Lee',
     role: 'user',
     clearance: 'low',
@@ -96,6 +96,16 @@ export function assertLocal(conn: Connection): void {
 export function demoFilePath(doc: Pick<CorpusDocument, 'fileName'>): string {
   return `${DEMO_PATH_PREFIX}${doc.fileName}`;
 }
+
+/** Tables holding records a demo user created, with the creator column; actions before the PFMEAs they cite. */
+const DEMO_OWNED_RECORDS: ReadonlyArray<readonly [string, string]> = [
+  ['audit_trail', 'user_id'],
+  ['quality_actions', 'created_by'],
+  ['eight_d_reports', 'created_by'],
+  ['audit_programs', 'created_by'],
+  ['pfmea_reports', 'user_id'],
+  ['audit_checklists', 'user_id'],
+];
 
 export async function removeDemo(
   admin: SupabaseClient,
@@ -138,15 +148,18 @@ export async function removeDemo(
       u.email?.endsWith(`@${DEMO_EMAIL_DOMAIN}`),
     );
     for (const user of demo) {
-      // audit_trail.user_id has no ON DELETE rule: the user's entries go first.
-      const { error: trailError } = await admin
-        .from('audit_trail')
-        .delete()
-        .eq('user_id', user.id);
-      if (trailError)
-        throw new Error(
-          `Could not remove the audit trail of ${user.email}: ${trailError.message}`,
-        );
+      // Quality records and audit-trail entries outlive a deleted user
+      // (migration 20261222001000), so the demo user's records go first.
+      for (const [table, column] of DEMO_OWNED_RECORDS) {
+        const { error: recordError } = await admin
+          .from(table)
+          .delete()
+          .eq(column, user.id);
+        if (recordError)
+          throw new Error(
+            `Could not remove the ${table} rows of ${user.email}: ${recordError.message}`,
+          );
+      }
       const { error: userError } = await admin.auth.admin.deleteUser(user.id);
       if (userError)
         throw new Error(`Could not remove ${user.email}: ${userError.message}`);

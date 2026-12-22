@@ -29,7 +29,7 @@ export async function GET() {
       .limit(50);
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      throw error; // Logged by the catch below; the client gets a fixed message.
     }
 
     return NextResponse.json({ sessions: data });
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      throw error; // Logged by the catch below; the client gets a fixed message.
     }
 
     return NextResponse.json({ session: data }, { status: 201 });
