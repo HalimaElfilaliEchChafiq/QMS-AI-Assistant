@@ -15,6 +15,10 @@ const CORPUS = resolve(__dirname, '../../../packages/eval/corpus');
 
 /** Settle time after data has loaded, so transitions finish before the capture. */
 const SETTLE_MS = 600;
+/** The chat question of the storyboard, answered by the local model. */
+const CHAT_QUESTION =
+  'What does our procedure require for measurement-system analysis?';
+const ANSWER_TIMEOUT_MS = 2 * 60 * 1000;
 /** The document check asks the local model about four requirements. */
 const CHECK_TIMEOUT_MS = 4 * 60 * 1000;
 
@@ -51,10 +55,14 @@ test('capture key screens', async ({ page }) => {
 
   await page.goto('/home/chat');
   await settle(page);
-  await page
-    .getByRole('button', { name: /What does our procedure require/ })
-    .first()
-    .click();
+  // The storyboard question (CLAUDE.md A.4), typed rather than picked from the
+  // suggestions, which change with the corpus.
+  const box = page.getByPlaceholder('Ask about your QMS documents');
+  await box.fill(CHAT_QUESTION);
+  await box.press('Enter');
+  await expect(page.getByText(/retrieved passages cited/)).toBeVisible({
+    timeout: ANSWER_TIMEOUT_MS,
+  });
   await shot(page, 'chat');
 
   await page.goto('/home/pfmea');

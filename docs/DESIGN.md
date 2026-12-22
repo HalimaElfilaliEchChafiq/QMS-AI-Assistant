@@ -95,6 +95,22 @@ Each screen is captured at 1920x1080 and reviewed twice (C.3), then graded by an
 | 2026-12-22 | Insights | Independent (round 2) | 5 | Hedging model prose; half-width column; long record chips; small button | Round 3 |
 | 2026-12-22 | SharePoint | Independent (round 2) | 6 | Inconsistent disabled buttons; duplicate "Not configured"; padding | Round 3 |
 | 2026-12-22 | Model settings | Independent (round 2) | 6 | Cards in two thirds of the page; mono placeholder; two names for one model; small Save | Round 3 |
+| 2026-12-22 | Cockpit | Independent (round 3) | 8 | KPI tiles sparse; heat-map header wraps | Round 4 |
+| 2026-12-22 | Chat | Independent (round 3) | 7 | Space before full stops after citations; duplicate timestamp; confidence uses the criticality glyph | Round 4 |
+| 2026-12-22 | PFMEA list | Independent (round 3) | 7 | Filter bar missing; no open-action count | Round 4 |
+| 2026-12-22 | PFMEA grid | Independent (round 3) | 8 | "H High" stutter; no group dividers; clamped text without ellipsis | Round 4 |
+| 2026-12-22 | PFMEA grid, step 6 | Independent (round 3) | 6 | Status as plain text; mixed empty markers; sticky-column bleed | Round 4 |
+| 2026-12-22 | Document check | Independent (round 3) | 7 | Check button above the list it depends on | Round 4 |
+| 2026-12-22 | 8D list | Independent (round 3) | 8 | Progress shown twice; green dots for closed reports; no owner | Round 4 |
+| 2026-12-22 | 8D root cause | Independent (round 3) | 7 | Wall of inputs; black root-cause bar; subtitle repeats customer and part; D nav scrolls away | Round 4 |
+| 2026-12-22 | 8D Ishikawa | Independent (round 3) | 7 | Verified root causes not marked on the diagram | Round 4 (declined, see below) |
+| 2026-12-22 | Audit programme | Independent (round 3) | 7 | Initials not keyed; reason inside a numeric column; title says "2026-12"; risk uses the criticality glyph | Round 4 |
+| 2026-12-22 | Documents | Independent (round 3) | 8 | Segment order Low first; uneven row heights; no overdue filter; Type and Owner not sortable | Round 4 |
+| 2026-12-22 | Users | Independent (round 3) | 7 | Repeated "Change clearance"; no header action; no activity column | Round 4 |
+| 2026-12-22 | Audit trail | Independent (round 3) | 6 | Flat list of actions; long details wrap | Round 4 |
+| 2026-12-22 | Insights | Independent (round 3) | 6 | Model prose not labelled as such; chips not clickable | Round 4 |
+| 2026-12-22 | SharePoint | Independent (round 3) | 7 | Grid of "Not set"; no setup steps | Round 4 |
+| 2026-12-22 | Model settings | Independent (round 3) | 7 | Native selects; two names for one model; paths not in the code font | Round 4 |
 
 Round 1 cross-cutting findings, in the order they are fixed: admin screens rebuilt on the shared table, header and button styles; colour kept for AP and status only (criticality and clearance are neutral); page title on the display token; neutral disabled primary buttons; one primary button size; seeded data consistent across screens (people, PFMEAs, 8D reports, audit trail); all screens recaptured from one build.
 
@@ -121,3 +137,26 @@ Round 3 cross-cutting fixes:
 - One filter-bar pattern (search on the left, then a segment control) on Documents, PFMEA and 8D.
 - Mono only for code.
 - Screens are captured by `apps/e2e/recording/screens.record.ts` from one build.
+
+Round 4 fixes (commits df985da to 34b2cd0), screen by screen:
+- PFMEA and 8D lists, Documents, Users and Audit trail share `components/quality/filter-bar.tsx`: search, segments, a right-aligned summary.
+- PFMEA list: an AP High filter, sortable AP counts, open actions, and High rows without an action called out.
+- 8D list: an Owner column from D1, progress shown once, neutral marks for closed reports, "Open 4 d" or "Closed in 42 d".
+- PFMEA grid: the AP badge shows the word only; clamped text ends in an ellipsis; a rule down the body separates the AIAG-VDA step groups; step-6 status is a status pill; empty target dates stay blank.
+- 8D root cause: quiet 5-Why fields that show a border on hover and focus; the last answer is labelled "Root cause" in a neutral box; the discipline list stays in view; the subtitle names the 8D lead.
+- Chat: citation chips sit against the punctuation after them; one timestamp per exchange; confidence is a plain tag.
+- Audit programme: the header gives the month span; the calendar legend keys the initials; an idle auditor's reason sits under the qualifications; risk is a plain tag.
+- Documents: High first in the segment, an Overdue filter, sortable Type and Owner, equal row heights.
+- Users: a Last active column (later of last sign-in and latest audited action), a "Copy sign-up link" header action, "Change clearance" on row hover.
+- Audit trail: actions grouped by product area with the sidebar icon; details on one line, full text on hover.
+- Insights: chips open the 8D or PFMEA they name; the list says the wording is the model's.
+- SharePoint: three setup steps with the missing settings on one line.
+- Model settings: the app's Select instead of native selects; model ids and paths in the code font; one name per model; the time of the connection check.
+- Document check: the selection and the Check button follow the list, pinned to the bottom of the view.
+- Cockpit: "overdue" instead of "late"; neutral closed marks; programme names without the start month.
+
+Round 4 cross-cutting fixes: the bar glyph means criticality or clearance only; IDs such as "8D-2026-017" drop tabular numerals; status colours come from one map (`statusToneClass`).
+
+Declined in round 4, with the reason:
+- Marking verified root causes on the Ishikawa diagram: causes are free text with no verified flag, and matching them to the 5-Why answers by text would mark the wrong bone. It needs a schema field, listed in docs/AUDIT.md under open issues.
+- Accept or dismiss on insights: an insight changes nothing until someone acts on it, and Delete already dismisses one. A workflow state would add a table for no decision the app takes.
