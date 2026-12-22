@@ -34,7 +34,6 @@ import {
 import {
   ABSTENTION_MESSAGE,
   buildSystemPrompt,
-  type LanguageMode,
   selectContext,
 } from '@kit/llm/prompts';
 
@@ -70,14 +69,12 @@ export async function POST(request: NextRequest) {
     const {
       message,
       sessionId: existingSessionId,
-      languageMode = 'source_language',
       attachmentContext,
       attachmentName,
       stream = false,
     } = body as {
       message: string;
       sessionId?: string;
-      languageMode?: LanguageMode;
       /** Phase 6: extracted text from an uploaded file (ephemeral context) */
       attachmentContext?: string;
       /** Phase 6: name of the attached file */
@@ -105,7 +102,6 @@ export async function POST(request: NextRequest) {
         .insert({
           user_id: user.id,
           title: sessionTitle,
-          language_mode: languageMode,
         })
         .select('id')
         .single();
@@ -118,10 +114,9 @@ export async function POST(request: NextRequest) {
       }
       sessionId = newSession.id;
     } else {
-      // Update language mode if changed
       await adminClient
         .from('chat_sessions')
-        .update({ language_mode: languageMode, updated_at: new Date().toISOString() })
+        .update({ updated_at: new Date().toISOString() })
         .eq('id', sessionId);
     }
 
@@ -173,7 +168,6 @@ export async function POST(request: NextRequest) {
       searchResults,
       episodicMemory,
       semanticFacts,
-      languageMode,
       passedGuard: guardPassed,
     });
 

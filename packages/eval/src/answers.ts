@@ -157,7 +157,6 @@ export async function runAnswerEval(fx: EvalFixture, gold: GoldSet, options: Ans
           searchResults: context,
           episodicMemory: { messages: [] },
           semanticFacts: [],
-          languageMode: 'english_only',
           passedGuard: true,
         });
         const llmStart = performance.now();

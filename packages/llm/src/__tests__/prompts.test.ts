@@ -10,6 +10,7 @@ import {
   isAbstention,
   passageHeading,
   selectContext,
+  LANGUAGE_RULE,
 } from '../prompts';
 
 function result(overrides: Partial<SearchResult> & { metadata?: Record<string, unknown> } = {}): SearchResult {
@@ -86,7 +87,6 @@ describe('buildSystemPrompt', () => {
     searchResults: [result()],
     episodicMemory: { messages: [] },
     semanticFacts: [],
-    languageMode: 'english_only' as const,
   };
 
   it('always includes the citation rules, the abstention sentence and the labelled passages', () => {
@@ -96,6 +96,10 @@ describe('buildSystemPrompt', () => {
     expect(systemPrompt).toContain('[S1] PR-QA-07');
     expect(systemPrompt).not.toMatch(/insufficient/);
     expect(sources).toHaveLength(1);
+  });
+
+  it('always tells the model to answer in English', () => {
+    expect(buildSystemPrompt({ ...base, passedGuard: true }).systemPrompt).toContain(LANGUAGE_RULE);
   });
 
   it('instructs abstention when calibrated abstention refused', () => {

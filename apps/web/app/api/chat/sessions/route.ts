@@ -24,7 +24,7 @@ export async function GET() {
 
     const { data, error } = await supabase
       .from('chat_sessions')
-      .select('id, title, language_mode, created_at, updated_at')
+      .select('id, title, created_at, updated_at')
       .order('updated_at', { ascending: false })
       .limit(50);
 
@@ -54,12 +54,11 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json().catch(() => ({}));
     const title = (body as { title?: string }).title || 'New Conversation';
-    const languageMode = (body as { languageMode?: string }).languageMode || 'source_language';
 
     const { data, error } = await supabase
       .from('chat_sessions')
-      .insert({ user_id: user.id, title, language_mode: languageMode })
-      .select('id, title, language_mode, created_at')
+      .insert({ user_id: user.id, title })
+      .select('id, title, created_at')
       .single();
 
     if (error) {

@@ -7,7 +7,7 @@
  *   - Document context (RAG chunks)
  *   - Episodic memory (recent messages)
  *   - Semantic memory (user facts)
- *   - Language configuration
+ *   - The English-only language rule
  *   - Grounded answer format: labelled passages, [S1] citations,
  *     a fixed abstention message
  * -------------------------------------------------------
@@ -24,22 +24,12 @@ import {
 import { buildProceduralRulesBlock } from './procedural-rules';
 
 // ---------------------------------------------------------------------------
-// Language modes
+// Language
 // ---------------------------------------------------------------------------
 
-export type LanguageMode =
-  | 'english_only'
-  | 'source_language'
-  | 'french_with_english_citations';
-
-const LANGUAGE_INSTRUCTIONS: Record<LanguageMode, string> = {
-  english_only:
-    'LANGUAGE RULE: Always respond in English, regardless of the language of the source documents or the user query.',
-  source_language:
-    'LANGUAGE RULE: Respond in the same language as the source documents being cited. If multiple languages are present, use the language of the primary/most cited source.',
-  french_with_english_citations:
-    'LANGUAGE RULE: Write your response in French. However, when citing specific passages from source documents that are in English, keep the citations in their original English. Format citations like: « [original English text] » (Source: Document Title).',
-};
+/** Answers are always in English; the corpus and the evaluation set are English. */
+export const LANGUAGE_RULE =
+  'LANGUAGE RULE: Always respond in English, regardless of the language of the source documents or the user query.';
 
 // ---------------------------------------------------------------------------
 // Grounded answer format
@@ -205,8 +195,6 @@ export interface PromptBuilderInput {
   episodicMemory: EpisodicMemory;
   /** Semantic memory (user facts) */
   semanticFacts: SemanticFact[];
-  /** Language mode */
-  languageMode: LanguageMode;
   /** Whether results passed the hallucination guard */
   passedGuard: boolean;
 }
@@ -224,7 +212,6 @@ export function buildSystemPrompt(input: PromptBuilderInput): BuiltPrompt {
     searchResults,
     episodicMemory,
     semanticFacts,
-    languageMode,
     passedGuard,
   } = input;
 
@@ -234,7 +221,7 @@ export function buildSystemPrompt(input: PromptBuilderInput): BuiltPrompt {
   blocks.push(buildProceduralRulesBlock());
 
   // 2. Language instruction
-  blocks.push(LANGUAGE_INSTRUCTIONS[languageMode]);
+  blocks.push(LANGUAGE_RULE);
 
   // 3. Grounded answer format with passage citations
   blocks.push(CITATION_INSTRUCTIONS);

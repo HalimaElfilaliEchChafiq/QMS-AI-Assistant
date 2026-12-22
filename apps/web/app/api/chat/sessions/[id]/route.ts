@@ -31,7 +31,7 @@ export async function GET(
     // Fetch session (RLS enforces ownership)
     const { data: session, error: sessionError } = await supabase
       .from('chat_sessions')
-      .select('id, title, language_mode, created_at')
+      .select('id, title, created_at')
       .eq('id', id)
       .single();
 

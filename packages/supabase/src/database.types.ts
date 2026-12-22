@@ -245,7 +245,6 @@ export type Database = {
         Row: {
           created_at: string | null
           id: string
-          language_mode: string
           title: string
           updated_at: string | null
           user_id: string
@@ -253,7 +252,6 @@ export type Database = {
         Insert: {
           created_at?: string | null
           id?: string
-          language_mode?: string
           title?: string
           updated_at?: string | null
           user_id: string
@@ -261,7 +259,6 @@ export type Database = {
         Update: {
           created_at?: string | null
           id?: string
-          language_mode?: string
           title?: string
           updated_at?: string | null
           user_id?: string
