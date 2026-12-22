@@ -40,12 +40,8 @@ interface EnvStatus {
 interface ConfigStatus {
   configured: boolean;
   syncedDocuments: number;
-  criticalityMap: {
-    low: string[];
-    medium: string[];
-    high: string[];
-  };
-  criticalityDescription: string;
+  audiencePolicy: { orgWideGroups: string[] };
+  criticalityDescription: string[];
   envStatus: EnvStatus;
 }
 
@@ -54,6 +50,9 @@ interface SyncResult {
   newFiles: number;
   updatedFiles: number;
   skippedFiles: number;
+  criticalityChanges: number;
+  removedFiles: number;
+  duplicatesRemoved: number;
   errors: Array<{ fileName: string; error: string }>;
 }
 
@@ -352,10 +351,13 @@ export default function SharePointAdminPage() {
                   color="blue"
                 />
                 <ResultCard
-                  label="Skipped"
+                  label="Unchanged"
                   value={syncResult.skippedFiles}
                   color="gray"
                 />
+                <ResultCard label="Criticality changed" value={syncResult.criticalityChanges} color="blue" />
+                <ResultCard label="Removed" value={syncResult.removedFiles} color="gray" />
+                <ResultCard label="Duplicates removed" value={syncResult.duplicatesRemoved} color="gray" />
               </div>
 
               {syncResult.errors.length > 0 && (
@@ -390,32 +392,15 @@ export default function SharePointAdminPage() {
 
         <div className="space-y-3 p-5">
           <p className="text-xs text-muted-foreground">
-            SharePoint permissions are mapped to QMS criticality levels. This
-            mapping can be customized via the{' '}
-            <code className="rounded bg-muted px-1 py-0.5 text-[11px]">
-              SHAREPOINT_CRITICALITY_MAP
-            </code>{' '}
-            environment variable (JSON format).
+            Criticality follows who can read the file in SharePoint, and is re-checked on every sync. The organisation-wide groups can be set with the{' '}
+            <code className="rounded bg-muted px-1 py-0.5 text-[11px]">SHAREPOINT_ORG_WIDE_GROUPS</code> environment variable (a JSON list of group names).
           </p>
-
-          {config?.criticalityMap && (
-            <div className="space-y-2">
-              <MappingRow
-                level="LOW"
-                color="green"
-                roles={config.criticalityMap.low}
-              />
-              <MappingRow
-                level="MEDIUM"
-                color="yellow"
-                roles={config.criticalityMap.medium}
-              />
-              <MappingRow
-                level="HIGH"
-                color="red"
-                roles={config.criticalityMap.high}
-              />
-            </div>
+          {config?.criticalityDescription && (
+            <ul className="list-disc space-y-1 pl-5 text-sm">
+              {config.criticalityDescription.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
           )}
         </div>
       </div>
@@ -447,44 +432,6 @@ function ResultCard({
     <div className="rounded-lg bg-background p-2.5 text-center">
       <p className={`text-lg font-bold ${colorClass}`}>{value}</p>
       <p className="text-[10px] text-muted-foreground">{label}</p>
-    </div>
-  );
-}
-
-function MappingRow({
-  level,
-  color,
-  roles,
-}: {
-  level: string;
-  color: 'green' | 'yellow' | 'red';
-  roles: string[];
-}) {
-  const badgeColor =
-    color === 'green'
-      ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-      : color === 'yellow'
-        ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
-        : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400';
-
-  return (
-    <div className="flex items-center gap-3 rounded-md bg-muted/40 px-3 py-2">
-      <span
-        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${badgeColor}`}
-      >
-        {level}
-      </span>
-      <span className="text-xs text-muted-foreground">←</span>
-      <div className="flex flex-wrap gap-1">
-        {roles.map((role) => (
-          <span
-            key={role}
-            className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-foreground/70"
-          >
-            {role}
-          </span>
-        ))}
-      </div>
     </div>
   );
 }

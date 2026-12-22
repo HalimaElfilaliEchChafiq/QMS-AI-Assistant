@@ -163,14 +163,21 @@ describe('testConnection', () => {
 });
 
 describe('storage paths', () => {
-  it('round-trips the item id through the storage path, whatever the file name', () => {
-    for (const name of ['QP-07 MSA.pdf', 'a_b_c.docx', '_.md']) {
+  it('keys files by item id and extension, whatever the file name', () => {
+    expect(sharePointStoragePath({ id: '01BYE5RZ', name: 'QP-07 MSA #2?.PDF' })).toBe('sharepoint/01BYE5RZ.pdf');
+    expect(sharePointStoragePath({ id: '01BYE5RZ', name: 'README' })).toBe('sharepoint/01BYE5RZ');
+    for (const name of ['QP-07 MSA.pdf', 'a_b_c.docx', '_.md', 'noext']) {
       expect(sharePointItemId(sharePointStoragePath({ id: '01BYE5RZ', name }))).toBe('01BYE5RZ');
     }
   });
 
+  it('reads the id from paths written by older syncs', () => {
+    expect(sharePointItemId('sharepoint/01BYE5RZ_QP-07 MSA.pdf')).toBe('01BYE5RZ');
+    expect(sharePointItemId('sharepoint/D4648F06C91D9D3D!54927_x.pdf')).toBe('D4648F06C91D9D3D!54927');
+  });
+
   it('ignores paths that were not written by the sync', () => {
-    for (const path of [null, '', 'uploads/x_y.pdf', 'sharepoint/', 'sharepoint/_name.pdf', 'sharepoint/noseparator.pdf']) {
+    for (const path of [null, '', 'uploads/x_y.pdf', 'sharepoint/', 'sharepoint/_name.pdf', 'sharepoint/.pdf']) {
       expect(sharePointItemId(path)).toBeNull();
     }
   });

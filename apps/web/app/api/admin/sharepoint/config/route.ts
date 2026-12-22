@@ -16,7 +16,7 @@ import {
   loadSharePointConfig,
   testConnection,
 } from '@kit/ingestion/sharepoint-connector';
-import { InvalidCriticalityMapError, getCriticalityMapDescription } from '@kit/ingestion/sharepoint-permissions';
+import { InvalidAudiencePolicyError, describeAudiencePolicy } from '@kit/ingestion/sharepoint-permissions';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
@@ -56,7 +56,7 @@ export async function GET() {
     }
 
     const configured = isSharePointConfigured();
-    const { map, description } = getCriticalityMapDescription();
+    const { policy, description } = describeAudiencePolicy();
 
     // Count synced documents
     const adminClient = getSupabaseServerAdminClient();
@@ -68,7 +68,7 @@ export async function GET() {
     return NextResponse.json({
       configured,
       syncedDocuments: count || 0,
-      criticalityMap: map,
+      audiencePolicy: policy,
       criticalityDescription: description,
       // Show which env vars are set (without revealing values)
       envStatus: {
@@ -80,7 +80,7 @@ export async function GET() {
       },
     });
   } catch (err) {
-    if (err instanceof InvalidCriticalityMapError) {
+    if (err instanceof InvalidAudiencePolicyError) {
       // Administrators only reach this point; the message names the faulty setting, not its value.
       return NextResponse.json({ error: err.message }, { status: 500 });
     }

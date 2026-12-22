@@ -2,60 +2,78 @@ import { describe, expect, it } from 'vitest';
 
 import type { SharePointPermission } from '../sharepoint-connector';
 import {
-  DEFAULT_CRITICALITY_MAP,
-  InvalidCriticalityMapError,
-  getCriticalityMapDescription,
-  loadCriticalityMap,
+  DEFAULT_AUDIENCE_POLICY,
+  InvalidAudiencePolicyError,
+  describeAudiencePolicy,
+  loadAudiencePolicy,
   mapPermissionsToCriticality,
 } from '../sharepoint-permissions';
 
-const perm = (...roles: string[]): SharePointPermission => ({ id: roles.join('-'), roles });
+const owners: SharePointPermission = { id: 'o', roles: ['owner'], grantedToV2: { siteGroup: { displayName: 'Quality Site Owners' } } };
+const user = (name: string, role = 'read'): SharePointPermission => ({ id: name, roles: [role], grantedToV2: { user: { displayName: name } } });
+const group = (name: string, role = 'read'): SharePointPermission => ({ id: name, roles: [role], grantedToV2: { group: { displayName: name } } });
+const siteGroup = (name: string, role = 'read'): SharePointPermission => ({ id: name, roles: [role], grantedToV2: { siteGroup: { displayName: name } } });
+const link = (scope: string): SharePointPermission => ({ id: scope, roles: ['read'], link: { scope, type: 'view' } });
+const map = (...p: SharePointPermission[]) => mapPermissionsToCriticality(p, DEFAULT_AUDIENCE_POLICY);
 
-describe('loadCriticalityMap', () => {
-  it('uses the defaults when the variable is unset or blank', () => {
-    expect(loadCriticalityMap({})).toBe(DEFAULT_CRITICALITY_MAP);
-    expect(loadCriticalityMap({ SHAREPOINT_CRITICALITY_MAP: '  ' })).toBe(DEFAULT_CRITICALITY_MAP);
+describe('loadAudiencePolicy', () => {
+  it('uses the defaults when unset and reads a JSON list', () => {
+    expect(loadAudiencePolicy({})).toBe(DEFAULT_AUDIENCE_POLICY);
+    expect(loadAudiencePolicy({ SHAREPOINT_ORG_WIDE_GROUPS: ' ' })).toBe(DEFAULT_AUDIENCE_POLICY);
+    expect(loadAudiencePolicy({ SHAREPOINT_ORG_WIDE_GROUPS: '["Atlas All Staff"]' })).toEqual({ orgWideGroups: ['Atlas All Staff'] });
   });
 
-  it('overrides only the levels it names', () => {
-    const map = loadCriticalityMap({ SHAREPOINT_CRITICALITY_MAP: '{"high":["owner"]}' });
-    expect(map).toEqual({ ...DEFAULT_CRITICALITY_MAP, high: ['owner'] });
-  });
-
-  it('throws on invalid JSON, wrong types, empty lists and unknown keys instead of falling back', () => {
-    const bad = ['{low:', '{"low":"read"}', '{"medium":[]}', '{"critical":["owner"]}', '[]'];
-    for (const value of bad) {
-      expect(() => loadCriticalityMap({ SHAREPOINT_CRITICALITY_MAP: value }), value).toThrow(InvalidCriticalityMapError);
+  it('rejects invalid values instead of falling back', () => {
+    for (const value of ['[', '"Everyone"', '[]', '[""]', '{"groups":[]}']) {
+      expect(() => loadAudiencePolicy({ SHAREPOINT_ORG_WIDE_GROUPS: value }), value).toThrow(InvalidAudiencePolicyError);
     }
-    expect(() => loadCriticalityMap({ SHAREPOINT_CRITICALITY_MAP: '{"low":"read"}' })).toThrow(/SHAREPOINT_CRITICALITY_MAP is invalid: low:/);
   });
 });
 
 describe('mapPermissionsToCriticality', () => {
-  it('takes the highest level found across every permission entry', () => {
-    expect(mapPermissionsToCriticality([perm('read'), perm('write')], DEFAULT_CRITICALITY_MAP)).toBe('medium');
-    expect(mapPermissionsToCriticality([perm('read'), perm('sp.full control')], DEFAULT_CRITICALITY_MAP)).toBe('high');
+  it('is low only when the file is open to the whole organisation', () => {
+    expect(map(owners, group('Everyone except external users'))).toBe('low');
+    expect(map(owners, link('organization'))).toBe('low');
+    expect(map(owners, link('anonymous'))).toBe('low');
+    expect(map(owners, siteGroup(' all employees '))).toBe('low');
   });
 
-  it('matches roles case-insensitively and by substring', () => {
-    expect(mapPermissionsToCriticality([perm('  Owner ')], DEFAULT_CRITICALITY_MAP)).toBe('high');
-    expect(mapPermissionsToCriticality([perm('Contribute')], DEFAULT_CRITICALITY_MAP)).toBe('medium');
+  it('is medium for any other group, whatever the role', () => {
+    expect(map(owners, siteGroup('Quality Site Members', 'write'))).toBe('medium');
+    expect(map(owners, group('Plant Managers'))).toBe('medium');
+    expect(map(owners, group('Plant Managers'), user('A. Moreau'))).toBe('medium');
   });
 
-  it('fails closed with no permissions and defaults to low for unknown roles', () => {
-    expect(mapPermissionsToCriticality([], DEFAULT_CRITICALITY_MAP)).toBe('high');
-    expect(mapPermissionsToCriticality([perm('guest')], DEFAULT_CRITICALITY_MAP)).toBe('low');
+  it('is high when only named people can read the file, even with read access', () => {
+    expect(map(owners, user('A. Moreau'), user('K. Brandt'))).toBe('high');
+    expect(map(owners, link('users'))).toBe('high');
+    expect(map({ id: 'legacy', roles: ['read'], grantedTo: { user: { displayName: 'A. Moreau' } } })).toBe('high');
   });
 
-  it('applies a custom map', () => {
-    expect(mapPermissionsToCriticality([perm('read')], { low: ['none'], medium: ['none'], high: ['read'] })).toBe('high');
+  it('fails closed: owners only, nothing readable or unknown grant shapes', () => {
+    expect(map()).toBe('high');
+    expect(map(owners)).toBe('high');
+    expect(map({ id: 'x', roles: ['read'] })).toBe('high');
+    expect(map({ id: 'x', roles: [], grantedToV2: { group: { displayName: 'Everyone' } } })).toBe('high');
+  });
+
+  it('matches group names exactly, not by substring', () => {
+    expect(map(group('Everyone in Quality'))).toBe('medium');
+    expect(mapPermissionsToCriticality([group('Atlas All Staff')], { orgWideGroups: ['Atlas All Staff'] })).toBe('low');
+    expect(mapPermissionsToCriticality([group('Everyone')], { orgWideGroups: ['Atlas All Staff'] })).toBe('medium');
+  });
+
+  it('ignores owner grants even to an organisation-wide group', () => {
+    expect(map(group('Everyone', 'owner'))).toBe('high');
+    expect(map({ ...group('Everyone'), roles: ['owner', 'read'] })).toBe('low');
   });
 });
 
-describe('getCriticalityMapDescription', () => {
-  it('lists the roles of each level', () => {
-    const { map, description } = getCriticalityMapDescription({ low: ['read'], medium: ['write'], high: ['owner'] });
-    expect(map.high).toEqual(['owner']);
-    expect(description.split('\n')).toEqual(['LOW  ← SharePoint roles: read', 'MEDIUM ← SharePoint roles: write', 'HIGH ← SharePoint roles: owner']);
+describe('describeAudiencePolicy', () => {
+  it('describes the three levels with the configured groups', () => {
+    const { policy, description } = describeAudiencePolicy({ orgWideGroups: ['Atlas All Staff'] });
+    expect(policy.orgWideGroups).toEqual(['Atlas All Staff']);
+    expect(description).toHaveLength(3);
+    expect(description[0]).toContain('Atlas All Staff');
   });
 });

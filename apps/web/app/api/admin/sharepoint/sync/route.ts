@@ -1,255 +1,128 @@
 /**
- * -------------------------------------------------------
- * API Route: SharePoint Synchronization
+ * POST /api/admin/sharepoint/sync  (administrators only)
  *
- * POST /api/admin/sharepoint/sync
- *
- * Admin-only route that:
- *   1. Connects to SharePoint via Microsoft Graph API
- *   2. Lists all files in the configured document library
- *   3. For each new/updated file:
- *      a. Downloads the file content
- *      b. Retrieves file permissions → maps to criticality_level
- *      c. Extracts text (via existing text-extractor)
- *      d. Chunks text (via existing chunking module)
- *      e. Generates embeddings (via existing embedding provider)
- *      f. Inserts into documents + document_chunks (source='sharepoint')
- *   4. Logs all actions to audit_trail
- * -------------------------------------------------------
+ * Synchronises the configured SharePoint library into the QMS document base.
+ * The rules (criticality from audience on every sync, in-place updates with
+ * atomic chunk replacement, retry of failed indexing, duplicate and deletion
+ * clean-up) live in @kit/ingestion/sharepoint-sync; this route wires them to
+ * Microsoft Graph, the database and storage, and writes the audit trail.
  */
-
 import { NextResponse } from 'next/server';
 
 import { defaultChunker, ingestDocumentText } from '@kit/ingestion/pipeline';
-import {
-  type SharePointConfig,
-  type SharePointSyncResult,
-  downloadFile,
-  getFilePermissions,
-  listDriveItems,
-  sharePointItemId,
-  sharePointStoragePath,
-  loadSharePointConfig,
-} from '@kit/ingestion/sharepoint-connector';
-import { type CriticalityMapConfig, loadCriticalityMap, mapPermissionsToCriticality } from '@kit/ingestion/sharepoint-permissions';
-import { extractTextFromBuffer, detectLanguage } from '@kit/ingestion/text-extractor';
+import { type SharePointConfig, downloadFile, getFilePermissions, listDriveItems, loadSharePointConfig } from '@kit/ingestion/sharepoint-connector';
+import { type AudiencePolicy, loadAudiencePolicy } from '@kit/ingestion/sharepoint-permissions';
+import { type SharePointSyncStore, type StoredSharePointDocument, syncSharePoint } from '@kit/ingestion/sharepoint-sync';
+import { detectLanguage, extractTextFromBuffer } from '@kit/ingestion/text-extractor';
+import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
-// Supported file extensions for ingestion
-const SUPPORTED_EXTENSIONS = new Set(['.pdf', '.docx', '.txt', '.md']);
+const STORAGE_BUCKET = 'qms_documents';
 
-function getFileExtension(filename: string): string {
-  const idx = filename.lastIndexOf('.');
-  return idx >= 0 ? filename.slice(idx).toLowerCase() : '';
-}
-
-// ---------------------------------------------------------------------------
-// Admin check (same pattern as /api/admin/documents)
-// ---------------------------------------------------------------------------
 async function verifyAdmin() {
-  const userClient = getSupabaseServerClient();
   const {
     data: { user },
     error,
-  } = await userClient.auth.getUser();
+  } = await getSupabaseServerClient().auth.getUser();
   if (error || !user) return null;
-
-  const adminClient = getSupabaseServerAdminClient();
-  const { data: account } = await adminClient
-    .from('accounts')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-
-  if (!account || account.role !== 'admin') return null;
-  return user;
+  const { data: account } = await getSupabaseServerAdminClient().from('accounts').select('role').eq('id', user.id).single();
+  return account?.role === 'admin' ? user : null;
 }
 
-// ---------------------------------------------------------------------------
-// POST /api/admin/sharepoint/sync
-// ---------------------------------------------------------------------------
+function databaseStore(): SharePointSyncStore {
+  const db = getSupabaseServerAdminClient();
+  const check = (error: { message: string } | null, what: string) => {
+    if (error) throw new Error(`${what}: ${error.message}`);
+  };
+  return {
+    async listDocuments() {
+      const { data, error } = await db.from('documents').select('id, file_path, criticality, ingestion_status, indexed_at, updated_at').eq('source', 'sharepoint');
+      check(error, 'Could not read SharePoint documents');
+      return (data ?? []) as StoredSharePointDocument[];
+    },
+    async insertDocument(row) {
+      const { data, error } = await db
+        .from('documents')
+        .insert({ ...row, doc_type: null, version: 'v1', owner: null, site: null, source: 'sharepoint' as const })
+        .select('id')
+        .single();
+      check(error, 'Could not create the document');
+      return data!.id;
+    },
+    async updateDocument(id, patch) {
+      const { error } = await db.from('documents').update(patch).eq('id', id);
+      check(error, 'Could not update the document');
+    },
+    async deleteDocuments(ids) {
+      const { error } = await db.from('documents').delete().in('id', ids);
+      check(error, 'Could not delete documents');
+    },
+    async index(id, text) {
+      await ingestDocumentText(db, id, text, {
+        chunker: (body, context) => defaultChunker(body, context).map((chunk) => ({ ...chunk, metadata: { ...chunk.metadata, source: 'sharepoint' } })),
+      });
+    },
+    async storeFile(path, content, contentType) {
+      const { error } = await db.storage.from(STORAGE_BUCKET).upload(path, content, { contentType, upsert: true });
+      check(error, 'Upload failed');
+    },
+    async removeFiles(paths) {
+      if (paths.length === 0) return;
+      const { error } = await db.storage.from(STORAGE_BUCKET).remove(paths);
+      check(error, 'Could not delete stored files');
+    },
+  };
+}
+
 export async function POST() {
+  const user = await verifyAdmin();
+  if (!user) return NextResponse.json({ error: 'Forbidden: administrator access required' }, { status: 403 });
+
+  // Configuration errors stop the sync before any document is touched.
+  let config: SharePointConfig;
+  let policy: AudiencePolicy;
   try {
-    const user = await verifyAdmin();
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Forbidden — admin access required' },
-        { status: 403 },
-      );
-    }
+    config = loadSharePointConfig();
+    policy = loadAudiencePolicy();
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Configuration error' }, { status: 400 });
+  }
 
-    // Load config and the criticality map (both throw if invalid) before any
-    // document is touched: the sync deletes a changed document before re-adding it.
-    let config: SharePointConfig;
-    let criticalityMap: CriticalityMapConfig;
-    try {
-      config = loadSharePointConfig();
-      criticalityMap = loadCriticalityMap();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Configuration error';
-      return NextResponse.json({ error: msg }, { status: 400 });
-    }
-
-    const adminClient = getSupabaseServerAdminClient();
-
-    // 1. List all files in SharePoint
-    const driveItems = await listDriveItems(config);
-
-    // 2. Get existing SharePoint documents from DB
-    const { data: existingDocs } = await adminClient
-      .from('documents')
-      .select('id, title, file_path, updated_at')
-      .eq('source', 'sharepoint');
-
-    // Keyed by the Graph item id stored in file_path, which survives renames.
-    const existingByItemId = new Map(
-      (existingDocs || []).flatMap((d) => {
-        const itemId = sharePointItemId(d.file_path);
-        return itemId ? [[itemId, d] as const] : [];
-      }),
-    );
-
-    // 3. Sync each file
-    const result: SharePointSyncResult = {
-      totalFiles: driveItems.length,
-      newFiles: 0,
-      updatedFiles: 0,
-      skippedFiles: 0,
-      errors: [],
-    };
-
-    for (const item of driveItems) {
-      try {
-        const ext = getFileExtension(item.name);
-
-        // Skip unsupported file types
-        if (!SUPPORTED_EXTENSIONS.has(ext)) {
-          result.skippedFiles++;
-          continue;
-        }
-
-        // Skip files that have not changed since the last sync
-        const existing = existingByItemId.get(item.id);
-        if (existing) {
-          const existingDate = existing.updated_at
-            ? new Date(existing.updated_at).getTime()
-            : 0;
-          const spDate = new Date(item.lastModifiedDateTime).getTime();
-
-          if (spDate <= existingDate) {
-            result.skippedFiles++;
-            continue;
-          }
-        }
-
-        // 3a-3c. Download, read permissions and extract text before touching
-        // the stored version: a failure here leaves the previous version in place.
-        const fileBuffer = await downloadFile(config, item.id);
-        const permissions = await getFilePermissions(config, item.id);
-        const criticality = mapPermissionsToCriticality(permissions, criticalityMap);
-        const extracted = await extractTextFromBuffer(fileBuffer, item.name);
-
-        if (!extracted.text || extracted.text.trim().length === 0) {
-          result.errors.push({
-            fileName: item.name,
-            error: 'No text could be extracted',
-          });
-          continue;
-        }
-
-        if (existing) {
-          // Replace the previous version (its chunks cascade with the row).
-          const { error: deleteError } = await adminClient
-            .from('documents')
-            .delete()
-            .eq('id', existing.id);
-          if (deleteError) {
-            result.errors.push({ fileName: item.name, error: `Could not replace the previous version: ${deleteError.message}` });
-            continue;
-          }
-          result.updatedFiles++;
-        } else {
-          result.newFiles++;
-        }
-
-        // 3d. Detect language
-        const language = detectLanguage(extracted.text);
-
-        // 3e. Insert document row
-        const storagePath = sharePointStoragePath(item);
-        const { data: docRow, error: docError } = await adminClient
-          .from('documents')
-          .insert({
-            title: item.name.replace(/\.[^/.]+$/, ''),
-            file_path: storagePath,
-            criticality,
-            doc_type: null,
-            version: 'v1',
-            owner: null,
-            site: null,
-            language,
-            source: 'sharepoint' as const,
-          })
-          .select('id')
-          .single();
-
-        if (docError || !docRow) {
-          result.errors.push({
-            fileName: item.name,
-            error: `DB insert failed: ${docError?.message || 'unknown'}`,
-          });
-          continue;
-        }
-
-        // 3f. Chunk, embed with the active registry model and store (shared pipeline)
-        try {
-          await ingestDocumentText(adminClient, docRow.id, extracted.text, {
-            chunker: (text, context) =>
-              defaultChunker(text, context).map((chunk) => ({
-                ...chunk,
-                metadata: { ...chunk.metadata, criticality, source: 'sharepoint', document_title: item.name },
-              })),
-          });
-        } catch (ingestError) {
-          result.errors.push({
-            fileName: item.name,
-            error: `Indexing failed: ${ingestError instanceof Error ? ingestError.message : 'unknown error'}`,
-          });
-        }
-
-        // 3i. Upload file to storage for reference
-        await adminClient.storage
-          .from('qms_documents')
-          .upload(storagePath, fileBuffer, {
-            contentType: item.file?.mimeType || 'application/octet-stream',
-            upsert: true,
-          });
-
-        // 3j. Audit trail
-        await adminClient.from('audit_trail').insert({
-          user_id: user.id,
-          action: 'sharepoint_sync',
-          document_id: docRow.id,
-          query: `Synced from SharePoint: ${item.name} (${criticality})`,
-        });
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Unknown error';
-        result.errors.push({ fileName: item.name, error: msg });
-      }
-    }
-
-    // 4. Final audit entry for the sync operation
-    await adminClient.from('audit_trail').insert({
-      user_id: user.id,
-      action: 'sharepoint_sync_complete',
-      query: `SharePoint sync complete: ${result.newFiles} new, ${result.updatedFiles} updated, ${result.skippedFiles} skipped, ${result.errors.length} errors`,
+  const logger = await getLogger();
+  try {
+    const result = await syncSharePoint({
+      policy,
+      detectLanguage,
+      extract: extractTextFromBuffer,
+      store: databaseStore(),
+      source: {
+        list: () => listDriveItems(config),
+        download: (itemId) => downloadFile(config, itemId),
+        permissions: (itemId) => getFilePermissions(config, itemId),
+      },
     });
 
+    const audit = [
+      ...result.changes.map((c) => ({
+        user_id: user.id,
+        action: 'sharepoint_sync',
+        document_id: c.action === 'removed' || c.action === 'duplicate-removed' ? null : c.documentId,
+        query: `SharePoint ${c.action}: ${c.fileName}${c.criticality ? ` (${c.criticality})` : ''}`,
+      })),
+      {
+        user_id: user.id,
+        action: 'sharepoint_sync_complete',
+        document_id: null,
+        query: `SharePoint sync: ${result.newFiles} new, ${result.updatedFiles} updated, ${result.criticalityChanges} criticality changes, ${result.removedFiles} removed, ${result.duplicatesRemoved} duplicates removed, ${result.skippedFiles} unchanged, ${result.errors.length} errors`,
+      },
+    ];
+    const { error: auditError } = await getSupabaseServerAdminClient().from('audit_trail').insert(audit);
+    if (auditError) logger.error({ error: auditError.message }, 'SharePoint sync audit trail could not be written');
+
     return NextResponse.json({ success: true, result });
-  } catch (err) {
-    console.error('[API /api/admin/sharepoint/sync] Error:', err);
-    const message = err instanceof Error ? err.message : 'Sync failed';
-    return NextResponse.json({ error: message }, { status: 500 });
+  } catch (error) {
+    logger.error({ error }, 'SharePoint sync failed');
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Sync failed' }, { status: 500 });
   }
 }

@@ -50,6 +50,8 @@ export interface SharePointDriveItem {
 export interface SharePointPermission {
   id: string;
   roles: string[]; // e.g. ['read'], ['write'], ['owner']
+  /** Present for sharing links; scope is anonymous, organization or users. */
+  link?: { scope?: string; type?: string };
   grantedToV2?: {
     user?: { displayName: string; email?: string };
     group?: { displayName: string };
@@ -58,14 +60,6 @@ export interface SharePointPermission {
   grantedTo?: {
     user?: { displayName: string; email?: string };
   };
-}
-
-export interface SharePointSyncResult {
-  totalFiles: number;
-  newFiles: number;
-  updatedFiles: number;
-  skippedFiles: number;
-  errors: Array<{ fileName: string; error: string }>;
 }
 
 // ---------------------------------------------------------------------------
@@ -320,15 +314,20 @@ export async function testConnection(
 
 const STORAGE_PREFIX = 'sharepoint/';
 
-/** Storage path of a synced file: sharepoint/<item id>_<file name>. */
+/** Storage path of a synced file: sharepoint/<item id><extension>, unchanged by renames. */
 export function sharePointStoragePath(item: Pick<SharePointDriveItem, 'id' | 'name'>): string {
-  return `${STORAGE_PREFIX}${item.id}_${item.name}`;
+  const dot = item.name.lastIndexOf('.');
+  const ext = dot > 0 ? item.name.slice(dot).toLowerCase().replace(/[^a-z0-9.]/g, '') : '';
+  return `${STORAGE_PREFIX}${item.id}${ext}`;
 }
 
-/** Graph item id recorded in a storage path, or null for any other path. */
+/**
+ * Graph item id recorded in a storage path, or null for any other path.
+ * Reads the current form (sharepoint/<id><ext>) and the older one
+ * (sharepoint/<id>_<file name>); Graph item ids contain neither '_' nor '.'.
+ */
 export function sharePointItemId(filePath: string | null): string | null {
   if (!filePath?.startsWith(STORAGE_PREFIX)) return null;
-  const rest = filePath.slice(STORAGE_PREFIX.length);
-  const separator = rest.indexOf('_');
-  return separator > 0 ? rest.slice(0, separator) : null;
+  const id = /^[^_./]+/.exec(filePath.slice(STORAGE_PREFIX.length))?.[0];
+  return id ?? null;
 }
