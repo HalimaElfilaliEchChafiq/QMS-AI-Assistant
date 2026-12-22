@@ -35,3 +35,13 @@ For storage of more than one dimension, three designs were considered:
 - BGE-M3 can also produce sparse lexical weights; they are not used, because BM25 in SQL (ADR 0006) already gives the lexical branch.
 - Tests: pgTAP covers 1,024-d search under RLS, exclusion of another 1,024-d model's chunks, the dimension-mismatch error, a NULL vector, and the function's own use of the 1,024-d index (per-transaction index scan counter, as a low user); the integration test re-indexes the corpus from 1,024 to 768 dimensions and back.
 - Review fixes (migration `20261222000200_vector_search_review_fixes.sql`): a NULL query vector returns no dense rows instead of a syntax error; `HybridSearch` checks the size of the query vector against the registry and falls back to lexical search, so the database's mismatch error is never what a user sees; the calibrated abstention model is bound to the embedding model it was fitted on, and a fit is shipped for both BGE-M3 and nomic (ADR 0008 amendment); a database that keeps nomic gets a notice with the switch command.
+
+## Amendment, 2026-12-22: gold set v2
+The bake-off was re-run on gold set v2 (173 questions, 153 scored, commit `c757a6f`, `reports/embeddings.md`). The decision stands, now with a clearer margin. BGE-M3 reached recall@5 0.974 [0.95, 0.99] and MRR@10 0.868 [0.83, 0.91]. The other models reached:
+- nomic: 0.935 and 0.834;
+- Qwen3-Embedding-0.6B: 0.922 and 0.814;
+- EmbeddingGemma: 0.967 and 0.870.
+
+The paired recall@5 difference against nomic is +0.039 [+0.007, +0.078], and against Qwen3-Embedding it is +0.052 [+0.013, +0.092]. Both intervals exclude zero. EmbeddingGemma ties BGE-M3 and remains excluded by its licence.
+
+Since commit `738c8bc` the application embeds queries on the CPU (`EMBEDDING_DEVICE=cpu`), so BGE-M3 no longer takes GPU memory at run time. With every model loaded, 2,350 MiB of the GPU stay free (`reports/vram/stack-after.json`). The "about 630 MiB free" figure above describes the configuration before that change. Current numbers: `reports/model_selection.md`.

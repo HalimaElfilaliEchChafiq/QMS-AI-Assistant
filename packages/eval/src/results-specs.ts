@@ -174,7 +174,7 @@ export const RESULT_SPECS: ResultSpec[] = [
     {
       section: 'Reranker bake-off',
       metric: `${r} latency p95, 50 candidates`,
-      source: `reports/rerank/latency-${r}-50.json`,
+      source: `reports/rerank/latency-rerank-${r}-50.json`,
       path: ['server_ms', 'p95'],
       format: 'ms',
     },
