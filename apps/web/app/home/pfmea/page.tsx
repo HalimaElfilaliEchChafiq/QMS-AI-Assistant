@@ -3,8 +3,9 @@ import { validatePfmeaRows } from '@kit/quality/pfmea';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import { PageBody, PageHeader } from '@kit/ui/page';
 
+import { todayIso } from '~/components/quality/format';
 import { Panel, PanelEmpty } from '~/components/quality/panel';
-import { apCounts } from '~/lib/pfmea-grid';
+import { apCounts, isActionOverdue } from '~/lib/pfmea-grid';
 
 import { NewPfmeaDialog } from './_components/new-pfmea-dialog';
 import { type PfmeaSummary, PfmeaTable } from './_components/pfmea-table';
@@ -20,6 +21,7 @@ export default async function PfmeaListPage() {
   if (error) throw new Error(`Could not load PFMEA reports: ${error.message}`);
 
   const apTable = getConfiguredApTable();
+  const today = todayIso();
   const reports = (data ?? []).map((r) => {
     // AP is recomputed from the stored ratings so the list always agrees with the grid.
     const validation = validatePfmeaRows(
@@ -33,11 +35,20 @@ export default async function PfmeaListPage() {
     const hasAction = (row: (typeof validation.rows)[number]) =>
       Boolean(row.preventionAction?.trim() || row.detectionAction?.trim());
     // Step 6 actions planned on the form and not yet completed or abandoned.
-    const openActions = validation.rows.filter(
+    const open = validation.rows.filter(
       (row) =>
         hasAction(row) &&
         row.actionStatus !== 'completed' &&
         row.actionStatus !== 'not_implemented',
+    );
+    const overdueActions = open.filter((row) =>
+      isActionOverdue(
+        {
+          targetDate: row.targetDate ?? '',
+          actionStatus: row.actionStatus ?? '',
+        },
+        today,
+      ),
     ).length;
     // AIAG-VDA: an AP High row needs an action (or a documented rationale).
     const highWithoutAction = validation.rows.filter(
@@ -50,7 +61,8 @@ export default async function PfmeaListPage() {
       rowCount: validation.rows.length,
       review,
       counts: { H: counts.H, M: counts.M, L: counts.L },
-      openActions,
+      openActions: open.length,
+      overdueActions,
       highWithoutAction,
       createdOn: String(r.created_at).slice(0, 10),
     } satisfies PfmeaSummary;

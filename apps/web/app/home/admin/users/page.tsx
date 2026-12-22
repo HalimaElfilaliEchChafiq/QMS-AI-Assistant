@@ -29,7 +29,7 @@ import {
   SearchField,
 } from '~/components/quality/filter-bar';
 import { formatDate } from '~/components/quality/format';
-import { LevelPill, Tag } from '~/components/quality/pills';
+import { LevelPill } from '~/components/quality/pills';
 import {
   DataTable,
   HeadRow,
@@ -69,7 +69,7 @@ const CLEARANCES: { value: Clearance; label: string; reads: string }[] = [
 
 const RANK: Record<Clearance, number> = { low: 0, medium: 1, high: 2 };
 
-type SortKey = 'name' | 'clearance';
+type SortKey = 'name' | 'role' | 'clearance';
 
 function ChangeClearanceDialog({
   target,
@@ -256,8 +256,11 @@ export default function AdminUsersPage() {
     return [...filtered].sort((a, b) =>
       sort.key === 'name'
         ? factor * a.name.localeCompare(b.name)
-        : factor * (RANK[a.criticality_level] - RANK[b.criticality_level]) ||
-          a.name.localeCompare(b.name),
+        : sort.key === 'role'
+          ? factor * a.role.localeCompare(b.role) ||
+            a.name.localeCompare(b.name)
+          : factor * (RANK[a.criticality_level] - RANK[b.criticality_level]) ||
+            a.name.localeCompare(b.name),
     );
   }, [users, query, sort]);
 
@@ -265,7 +268,7 @@ export default function AdminUsersPage() {
     const count = (level: Clearance) =>
       users.filter((u) => u.criticality_level === level).length;
     const admins = users.filter((u) => u.role === 'admin').length;
-    return `${users.length} people, ${admins} admin${admins === 1 ? '' : 's'}. Clearance: ${count('high')} high, ${count('medium')} medium, ${count('low')} low.`;
+    return `${users.length} people · ${admins} admin${admins === 1 ? '' : 's'} · clearance ${count('high')} high, ${count('medium')} medium, ${count('low')} low`;
   }, [users]);
 
   const directionOf = (key: SortKey) =>
@@ -325,7 +328,11 @@ export default function AdminUsersPage() {
                     onSort={() => setSort((s) => nextSort(s, 'name'))}
                   />
                   <Th>Email</Th>
-                  <Th>Role</Th>
+                  <SortTh
+                    label="Role"
+                    direction={directionOf('role')}
+                    onSort={() => setSort((s) => nextSort(s, 'role'))}
+                  />
                   <SortTh
                     label="Clearance"
                     direction={directionOf('clearance')}
@@ -391,15 +398,15 @@ export default function AdminUsersPage() {
                           </span>
                         </Td>
                         <Td>
-                          <Tag
+                          <span
                             className={
                               user.role === 'admin'
-                                ? 'text-foreground'
-                                : undefined
+                                ? 'font-semibold'
+                                : 'text-muted-foreground'
                             }
                           >
                             {user.role === 'admin' ? 'Admin' : 'User'}
-                          </Tag>
+                          </span>
                         </Td>
                         <Td>
                           <LevelPill level={user.criticality_level} />
@@ -418,7 +425,7 @@ export default function AdminUsersPage() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="h-7 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                            className="text-muted-foreground hover:text-foreground h-7"
                             aria-label={`Change clearance of ${user.name}`}
                             onClick={() => setEditing(user)}
                           >

@@ -147,7 +147,12 @@ export function EightDTable({ rows }: { rows: EightDRow[] }) {
           ]}
         />
         <FilterSummary>
-          {counts.open} open, oldest {oldestOpen ?? 0} d
+          {visible.length === rows.length
+            ? `${rows.length} reports`
+            : `${visible.length} of ${rows.length} reports`}
+          {counts.open > 0
+            ? ` · ${counts.open} open · oldest ${oldestOpen ?? 0} d`
+            : ' · none open'}
         </FilterSummary>
       </FilterBar>
       <section className="bg-surface rounded-md border" aria-label="8D reports">

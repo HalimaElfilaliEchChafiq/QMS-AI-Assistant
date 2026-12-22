@@ -545,7 +545,7 @@ export default function AdminDocumentsPage() {
                     counts.failed ? `${counts.failed} not indexed` : null,
                   ]
                     .filter(Boolean)
-                    .join(', ')}
+                    .join(' · ')}
             </FilterSummary>
           </FilterBar>
 
@@ -660,7 +660,7 @@ export default function AdminDocumentsPage() {
                       ? daysUntil(doc.review_due, today)
                       : null;
                     return (
-                      <Tr key={doc.id} className="group/row h-14">
+                      <Tr key={doc.id} className="group/row h-11">
                         <Td>
                           <span className="flex min-w-0 items-baseline gap-2">
                             {code ? (
@@ -688,13 +688,11 @@ export default function AdminDocumentsPage() {
                         </Td>
                         <Td className="whitespace-nowrap">
                           {doc.review_due && left !== null ? (
-                            <span className="grid leading-tight">
-                              <span className="tabular-nums">
-                                {formatDate(doc.review_due)}
-                              </span>
+                            <span className="tabular-nums">
+                              {formatDate(doc.review_due)}
                               <span
                                 className={cn(
-                                  'text-xs tabular-nums',
+                                  'ml-2 text-xs',
                                   left < 0
                                     ? 'text-danger'
                                     : left <= REVIEW_WARNING_DAYS
@@ -730,7 +728,7 @@ export default function AdminDocumentsPage() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="h-7 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                            className="text-muted-foreground hover:text-foreground h-7"
                             onClick={() => setEditing(doc)}
                             aria-label={`Edit ${doc.title}`}
                           >

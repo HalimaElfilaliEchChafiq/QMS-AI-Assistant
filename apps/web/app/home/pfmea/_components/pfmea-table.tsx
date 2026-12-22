@@ -34,6 +34,8 @@ export interface PfmeaSummary {
   counts: Record<ActionPriority, number>;
   /** Step 6 actions planned and not yet completed. */
   openActions: number;
+  /** Open actions past their target date. */
+  overdueActions: number;
   /** AP High rows with no prevention or detection action. */
   highWithoutAction: number;
   createdOn: string;
@@ -47,44 +49,11 @@ const COUNT_TEXT: Record<ActionPriority, string> = {
   M: 'text-ap-medium',
   L: 'text-ap-low',
 };
-const SEGMENT: Record<ActionPriority, string> = {
-  H: 'bg-ap-high',
-  M: 'bg-ap-medium',
-  L: 'bg-ap-low',
-};
 const AP_HEADER: Record<ActionPriority, string> = {
   H: 'High',
   M: 'Medium',
   L: 'Low',
 };
-
-/** The share of rows at each priority, as one bar; the counts beside it carry the numbers. */
-function ApProfile({
-  counts,
-  total,
-}: {
-  counts: Record<ActionPriority, number>;
-  total: number;
-}) {
-  return (
-    <span
-      className="bg-muted flex h-1.5 w-full overflow-hidden rounded-full"
-      aria-hidden
-    >
-      {total > 0
-        ? AP_ORDER.map((ap) =>
-            counts[ap] > 0 ? (
-              <span
-                key={ap}
-                className={SEGMENT[ap]}
-                style={{ width: `${(counts[ap] / total) * 100}%` }}
-              />
-            ) : null,
-          )
-        : null}
-    </span>
-  );
-}
 
 export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
   const [query, setQuery] = useState('');
@@ -134,7 +103,7 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
   const showReview = reports.some((r) => r.review > 0);
   const totalRows = reports.reduce((n, r) => n + r.rowCount, 0);
   const totalOpen = reports.reduce((n, r) => n + r.openActions, 0);
-  const columns = showReview ? 10 : 9;
+  const columns = showReview ? 9 : 8;
 
   return (
     <div className="flex flex-col gap-3">
@@ -155,7 +124,10 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
           ]}
         />
         <FilterSummary>
-          {totalRows} rows, {totalOpen} open action{totalOpen === 1 ? '' : 's'}
+          {visible.length === reports.length
+            ? `${reports.length} PFMEAs`
+            : `${visible.length} of ${reports.length} PFMEAs`}
+          {` · ${totalRows} failure chains · ${totalOpen} open action${totalOpen === 1 ? '' : 's'}`}
         </FilterSummary>
       </FilterBar>
       <section className="bg-surface rounded-md border" aria-label="PFMEAs">
@@ -168,11 +140,11 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
             />
             <Th className="w-64">Product</Th>
             <SortTh
-              label="Rows"
+              label="Failure chains"
               align="right"
               direction={direction('rows')}
               onSort={() => setSort(nextSort(sort, 'rows'))}
-              className="w-20"
+              className="w-36"
             />
             {AP_ORDER.map((ap) => (
               <SortTh
@@ -184,11 +156,6 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
                 className="w-24"
               />
             ))}
-            <Th className="w-40 pl-6">
-              <span title="Share of rows at AP High, Medium and Low">
-                AP mix
-              </span>
-            </Th>
             <SortTh
               label="Open actions"
               align="right"
@@ -248,11 +215,13 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
                       {r.counts[ap]}
                     </Td>
                   ))}
-                  <Td className="pl-6">
-                    <ApProfile counts={r.counts} total={r.rowCount} />
-                  </Td>
                   <Td align="right" className="tabular-nums">
                     {r.openActions}
+                    {r.overdueActions > 0 ? (
+                      <span className="text-danger block text-xs font-medium">
+                        {r.overdueActions} overdue
+                      </span>
+                    ) : null}
                     {r.highWithoutAction > 0 ? (
                       <span className="text-warning block text-xs font-medium">
                         {r.highWithoutAction} High without action
@@ -279,18 +248,6 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
               ))
             )}
           </tbody>
-          <tfoot>
-            <tr className="border-t">
-              <td
-                colSpan={columns}
-                className="text-muted-foreground px-4 py-2 text-xs tabular-nums"
-              >
-                {visible.length === reports.length
-                  ? `${reports.length} PFMEAs`
-                  : `${visible.length} of ${reports.length} PFMEAs`}
-              </td>
-            </tr>
-          </tfoot>
         </DataTable>
       </section>
     </div>
