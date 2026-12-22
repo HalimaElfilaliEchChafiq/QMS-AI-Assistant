@@ -5,17 +5,22 @@ import { cn } from '@kit/ui/utils';
 
 import { formatMonth } from '~/components/quality/format';
 import { Panel, PanelEmpty } from '~/components/quality/panel';
+import { LevelPill } from '~/components/quality/pills';
 
-const RISK_STYLE = {
-  high: 'text-ap-high',
-  medium: 'text-ap-medium',
-  low: 'text-muted-foreground',
-} as const;
+/** Months grouped by year, for the two-row calendar header. */
+function yearGroups(months: string[]): { year: string; span: number }[] {
+  const groups: { year: string; span: number }[] = [];
+  for (const m of months) {
+    const year = m.slice(0, 4);
+    const last = groups.at(-1);
+    if (last?.year === year) last.span += 1;
+    else groups.push({ year, span: 1 });
+  }
+  return groups;
+}
 
-/** Month column header: "Jan" with the year on the first month and on January. */
-function monthHeader(month: string, index: number): { short: string; year: string | null } {
-  const short = formatMonth(month).split(' ')[0]!;
-  return { short, year: index === 0 || month.endsWith('-01') ? month.slice(0, 4) : null };
+function shortMonth(month: string): string {
+  return formatMonth(month).slice(0, 3);
 }
 
 function initials(name: string): string {
@@ -65,49 +70,78 @@ export function ProgramIssues({ program }: { program: AuditProgram }) {
   );
 }
 
-/** Processes by month: who audits what and when. */
-export function ProgramCalendar({ program, request }: { program: AuditProgram; request: AuditProgramRequest }) {
+/** Processes by month: who audits what and when; past months are muted, the current month is marked. */
+export function ProgramCalendar({ program, request, currentMonth }: { program: AuditProgram; request: AuditProgramRequest; currentMonth: string }) {
   const auditors = new Map(request.auditors.map((a) => [a.id, a]));
   const byCell = new Map(program.audits.map((a) => [`${a.processId}|${a.month}`, a]));
+  const unassigned = program.audits.some((a) => a.auditorId === null);
+  const anyPast = program.months.some((m) => m < currentMonth);
   return (
     <Panel title="Calendar" description="Auditor initials per process and month. Owners never audit their own process or department.">
       <div className="overflow-x-auto px-4 py-3">
-        <table className="w-full border-separate border-spacing-0.5 text-xs">
+        <table className="w-full min-w-[56rem] table-fixed border-separate border-spacing-0.5 text-xs">
           <caption className="sr-only">Planned audits per process and month, with the assigned auditor.</caption>
+          <colgroup>
+            <col className="w-48" />
+            <col className="w-24" />
+            {program.months.map((m) => (
+              <col key={m} />
+            ))}
+          </colgroup>
           <thead>
             <tr>
-              <th scope="col" className="text-muted-foreground w-44 pb-1 text-left font-medium">
+              <td colSpan={2} />
+              {yearGroups(program.months).map((g) => (
+                <th key={g.year} scope="colgroup" colSpan={g.span} className="text-muted-foreground border-b pb-0.5 text-left font-medium tabular-nums">
+                  {g.year}
+                </th>
+              ))}
+            </tr>
+            <tr>
+              <th scope="col" className="text-muted-foreground pt-1 pb-1 text-left font-medium">
                 Process
               </th>
-              {program.months.map((m, i) => {
-                const h = monthHeader(m, i);
-                return (
-                  <th key={m} scope="col" className="text-muted-foreground min-w-10 pb-1 text-center font-medium">
-                    {h.short}
-                    {h.year ? <span className="block font-normal">{h.year}</span> : null}
-                  </th>
-                );
-              })}
+              <th scope="col" className="text-muted-foreground pt-1 pb-1 text-left font-medium">
+                Risk
+              </th>
+              {program.months.map((m) => (
+                <th
+                  key={m}
+                  scope="col"
+                  aria-current={m === currentMonth ? 'date' : undefined}
+                  className={cn('pt-1 pb-1 text-center font-medium', m === currentMonth ? 'text-foreground' : 'text-muted-foreground')}
+                >
+                  <span className={cn('inline-block rounded-sm px-1', m === currentMonth && 'bg-foreground text-background')}>{shortMonth(m)}</span>
+                  {m === currentMonth ? <span className="sr-only"> (current month)</span> : null}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {request.processes.map((p) => (
               <tr key={p.id}>
-                <th scope="row" className="pr-2 text-left font-normal whitespace-nowrap">
-                  <span className="font-medium">{p.name}</span>
-                  <span className={cn('ml-2 text-xs', RISK_STYLE[p.risk])}>{p.risk} risk</span>
+                <th scope="row" className="truncate pr-2 text-left text-sm font-medium" title={p.name}>
+                  {p.name}
                 </th>
+                <td className="pr-2">
+                  <LevelPill level={p.risk} />
+                </td>
                 {program.months.map((m) => {
                   const audit = byCell.get(`${p.id}|${m}`);
-                  if (!audit) return <td key={m} className="bg-surface-sunken/50 h-7 rounded-sm" />;
+                  if (!audit) return <td key={m} className="bg-surface-sunken h-8 rounded-sm" />;
                   const auditor = audit.auditorId ? auditors.get(audit.auditorId) : undefined;
+                  const past = m < currentMonth;
                   return (
                     <td key={m} className="p-0">
                       <a
                         href={`#${audit.id}`}
                         className={cn(
-                          'focus-visible:ring-ring flex h-7 items-center justify-center rounded-sm font-medium focus-visible:ring-2 focus-visible:outline-none',
-                          auditor ? 'bg-primary/10 text-primary hover:bg-primary/20' : 'bg-warning-subtle text-warning',
+                          'focus-visible:ring-ring flex h-8 items-center justify-center rounded-sm border text-xs font-semibold focus-visible:ring-2 focus-visible:outline-none',
+                          !auditor
+                            ? 'border-warning/40 bg-warning-subtle text-warning'
+                            : past
+                              ? 'bg-surface text-muted-foreground border-dashed'
+                              : 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/20',
                         )}
                         title={`${p.name}, ${formatMonth(m)}: ${auditor ? auditor.name : 'no auditor available'}, ${audit.clauses.length} clauses`}
                       >
@@ -120,6 +154,24 @@ export function ProgramCalendar({ program, request }: { program: AuditProgram; r
             ))}
           </tbody>
         </table>
+        <p className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+          <span className="flex items-center gap-1.5">
+            <span className="border-primary/30 bg-primary/10 inline-block h-3 w-4 rounded-sm border" aria-hidden /> planned, auditor assigned
+          </span>
+          {anyPast ? (
+            <span className="flex items-center gap-1.5">
+              <span className="bg-surface inline-block h-3 w-4 rounded-sm border border-dashed" aria-hidden /> month passed
+            </span>
+          ) : null}
+          {unassigned ? (
+            <span className="flex items-center gap-1.5">
+              <span className="border-warning/40 bg-warning-subtle inline-block h-3 w-4 rounded-sm border" aria-hidden /> no auditor available
+            </span>
+          ) : null}
+          <span className="flex items-center gap-1.5">
+            <span className="bg-surface-sunken inline-block h-3 w-4 rounded-sm" aria-hidden /> no audit
+          </span>
+        </p>
       </div>
     </Panel>
   );

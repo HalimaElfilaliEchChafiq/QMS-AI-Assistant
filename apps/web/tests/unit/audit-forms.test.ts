@@ -58,7 +58,14 @@ describe('requestToForm', () => {
     const back = requestToForm(formToRequest(FORM), FORM.title);
     expect(back.processes.map((p) => p.owner)).toEqual(['Jonas Weber', 'Head Of Quality']);
     expect(back.processes[0]!.clauses).toBe('8.5.1, 7.1.5');
-    expect(formToRequest(back)).toEqual(formToRequest({ ...FORM, processes: back.processes }));
+    const { auditsPerCycle, ...rest } = formToRequest(back);
+    expect(rest).toEqual(formToRequest({ ...FORM, processes: back.processes }));
+    expect(auditsPerCycle).toEqual({ high: 3, medium: 2, low: 1 });
+  });
+
+  it('keeps a custom audits-per-cycle setting through a re-plan', () => {
+    const custom = { ...formToRequest(FORM), auditsPerCycle: { high: 4, medium: 2, low: 1 } };
+    expect(formToRequest(requestToForm(custom, 'Re-plan')).auditsPerCycle).toEqual({ high: 4, medium: 2, low: 1 });
   });
 });
 

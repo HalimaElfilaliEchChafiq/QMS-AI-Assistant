@@ -152,17 +152,23 @@ export function CoverageHeatmapView({ map, programTitle }: { map: CoverageHeatma
   const uncovered = new Set(map.uncovered);
   return (
     <div className="overflow-x-auto px-4 py-3">
-      <table className="w-full border-separate border-spacing-0.5 text-xs">
+      <table className="w-full table-fixed border-separate border-spacing-0.5 text-xs" style={{ minWidth: `${8 + map.processes.length * 5.5}rem` }}>
         <caption className="sr-only">
           Planned audits per clause and process in {programTitle}. Empty cells: the process does not include the clause.
         </caption>
+        <colgroup>
+          <col className="w-32" />
+          {map.processes.map((p) => (
+            <col key={p.id} />
+          ))}
+        </colgroup>
         <thead>
           <tr>
-            <th scope="col" className="text-muted-foreground w-20 pb-1 text-left font-medium">
+            <th scope="col" className="text-muted-foreground pb-1 text-left align-bottom font-medium">
               Clause
             </th>
             {map.processes.map((p) => (
-              <th key={p.id} scope="col" className="text-muted-foreground pb-1 text-center font-medium whitespace-nowrap">
+              <th key={p.id} scope="col" className="text-muted-foreground px-0.5 pb-1 text-center align-bottom leading-tight font-medium text-balance">
                 {p.name}
               </th>
             ))}
@@ -187,7 +193,7 @@ export function CoverageHeatmapView({ map, programTitle }: { map: CoverageHeatma
                         {cell.audits}
                       </span>
                     ) : (
-                      <span className="bg-surface-sunken/50 block h-6 rounded-sm" aria-label="not in scope" />
+                      <span className="bg-surface-sunken block h-6 rounded-sm" aria-label="not in scope" />
                     )}
                   </td>
                 );

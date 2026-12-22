@@ -1,9 +1,12 @@
 import Link from 'next/link';
 
+import { ListChecks } from 'lucide-react';
+
 import { z } from 'zod';
 
 import { type AuditProgram, type AuditProgramRequest, AuditProgramRequestSchema } from '@kit/quality/audit-program';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
+import { Button } from '@kit/ui/button';
 import { PageBody, PageHeader } from '@kit/ui/page';
 import { cn } from '@kit/ui/utils';
 
@@ -33,15 +36,18 @@ function blankForm(): ProgramForm {
 
 export default async function AuditProgramPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
   const { id } = await searchParams;
-  const { data, error } = await getSupabaseServerClient()
-    .from('audit_programs')
-    .select('id, title, standard, request, program, created_at')
-    .order('created_at', { ascending: false });
+  const client = getSupabaseServerClient();
+  // The list needs titles only; the request and plan JSON is loaded for the selected programme alone.
+  const { data, error } = await client.from('audit_programs').select('id, title, created_at').order('created_at', { ascending: false });
   if (error) throw new Error(`Could not load audit programmes: ${error.message}`);
 
   const programs = data ?? [];
-  const selectedId = id && z.string().uuid().safeParse(id).success ? id : programs[0]?.id;
-  const selected = programs.find((p) => p.id === selectedId) ?? programs[0];
+  const wanted = id && z.string().uuid().safeParse(id).success ? programs.find((p) => p.id === id) : undefined;
+  const selectedId = (wanted ?? programs[0])?.id;
+  const { data: selected, error: selectedError } = selectedId
+    ? await client.from('audit_programs').select('id, title, request, program, created_at').eq('id', selectedId).maybeSingle()
+    : { data: null, error: null };
+  if (selectedError) throw new Error(`Could not load the audit programme: ${selectedError.message}`);
   const request = selected ? AuditProgramRequestSchema.safeParse(selected.request) : null;
   const program = selected?.program as AuditProgram | undefined;
 
@@ -52,9 +58,12 @@ export default async function AuditProgramPage({ searchParams }: { searchParams:
         description={selected ? `${selected.title}, planned ${formatDate(String(selected.created_at).slice(0, 10))}` : 'Risk-based internal audits with independent auditors and clause checklists.'}
       >
         <div className="flex items-center gap-2">
-          <Link href={`${pathsConfig.app.audit}/checklists`} className="text-muted-foreground hover:text-foreground text-sm hover:underline focus-visible:underline">
-            Procedure checklists
-          </Link>
+          <Button asChild size="sm" variant="outline">
+            <Link href={`${pathsConfig.app.audit}/checklists`}>
+              <ListChecks className="mr-1.5 h-4 w-4" aria-hidden />
+              Procedure checklists
+            </Link>
+          </Button>
           <PlanProgramDialog initial={selected && request?.success ? requestToForm(selected.request as AuditProgramRequest, `${selected.title} (re-plan)`) : blankForm()} />
         </div>
       </PageHeader>
@@ -67,7 +76,7 @@ export default async function AuditProgramPage({ searchParams }: { searchParams:
           <div className="mb-8 flex flex-col gap-4">
             <ProgramSummary program={program} request={selected.request as AuditProgramRequest} />
             <ProgramIssues program={program} />
-            <ProgramCalendar program={program} request={selected.request as AuditProgramRequest} />
+            <ProgramCalendar program={program} request={selected.request as AuditProgramRequest} currentMonth={todayIso().slice(0, 7)} />
             <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
               <Panel title="Clause coverage" description="Planned audits per clause and process over the cycle.">
                 <CoverageHeatmapView

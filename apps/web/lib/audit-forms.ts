@@ -33,6 +33,8 @@ export interface ProgramForm {
   months: number;
   processes: ProcessRow[];
   auditors: AuditorRow[];
+  /** Audits per cycle by risk; kept from a saved request so a re-plan does not reset it. */
+  auditsPerCycle?: Record<Risk, number>;
 }
 
 export function slug(value: string): string {
@@ -81,6 +83,7 @@ export function formToRequest(form: ProgramForm): AuditProgramRequest {
       standards: a.standards,
       maxAuditsPerMonth: a.maxAuditsPerMonth,
     })),
+    ...(form.auditsPerCycle ? { auditsPerCycle: form.auditsPerCycle } : {}),
   };
 }
 
@@ -101,6 +104,7 @@ export function requestToForm(request: AuditProgramRequest, title: string): Prog
       clauses: p.clauses.join(', '),
     })),
     auditors: parsed.auditors.map((a) => ({ name: a.name, department: a.department, standards: a.standards, maxAuditsPerMonth: a.maxAuditsPerMonth })),
+    auditsPerCycle: parsed.auditsPerCycle,
   };
 }
 
