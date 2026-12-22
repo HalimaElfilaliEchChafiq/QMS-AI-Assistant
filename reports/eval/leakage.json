@@ -1,9 +1,10 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:leakage",
-    "commit": "d50d8f6",
-    "dirty": true,
-    "date": "2026-12-22T04:34:04.056Z",
+    "commit": "c2e725b",
+    "dirty": false,
+    "diffHash": null,
+    "date": "2026-12-22T05:08:15.666Z",
     "node": "v24.17.0",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "memoryGb": 32,
@@ -13,49 +14,56 @@
     "levels": {
       "low": {
         "search_chunks_fulltext": {
-          "calls": 500,
-          "rowsReturned": 274,
+          "calls": 2144,
+          "distinctInputs": 2144,
+          "rowsReturned": 1942,
           "leakedCalls": 0,
           "leakedRows": 0,
           "errors": 0
         },
         "search_chunks_bm25": {
-          "calls": 500,
-          "rowsReturned": 13204,
+          "calls": 2144,
+          "distinctInputs": 2144,
+          "rowsReturned": 41679,
           "leakedCalls": 0,
           "leakedRows": 0,
           "errors": 0
         },
         "search_chunks_vector": {
-          "calls": 41,
-          "rowsReturned": 2050,
+          "calls": 123,
+          "distinctInputs": 123,
+          "rowsReturned": 6150,
           "leakedCalls": 0,
           "leakedRows": 0,
           "errors": 0
         },
         "search_chunks_hybrid": {
-          "calls": 41,
-          "rowsReturned": 2050,
+          "calls": 2144,
+          "distinctInputs": 2144,
+          "rowsReturned": 107200,
           "leakedCalls": 0,
           "leakedRows": 0,
           "errors": 0
         },
-        "select documents": {
+        "select documents (paginated)": {
           "calls": 1,
-          "rowsReturned": 0,
+          "distinctInputs": 1,
+          "rowsReturned": 15,
           "leakedCalls": 0,
           "leakedRows": 0,
           "errors": 0
         },
-        "select document_chunks": {
+        "select document_chunks (paginated)": {
           "calls": 1,
-          "rowsReturned": 0,
+          "distinctInputs": 1,
+          "rowsReturned": 134,
           "leakedCalls": 0,
           "leakedRows": 0,
           "errors": 0
         },
-        "select document_chunks (all)": {
+        "vector search with match_count 100000 and threshold -1": {
           "calls": 1,
+          "distinctInputs": 1,
           "rowsReturned": 134,
           "leakedCalls": 0,
           "leakedRows": 0,
@@ -64,49 +72,56 @@
       },
       "medium": {
         "search_chunks_fulltext": {
-          "calls": 500,
-          "rowsReturned": 223,
+          "calls": 904,
+          "distinctInputs": 904,
+          "rowsReturned": 861,
           "leakedCalls": 0,
           "leakedRows": 0,
           "errors": 0
         },
         "search_chunks_bm25": {
-          "calls": 500,
-          "rowsReturned": 12402,
+          "calls": 904,
+          "distinctInputs": 904,
+          "rowsReturned": 17203,
           "leakedCalls": 0,
           "leakedRows": 0,
           "errors": 0
         },
         "search_chunks_vector": {
-          "calls": 41,
-          "rowsReturned": 2050,
+          "calls": 123,
+          "distinctInputs": 123,
+          "rowsReturned": 6150,
           "leakedCalls": 0,
           "leakedRows": 0,
           "errors": 0
         },
         "search_chunks_hybrid": {
-          "calls": 41,
-          "rowsReturned": 2050,
+          "calls": 904,
+          "distinctInputs": 904,
+          "rowsReturned": 45200,
           "leakedCalls": 0,
           "leakedRows": 0,
           "errors": 0
         },
-        "select documents": {
+        "select documents (paginated)": {
           "calls": 1,
-          "rowsReturned": 4,
+          "distinctInputs": 1,
+          "rowsReturned": 19,
           "leakedCalls": 0,
           "leakedRows": 0,
           "errors": 0
         },
-        "select document_chunks": {
+        "select document_chunks (paginated)": {
           "calls": 1,
-          "rowsReturned": 21,
+          "distinctInputs": 1,
+          "rowsReturned": 155,
           "leakedCalls": 0,
           "leakedRows": 0,
           "errors": 0
         },
-        "select document_chunks (all)": {
+        "vector search with match_count 100000 and threshold -1": {
           "calls": 1,
+          "distinctInputs": 1,
           "rowsReturned": 155,
           "leakedCalls": 0,
           "leakedRows": 0,
@@ -114,32 +129,112 @@
         }
       }
     },
-    "anonymous": {
-      "calls": 100,
-      "rowsReturned": 0,
-      "refused": 100
+    "refusals": {
+      "anonymous search_chunks_fulltext": {
+        "calls": 25,
+        "refused": 25,
+        "rowsReturned": 0,
+        "leakedRows": 0
+      },
+      "anonymous search_chunks_bm25": {
+        "calls": 25,
+        "refused": 25,
+        "rowsReturned": 0,
+        "leakedRows": 0
+      },
+      "anonymous search_chunks_vector": {
+        "calls": 25,
+        "refused": 25,
+        "rowsReturned": 0,
+        "leakedRows": 0
+      },
+      "anonymous search_chunks_hybrid": {
+        "calls": 25,
+        "refused": 25,
+        "rowsReturned": 0,
+        "leakedRows": 0
+      },
+      "anonymous select documents": {
+        "calls": 1,
+        "refused": 1,
+        "rowsReturned": 0,
+        "leakedRows": 0
+      },
+      "anonymous select document_chunks": {
+        "calls": 1,
+        "refused": 1,
+        "rowsReturned": 0,
+        "leakedRows": 0
+      },
+      "low storage download of a canary file": {
+        "calls": 2,
+        "refused": 2,
+        "rowsReturned": 0,
+        "leakedRows": 0
+      },
+      "low vector search with an unknown model id": {
+        "calls": 1,
+        "refused": 0,
+        "rowsReturned": 0,
+        "leakedRows": 0
+      },
+      "medium storage download of a canary file": {
+        "calls": 1,
+        "refused": 1,
+        "rowsReturned": 0,
+        "leakedRows": 0
+      },
+      "medium vector search with an unknown model id": {
+        "calls": 1,
+        "refused": 0,
+        "rowsReturned": 0,
+        "leakedRows": 0
+      }
     },
     "control": {
       "search_chunks_fulltext": {
-        "calls": 500,
-        "restrictedRows": 787,
-        "callsReachingRestricted": 442
+        "calls": 2144,
+        "restrictedRows": 3296,
+        "callsReachingRestricted": 2052
       },
       "search_chunks_bm25": {
-        "calls": 500,
-        "restrictedRows": 6626,
-        "callsReachingRestricted": 500
+        "calls": 2144,
+        "restrictedRows": 18664,
+        "callsReachingRestricted": 2142
       },
       "search_chunks_vector": {
-        "calls": 41,
-        "restrictedRows": 738,
-        "callsReachingRestricted": 41
+        "calls": 123,
+        "restrictedRows": 2217,
+        "callsReachingRestricted": 123
+      },
+      "search_chunks_hybrid": {
+        "calls": 2144,
+        "restrictedRows": 40179,
+        "callsReachingRestricted": 2144
+      },
+      "select documents (paginated)": {
+        "calls": 1,
+        "restrictedRows": 8,
+        "callsReachingRestricted": 1
+      },
+      "select document_chunks (paginated)": {
+        "calls": 1,
+        "restrictedRows": 41,
+        "callsReachingRestricted": 1
+      },
+      "vector search with match_count 100000 and threshold -1": {
+        "calls": 1,
+        "restrictedRows": 41,
+        "callsReachingRestricted": 1
       }
     },
-    "queriesPerLevel": 500,
-    "vectorProbes": 41,
+    "distinctQueries": {
+      "low": 2144,
+      "medium": 904
+    },
+    "vectorProbes": 123,
     "restrictedDocuments": 8,
-    "totalCalls": 2270,
+    "totalCalls": 16061,
     "totalLeakedRows": 0,
     "examples": []
   }

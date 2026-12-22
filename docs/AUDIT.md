@@ -81,6 +81,7 @@ The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was buil
 | 2026-12-21 | Phases 1-2 and the first quality package (commits up to `cd1459b`) | 5/10 | 20 (1 critical: the registry migration left only the legacy model active, which broke search and ingestion) | All 20 addressed in `3d20df8`, `bad298f`, `3deb5bf`, `59b1ee2`; see the closure table below |
 | 2026-12-21 | Fixes `cd1459b..59b1ee2` | 6/10 | 15 of the 20 earlier findings closed, 5 partly; 18 new (2 high: the admin users route returned 404 for every other user because RLS hid the pre-read; the re-index integration test re-embedded every chunk of whatever database it ran on) | All 18 addressed in the commit after `6a21368`; table below |
 | 2026-12-22 | Phase 4 (`06641cb..db27212`) and the SharePoint sync | 6.5/10 | 17 (3 high: SharePoint criticality failed open, duplicates on every sync, deleted files stayed searchable) | All 17 addressed: SharePoint in `20eeb94`; verifier, audit planner and export in `b879953`, `168b98d`; partial-gap gold cases in `6d9c03b`; route tests in `0802a9d` (see table below) |
+| 2026-12-22 | Phase 4 fixes and phase 5 (`b879953..8ae9426`) | 6.5/10 | 19 (4 high: duplicate adversarial queries, hybrid attacked with 41 queries, a broken channel could pass the leakage gate, uninformative partial recall) | 18 fixed in `68a778e`, `1877c7f`, `42eb4e3`, `0e276ef`, `c2e725b`; finding 14 documented as a limit (see table below) |
 
 ### Second review: findings and resolution
 
@@ -122,12 +123,38 @@ The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was buil
 | 15 | Low | Audit frequency and export header claims ahead of code | Frequency 3/2/1 by risk; export takes customer, team, responsibility and sets the revision date; export errors shown on the page |
 | 17 | Low | AP colour test only counted distinct fills; no route tests | Exact fill per priority; Vitest route tests in `apps/web/tests/unit` |
 
+### Phase 5 review: findings and resolution
+
+| # | Sev. | Finding | Resolution |
+|---|---|---|---|
+| 1 | High | 500 queries per level were 232 and 148 distinct | Distinct by construction (2,144 and 904), build fails below 500, test asserts distinctness |
+| 2 | High | Hybrid saw only 41 queries; vector probes only exact embeddings | Hybrid pairs every query with a probe; perturbed probes; unknown model id and huge `match_count` tested |
+| 3 | High | Failed calls or an unreached control could still yield "0 leaks" | `leakageFailures`: any failed call or channel without a positive hit makes the run inconclusive (exit 1); control on every channel; anonymous on all RPCs and tables |
+| 4 | Medium | Storage, truncated reads and service-role routes not covered | Canary files uploaded and download refused; paginated reads; report states its scope (service-role routes remain an open issue) |
+| 5 | High | Partial recall 1.000 carried no information | Partial precision (0.231) and the confusion matrix reported; why "addressed" is not split into met and partial is stated in the report |
+| 6 | Medium | An injected passage could steer the citation of another | Any instruction-like candidate sends the requirement to review before the model call (test) |
+| 7 | Low-med | Nested tag fragments could rebuild the fence | Tags removed until none is left (test) |
+| 8 | Low-med | Patterns matched ordinary procedure text | Patterns need an explicit "as met/compliant" label; three false-positive sentences tested; no corpus passage flagged (test) |
+| 9 | Medium | Validator accepted any unstaffed audit with an issue | The issue must be true (no eligible auditor, or all booked in the window); months computed independently |
+| 10 | Medium | Missing Content-Length bypassed the size check; malformed multipart gave 500 | 411 and 400 (tests) |
+| 11 | Medium | DESIGN.md claimed tokens, CI grep and mono font that do not exist yet | Marked as phase 6 work |
+| 12 | Low-med | Contrast check skipped charts and tinted backgrounds | 76 pairs; two chart colours darkened |
+| 13 | Low | VRAM baseline not in the evidence file; MB vs MiB | Re-measured with the baseline saved; MiB |
+| 14 | Low | Bake-off runs from different commits | Documented in `reports/model_selection.md`; run context now records a diff hash and ignores generated reports |
+| 15 | Low | Migration comment overstated | Committed migrations are not edited; the behaviour is stated in ADR 0012 |
+| 16 | Low | Route mocks ignored filters | Filters recorded and asserted; admin export and planner-violation tests |
+| 17 | Low | Export: bad JSON or id gave 500; confusing message for legacy reports | 400s and a "regenerate" message (tests) |
+| 18 | Low | Stale phase 5 line in AUDIT | Updated |
+| 19 | Low | Verifier latency hid the max; quotes across heading and body; punctuation words; ASCII boundaries | Max reported; quotes from heading or body only; word tokens need a letter or digit; Unicode boundaries |
+
 ## Open issues
 
 - Phase 3 remainder: embedding and LLM bake-offs, per-document text-search configuration (the corpus is English only), and measuring the streamed answer path end to end in the browser.
 - Reranker latency: bge-reranker-v2-m3 needs 271 ms p50 for 50 candidates, against the 150 ms budget (ONNX Runtime or TensorRT, fewer candidates and the GPU performance mode not yet tried).
 - Chat language modes: the French response mode is still offered by the language selector; remove it with the chat redesign (phase 6), the corpus and UI being English only (B.7).
 - When the client disconnects during a streamed answer, the question is stored without an answer.
+- Leakage through server routes that read with the service-role client (exports, saved PFMEA reports, chat history, audit plans) is not covered by `reports/leakage.md`; each route checks ownership in code and has unit tests, but no adversarial run.
+- The LLM bake-off runs come from four commits; a same-commit re-run would make the quality columns comparable (the decision rests on latency).
 - PFMEA grid and 8D storage and pages (phase 6); the back-end deliverables of phase 4 are done.
 - N5 (two Supabase folders) and N7 (audit trail forgeable by its own user).
 - The re-index worker runs inside an admin API request; there is no admin screen for it yet (phase 6).
