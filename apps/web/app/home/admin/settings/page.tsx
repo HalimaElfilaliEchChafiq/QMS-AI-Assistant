@@ -9,9 +9,17 @@ import {
 import { Button } from '@kit/ui/button';
 import { Input } from '@kit/ui/input';
 import { PageBody, PageHeader } from '@kit/ui/page';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@kit/ui/select';
 import { Skeleton } from '@kit/ui/skeleton';
 import { cn } from '@kit/ui/utils';
 
+import { formatTime } from '~/components/quality/format';
 import { StatusPill, humanise } from '~/components/quality/pills';
 import { type LlmConfigInput, llmConfigSchema } from '~/lib/llm-config.schema';
 
@@ -87,7 +95,7 @@ interface EmbeddingRegistry {
 type Connection =
   | { kind: 'idle' }
   | { kind: 'checking' }
-  | { kind: 'ok'; model: string; latencyMs: number }
+  | { kind: 'ok'; model: string; latencyMs: number; checkedAt: Date }
   | { kind: 'error'; message: string };
 
 const GIB = 1024 ** 3;
@@ -173,6 +181,9 @@ function EmbeddingPanel() {
 
   const active = registry?.models.find((m) => m.is_active);
   const others = registry?.models.filter((m) => !m.is_active) ?? [];
+  // Jobs store the registry id ("ollama/bge-m3"); show the model name used above.
+  const modelName = (id: string) =>
+    registry?.models.find((m) => m.id === id)?.model ?? id;
   const openJob = registry?.jobs.find(
     (j) => j.status !== 'done' && j.status !== 'failed',
   );
@@ -221,7 +232,13 @@ function EmbeddingPanel() {
         <>
           <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2 px-4 py-3 text-sm">
             <dt className="text-muted-foreground">Active model</dt>
-            <dd>{active ? active.model : 'None'}</dd>
+            <dd>
+              {active ? (
+                <code className="font-mono text-xs">{active.model}</code>
+              ) : (
+                'None'
+              )}
+            </dd>
             <dt className="text-muted-foreground">Dimension</dt>
             <dd className="tabular-nums">{active?.dimension ?? 'Not set'}</dd>
             <dt className="text-muted-foreground">Passages</dt>
@@ -234,7 +251,7 @@ function EmbeddingPanel() {
               {openJob
                 ? `${humanise(openJob.status)}: ${openJob.done_chunks ?? 0} of ${openJob.total_chunks ?? 'unknown'} passages`
                 : registry.jobs[0]
-                  ? `${humanise(registry.jobs[0].status)}, ${registry.jobs[0].target_model_id}`
+                  ? `${humanise(registry.jobs[0].status)}, ${modelName(registry.jobs[0].target_model_id)}`
                   : 'None run yet'}
             </dd>
           </dl>
@@ -243,19 +260,18 @@ function EmbeddingPanel() {
               <label className="grid gap-1 text-sm" htmlFor={targetId}>
                 <span className="font-medium">Switch model</span>
                 <span className="flex gap-2">
-                  <select
-                    id={targetId}
-                    value={target}
-                    onChange={(e) => setTarget(e.target.value)}
-                    className="bg-background focus-visible:ring-ring h-8 min-w-0 flex-1 rounded-md border px-2 text-sm focus-visible:ring-1 focus-visible:outline-hidden"
-                  >
-                    <option value="">Choose a registered model</option>
-                    {others.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.model} ({m.dimension}-d)
-                      </option>
-                    ))}
-                  </select>
+                  <Select value={target || undefined} onValueChange={setTarget}>
+                    <SelectTrigger id={targetId} className="h-8 min-w-0 flex-1">
+                      <SelectValue placeholder="Choose a registered model" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {others.map((m) => (
+                        <SelectItem key={m.id} value={m.id}>
+                          {m.model} ({m.dimension}-d)
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <Button
                     size="sm"
                     variant="outline"
@@ -387,6 +403,7 @@ export default function AdminSettingsPage() {
         kind: 'ok',
         model: data.model ?? current.local_model,
         latencyMs: data.latencyMs ?? 0,
+        checkedAt: new Date(),
       });
     } catch {
       setConnection({
@@ -484,7 +501,7 @@ export default function AdminSettingsPage() {
                     {connection.kind === 'checking'
                       ? 'Checking the connection...'
                       : connection.kind === 'ok'
-                        ? `First reply in ${connection.latencyMs} ms.${
+                        ? `First reply in ${connection.latencyMs} ms, checked at ${formatTime(connection.checkedAt)}.${
                             connection.model !==
                             (config.deployment_mode === 'local'
                               ? config.local_model
@@ -576,28 +593,28 @@ export default function AdminSettingsPage() {
                     <label className="grid gap-1 text-sm" htmlFor={ids.model}>
                       <span className="font-medium">Model</span>
                       {installed && installed.length > 0 ? (
-                        <select
-                          id={ids.model}
+                        <Select
                           value={config.local_model}
-                          onChange={(e) =>
-                            setConfig({
-                              ...config,
-                              local_model: e.target.value,
-                            })
+                          onValueChange={(local_model) =>
+                            setConfig({ ...config, local_model })
                           }
-                          className="bg-background focus-visible:ring-ring h-8 rounded-md border px-2 text-sm focus-visible:ring-1 focus-visible:outline-hidden"
                         >
-                          {!modelInList ? (
-                            <option value={config.local_model}>
-                              {config.local_model} (not installed)
-                            </option>
-                          ) : null}
-                          {installed.map((m) => (
-                            <option key={m.name} value={m.name}>
-                              {modelLabel(m)}
-                            </option>
-                          ))}
-                        </select>
+                          <SelectTrigger id={ids.model} className="h-8">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {!modelInList ? (
+                              <SelectItem value={config.local_model}>
+                                {config.local_model} (not installed)
+                              </SelectItem>
+                            ) : null}
+                            {installed.map((m) => (
+                              <SelectItem key={m.name} value={m.name}>
+                                {modelLabel(m)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       ) : (
                         <Input
                           id={ids.model}
@@ -619,9 +636,17 @@ export default function AdminSettingsPage() {
                             : 'text-muted-foreground',
                         )}
                       >
-                        {installedError
-                          ? `Installed models could not be listed: ${installedError}`
-                          : 'Chosen by measurement: reports/model_selection.md compares the candidates on the gold set.'}
+                        {installedError ? (
+                          `Installed models could not be listed: ${installedError}`
+                        ) : (
+                          <>
+                            Chosen by measurement:{' '}
+                            <code className="font-mono">
+                              reports/model_selection.md
+                            </code>{' '}
+                            compares the candidates on the gold set.
+                          </>
+                        )}
                       </span>
                     </label>
                   </div>
@@ -632,24 +657,27 @@ export default function AdminSettingsPage() {
                       htmlFor={ids.provider}
                     >
                       <span className="font-medium">Provider</span>
-                      <select
-                        id={ids.provider}
+                      <Select
                         value={config.cloud_provider}
-                        onChange={(e) =>
+                        onValueChange={(value) =>
                           setConfig({
                             ...config,
-                            cloud_provider: e.target
-                              .value as LlmConfigInput['cloud_provider'],
+                            cloud_provider:
+                              value as LlmConfigInput['cloud_provider'],
                           })
                         }
-                        className="bg-background focus-visible:ring-ring h-8 rounded-md border px-2 text-sm focus-visible:ring-1 focus-visible:outline-hidden"
                       >
-                        <option value="openai">OpenAI</option>
-                        <option value="openai_compatible">
-                          OpenAI-compatible endpoint
-                        </option>
-                        <option value="anthropic">Anthropic</option>
-                      </select>
+                        <SelectTrigger id={ids.provider} className="h-8">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="openai">OpenAI</SelectItem>
+                          <SelectItem value="openai_compatible">
+                            OpenAI-compatible endpoint
+                          </SelectItem>
+                          <SelectItem value="anthropic">Anthropic</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </label>
                     <label
                       className="grid gap-1 text-sm"

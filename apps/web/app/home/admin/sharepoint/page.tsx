@@ -187,29 +187,42 @@ export default function SharePointAdminPage() {
                 </p>
               ) : null}
 
-              <div className="grid gap-2 border-b px-4 py-3">
-                <p className="text-sm">
-                  Settings are read from the server environment (
-                  <code className="font-mono text-xs">apps/web/.env.local</code>
-                  ), never from the database.
-                </p>
-                <ul className="grid gap-1 sm:grid-cols-2">
-                  {env.map(([name, set]) => (
-                    <li
-                      key={name}
-                      className="odd:bg-surface-sunken/60 flex items-center justify-between gap-3 rounded-sm px-2 py-1 text-xs"
-                    >
-                      <span className="font-mono">{name}</span>
-                      <span
-                        className={
-                          set ? 'text-success' : 'text-muted-foreground'
-                        }
-                      >
-                        {set ? 'Set' : 'Not set'}
-                      </span>
+              <div className="grid gap-3 border-b px-4 py-3 text-sm">
+                {ready ? (
+                  <p>
+                    Every setting is present in the server environment (
+                    <code className="font-mono text-xs">
+                      apps/web/.env.local
+                    </code>
+                    ). Settings never live in the database.
+                  </p>
+                ) : (
+                  <ol className="grid list-decimal gap-2 pl-5">
+                    <li>
+                      In Microsoft Entra ID, register an application with an
+                      application permission that can read the library&rsquo;s
+                      files and their sharing (for example{' '}
+                      <code className="font-mono text-xs">Sites.Read.All</code>
+                      ), and grant admin consent.
                     </li>
-                  ))}
-                </ul>
+                    <li>
+                      Add the tenant, the application&rsquo;s client ID and
+                      secret, the site and the drive to{' '}
+                      <code className="font-mono text-xs">
+                        apps/web/.env.local
+                      </code>
+                      . Missing now:{' '}
+                      {missing.map((name, i) => (
+                        <span key={name}>
+                          {i > 0 ? ', ' : null}
+                          <code className="font-mono text-xs">{name}</code>
+                        </span>
+                      ))}
+                      .
+                    </li>
+                    <li>Restart the web app, then test the connection here.</li>
+                  </ol>
+                )}
               </div>
 
               <div className="grid gap-3 px-4 py-3">
@@ -231,7 +244,7 @@ export default function SharePointAdminPage() {
                   </Button>
                   {!ready ? (
                     <span className="text-muted-foreground text-xs">
-                      Both need every setting above.
+                      Available once every setting is present.
                     </span>
                   ) : null}
                 </div>
