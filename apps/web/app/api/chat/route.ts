@@ -43,6 +43,8 @@ import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import { createHybridSearch } from '@kit/ingestion/hybrid-search';
 
+import { ownsChatSession } from '~/lib/chat-session';
+
 // ---------------------------------------------------------------------------
 // POST /api/chat
 // ---------------------------------------------------------------------------
@@ -54,8 +56,6 @@ export async function POST(request: NextRequest) {
       data: { user },
       error: authError,
     } = await supabase.auth.getUser();
-
-
 
     if (authError || !user) {
       return NextResponse.json(
@@ -114,10 +114,15 @@ export async function POST(request: NextRequest) {
       }
       sessionId = newSession.id;
     } else {
+      // The service-role client below bypasses RLS: confirm ownership first.
+      if (!(await ownsChatSession(supabase, user.id, sessionId))) {
+        return NextResponse.json({ error: 'Session not found' }, { status: 404 });
+      }
       await adminClient
         .from('chat_sessions')
         .update({ updated_at: new Date().toISOString() })
-        .eq('id', sessionId);
+        .eq('id', sessionId)
+        .eq('user_id', user.id);
     }
 
     // 4. Persist user message
