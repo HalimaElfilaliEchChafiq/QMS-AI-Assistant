@@ -63,7 +63,7 @@ export function ProgramSummary({
         : 'Every clause in scope',
     },
     {
-      label: 'Auditors assigned',
+      label: 'Audits with an auditor',
       value: `${program.audits.length - unassigned} / ${program.audits.length}`,
       note: unassigned
         ? `${unassigned} without an independent, qualified auditor`

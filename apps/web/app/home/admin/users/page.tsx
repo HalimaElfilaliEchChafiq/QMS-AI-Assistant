@@ -29,7 +29,7 @@ import {
   SearchField,
 } from '~/components/quality/filter-bar';
 import { formatDateTime } from '~/components/quality/format';
-import { LevelPill } from '~/components/quality/pills';
+import { LevelPill, StatusPill } from '~/components/quality/pills';
 import {
   DataTable,
   HeadRow,
@@ -394,15 +394,9 @@ export default function AdminUsersPage() {
                           </span>
                         </Td>
                         <Td>
-                          <span
-                            className={
-                              user.role === 'admin'
-                                ? 'font-semibold'
-                                : 'text-muted-foreground'
-                            }
-                          >
+                          <StatusPill tone="neutral">
                             {user.role === 'admin' ? 'Admin' : 'User'}
-                          </span>
+                          </StatusPill>
                         </Td>
                         <Td>
                           <LevelPill level={user.criticality_level} />
@@ -421,7 +415,7 @@ export default function AdminUsersPage() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="text-muted-foreground hover:text-foreground h-7 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                            className="text-muted-foreground hover:text-foreground h-7"
                             aria-label={`Change clearance of ${user.name}`}
                             onClick={() => setEditing(user)}
                           >

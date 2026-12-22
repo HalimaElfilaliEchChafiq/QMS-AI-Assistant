@@ -233,7 +233,12 @@ export default function SharePointAdminPage() {
                                 set ? 'text-success' : 'text-muted-foreground'
                               }
                             >
-                              {set ? 'Set' : 'Missing'}
+                              {/* The header already counts the missing settings; the word marks only the ones set. */}
+                              {set ? (
+                                'Set'
+                              ) : (
+                                <span className="sr-only">Missing</span>
+                              )}
                             </span>
                           </li>
                         ))}

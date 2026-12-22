@@ -58,10 +58,13 @@ export function IshikawaDiagram({ data }: { data: Ishikawa }) {
           y1={tipY}
           x2={x}
           y2={spineY}
-          className={causes.length ? 'stroke-border-strong' : 'stroke-border'}
+          // An empty category keeps a solid bone in the muted colour; its label says "(none listed)".
+          className={
+            causes.length
+              ? 'stroke-border-strong'
+              : 'stroke-muted-foreground/40'
+          }
           strokeWidth={1}
-          // An empty category is drawn dashed so it does not read as a populated bone.
-          strokeDasharray={causes.length ? undefined : '4 4'}
         />
         <text
           x={tipX}
@@ -148,7 +151,7 @@ export function IshikawaDiagram({ data }: { data: Ishikawa }) {
       >
         {/* A long effect is clamped to the box and shown in full on hover; the SVG title carries it for screen readers. */}
         <div
-          className="border-border-strong bg-surface flex h-full items-center justify-center rounded-sm border px-3 text-center text-sm leading-snug font-semibold"
+          className="border-foreground bg-surface flex h-full items-center justify-center rounded-sm border-[1.5px] px-3 text-center text-base leading-snug font-semibold"
           title={data.effect}
         >
           <span className="line-clamp-4">{data.effect}</span>

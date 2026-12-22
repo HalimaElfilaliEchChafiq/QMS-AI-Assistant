@@ -316,7 +316,11 @@ export default function InsightsPage() {
             </p>
           ) : null}
           {lastRun ? (
-            <p role="status" className="text-muted-foreground text-xs">
+            <p
+              role="status"
+              className="bg-surface-sunken text-muted-foreground rounded-md border px-3 py-2 text-xs"
+            >
+              <span className="text-foreground font-medium">Last run.</span>{' '}
               Read {plural(lastRun.scope.eightD, '8D report')},{' '}
               {plural(lastRun.scope.actions, 'open action')} and{' '}
               {plural(lastRun.scope.pfmeaRows, 'AP High PFMEA row')}.{' '}

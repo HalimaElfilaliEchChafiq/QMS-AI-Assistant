@@ -412,7 +412,7 @@ export function RootCauseEditor({
 
       <section className="grid gap-2 border-t pt-4">
         <h4 className="text-sm font-semibold">Verification</h4>
-        <p className="text-muted-foreground max-w-prose text-xs">
+        <p className="text-muted-foreground text-xs">
           The evidence a customer asks for: the test, trial or data that turned
           each root cause on and off.
         </p>

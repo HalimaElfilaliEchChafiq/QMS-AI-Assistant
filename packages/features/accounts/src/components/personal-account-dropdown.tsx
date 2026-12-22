@@ -69,7 +69,9 @@ export function PersonalAccountDropdown({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label="Open your profile menu"
+        // With the name shown, the visible name and email are the accessible name;
+        // only the avatar-only trigger needs a label.
+        aria-label={showProfileName ? undefined : 'Open your profile menu'}
         data-test={'account-dropdown-trigger'}
         className={cn(
           'animate-in fade-in focus:outline-primary flex cursor-pointer items-center duration-500 group-data-[minimized=true]:px-0',

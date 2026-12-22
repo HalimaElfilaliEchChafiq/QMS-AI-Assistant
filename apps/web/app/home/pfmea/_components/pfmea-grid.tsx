@@ -113,6 +113,9 @@ type FreeTextField =
   | 'responsible'
   | 'actionTaken';
 
+/** What an empty cell shows: one en dash in every column, as in the rest of the app. */
+const EMPTY_CELL = '\u2013';
+
 const FREE_TEXT_LABEL: Record<FreeTextField, string> = {
   ...TEXT_LABEL,
   preventionAction: 'Prevention action',
@@ -202,7 +205,7 @@ function TextCell({
         aria-invalid={missing || undefined}
         // An empty step 6 cell shows a quiet dash, so it reads as "nothing planned", not as missing data.
         placeholder={
-          required ? 'Required' : STEP6_TEXT.has(field) ? '\u2013' : 'None'
+          required ? 'Required' : STEP6_TEXT.has(field) ? EMPTY_CELL : 'None'
         }
         rows={1}
         title={row[field] || undefined}
@@ -268,8 +271,9 @@ function RatingCell({
       data-rating={`${field}-${index}`}
       aria-label={`${RATING_LABEL[field].long}, row ${number}, 1 to 10`}
       aria-invalid={invalid || undefined}
+      placeholder={EMPTY_CELL}
       className={cn(
-        'block h-8 w-full rounded-sm border border-transparent bg-transparent text-center text-base font-semibold tabular-nums',
+        'placeholder:text-muted-foreground block h-8 w-full rounded-sm border border-transparent bg-transparent text-center text-base font-semibold tabular-nums placeholder:font-normal',
         'hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none',
         invalid && 'bg-danger-subtle text-danger font-semibold',
       )}
@@ -319,7 +323,7 @@ function DateCell({
           invalid && 'bg-danger-subtle text-danger',
         )}
       >
-        {value ? formatDate(value) : ''}
+        {value ? formatDate(value) : EMPTY_CELL}
         {overdue ? (
           <span className="text-danger block text-xs font-medium">
             {relativeDue(daysBetween(todayIso(), value))}
@@ -487,6 +491,14 @@ function StatusCell({
           </option>
         ))}
       </select>
+      {row.actionStatus ? null : (
+        <span
+          aria-hidden
+          className="text-muted-foreground pointer-events-none absolute top-1.5 left-1.5 text-xs group-focus-within/status:hidden group-hover/status:hidden pointer-coarse:hidden"
+        >
+          {EMPTY_CELL}
+        </span>
+      )}
       <ChevronDown
         className="text-muted-foreground pointer-events-none absolute top-2 right-1 h-4 w-4 opacity-0 group-focus-within/status:opacity-100 group-hover/status:opacity-100"
         aria-hidden
@@ -985,7 +997,11 @@ export function PfmeaGrid({
                 <div className="px-1.5 pt-1.5">
                   <ApBadge ap={ap} />
                 </div>
-              ) : null;
+              ) : (
+                <div className="text-muted-foreground px-1.5 pt-1.5 text-center text-sm">
+                  {EMPTY_CELL}
+                </div>
+              );
             },
           },
         ],
@@ -1197,7 +1213,7 @@ export function PfmeaGrid({
                             ? header.column.columnDef.header
                             : undefined
                         }
-                        className="text-muted-foreground truncate border-r px-2 py-1.5 text-left text-xs font-medium last:border-r-0"
+                        className="text-muted-foreground border-r px-2 py-1.5 text-left text-xs font-medium whitespace-nowrap last:border-r-0"
                       >
                         {flexRender(
                           header.column.columnDef.header,

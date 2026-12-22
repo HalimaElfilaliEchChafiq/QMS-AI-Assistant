@@ -194,3 +194,23 @@ Round 5 fixes (commits 4757b1f to fd1dc70), screen by screen:
 - Insights: the prompt asks for British English and a recommendation that names the process, step, document or control to change; a cited record must share a content word with the theme, or it is dropped and the theme goes back for repair; linked chips carry an arrow and underline on hover.
 - SharePoint: in the admin navigation; step 2 lists each setting as set or missing.
 - Model settings: labels without parameter counts. Buttons: one disabled style (50 % opacity) for every variant.
+
+Round 6 independent review (fresh sub-agent, screenshots from the production build, commit dc05163). No forbidden pattern found. Scores: cockpit 8, chat 7, PFMEA list 7, PFMEA grid 8, PFMEA optimisation 7, document check 8, 8D list 7, 8D root cause 8, Ishikawa 7, audit programme 8, documents 8, users 7, audit trail 7, insights 6, SharePoint 7, model settings 7.
+
+Round 6 fixes (acb4213, a88f6ff):
+- Insights: a cited record must match the theme headline; generic words no longer count as a match; wider recommendation column with a line-length limit.
+- PFMEA list and grid: AP counts as the AP pill and a number; the optimisation view drops the failure cause column; overdue dates read "6 d overdue".
+- Audit programme: planned cells carry the fill and empty cells are dashed (the emphasis was inverted); re-plan is a secondary action that says it adds a new version and keeps the current one; the auditor tile reads "Audits with an auditor 17 / 17" instead of "Without an auditor 0".
+- 8D list: each open report shows the 30-day closure target of PR-QA-14 ("Closure in 18 d", red when overdue).
+- 8D D4: the discipline header shows Verified or Not verified.
+- Ishikawa: wrapped cause labels grow away from their bone, so no label crosses a line.
+- Audit trail: the Time column names the viewer's time zone.
+- Cockpit: three complaints, so the document-review list is above the fold; the action status "In progress" uses the PFMEA grid's AIAG-VDA term, "Implementation pending".
+- Chat: the capture asks three earlier questions, so the history list shows real answered conversations (no seeded answers); quieter composer focus.
+- Users and Documents: row actions on hover with a visible focus state and always shown on touch screens; settings asks before a re-index that discards the current vectors.
+
+Declined in round 6, with the reason:
+- Hide the ".md" file name on document check: it is the name of the file the user uploaded, the one fact that ties the result to a document.
+- Inline editing on the Ishikawa diagram: the causes are edited in the form below the diagram, which keeps one keyboard-friendly editor; drag-and-drop labels would add a second.
+- Diffs in the audit trail: the trail stores what happened, not before and after values; storing them is a schema change logged in AUDIT.md under "Open issues".
+- Containment and customer-response due columns on the 8D list: the schema has no due date for those steps; the closure target from the procedure is shown instead.

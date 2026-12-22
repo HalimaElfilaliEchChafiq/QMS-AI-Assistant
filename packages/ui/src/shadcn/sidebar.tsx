@@ -820,8 +820,9 @@ export function SidebarNavigation({
                 </If>
 
                 <SidebarGroupContent>
-                  <SidebarMenu>
-                    <ContentContainer>
+                  {/* The collapsible wrapper sits outside the list, so <ul> holds only <li>. */}
+                  <ContentContainer>
+                    <SidebarMenu>
                       {item.children.map((child, childIndex) => {
                         const Container = (props: React.PropsWithChildren) => {
                           if ('collapsible' in child && child.collapsible) {
@@ -995,15 +996,18 @@ export function SidebarNavigation({
                                 </If>
                               </ContentContainer>
 
-                              <SidebarMenuAction>
-                                {child.renderAction}
-                              </SidebarMenuAction>
+                              {/* Rendered only with an action: an empty button has no name and no size. */}
+                              {child.renderAction ? (
+                                <SidebarMenuAction>
+                                  {child.renderAction}
+                                </SidebarMenuAction>
+                              ) : null}
                             </SidebarMenuItem>
                           </Container>
                         );
                       })}
-                    </ContentContainer>
-                  </SidebarMenu>
+                    </SidebarMenu>
+                  </ContentContainer>
                 </SidebarGroupContent>
               </SidebarGroup>
 
