@@ -1,0 +1,50 @@
+{
+  "llm": "qualitypilot/gemma4-e4b-text",
+  "embedder": "bge-m3",
+  "reranker": {
+    "model": "BAAI/bge-reranker-v2-m3",
+    "device": "cuda",
+    "dtype": "float16",
+    "peak_gpu_memory_mb": 1190.9
+  },
+  "total_mib": 8151,
+  "steps": [
+    {
+      "step": "reranker only (cuda)",
+      "used_mib": 2311
+    },
+    {
+      "step": "+ bge-m3 (cpu)",
+      "used_mib": 2306
+    },
+    {
+      "step": "+ qualitypilot/gemma4-e4b-text",
+      "used_mib": 5805
+    },
+    {
+      "step": "+ bge-m3 called again",
+      "used_mib": 5801
+    }
+  ],
+  "embed_device": "cpu",
+  "free_mib_all_loaded": 2350,
+  "all_resident": true,
+  "ollama_ps": [
+    {
+      "name": "bge-m3:latest",
+      "context": 4096
+    },
+    {
+      "name": "qualitypilot/gemma4-e4b-text:latest",
+      "context": 4096
+    }
+  ],
+  "date": "2026-12-22T12:31:42+00:00",
+  "context": {
+    "command": "python scripts/vram_stack.py --llm qualitypilot/gemma4-e4b-text --embed-device cpu --out reports/vram/stack-after.json",
+    "commit": "c757a6f",
+    "dirty": true,
+    "date": "2026-12-22T12:31:42+00:00",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
+  }
+}

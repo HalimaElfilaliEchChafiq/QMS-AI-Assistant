@@ -1,1 +1,1 @@
-{"status":"ok","model":"Qwen/Qwen3-Reranker-0.6B","revision":"e61197ed45024b0ed8a2d74b80b4d909f1255473","device":"cuda","dtype":"float16","peak_gpu_memory_mb":1263.9}
+{"status":"ok","model":"Qwen/Qwen3-Reranker-0.6B","revision":"e61197ed45024b0ed8a2d74b80b4d909f1255473","device":"cuda","dtype":"float16","peak_gpu_memory_mb":1262.9}

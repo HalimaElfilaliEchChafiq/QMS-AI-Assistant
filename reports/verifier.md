@@ -9,11 +9,26 @@ Limitations: 27 cases (11 addressed, 3 partial, 13 missing) written by the autho
 | Run | Model | Cases | Accuracy | Model accuracy | Partial recall / precision | Gap recall | Gap precision | Needs review | Repairs | Decided without model | p50 / p95 / max ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | gemma4-e4b | `gemma4:e4b` | 27 | 0.963 [0.89, 1.00] | 0.958 | 1.000 / 0.231 | 0.923 | 1.000 | 0.000 | 0.000 | 3 | 906 / 1176 / 1272 |
+| gemma4-e4b-text | `qualitypilot/gemma4-e4b-text` | 27 | 0.963 [0.89, 1.00] | 0.958 | 1.000 / 0.231 | 0.923 | 1.000 | 0.000 | 0.000 | 3 | 923 / 1177 / 1318 |
 
 ## gemma4-e4b
 
 - Command: `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b --model gemma4:e4b --think off`
 - Commit: `c2e725b`; date 2026-12-22T05:13:23.449Z
+- Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; thinking off
+
+| Expected \ reported | met | partial | missing | needs review |
+|---|---|---|---|---|
+| addressed | 2 | 9 | 0 | 0 |
+| partial | 0 | 3 | 0 | 0 |
+| missing | 0 | 1 | 12 | 0 |
+
+Errors: V24 (10.2.4, PR-ENG-03-process-fmea-control-plan.md: partial, expected missing).
+
+## gemma4-e4b-text
+
+- Command: `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off`
+- Commit: `c757a6f`; date 2026-12-22T12:23:09.631Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; thinking off
 
 | Expected \ reported | met | partial | missing | needs review |
