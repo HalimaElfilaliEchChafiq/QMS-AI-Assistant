@@ -75,11 +75,12 @@ export function renderAnswerMarkdown(runs: SavedAnswerRun[]): string {
     '- Supported sentences: share of cited sentences whose content words are at least 60 % present in the passages they cite (lexical proxy, not a judgement of meaning).',
     '- Citation precision: share of citations pointing to an evidence document (document) or to the passage holding the gold evidence (passage). The gold set names one evidence passage per question, so both are lower bounds: a correct citation of another supporting passage counts as wrong.',
     '- First token: retrieval plus the model time to first token, as the user waits for it; total: until the last token. Percentiles over questions the model answered.',
+    '- VRAM: as reported by Ollama `/api/ps` after the run. For Gemma 4 it reported 375 MB while nvidia-smi showed 5,209 MB in use with only that model loaded (`reports/llm/probe-gemma4-e4b-alone.json`), so the Ollama figure is not used for it; measured GPU memory per model is in `docs/MODELS.md`.',
     'Brackets: 95 % percentile-bootstrap intervals over questions (2,000 resamples, fixed seed). Answers are sampled at the production temperature (0.2), so repeated runs differ within these intervals.',
     '',
     '## Summary',
     '',
-    `| Run | Model | ${QUALITY.map(([name]) => name).join(' | ')} | Uncited sentences | First token p50 / p95 ms | Total p50 / p95 ms | VRAM MB | PFMEA rows valid first / after repair |`,
+    `| Run | Model | ${QUALITY.map(([name]) => name).join(' | ')} | Uncited sentences | First token p50 / p95 ms | Total p50 / p95 ms | VRAM MB (Ollama) | PFMEA rows valid first / after repair |`,
     `|---|---|${QUALITY.map(() => '---').join('|')}|---|---|---|---|---|`,
   ];
   for (const { run, vramMb, subset } of runs) {

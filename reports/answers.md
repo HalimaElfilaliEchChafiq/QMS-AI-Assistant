@@ -10,11 +10,12 @@ Definitions (`packages/eval/src/answer-metrics.ts`):
 - Supported sentences: share of cited sentences whose content words are at least 60 % present in the passages they cite (lexical proxy, not a judgement of meaning).
 - Citation precision: share of citations pointing to an evidence document (document) or to the passage holding the gold evidence (passage). The gold set names one evidence passage per question, so both are lower bounds: a correct citation of another supporting passage counts as wrong.
 - First token: retrieval plus the model time to first token, as the user waits for it; total: until the last token. Percentiles over questions the model answered.
+- VRAM: as reported by Ollama `/api/ps` after the run. For Gemma 4 it reported 375 MB while nvidia-smi showed 5,209 MB in use with only that model loaded (`reports/llm/probe-gemma4-e4b-alone.json`), so the Ollama figure is not used for it; measured GPU memory per model is in `docs/MODELS.md`.
 Brackets: 95 % percentile-bootstrap intervals over questions (2,000 resamples, fixed seed). Answers are sampled at the production temperature (0.2), so repeated runs differ within these intervals.
 
 ## Summary
 
-| Run | Model | Abstention accuracy | Grounded hits | Supported sentences | Citation precision (document) | Citation precision (passage) | Uncited sentences | First token p50 / p95 ms | Total p50 / p95 ms | VRAM MB | PFMEA rows valid first / after repair |
+| Run | Model | Abstention accuracy | Grounded hits | Supported sentences | Citation precision (document) | Citation precision (passage) | Uncited sentences | First token p50 / p95 ms | Total p50 / p95 ms | VRAM MB (Ollama) | PFMEA rows valid first / after repair |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | qwen3.5-4b | `qwen3.5:4b` | 0.931 [0.88, 0.97] | 0.843 [0.76, 0.92] | 0.897 [0.86, 0.93] | 0.757 [0.70, 0.82] | 0.507 [0.45, 0.58] | 0.168 | 902 / 1439 | 2225 / 4058 | 2995 | 1.000 / 1.000 |
 | qwen3.5-9b | `qwen3.5:9b` | 0.931 [0.88, 0.97] | 0.928 [0.87, 0.98] | 0.925 [0.89, 0.96] | 0.709 [0.64, 0.78] | 0.469 [0.41, 0.54] | 0.022 | 10524 / 14643 | 16269 / 25227 | 5347 | 1.000 / 1.000 |
