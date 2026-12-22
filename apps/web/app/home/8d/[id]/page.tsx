@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { ChevronRight } from 'lucide-react';
+
 import { z } from 'zod';
 
 import { EightDReportSchema } from '@kit/quality/eight-d';
@@ -32,11 +34,22 @@ export default async function EightDReportPage({ params }: { params: Promise<{ i
   return (
     <>
       <PageHeader
-        title={`${row.reference} ${row.title}`}
+        title={
+          <>
+            <span className="font-mono">{row.reference}</span> {row.title}
+          </>
+        }
         description={
-          <Link href={pathsConfig.app.eightD} className="hover:text-foreground hover:underline">
-            8D reports
-          </Link>
+          // The header renders the description inside a paragraph, so the breadcrumb is inline content.
+          <span className="inline-flex items-center gap-1">
+            <Link href={pathsConfig.app.eightD} className="hover:text-foreground hover:underline focus-visible:underline">
+              8D reports
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+            <span aria-current="page" className="font-mono">
+              {row.reference}
+            </span>
+          </span>
         }
       />
       <PageBody>

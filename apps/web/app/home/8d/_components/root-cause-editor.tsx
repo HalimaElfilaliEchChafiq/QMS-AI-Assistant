@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { ArrowDown, Sparkles } from 'lucide-react';
+import { ArrowDown, Sparkles, Target } from 'lucide-react';
 
 import {
   type EightDReport,
@@ -15,9 +15,10 @@ import {
   type RootCauseAnalysis,
 } from '@kit/quality/eight-d';
 import { Button } from '@kit/ui/button';
+import { cn } from '@kit/ui/utils';
 
 import { IshikawaDiagram } from './ishikawa-diagram';
-import { RowList, TextField } from './form-bits';
+import { InlineTextField, RowList, TextField } from './form-bits';
 
 type D4 = NonNullable<EightDReport['d4RootCause']>;
 
@@ -41,29 +42,34 @@ function WhyChain({ title, chain, onChange, disabled }: { title: string; chain: 
     <div className="min-w-0">
       <h4 className="mb-2 text-sm font-semibold">{title}</h4>
       <TextField label="Starting point" value={chain.problem} onChange={(problem) => onChange({ ...chain, problem })} disabled={disabled} />
-      <ol className="mt-2 grid gap-1">
+      <ol className="mt-1 grid">
         {chain.steps.map((step, i) => (
+          // Steps are positional (Why 1, Why 2...): the index is their identity.
           <li key={i}>
-            <ArrowDown className="text-muted-foreground mx-auto my-1 h-4 w-4" aria-hidden />
-            <div className={i === last ? 'border-primary bg-primary/5 rounded-md border-2 p-2.5' : 'rounded-md border p-2.5'}>
-              <div className="mb-1.5 flex items-baseline justify-between text-xs">
-                <span className="text-muted-foreground font-medium">Why {i + 1}</span>
-                {i === last ? <span className="text-primary font-semibold">Root cause</span> : null}
-              </div>
-              <div className="grid gap-2">
-                <TextField
-                  label="Question"
+            <ArrowDown className="text-muted-foreground mx-auto my-0.5 h-3.5 w-3.5" aria-hidden />
+            <div className={cn('rounded-md border px-3 py-2.5', i === last && 'border-l-foreground bg-surface-sunken border-l-4')}>
+              <div className="grid grid-cols-[4rem_1fr] items-center gap-x-3 gap-y-1.5">
+                <InlineTextField
+                  label={`Why ${i + 1}`}
                   value={step.why}
+                  placeholder="Why...?"
                   onChange={(why) => onChange({ ...chain, steps: chain.steps.map((s, k) => (k === i ? { ...s, why } : s)) })}
                   disabled={disabled}
                 />
-                <TextField
+                <InlineTextField
                   label="Because"
+                  srSuffix={`(why ${i + 1})`}
                   value={step.because}
                   onChange={(because) => onChange({ ...chain, steps: chain.steps.map((s, k) => (k === i ? { ...s, because } : s)) })}
                   disabled={disabled}
                 />
               </div>
+              {i === last ? (
+                <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold">
+                  <Target className="h-3.5 w-3.5" aria-hidden />
+                  Root cause: the answer to the last why
+                </p>
+              ) : null}
             </div>
           </li>
         ))}
@@ -178,7 +184,7 @@ export function RootCauseEditor({ report, onChange, disabled }: { report: EightD
           <IshikawaDiagram data={d4.ishikawa} />
         </div>
         <TextField label="Effect" className="mt-3 max-w-xl" value={d4.ishikawa.effect} onChange={(effect) => setIshikawa({ ...d4.ishikawa, effect })} disabled={disabled} />
-        <div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-4 grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
           {ISHIKAWA_CATEGORIES.map((category) => (
             <fieldset key={category} className="min-w-0">
               <legend className="mb-1.5 text-xs font-semibold">{ISHIKAWA_LABELS[category]}</legend>
@@ -190,7 +196,10 @@ export function RootCauseEditor({ report, onChange, disabled }: { report: EightD
                 disabled={disabled}
                 addLabel="Add cause"
                 emptyLabel="No cause listed."
-                renderItem={(cause, update, i) => <TextField label={`Cause ${i + 1}`} value={cause} onChange={update} disabled={disabled} />}
+                layout="plain"
+                renderItem={(cause, update, i) => (
+                  <TextField label={`${ISHIKAWA_LABELS[category]} cause ${i + 1}`} hideLabel value={cause} onChange={update} disabled={disabled} />
+                )}
               />
             </fieldset>
           ))}

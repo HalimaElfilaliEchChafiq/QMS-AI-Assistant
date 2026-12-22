@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { CheckCircle2, Circle } from 'lucide-react';
+import { Check, CheckCircle2, Circle } from 'lucide-react';
 
 import { DISCIPLINES, type Discipline, type EightDReport, checkEightD } from '@kit/quality/eight-d';
 import { Button } from '@kit/ui/button';
@@ -126,12 +126,13 @@ export function EightDEditor({ id, initialTitle, initialReport, canEdit }: { id:
             <dd className="tabular-nums">{done} of 8 disciplines complete</dd>
           </div>
         </dl>
-        <div className="flex items-center gap-3">
-          <span className="text-muted-foreground text-xs" aria-live="polite">
+        <div className="flex h-8 items-center gap-3">
+          <span className="text-muted-foreground flex items-center gap-1.5 text-xs" aria-live="polite">
+            {canEdit && !dirty && !saving ? <Check className="text-success h-3.5 w-3.5" aria-hidden /> : null}
             {!canEdit ? 'Read only: only the author or an admin can edit' : saving ? 'Saving...' : dirty ? 'Unsaved changes' : 'All changes saved'}
           </span>
-          {canEdit ? (
-            <Button size="sm" onClick={() => void save()} disabled={!dirty || saving} title="Save (Ctrl+S)">
+          {canEdit && (dirty || saving) ? (
+            <Button size="sm" onClick={() => void save()} disabled={saving} title="Save (Ctrl+S)">
               Save
             </Button>
           ) : null}
@@ -153,7 +154,7 @@ export function EightDEditor({ id, initialTitle, initialReport, canEdit }: { id:
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[16rem_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[18rem_1fr]">
         <nav aria-label="Disciplines" className="bg-surface self-start rounded-md border p-2">
           <ol className="grid grid-cols-1 gap-0.5">
             {DISCIPLINES.map((d) => {
@@ -172,7 +173,7 @@ export function EightDEditor({ id, initialTitle, initialReport, canEdit }: { id:
                     {c.complete ? <CheckCircle2 className="text-success h-4 w-4 shrink-0" aria-label="complete" /> : <Circle className="text-muted-foreground h-4 w-4 shrink-0" aria-label="incomplete" />}
                     <span className="font-mono text-xs">{d}</span>
                     <span className="min-w-0 flex-1 truncate">{NAMES[d]}</span>
-                    {!c.complete ? <span className="text-muted-foreground text-xs tabular-nums">{c.gaps.length}</span> : null}
+                    {!c.complete ? <span className="text-muted-foreground text-xs tabular-nums">{c.gaps.length} missing</span> : null}
                   </button>
                 </li>
               );

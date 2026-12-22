@@ -19,15 +19,48 @@ interface FieldProps {
   className?: string;
 }
 
-export function TextField({ label, value, onChange, disabled, placeholder, className, type = 'text' }: FieldProps & { type?: 'text' | 'date' }) {
+export function TextField({
+  label,
+  value,
+  onChange,
+  disabled,
+  placeholder,
+  className,
+  type = 'text',
+  hideLabel = false,
+}: FieldProps & { type?: 'text' | 'date'; hideLabel?: boolean }) {
   const id = useId();
   return (
     <div className={cn('grid gap-1.5', className)}>
-      <Label htmlFor={id} className="text-xs">
+      <Label htmlFor={id} className={cn('text-xs', hideLabel && 'sr-only')}>
         {label}
       </Label>
       <Input id={id} type={type} value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} placeholder={placeholder} className="h-8 text-sm" />
     </div>
+  );
+}
+
+/**
+ * A label and an input as two cells of a two-column grid, for dense forms where a
+ * stacked label above every input would repeat itself. The parent sets the grid.
+ */
+export function InlineTextField({
+  label,
+  srSuffix,
+  value,
+  onChange,
+  disabled,
+  placeholder,
+}: Omit<FieldProps, 'className'> & { srSuffix?: string }) {
+  const id = useId();
+  return (
+    <>
+      <Label htmlFor={id} className="text-muted-foreground text-xs font-medium">
+        {label}
+        {srSuffix ? <span className="sr-only"> {srSuffix}</span> : null}
+      </Label>
+      <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} placeholder={placeholder} className="h-8 text-sm" />
+    </>
   );
 }
 
@@ -100,6 +133,7 @@ export function RowList<T>({
   disabled,
   max,
   min = 0,
+  layout = 'card',
 }: {
   items: T[];
   onChange: (items: T[]) => void;
@@ -112,22 +146,31 @@ export function RowList<T>({
   disabled?: boolean;
   max?: number;
   min?: number;
+  /** card: each row in a bordered box, for multi-field rows; plain: one field per row. */
+  layout?: 'card' | 'plain';
 }) {
   return (
     <div className="grid gap-2">
       {items.length === 0 ? <p className="text-muted-foreground text-sm">{emptyLabel}</p> : null}
       {items.map((item, i) => (
-        <div key={i} className="bg-surface-sunken/60 flex items-start gap-2 rounded-md border p-3">
+        // Rows are positional (D6 refers to D5 actions by index), so the index is their key.
+        <div key={i} className={layout === 'card' ? 'bg-surface-sunken/60 flex items-start gap-2 rounded-md border p-3' : 'flex items-center gap-1'}>
           <div className="min-w-0 flex-1">{renderItem(item, (next) => onChange(items.map((x, k) => (k === i ? next : x))), i)}</div>
           {!disabled && items.length > min ? (
-            <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => (onRemove ? onRemove(i) : onChange(items.filter((_, k) => k !== i)))} aria-label={`Remove row ${i + 1}`}>
+            <Button type="button" variant="ghost" size="icon" className={cn('shrink-0', layout === 'card' ? 'h-7 w-7' : 'text-muted-foreground h-8 w-8')} onClick={() => (onRemove ? onRemove(i) : onChange(items.filter((_, k) => k !== i)))} aria-label={`Remove row ${i + 1}`}>
               <X className="h-4 w-4" aria-hidden />
             </Button>
           ) : null}
         </div>
       ))}
       {!disabled && (max === undefined || items.length < max) ? (
-        <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => onChange([...items, makeItem()])}>
+        <Button
+          type="button"
+          variant={layout === 'card' ? 'outline' : 'ghost'}
+          size="sm"
+          className={cn('justify-self-start', layout === 'plain' && 'text-muted-foreground -ml-2')}
+          onClick={() => onChange([...items, makeItem()])}
+        >
           <Plus className="mr-1.5 h-4 w-4" aria-hidden />
           {addLabel}
         </Button>
