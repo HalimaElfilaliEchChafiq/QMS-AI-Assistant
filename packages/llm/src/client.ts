@@ -18,6 +18,7 @@ import {
   type ProviderSettings,
   cloudProviderSettings,
   createProvider,
+  ollamaThinkFromEnv,
   providerSettingsFromEnv,
 } from './providers';
 import { assertAllowedLocalLlmUrl } from './url-allowlist';
@@ -44,7 +45,7 @@ export function resolveProviderSettings(config: LlmConfigRow | null, env: Env): 
   if (!config) return providerSettingsFromEnv({ LLM_MODEL: env.OLLAMA_LLM_MODEL, ...env });
 
   if (config.deployment_mode === 'local') {
-    return { provider: 'ollama', model: config.local_model, baseUrl: assertAllowedLocalLlmUrl(config.local_url) };
+    return { provider: 'ollama', model: config.local_model, baseUrl: assertAllowedLocalLlmUrl(config.local_url), think: ollamaThinkFromEnv(env) };
   }
 
   return cloudProviderSettings(config.cloud_provider, config.cloud_model, env);

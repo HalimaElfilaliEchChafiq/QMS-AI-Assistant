@@ -13,7 +13,7 @@ const base: LlmConfigRow = {
 
 describe('resolveProviderSettings', () => {
   it('uses Ollama with the allow-listed URL in local mode', () => {
-    expect(resolveProviderSettings(base, {})).toEqual({ provider: 'ollama', model: 'qwen3.5:9b', baseUrl: 'http://127.0.0.1:11434' });
+    expect(resolveProviderSettings(base, {})).toEqual({ provider: 'ollama', model: 'qwen3.5:9b', baseUrl: 'http://127.0.0.1:11434', think: false });
   });
 
   it('refuses a local URL outside the allow-list (SSRF)', () => {

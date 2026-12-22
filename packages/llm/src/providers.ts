@@ -580,6 +580,20 @@ export interface ProviderSettings {
   model: string;
   baseUrl?: string;
   apiKey?: string;
+  /** Ollama only: thinking phase on or off; undefined keeps the model default. */
+  think?: boolean;
+}
+
+/**
+ * OLLAMA_THINK: "off" (default, the setting every bake-off used), "on", or
+ * "default" to leave the model's own behaviour.
+ */
+export function ollamaThinkFromEnv(env: Record<string, string | undefined>): boolean | undefined {
+  const value = (env.OLLAMA_THINK ?? 'off').trim().toLowerCase();
+  if (value === 'off') return false;
+  if (value === 'on') return true;
+  if (value === 'default') return undefined;
+  throw new ProviderConfigError(`OLLAMA_THINK must be on, off or default; got "${env.OLLAMA_THINK}"`);
 }
 
 /** Build a provider from explicit settings. */
@@ -587,7 +601,7 @@ export function createProvider(settings: ProviderSettings, extra: Omit<BaseConfi
   switch (settings.provider) {
     case 'ollama':
       if (!settings.baseUrl) throw new Error('OLLAMA_BASE_URL is required for the ollama provider');
-      return new OllamaProvider({ ...extra, model: settings.model, baseUrl: settings.baseUrl });
+      return new OllamaProvider({ ...extra, model: settings.model, baseUrl: settings.baseUrl, think: settings.think });
     case 'openai_compatible':
       return new OpenAICompatibleProvider({ ...extra, model: settings.model, apiKey: settings.apiKey ?? '', baseUrl: settings.baseUrl });
     case 'anthropic':
@@ -646,7 +660,7 @@ export function providerSettingsFromEnv(env: Record<string, string | undefined>)
   }
   const model = env.LLM_MODEL;
   if (!model) throw new ProviderConfigError('LLM_MODEL is required');
-  if (choice === 'ollama') return { provider: 'ollama', model, baseUrl: env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434' };
+  if (choice === 'ollama') return { provider: 'ollama', model, baseUrl: env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434', think: ollamaThinkFromEnv(env) };
   return cloudProviderSettings(choice as CloudVendor, model, env);
 }
 

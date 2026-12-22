@@ -43,4 +43,19 @@ Rule (A.2b): best recall@5 on the gold set; Qwen3-Embedding-4B only if VRAM allo
 
 ## Local LLM
 
-Rule (A.2b): Qwen3.5-9B unless it fails the latency budget (time to first token p95 at most 1.5 s, full answer p95 at most 6 s), measured with citation precision, abstention accuracy and PFMEA schema validity. Not yet run.
+Rule (A.2b), written before the runs: Qwen3.5-9B unless it fails the latency budget (time to first token p95 at most 1.5 s, full answer p95 at most 6 s); otherwise the candidate with the best answer quality within the budget. Quality is read from grounded hits, supported sentences, citation precision, abstention accuracy and PFMEA schema validity.
+
+Answer evaluation: `pnpm --filter @kit/eval eval:answers --label <label> --model <model> --think off --reranker http://127.0.0.1:8090`, 97 gold questions, 95 % bootstrap intervals over questions. Source: `reports/answers.md` and `reports/eval/answers-*.json` (command, commit, date and hardware in each file). RTX 5060 Laptop 8 GB, Ollama 0.40.21, Q4_K_M weights, embedder and reranker resident.
+
+| Model | Grounded hits | Supported sentences | Citation precision (passage / document) | Abstention accuracy | PFMEA valid first / after repair | First token p50 / p95 ms | Total p50 / p95 ms | VRAM (nvidia-smi delta) |
+|---|---|---|---|---|---|---|---|---|
+| qwen3.5:9b | 0.928 [0.87, 0.98] | 0.925 | 0.469 / 0.709 | 0.931 | 1.000 / 1.000 | 10524 / 14643 | 16269 / 25227 | 5,638 MB |
+| qwen3.5:9b (rerun) | 0.928 [0.87, 0.98] | 0.939 | 0.474 / 0.682 | 0.931 | 1.000 / 1.000 | 11581 / 16273 | 17588 / 27045 | 5,638 MB |
+| qwen3.5:4b | 0.843 [0.76, 0.92] | 0.897 | 0.507 / 0.757 | 0.931 | 1.000 / 1.000 | 902 / 1439 | 2225 / 4058 | 3,752 MB |
+| **gemma4:e4b** | 0.904 [0.84, 0.96] | 0.961 [0.94, 0.98] | 0.635 / 0.794 | 0.931 | 1.000 / 1.000 | 656 / 1278 | 1187 / 2473 | 4,540 MB |
+
+Latency probe (`scripts/llm_latency_probe.py`, 1.9k-token prompt, 200 generated tokens, 5 runs, thinking off; `reports/llm/probe-*.json`), reranker resident: Qwen3.5-9B first token 1,134 ms and 43 tokens/s; Qwen3.5-4B 656 ms and 68 tokens/s; Gemma 4 E4B 434 ms and 147 tokens/s.
+
+VRAM (`reports/llm/vram-delta.txt`): increase of `nvidia-smi` memory.used when each model is loaded alone, over a 1,990 MB baseline (desktop applications and the reranker). Ollama's own `size_vram` reports 375 MB for Gemma 4 E4B, far below the measured 4,540 MB, so it is not used.
+
+Decision: **gemma4:e4b**. Qwen3.5-9B fails the latency budget in both full runs (first token p95 14.6 s and 16.3 s against 1.5 s). In isolation it starts in about 1.1 s, but with the 9B loaded the GPU had about 520 MB free (1,990 + 5,638 of 8,151 MB), and the rerun's 10-second GPU log (`reports/llm/gpu-qwen3.5-9b-rerun.csv`) shows 7.6 to 7.7 GB in use and near 100 % utilisation for the whole run. We did not isolate the cause further; the measured end-to-end latency is what the user would see on this laptop. Both remaining candidates meet the budget. Gemma 4 E4B has the best supported-sentence rate and citation precision, with grounded hits within the interval of the 9B. Qwen3.5-4B stays the fallback when VRAM is shorter (788 MB less).

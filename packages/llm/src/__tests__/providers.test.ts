@@ -216,7 +216,7 @@ describe('createProvider / providerSettingsFromEnv', () => {
   });
 
   it('reads settings from the environment, with one key variable per vendor', () => {
-    expect(providerSettingsFromEnv({ LLM_MODEL: 'qwen' })).toEqual({ provider: 'ollama', model: 'qwen', baseUrl: 'http://127.0.0.1:11434' });
+    expect(providerSettingsFromEnv({ LLM_MODEL: 'qwen' })).toEqual({ provider: 'ollama', model: 'qwen', baseUrl: 'http://127.0.0.1:11434', think: false });
     expect(providerSettingsFromEnv({ LLM_PROVIDER: 'anthropic', LLM_MODEL: 'c', ANTHROPIC_API_KEY: 'k', LLM_API_KEY: 'not-this' })).toEqual({
       provider: 'anthropic',
       model: 'c',
@@ -240,5 +240,27 @@ describe('parseJsonAnswer', () => {
   });
   it('throws on invalid JSON', () => {
     expect(() => parseJsonAnswer('not json')).toThrow();
+  });
+});
+
+describe('ollamaThinkFromEnv', () => {
+  it('defaults to off, the setting every bake-off used', async () => {
+    const { ollamaThinkFromEnv } = await import('../providers');
+    expect(ollamaThinkFromEnv({})).toBe(false);
+    expect(ollamaThinkFromEnv({ OLLAMA_THINK: 'ON' })).toBe(true);
+    expect(ollamaThinkFromEnv({ OLLAMA_THINK: 'default' })).toBeUndefined();
+    expect(() => ollamaThinkFromEnv({ OLLAMA_THINK: 'maybe' })).toThrow(/on, off or default/);
+  });
+
+  it('sends think: false to Ollama when built from the environment', async () => {
+    const { createProvider, providerSettingsFromEnv } = await import('../providers');
+    const bodies: unknown[] = [];
+    const fetchImpl = (async (_url: string, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ message: { content: 'ok' }, prompt_eval_count: 1, eval_count: 1 }), { status: 200 });
+    }) as typeof fetch;
+    const settings = providerSettingsFromEnv({ LLM_MODEL: 'gemma4:e4b' });
+    await createProvider(settings, { fetchImpl }).chat([{ role: 'user', content: 'hi' }]);
+    expect(bodies[0]).toMatchObject({ model: 'gemma4:e4b', think: false });
   });
 });
