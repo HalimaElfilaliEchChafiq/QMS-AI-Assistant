@@ -40,6 +40,11 @@ export interface DemoAction {
   completedInDays?: number;
   /** For actions on a PFMEA row: the step 6 column the action is entered in. */
   step6?: 'prevention' | 'detection';
+  /** For done actions on a PFMEA row: what was done, and S, O, D after it. */
+  result?: {
+    taken: string;
+    revised: { severity: number; occurrence: number; detection: number };
+  };
 }
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -137,6 +142,11 @@ export const DEMO_ACTIONS: readonly DemoAction[] = [
     status: 'done',
     completedInDays: -24,
     step6: 'detection',
+    result: {
+      taken:
+        'Control plan CP-HSG-100 rev. D: master part checked every shift; stop and recheck when the reading drifts by more than 0.3 cc/min',
+      revised: { severity: 8, occurrence: 5, detection: 4 },
+    },
   },
   {
     title:
@@ -818,7 +828,7 @@ export const DEMO_PFMEA: DemoPfmea = {
   rows: [
     {
       processStep: 'OP 10 Turning',
-      processFunction: 'Turn flange face to 12.0 +/- 0.05 mm',
+      processFunction: 'Turn flange face to 12.0 ± 0.05 mm',
       failureMode: 'Flange thickness under minimum',
       failureEffect: 'Cover gasket not compressed; seepage at customer test',
       failureCause: 'Wrong tool offset after insert change',
@@ -953,7 +963,7 @@ const ASM_210: DemoPfmea = {
   rows: [
     {
       processStep: 'Station 10 Bearing press',
-      processFunction: 'Press bearing to depth 14.0 +/- 0.1 mm',
+      processFunction: 'Press bearing to depth 14.0 ± 0.1 mm',
       failureMode: 'Bearing short of depth',
       failureEffect: 'Shaft axial play; noise at the vehicle',
       failureCause: 'Press stop block worn',
@@ -1057,7 +1067,7 @@ const BR_100: DemoPfmea = {
   rows: [
     {
       processStep: 'OP 10 Laser cutting',
-      processFunction: 'Cut mounting holes at position +/- 0.2 mm',
+      processFunction: 'Cut mounting holes at position ± 0.2 mm',
       failureMode: 'Hole position out of tolerance',
       failureEffect: 'Bracket cannot be bolted at the customer',
       failureCause: 'Sheet not square on the cutting table',
@@ -1069,7 +1079,7 @@ const BR_100: DemoPfmea = {
     },
     {
       processStep: 'OP 20 Bending',
-      processFunction: 'Bend flange to 90 +/- 1 deg',
+      processFunction: 'Bend flange to 90 ± 1 deg',
       failureMode: 'Bend angle out of tolerance',
       failureEffect: 'Bracket fitted with force; stress at the mounting point',
       failureCause: 'Springback varies between coil batches',
@@ -1132,6 +1142,18 @@ export function withPlannedActions(
       responsible: action.owner,
       targetDate: isoDay(base, action.dueInDays),
       actionStatus: STEP6_STATUS[action.status],
+      ...(action.result
+        ? {
+            actionTaken: action.result.taken,
+            completionDate:
+              action.completedInDays === undefined
+                ? undefined
+                : isoDay(base, action.completedInDays),
+            revisedSeverity: action.result.revised.severity,
+            revisedOccurrence: action.result.revised.occurrence,
+            revisedDetection: action.result.revised.detection,
+          }
+        : {}),
     };
   });
 }

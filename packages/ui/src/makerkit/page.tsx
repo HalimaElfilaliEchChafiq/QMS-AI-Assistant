@@ -164,21 +164,29 @@ export function PageHeader({
       )}
     >
       <div className={'flex min-w-0 flex-col gap-y-1'}>
-        {eyebrow ? (
-          // Indented past the sidebar trigger so it lines up with the title.
-          <div className={cn(displaySidebarTrigger && 'lg:pl-7')}>
+        {/*
+          The sidebar trigger sits on its own row above the title, with the
+          breadcrumb when there is one, so the title, description and page
+          content share one left edge.
+        */}
+        {displaySidebarTrigger || eyebrow ? (
+          <div className="flex min-h-5 items-center gap-x-2.5">
+            {displaySidebarTrigger ? (
+              <SidebarTrigger className="text-muted-foreground hover:text-secondary-foreground -ml-0.5 hidden h-4.5 w-4.5 cursor-pointer lg:inline-flex" />
+            ) : null}
+            {displaySidebarTrigger && eyebrow ? (
+              <span
+                className="bg-border hidden h-4 w-px lg:inline-block"
+                aria-hidden
+              />
+            ) : null}
             {eyebrow}
           </div>
         ) : null}
-        <div className="flex items-center gap-x-2.5">
-          {displaySidebarTrigger ? (
-            <SidebarTrigger className="text-muted-foreground hover:text-secondary-foreground hidden h-4.5 w-4.5 cursor-pointer lg:inline-flex" />
-          ) : null}
 
-          <If condition={title}>
-            <PageTitle>{title}</PageTitle>
-          </If>
-        </div>
+        <If condition={title}>
+          <PageTitle>{title}</PageTitle>
+        </If>
 
         <If condition={description}>
           <PageDescription>{description}</PageDescription>

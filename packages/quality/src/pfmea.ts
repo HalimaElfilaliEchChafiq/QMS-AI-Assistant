@@ -22,6 +22,12 @@ const rating = z.number().int().min(RATING_MIN).max(RATING_MAX);
 export const PFMEA_MAX_TEXT = 1000;
 const text = z.string().trim().min(1).max(PFMEA_MAX_TEXT);
 const optionalText = z.string().trim().max(PFMEA_MAX_TEXT).optional();
+const isoDate = z
+  .union([
+    z.literal(''),
+    z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
+  ])
+  .optional();
 
 /** Step 6 action status, as on the AIAG-VDA form. */
 export const PFMEA_ACTION_STATUSES = [
@@ -56,21 +62,24 @@ export const pfmeaDraftRowSchema = z.object({
   preventionAction: optionalText,
   detectionAction: optionalText,
   responsible: z.string().trim().max(200).optional(),
-  targetDate: z
-    .union([
-      z.literal(''),
-      z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
-    ])
-    .optional(),
+  targetDate: isoDate,
   actionStatus: z
     .union([z.literal(''), z.enum(PFMEA_ACTION_STATUSES)])
     .optional(),
+  // Results of the action (step 6, right half of the form): what was done and the re-rating.
+  actionTaken: optionalText,
+  completionDate: isoDate,
+  revisedSeverity: rating.optional(),
+  revisedOccurrence: rating.optional(),
+  revisedDetection: rating.optional(),
 });
 
 export type PfmeaDraftRow = z.infer<typeof pfmeaDraftRowSchema>;
 
 export interface PfmeaRow extends PfmeaDraftRow {
   actionPriority: ActionPriority;
+  /** AP after the action, computed once all three revised ratings are set. */
+  revisedActionPriority?: ActionPriority;
 }
 
 export const pfmeaDraftSchema = z.object({
@@ -134,6 +143,7 @@ function toIssues(index: number, error: z.ZodError): RowIssue[] {
 }
 
 function finalize(row: PfmeaDraftRow, table: ApTable): PfmeaRow {
+  const { revisedSeverity: s, revisedOccurrence: o, revisedDetection: d } = row;
   return {
     ...row,
     actionPriority: computeActionPriority(
@@ -142,6 +152,9 @@ function finalize(row: PfmeaDraftRow, table: ApTable): PfmeaRow {
       row.detection,
       table,
     ),
+    ...(s !== undefined && o !== undefined && d !== undefined
+      ? { revisedActionPriority: computeActionPriority(s, o, d, table) }
+      : {}),
   };
 }
 

@@ -40,21 +40,29 @@ export const PFMEA_OPTIMIZATION_FIELDS = [
   'responsible',
   'targetDate',
   'actionStatus',
+  'actionTaken',
+  'completionDate',
+] as const;
+/** Re-rating after the action (step 6); optional, but each must be 1..10 when set. */
+export const PFMEA_REVISED_RATING_FIELDS = [
+  'revisedSeverity',
+  'revisedOccurrence',
+  'revisedDetection',
 ] as const;
 
 export type PfmeaTextField = (typeof PFMEA_TEXT_FIELDS)[number];
 export type PfmeaRatingField = (typeof PFMEA_RATING_FIELDS)[number];
 export type PfmeaOptimizationField = (typeof PFMEA_OPTIMIZATION_FIELDS)[number];
+export type PfmeaRevisedRatingField =
+  (typeof PFMEA_REVISED_RATING_FIELDS)[number];
 export type PfmeaField =
   | PfmeaTextField
   | PfmeaRatingField
-  | PfmeaOptimizationField;
+  | PfmeaOptimizationField
+  | PfmeaRevisedRatingField;
 
 /** One grid row while it is being edited: ratings are kept as typed. */
-export type EditableRow = { key: string } & Record<
-  PfmeaTextField | PfmeaRatingField | PfmeaOptimizationField,
-  string
->;
+export type EditableRow = { key: string } & Record<PfmeaField, string>;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -87,6 +95,35 @@ export function rowActionPriority(
   return computeActionPriority(s, o, d, table);
 }
 
+/** Action Priority after the action, or null until all three revised ratings are valid. */
+export function rowRevisedActionPriority(
+  row: Pick<EditableRow, PfmeaRevisedRatingField>,
+  table: ApTable,
+): ActionPriority | null {
+  const s = parseRating(row.revisedSeverity);
+  const o = parseRating(row.revisedOccurrence);
+  const d = parseRating(row.revisedDetection);
+  if (s === null || o === null || d === null) return null;
+  return computeActionPriority(s, o, d, table);
+}
+
+/**
+ * A step-6 action still to be done whose target date is before `today`
+ * (both YYYY-MM-DD, so they compare as strings).
+ */
+export function isActionOverdue(
+  row: Pick<EditableRow, 'targetDate' | 'actionStatus'>,
+  today: string,
+): boolean {
+  const target = row.targetDate.trim();
+  return (
+    ISO_DATE.test(target) &&
+    target < today &&
+    row.actionStatus !== 'completed' &&
+    row.actionStatus !== 'not_implemented'
+  );
+}
+
 /** Problems that block saving, one message per field. */
 // Rows are immutable (an edit makes a new object), so the problems of a row can be cached per object:
 // the grid asks for them several times per row per render.
@@ -116,8 +153,14 @@ function computeRowProblems(
     if (parseRating(row[field]) === null)
       problems[field] = `Whole number ${RATING_MIN} to ${RATING_MAX}`;
   }
-  if (row.targetDate.trim() !== '' && !ISO_DATE.test(row.targetDate.trim()))
-    problems.targetDate = 'Use YYYY-MM-DD';
+  for (const field of PFMEA_REVISED_RATING_FIELDS) {
+    if (row[field].trim() !== '' && parseRating(row[field]) === null)
+      problems[field] = `Whole number ${RATING_MIN} to ${RATING_MAX}`;
+  }
+  for (const field of ['targetDate', 'completionDate'] as const) {
+    if (row[field].trim() !== '' && !ISO_DATE.test(row[field].trim()))
+      problems[field] = 'Use YYYY-MM-DD';
+  }
   return problems;
 }
 
@@ -151,6 +194,11 @@ export function toEditable(row: PfmeaDraftRow, key: string): EditableRow {
     responsible: row.responsible ?? '',
     targetDate: row.targetDate ?? '',
     actionStatus: row.actionStatus ?? '',
+    actionTaken: row.actionTaken ?? '',
+    completionDate: row.completionDate ?? '',
+    revisedSeverity: row.revisedSeverity?.toString() ?? '',
+    revisedOccurrence: row.revisedOccurrence?.toString() ?? '',
+    revisedDetection: row.revisedDetection?.toString() ?? '',
   };
 }
 
@@ -172,6 +220,7 @@ export function fromRaw(raw: unknown, key: string): EditableRow {
     ...PFMEA_TEXT_FIELDS,
     ...PFMEA_RATING_FIELDS,
     ...PFMEA_OPTIMIZATION_FIELDS,
+    ...PFMEA_REVISED_RATING_FIELDS,
   ]) {
     const value = source[field];
     if (typeof value === 'string' || typeof value === 'number')
@@ -190,6 +239,8 @@ export function toDraft(
 ): Record<keyof PfmeaDraftRow, string | number | undefined> {
   const rating = (v: string) => parseRating(v) ?? v;
   const optional = (v: string) => (v.trim() === '' ? undefined : v.trim());
+  const optionalRating = (v: string) =>
+    v.trim() === '' ? undefined : rating(v);
   return {
     processStep: row.processStep.trim(),
     processFunction: row.processFunction.trim(),
@@ -206,6 +257,11 @@ export function toDraft(
     responsible: optional(row.responsible),
     targetDate: optional(row.targetDate),
     actionStatus: optional(row.actionStatus),
+    actionTaken: optional(row.actionTaken),
+    completionDate: optional(row.completionDate),
+    revisedSeverity: optionalRating(row.revisedSeverity),
+    revisedOccurrence: optionalRating(row.revisedOccurrence),
+    revisedDetection: optionalRating(row.revisedDetection),
   };
 }
 
@@ -227,6 +283,11 @@ export function emptyRow(key: string, processStep = ''): EditableRow {
     responsible: '',
     targetDate: '',
     actionStatus: '',
+    actionTaken: '',
+    completionDate: '',
+    revisedSeverity: '',
+    revisedOccurrence: '',
+    revisedDetection: '',
   };
 }
 

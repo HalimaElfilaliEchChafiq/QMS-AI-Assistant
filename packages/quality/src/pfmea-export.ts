@@ -2,8 +2,9 @@
  * PFMEA export to Excel in the AIAG-VDA form layout: a planning header
  * (step 1), then one band per step: structure analysis (2), function
  * analysis (3), failure analysis (4), risk analysis (5) and optimization (6).
- * Optimization actions entered in the grid are exported; the results of the
- * actions (taken, completion, revised ratings) are left for the team to complete.
+ * Optimization actions and their results (action taken, completion date,
+ * revised S, O, D and the recomputed AP) are exported as entered in the grid;
+ * only the remarks column is left for the team.
  *
  * The sheet is built as plain data (`pfmeaSheet`), which the tests read
  * back, and written with write-excel-file (MIT).
@@ -135,19 +136,25 @@ export const PFMEA_STEPS: Array<{ title: string; columns: Column[] }> = [
         value: (row) =>
           row.actionStatus ? PFMEA_ACTION_STATUS_LABEL[row.actionStatus] : '',
       },
-      ...[
-        'Action taken with evidence',
-        'Completion date',
-        'S',
-        'O',
-        'D',
-        'AP',
-        'Remarks',
-      ].map((header) => ({
-        header,
-        width: header.length <= 2 ? 5 : 18,
-        value: blank,
-      })),
+      {
+        header: 'Action taken with evidence',
+        width: 24,
+        value: (row) => row.actionTaken ?? '',
+      },
+      {
+        header: 'Completion date',
+        width: 14,
+        value: (row) => row.completionDate ?? '',
+      },
+      { header: 'S', width: 5, value: (row) => row.revisedSeverity ?? '' },
+      { header: 'O', width: 5, value: (row) => row.revisedOccurrence ?? '' },
+      { header: 'D', width: 5, value: (row) => row.revisedDetection ?? '' },
+      {
+        header: 'AP',
+        width: 8,
+        value: (row) => row.revisedActionPriority ?? '',
+      },
+      { header: 'Remarks', width: 18, value: blank },
     ],
   },
 ];

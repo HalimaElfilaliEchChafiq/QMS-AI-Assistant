@@ -10,10 +10,12 @@ import {
   apCounts,
   emptyRow,
   fromRaw,
+  isActionOverdue,
   needsAction,
   parseRating,
   rowActionPriority,
   rowProblems,
+  rowRevisedActionPriority,
   rowsToMarkdown,
   toDraft,
   toEditable,
@@ -233,5 +235,88 @@ describe('fromRaw', () => {
   it('gives an empty row for values that are not objects', () => {
     expect(fromRaw('not a row', 'k')).toEqual(emptyRow('k'));
     expect(fromRaw(null, 'k')).toEqual(emptyRow('k'));
+  });
+});
+
+describe('results of the action', () => {
+  const done = {
+    ...toEditable(DRAFT, 'a'),
+    detectionAction: 'Gauge every part',
+    actionStatus: 'completed',
+    actionTaken: 'Go/no-go gauge on every part',
+    completionDate: '2027-02-10',
+    revisedSeverity: '8',
+    revisedOccurrence: '4',
+    revisedDetection: '2',
+  };
+
+  it('gives the AP after the action only once all three revised ratings are valid', () => {
+    expect(rowRevisedActionPriority(done, DEFAULT_AP_TABLE)).toBe(
+      computeActionPriority(8, 4, 2),
+    );
+    expect(
+      rowRevisedActionPriority(
+        { ...done, revisedDetection: '' },
+        DEFAULT_AP_TABLE,
+      ),
+    ).toBeNull();
+  });
+
+  it('accepts blank revised ratings and flags typed ones outside 1 to 10', () => {
+    const blank = toEditable(DRAFT, 'b');
+    expect(rowProblems(blank).revisedSeverity).toBeUndefined();
+    expect(
+      rowProblems({ ...blank, revisedSeverity: '0' }).revisedSeverity,
+    ).toBe('Whole number 1 to 10');
+    expect(
+      rowProblems({ ...blank, completionDate: '10/02/2027' }).completionDate,
+    ).toBe('Use YYYY-MM-DD');
+  });
+
+  it('round-trips the results through the server validation, which recomputes the AP', () => {
+    const stored = validatePfmeaRows([toDraft(done)]).rows[0]!;
+    expect(stored).toMatchObject({
+      actionTaken: 'Go/no-go gauge on every part',
+      completionDate: '2027-02-10',
+      revisedSeverity: 8,
+      revisedOccurrence: 4,
+      revisedDetection: 2,
+      revisedActionPriority: computeActionPriority(8, 4, 2),
+    });
+    expect(toEditable(stored, 'c')).toMatchObject({
+      revisedSeverity: '8',
+      completionDate: '2027-02-10',
+    });
+  });
+});
+
+describe('isActionOverdue', () => {
+  const planned = { targetDate: '2026-12-20', actionStatus: 'open' };
+
+  it('is overdue from the day after the target date while the action is still to be done', () => {
+    expect(isActionOverdue(planned, '2026-12-20')).toBe(false);
+    expect(isActionOverdue(planned, '2026-12-21')).toBe(true);
+    expect(
+      isActionOverdue(
+        { ...planned, actionStatus: 'implementation_pending' },
+        '2026-12-22',
+      ),
+    ).toBe(true);
+  });
+
+  it('is never overdue once completed or not implemented, or without a valid date', () => {
+    for (const actionStatus of ['completed', 'not_implemented'])
+      expect(isActionOverdue({ ...planned, actionStatus }, '2027-01-01')).toBe(
+        false,
+      );
+    expect(
+      isActionOverdue({ targetDate: '', actionStatus: 'open' }, '2027-01-01'),
+    ).toBe(false);
+    expect(
+      isActionOverdue(
+        { targetDate: '20/12/2026', actionStatus: 'open' },
+        '2027-01-01',
+      ),
+    ).toBe(false);
   });
 });

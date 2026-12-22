@@ -122,7 +122,7 @@ describe('pfmeaWorkbook', () => {
     ).toBe(true);
   });
 
-  it('exports the optimization actions entered in the grid and leaves their results to the team', async () => {
+  it('exports the optimization actions entered in the grid and leaves results blank when none were entered', async () => {
     const planned: PfmeaRow = {
       ...row('OP30 Leak test', 9, 5, 6, 'H'),
       preventionAction: 'Temperature-compensated tester',
@@ -151,6 +151,43 @@ describe('pfmeaWorkbook', () => {
       'Implementation pending',
     ]);
     expect(at('Action taken with evidence')).toBeNull();
+  });
+
+  it('exports the results of a completed action with the revised ratings and their AP', async () => {
+    const done: PfmeaRow = {
+      ...row('OP30 Leak test', 9, 5, 6, 'H'),
+      detectionAction: 'Daily master part check',
+      actionStatus: 'completed',
+      actionTaken: 'Master part checked at every shift start',
+      completionDate: '2027-02-10',
+      revisedSeverity: 9,
+      revisedOccurrence: 5,
+      revisedDetection: 3,
+      revisedActionPriority: 'M',
+    };
+    const [sheet] = await readXlsxFile(await pfmeaWorkbook(meta, [done]));
+    const data = sheet!.data as unknown[][];
+    const headers =
+      data[data.findIndex((r) => r.includes('Failure mode (FM)'))]!;
+    const body = data.at(-1)!;
+    const step6 = headers.indexOf('Action taken with evidence');
+    // The revised S, O, D and AP follow the results columns, after the first S, O, D and AP.
+    const after = (name: string) => body[headers.indexOf(name, step6)];
+    expect([
+      body[step6],
+      after('Completion date'),
+      after('S'),
+      after('O'),
+      after('D'),
+      after('AP'),
+    ]).toEqual([
+      'Master part checked at every shift start',
+      '2027-02-10',
+      9,
+      5,
+      3,
+      'M',
+    ]);
   });
 
   it('writes a valid form with no rows', async () => {

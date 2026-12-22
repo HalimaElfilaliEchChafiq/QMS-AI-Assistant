@@ -14,7 +14,11 @@ const STYLE: Record<ActionPriority, string> = {
   L: 'bg-ap-low-bg text-ap-low',
 };
 
-/** AIAG-VDA Action Priority, colour-coded; the word keeps it readable without colour. */
+/**
+ * AIAG-VDA Action Priority as the letter H, M or L in a fixed-width pill
+ * (docs/DESIGN.md), so colour is never the only signal; screen readers and
+ * the tooltip get the full word.
+ */
 export function ApBadge({
   ap,
   className,
@@ -25,13 +29,14 @@ export function ApBadge({
   return (
     <span
       className={cn(
-        'inline-flex h-5 min-w-14 items-center justify-center rounded-sm px-1.5 text-xs font-medium',
+        'relative inline-flex h-5 w-6 items-center justify-center rounded-sm text-xs font-semibold',
         STYLE[ap],
         className,
       )}
       title={`Action Priority ${LABEL[ap]}`}
     >
-      {LABEL[ap]}
+      <span aria-hidden>{ap}</span>
+      <span className="sr-only">{`Action Priority ${LABEL[ap]}`}</span>
     </span>
   );
 }

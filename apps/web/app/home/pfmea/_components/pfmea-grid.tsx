@@ -11,8 +11,10 @@ import {
 } from 'react';
 
 import {
+  type Column,
   type ColumnDef,
   type RowData,
+  type VisibilityState,
   flexRender,
   getCoreRowModel,
   useReactTable,
@@ -51,13 +53,16 @@ import {
   type EditableRow,
   type PfmeaField,
   type PfmeaRatingField,
+  type PfmeaRevisedRatingField,
   type PfmeaTextField,
   apCounts,
   emptyRow,
   fromRaw,
+  isActionOverdue,
   needsAction,
   rowActionPriority,
   rowProblems,
+  rowRevisedActionPriority,
   toDraft,
 } from '~/lib/pfmea-grid';
 import { useUnsavedChangesGuard } from '~/lib/unsaved-changes';
@@ -67,6 +72,9 @@ declare module '@tanstack/react-table' {
     update: (key: string, field: PfmeaField, value: string) => void;
     remove: (key: string) => void;
     apOf: (row: TData) => ActionPriority | null;
+    revisedApOf: (row: TData) => ActionPriority | null;
+    /** Today as YYYY-MM-DD, for overdue target dates. */
+    today: string;
     /** Stable 1-based row number in saved order, independent of sorting and filtering. */
     numberOf: (key: string) => number;
   }
@@ -102,13 +110,15 @@ type FreeTextField =
   | PfmeaTextField
   | 'preventionAction'
   | 'detectionAction'
-  | 'responsible';
+  | 'responsible'
+  | 'actionTaken';
 
 const FREE_TEXT_LABEL: Record<FreeTextField, string> = {
   ...TEXT_LABEL,
   preventionAction: 'Prevention action',
   detectionAction: 'Detection action',
   responsible: 'Responsible',
+  actionTaken: 'Action taken',
 };
 const OPTIONAL_TEXT: ReadonlySet<FreeTextField> = new Set([
   'preventionControl',
@@ -116,6 +126,7 @@ const OPTIONAL_TEXT: ReadonlySet<FreeTextField> = new Set([
   'preventionAction',
   'detectionAction',
   'responsible',
+  'actionTaken',
 ]);
 const AP_MARKER: Record<ActionPriority, string> = {
   H: 'bg-ap-high',
@@ -126,6 +137,7 @@ const STEP6_TEXT: ReadonlySet<FreeTextField> = new Set([
   'preventionAction',
   'detectionAction',
   'responsible',
+  'actionTaken',
 ]);
 /** Borders of sticky cells in a collapsed table scroll away with it, so the edge is drawn inside the cell. */
 const STICKY_EDGE =
@@ -136,12 +148,20 @@ const STICKY_SHADOW = 'shadow-[var(--qp-shadow-sticky-edge)]';
 const CLAMPED_TEXT =
   'max-h-[calc(2lh+0.5rem)] overflow-hidden focus-visible:max-h-none';
 
-const RATING_LABEL: Record<PfmeaRatingField, { short: string; long: string }> =
-  {
-    severity: { short: 'S', long: 'Severity' },
-    occurrence: { short: 'O', long: 'Occurrence' },
-    detection: { short: 'D', long: 'Detection' },
-  };
+type AnyRatingField = PfmeaRatingField | PfmeaRevisedRatingField;
+const RATING_LABEL: Record<AnyRatingField, { short: string; long: string }> = {
+  severity: { short: 'S', long: 'Severity' },
+  occurrence: { short: 'O', long: 'Occurrence' },
+  detection: { short: 'D', long: 'Detection' },
+  revisedSeverity: { short: 'S', long: 'Severity after the action' },
+  revisedOccurrence: { short: 'O', long: 'Occurrence after the action' },
+  revisedDetection: { short: 'D', long: 'Detection after the action' },
+};
+function isBaseRating(field: AnyRatingField): field is PfmeaRatingField {
+  return (
+    field === 'severity' || field === 'occurrence' || field === 'detection'
+  );
+}
 const AP_RANK: Record<ActionPriority, number> = { H: 0, M: 1, L: 2 };
 
 /** How long an exported file's object URL lives before it is revoked. */
@@ -211,7 +231,7 @@ function RatingCell({
   onChange,
 }: {
   row: EditableRow;
-  field: PfmeaRatingField;
+  field: AnyRatingField;
   /** Position in the visible order, for arrow-key navigation. */
   index: number;
   number: number;
@@ -259,16 +279,27 @@ function RatingCell({
 const cellInput =
   'hover:border-border focus-visible:border-ring focus-visible:bg-background block h-8 w-full rounded-sm border border-transparent bg-transparent px-1.5 text-sm focus-visible:outline-none';
 
+const DATE_LABEL = {
+  targetDate: 'Target date',
+  completionDate: 'Completion date',
+} as const;
+
 function DateCell({
   row,
+  field,
   number,
+  overdue = false,
   onChange,
 }: {
   row: EditableRow;
+  field: keyof typeof DATE_LABEL;
   number: number;
+  /** A target date passed with the action still to be done. */
+  overdue?: boolean;
   onChange: (value: string) => void;
 }) {
-  const invalid = rowProblems(row).targetDate !== undefined;
+  const invalid = rowProblems(row)[field] !== undefined;
+  const value = row[field];
   // The native date field shows a locale placeholder (mm/dd/yyyy) in every empty
   // row; at rest the cell shows the date as written elsewhere, or stays blank
   // like the other empty step-6 cells.
@@ -279,15 +310,18 @@ function DateCell({
         type="button"
         onClick={() => setEditing(true)}
         onFocus={() => setEditing(true)}
-        aria-label={`Target date, row ${number}: ${row.targetDate ? formatDate(row.targetDate) : 'not set'}`}
+        aria-label={`${DATE_LABEL[field]}, row ${number}: ${value ? formatDate(value) : 'not set'}${overdue ? ', overdue' : ''}`}
         className={cn(
           cellInput,
-          'text-left tabular-nums',
-          !row.targetDate && 'text-muted-foreground',
+          'h-auto min-h-8 py-1 text-left tabular-nums',
+          !value && 'text-muted-foreground',
           invalid && 'bg-danger-subtle text-danger',
         )}
       >
-        {row.targetDate ? formatDate(row.targetDate) : ''}
+        {value ? formatDate(value) : ''}
+        {overdue ? (
+          <span className="text-danger block text-xs font-medium">Overdue</span>
+        ) : null}
       </button>
     );
   }
@@ -296,10 +330,10 @@ function DateCell({
       type="date"
       // Mounted on click or focus, so focus moves straight into the field.
       autoFocus
-      value={row.targetDate}
+      value={value}
       onChange={(e) => onChange(e.target.value)}
       onBlur={() => setEditing(false)}
-      aria-label={`Target date, row ${number}`}
+      aria-label={`${DATE_LABEL[field]}, row ${number}`}
       aria-invalid={invalid || undefined}
       className={cn(
         cellInput,
@@ -312,7 +346,7 @@ function DateCell({
 
 /** Step-6 status in the one status-pill vocabulary of the app. */
 const ACTION_STATUS_TONE: Record<PfmeaActionStatus, StatusTone> = {
-  open: 'info',
+  open: 'neutral',
   decision_pending: 'warning',
   implementation_pending: 'info',
   completed: 'success',
@@ -324,18 +358,86 @@ const ACTION_STATUS_TONE: Record<PfmeaActionStatus, StatusTone> = {
  * the body continues the group dividers of the header, so the AIAG-VDA steps
  * stay apart while the form scrolls.
  */
-function startsGroup(column: {
-  id: string;
-  parent?: { id: string; columns: { id: string }[] };
-}): boolean {
+function startsGroup(column: Column<EditableRow>): boolean {
   const parent = column.parent;
   return (
     parent !== undefined &&
     parent.id !== 'structure' &&
     parent.id !== 'actions' &&
-    parent.columns[0]?.id === column.id
+    parent.getLeafColumns().find((c) => c.getIsVisible())?.id === column.id
   );
 }
+
+/**
+ * The form is about 2,800 px wide. Each view keeps the process step and the
+ * chain it belongs to, and shows one AIAG-VDA step, so the columns being
+ * worked on fit the screen without scrolling half a column under the
+ * frozen ones.
+ */
+type StepView = 'all' | 'failure' | 'risk' | 'optimization';
+const STEP_VIEWS: ReadonlyArray<{
+  id: StepView;
+  label: string;
+  columns?: readonly string[];
+}> = [
+  { id: 'all', label: 'All steps' },
+  {
+    id: 'failure',
+    label: 'Failure analysis',
+    columns: [
+      'processStep',
+      'processFunction',
+      'failureEffect',
+      'severity',
+      'failureMode',
+      'failureCause',
+    ],
+  },
+  {
+    id: 'risk',
+    label: 'Risk analysis',
+    columns: [
+      'processStep',
+      'failureMode',
+      'failureCause',
+      'preventionControl',
+      'occurrence',
+      'detectionControl',
+      'detection',
+      'ap',
+    ],
+  },
+  {
+    id: 'optimization',
+    label: 'Optimisation',
+    columns: [
+      'processStep',
+      'failureCause',
+      'ap',
+      'preventionAction',
+      'detectionAction',
+      'responsible',
+      'targetDate',
+      'actionStatus',
+      'actionTaken',
+      'completionDate',
+      'revisedSeverity',
+      'revisedOccurrence',
+      'revisedDetection',
+      'revisedAp',
+    ],
+  },
+];
+/** Columns every view keeps. */
+const ALWAYS_VISIBLE: ReadonlySet<string> = new Set(['remove']);
+
+/** Pixel width of a Tailwind `w-N` class (N quarter-rems of 4 px). */
+function widthPx(width: string | undefined): number {
+  const match = width ? /^w-(\d+)$/.exec(width) : null;
+  return match ? Number(match[1]) * 4 : 0;
+}
+/** Width of the frozen row-number column (`w-10`). */
+const ROW_NUMBER_PX = 40;
 
 /** The row's status is free text until saved; an unknown value reads as neutral. */
 function actionStatusTone(status: string): StatusTone {
@@ -435,6 +537,7 @@ export function PfmeaGrid({
   const [baseline, setBaseline] = useState(() => serialize(rows));
   const [query, setQuery] = useState('');
   const [apFilter, setApFilter] = useState<ActionPriority | 'all'>('all');
+  const [stepView, setStepView] = useState<StepView>('all');
   const [sort, setSort] = useState<Sort>(null);
   // The sorted order is frozen when the user sorts, so a row does not jump away while its ratings are typed.
   const [order, setOrder] = useState<string[] | null>(null);
@@ -459,7 +562,18 @@ export function PfmeaGrid({
     window.addEventListener('resize', updateMoreRight);
     return () => window.removeEventListener('resize', updateMoreRight);
   }, [updateMoreRight]);
+  // A narrower view may fit the screen; start it at the first column.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ left: 0 });
+    updateMoreRight();
+  }, [stepView, updateMoreRight]);
 
+  const revisedApOf = useCallback(
+    (row: EditableRow) => rowRevisedActionPriority(row, apTable),
+    [apTable],
+  );
+  // Local calendar date; a target date is overdue from the day after it.
+  const [today] = useState(() => new Date().toLocaleDateString('en-CA'));
   const apOf = useCallback(
     (row: EditableRow) => rowActionPriority(row, apTable),
     [apTable],
@@ -687,10 +801,14 @@ export function PfmeaGrid({
         />
       ),
     });
-    const rating = (field: PfmeaRatingField): ColumnDef<EditableRow> => ({
+    const rating = (field: AnyRatingField): ColumnDef<EditableRow> => ({
       id: field,
       header: RATING_LABEL[field].short,
-      meta: { width: 'w-11', title: RATING_LABEL[field].long, sortKey: field },
+      meta: {
+        width: 'w-11',
+        title: RATING_LABEL[field].long,
+        sortKey: isBaseRating(field) ? field : undefined,
+      },
       cell: ({ row, table }) => (
         <RatingCell
           row={row.original}
@@ -707,11 +825,11 @@ export function PfmeaGrid({
     return [
       {
         id: 'structure',
-        header: 'Structure and function',
+        header: 'Structure',
         columns: [
           {
-            ...text('processStep', 'w-32'),
-            meta: { width: 'w-32', sortKey: 'processStep', sticky: true },
+            ...text('processStep', 'w-28'),
+            meta: { width: 'w-28', sortKey: 'processStep', sticky: true },
           },
           text('processFunction', 'w-48'),
         ],
@@ -723,7 +841,7 @@ export function PfmeaGrid({
           text('failureEffect', 'w-48'),
           rating('severity'),
           text('failureMode', 'w-48'),
-          text('failureCause', 'w-48'),
+          text('failureCause', 'w-44'),
         ],
       },
       {
@@ -765,19 +883,24 @@ export function PfmeaGrid({
       },
       {
         id: 'optimization',
-        header: 'Optimisation',
+        header: 'Optimisation: planned action',
         columns: [
-          text('preventionAction', 'w-44'),
-          text('detectionAction', 'w-44'),
-          text('responsible', 'w-28'),
+          text('preventionAction', 'w-40'),
+          text('detectionAction', 'w-40'),
+          text('responsible', 'w-24'),
           {
             id: 'targetDate',
             header: 'Target date',
-            meta: { width: 'w-36' },
+            meta: { width: 'w-28' },
             cell: ({ row, table }) => (
               <DateCell
                 row={row.original}
+                field="targetDate"
                 number={table.options.meta!.numberOf(row.original.key)}
+                overdue={isActionOverdue(
+                  row.original,
+                  table.options.meta!.today,
+                )}
                 onChange={(v) =>
                   table.options.meta!.update(row.original.key, 'targetDate', v)
                 }
@@ -787,7 +910,7 @@ export function PfmeaGrid({
           {
             id: 'actionStatus',
             header: 'Status',
-            meta: { width: 'w-52' },
+            meta: { width: 'w-40' },
             cell: ({ row, table }) => (
               <StatusCell
                 row={row.original}
@@ -801,6 +924,48 @@ export function PfmeaGrid({
                 }
               />
             ),
+          },
+        ],
+      },
+      {
+        id: 'results',
+        header: 'Optimisation: result',
+        columns: [
+          text('actionTaken', 'w-40'),
+          {
+            id: 'completionDate',
+            header: 'Completed',
+            meta: { width: 'w-28', title: 'Completion date' },
+            cell: ({ row, table }) => (
+              <DateCell
+                row={row.original}
+                field="completionDate"
+                number={table.options.meta!.numberOf(row.original.key)}
+                onChange={(v) =>
+                  table.options.meta!.update(
+                    row.original.key,
+                    'completionDate',
+                    v,
+                  )
+                }
+              />
+            ),
+          },
+          rating('revisedSeverity'),
+          rating('revisedOccurrence'),
+          rating('revisedDetection'),
+          {
+            id: 'revisedAp',
+            header: 'AP',
+            meta: { width: 'w-12', title: 'Action Priority after the action' },
+            cell: ({ row, table }) => {
+              const ap = table.options.meta!.revisedApOf(row.original);
+              return ap ? (
+                <div className="px-1.5 pt-1.5">
+                  <ApBadge ap={ap} />
+                </div>
+              ) : null;
+            },
           },
         ],
       },
@@ -828,14 +993,34 @@ export function PfmeaGrid({
     ];
   }, []);
 
+  const columnVisibility = useMemo<VisibilityState>(() => {
+    const shownIds = STEP_VIEWS.find((v) => v.id === stepView)?.columns;
+    if (!shownIds) return {};
+    const keep = new Set(shownIds);
+    const visibility: VisibilityState = {};
+    for (const group of columns) {
+      for (const column of 'columns' in group ? (group.columns ?? []) : []) {
+        if (column.id && !ALWAYS_VISIBLE.has(column.id))
+          visibility[column.id] = keep.has(column.id);
+      }
+    }
+    return visibility;
+  }, [columns, stepView]);
+
   const table = useReactTable({
     data: visible,
     columns,
+    state: { columnVisibility },
     getRowId: (row) => row.key,
     getCoreRowModel: getCoreRowModel(),
-    meta: { update, remove, apOf, numberOf },
+    meta: { update, remove, apOf, revisedApOf, numberOf, today },
   });
   const shown = table.getRowModel().rows;
+  const tableWidth =
+    ROW_NUMBER_PX +
+    table
+      .getVisibleLeafColumns()
+      .reduce((sum, c) => sum + widthPx(c.columnDef.meta?.width), 0);
 
   return (
     <div className="mb-8 flex min-w-0 flex-col gap-3">
@@ -877,6 +1062,28 @@ export function PfmeaGrid({
             </button>
           ))}
         </div>
+        <div
+          role="group"
+          aria-label="Show AIAG-VDA steps"
+          className="flex rounded-md border p-0.5"
+        >
+          {STEP_VIEWS.map((view) => (
+            <button
+              key={view.id}
+              type="button"
+              aria-pressed={stepView === view.id}
+              onClick={() => setStepView(view.id)}
+              className={cn(
+                'focus-visible:ring-ring h-7 rounded-sm px-2.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none',
+                stepView === view.id
+                  ? 'bg-surface-sunken text-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {view.label}
+            </button>
+          ))}
+        </div>
         <div className="ml-auto flex items-center gap-2">
           <Button size="sm" variant="outline" onClick={addRow}>
             <Plus className="mr-1.5 h-4 w-4" aria-hidden />
@@ -884,7 +1091,7 @@ export function PfmeaGrid({
           </Button>
           <Button
             size="sm"
-            variant="outline"
+            variant={dirty || saving ? 'outline' : 'default'}
             onClick={exportExcel}
             disabled={
               dirty || exporting || rows.length === 0 || problemRows > 0
@@ -924,13 +1131,16 @@ export function PfmeaGrid({
         onScroll={updateMoreRight}
         className={cn(
           // Hand scrolling settles on column edges just after the sticky row
-          // number and process step (2.5rem + 8rem).
-          'bg-surface snap-x snap-proximity scroll-pl-[10.5rem] overflow-x-auto rounded-md border',
+          // number and process step (2.5rem + 7rem).
+          'bg-surface snap-x snap-proximity scroll-pl-[9.5rem] overflow-x-auto rounded-md border',
           moreRight &&
             '[mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]',
         )}
       >
-        <table className="w-full min-w-[2380px] table-fixed border-collapse text-sm">
+        <table
+          className="w-full table-fixed border-collapse text-sm"
+          style={{ minWidth: tableWidth }}
+        >
           {/* A fixed layout takes widths from the first row, here the step groups; the colgroup sets them per column. */}
           <colgroup>
             <col className="w-10" />
@@ -961,7 +1171,12 @@ export function PfmeaGrid({
                         key={header.id}
                         scope="colgroup"
                         colSpan={header.colSpan}
-                        className="text-muted-foreground border-r px-2 py-1.5 text-left text-xs font-medium last:border-r-0"
+                        title={
+                          typeof header.column.columnDef.header === 'string'
+                            ? header.column.columnDef.header
+                            : undefined
+                        }
+                        className="text-muted-foreground truncate border-r px-2 py-1.5 text-left text-xs font-medium last:border-r-0"
                       >
                         {flexRender(
                           header.column.columnDef.header,

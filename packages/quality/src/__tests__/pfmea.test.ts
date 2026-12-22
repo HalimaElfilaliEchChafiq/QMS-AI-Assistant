@@ -182,3 +182,37 @@ describe('PFMEA_DRAFT_JSON_SCHEMA', () => {
     );
   });
 });
+
+describe('validatePfmeaRows: results of the action', () => {
+  it('computes the AP after the action from the revised ratings with the same table', () => {
+    const { rows } = validatePfmeaRows([
+      {
+        ...valid,
+        severity: 9,
+        occurrence: 5,
+        detection: 6,
+        revisedSeverity: 9,
+        revisedOccurrence: 2,
+        revisedDetection: 2,
+      },
+    ]);
+    expect(rows[0]!.actionPriority).toBe('H');
+    expect(rows[0]!.revisedActionPriority).toBe('L');
+  });
+
+  it('leaves the AP after the action out until all three revised ratings are set', () => {
+    const { rows } = validatePfmeaRows([
+      { ...valid, revisedSeverity: 7, revisedOccurrence: 2 },
+    ]);
+    expect(rows[0]).not.toHaveProperty('revisedActionPriority');
+  });
+
+  it('rejects a revised rating outside 1 to 10 and a malformed completion date', () => {
+    expect(
+      validatePfmeaRows([{ ...valid, revisedDetection: 11 }]).invalid,
+    ).toHaveLength(1);
+    expect(
+      validatePfmeaRows([{ ...valid, completionDate: '10/02/2027' }]).invalid,
+    ).toHaveLength(1);
+  });
+});
