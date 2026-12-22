@@ -113,7 +113,10 @@ export function ActionsByPriority({ summary }: { summary: ActionSummary }) {
             <span className="text-right tabular-nums">
               <span className="font-semibold">{r.open}</span>
               {r.overdue > 0 ? (
-                <span className="text-danger text-xs"> {r.overdue} late</span>
+                <span className="text-danger text-xs">
+                  {' '}
+                  {r.overdue} overdue
+                </span>
               ) : null}
             </span>
           </li>
@@ -125,7 +128,7 @@ export function ActionsByPriority({ summary }: { summary: ActionSummary }) {
           without an AP
           {other.overdue > 0 ? (
             <span className="text-danger font-medium">
-              , {other.overdue} late
+              , {other.overdue} overdue
             </span>
           ) : null}
           .

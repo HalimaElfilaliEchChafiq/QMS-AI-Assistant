@@ -11,7 +11,7 @@ import { cn } from '@kit/ui/utils';
 
 import { formatMonth, formatMonthShort } from '~/components/quality/format';
 import { Panel, PanelEmpty } from '~/components/quality/panel';
-import { LevelPill } from '~/components/quality/pills';
+import { Tag, humanise } from '~/components/quality/pills';
 
 /** Months grouped by year, for the two-row calendar header. */
 function yearGroups(months: string[]): { year: string; span: number }[] {
@@ -213,7 +213,7 @@ export function ProgramCalendar({
                   {p.name}
                 </th>
                 <td className="pr-2">
-                  <LevelPill level={p.risk} />
+                  <Tag className="text-foreground">{humanise(p.risk)} risk</Tag>
                 </td>
                 {program.months.map((m) => {
                   const audit = byCell.get(`${p.id}|${m}`);
@@ -284,6 +284,18 @@ export function ProgramCalendar({
             />{' '}
             no audit
           </span>
+          <span className="ml-auto flex flex-wrap gap-x-3">
+            {request.auditors
+              .filter((a) => program.audits.some((x) => x.auditorId === a.id))
+              .map((a) => (
+                <span key={a.id}>
+                  <span className="text-foreground font-medium">
+                    {initials(a.name)}
+                  </span>{' '}
+                  {a.name}
+                </span>
+              ))}
+          </span>
         </p>
       </div>
     </Panel>
@@ -292,22 +304,6 @@ export function ProgramCalendar({
 
 function standardLabel(standard: string): string {
   return standard === 'IATF16949' ? 'IATF 16949' : 'ISO 9001';
-}
-
-/** An auditor's audit count; an idle auditor gets the reason next to the zero. */
-function AuditCount({ audits, reason }: { audits: number; reason: string }) {
-  return (
-    <td className="py-2 pr-4 text-right tabular-nums">
-      {audits > 0 ? (
-        audits
-      ) : (
-        <span className="grid justify-items-end leading-tight">
-          <span className="text-warning font-medium">0</span>
-          <span className="text-muted-foreground text-xs">{reason}</span>
-        </span>
-      )}
-    </td>
-  );
 }
 
 export function AuditorLoad({
@@ -323,7 +319,14 @@ export function AuditorLoad({
       title="Auditors"
       description="Planned audits and the monthly limit of each auditor."
     >
-      <table className="w-full text-sm">
+      <table className="w-full table-fixed text-sm">
+        <colgroup>
+          <col className="w-56" />
+          <col className="w-44" />
+          <col />
+          <col className="w-24" />
+          <col className="w-32" />
+        </colgroup>
         <thead>
           <tr className="text-muted-foreground border-b text-left text-xs">
             <th scope="col" className="py-2 pr-4 pl-4 font-medium">
@@ -348,19 +351,18 @@ export function AuditorLoad({
             <tr key={a.id} className="border-b last:border-b-0">
               <td className="py-2 pr-4 pl-4 font-medium">{a.name}</td>
               <td className="py-2 pr-4">{a.department}</td>
-              <td className="py-2 pr-4 text-xs">
+              <td className="py-2 pr-4">
                 {a.standards.map(standardLabel).join(', ')}
+                {!isQualified(a, parsed.standard) ? (
+                  <span className="text-muted-foreground block text-xs">
+                    Not qualified for {standardLabel(parsed.standard)}, so not
+                    scheduled
+                  </span>
+                ) : null}
               </td>
-              <AuditCount
-                audits={
-                  program.audits.filter((x) => x.auditorId === a.id).length
-                }
-                reason={
-                  isQualified(a, parsed.standard)
-                    ? 'Every audit went to an independent auditor with a free month'
-                    : `Not qualified for ${standardLabel(parsed.standard)}`
-                }
-              />
+              <td className="py-2 pr-4 text-right tabular-nums">
+                {program.audits.filter((x) => x.auditorId === a.id).length}
+              </td>
               <td className="py-2 pr-4 text-right tabular-nums">
                 {a.maxAuditsPerMonth}
               </td>

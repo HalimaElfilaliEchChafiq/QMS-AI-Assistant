@@ -95,7 +95,11 @@ export default async function AuditProgramPage({
         title="Audit programme"
         description={
           selected
-            ? `${selected.title}, planned ${formatDate(String(selected.created_at).slice(0, 10))}`
+            ? programmeDescription(
+                selected.title,
+                program?.months ?? [],
+                String(selected.created_at).slice(0, 10),
+              )
             : 'Risk-based internal audits with independent auditors and clause checklists.'
         }
       >
@@ -198,4 +202,19 @@ export default async function AuditProgramPage({
       </PageBody>
     </>
   );
+}
+
+/** "IATF 16949 internal audit programme, Dec 2026 to Nov 2027. Planned 22 Dec 2026." */
+function programmeDescription(
+  title: string,
+  months: string[],
+  plannedOn: string,
+): string {
+  // Stored titles end with the start month ("... 2026-12"); the span says it better.
+  const name = title.replace(/\s\d{4}-\d{2}$/, '');
+  const first = months[0];
+  const last = months.at(-1);
+  const span =
+    first && last ? `, ${formatMonth(first)} to ${formatMonth(last)}` : '';
+  return `${name}${span}. Planned ${formatDate(plannedOn)}.`;
 }
