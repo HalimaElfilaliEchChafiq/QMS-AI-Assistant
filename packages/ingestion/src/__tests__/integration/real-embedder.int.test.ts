@@ -23,10 +23,10 @@ async function ollamaHas(model: string): Promise<boolean> {
   }
 }
 
-const available = conn !== null && (await ollamaHas('nomic-embed-text'));
+const available = conn !== null && (await ollamaHas('bge-m3'));
 const run = `${Date.now()}`;
 
-describe.skipIf(!available)('real embedder: upload to searchable with Ollama nomic-embed-text', () => {
+describe.skipIf(!available)('real embedder: upload to searchable with Ollama bge-m3 (the default model)', () => {
   const admin = serviceClient(conn!);
   const created: { docs: string[]; users: string[] } = { docs: [], users: [] };
   let model: EmbeddingModelRow;

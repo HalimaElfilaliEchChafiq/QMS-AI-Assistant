@@ -87,7 +87,7 @@ jobs:
       - name: Install Ollama and the embedding model (CPU)
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
-          ollama pull nomic-embed-text
+          ollama pull bge-m3
       - name: Start Supabase (database, auth and REST only)
         run: supabase start -x studio,imgproxy,logflare,vector,edge-runtime,supavisor,mailpit,realtime,storage-api
       - name: Export local Supabase connection

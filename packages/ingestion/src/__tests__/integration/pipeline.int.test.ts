@@ -16,24 +16,26 @@ import { HybridSearch } from '../../hybrid-search';
 import { ingestDocumentText, runReindexJob } from '../../pipeline';
 import { type LocalSupabase, assertDisposableDatabase, createUserClient, localSupabase, serviceClient } from './local-supabase';
 
-const DIM = 768;
-const DEFAULT_MODEL = 'ollama/nomic-embed-text-v1.5-prefixed';
+const DIM = 1024;
+const DEFAULT_MODEL = 'ollama/bge-m3';
+/** The alternative model has another dimension, so the re-index test also covers a change of dimension. */
+const ALT_DIM = 768;
 const ALT_MODEL = `test/hash-embed-${randomUUID().slice(0, 8)}:0.6b`;
 
 /** Bag-of-words hashing embedder: texts sharing words get similar vectors. */
-function hashEmbedder(modelId: string): EmbeddingProvider {
+function hashEmbedder(modelId: string, dim = DIM): EmbeddingProvider {
   const embed = (text: string) => {
-    const v = new Array<number>(DIM).fill(0);
+    const v = new Array<number>(dim).fill(0);
     for (const word of text.toLowerCase().match(/[a-z0-9]+/g) ?? []) {
       const h = createHash('sha256').update(word).digest();
-      v[h.readUInt16BE(0) % DIM]! += 1;
+      v[h.readUInt16BE(0) % dim]! += 1;
     }
     const norm = Math.hypot(...v) || 1;
     return v.map((x) => x / norm);
   };
-  return { modelId, dimension: DIM, embedQuery: async (t) => embed(t), embedDocuments: async (ts) => ts.map(embed) };
+  return { modelId, dimension: dim, embedQuery: async (t) => embed(t), embedDocuments: async (ts) => ts.map(embed) };
 }
-const factory = (row: EmbeddingModelRow) => hashEmbedder(row.id);
+const factory = (row: EmbeddingModelRow) => hashEmbedder(row.id, row.dimension);
 
 const conn: LocalSupabase | null = localSupabase();
 const run = `${Date.now()}`;
@@ -203,7 +205,7 @@ describe.skipIf(!conn)('ingestion pipeline and retrieval (local Supabase)', () =
   it('re-indexes every chunk to a new model, then activates it; non-admins cannot start a switch', async () => {
     const { error: insertError } = await admin
       .from('embedding_models')
-      .insert({ id: ALT_MODEL, provider: 'test', model: 'hash-embed', dimension: DIM, is_active: false });
+      .insert({ id: ALT_MODEL, provider: 'test', model: 'hash-embed', dimension: ALT_DIM, is_active: false });
     expect(insertError).toBeNull();
 
     const { error: denied } = await lowUser.client.rpc('request_embedding_model_switch', { target_model_id: ALT_MODEL });
@@ -239,6 +241,12 @@ describe.skipIf(!conn)('ingestion pipeline and retrieval (local Supabase)', () =
     const search = new HybridSearch(highUser.client, hashEmbedder(DEFAULT_MODEL));
     await search.search('calibration');
     expect(search.lastMode).toBe('lexical');
+
+    // The new model's own 768-d embedder reaches the re-indexed chunks through its index.
+    const altSearch = new HybridSearch(highUser.client, hashEmbedder(ALT_MODEL, ALT_DIM));
+    const altHits = await altSearch.search('calibration', undefined, { similarityThreshold: 0 });
+    expect(altSearch.lastMode).toBe('hybrid');
+    expect(altHits.length).toBeGreaterThan(0);
 
     // Switch back so the database is left as it was found.
     await admin.rpc('request_embedding_model_switch', { target_model_id: DEFAULT_MODEL });

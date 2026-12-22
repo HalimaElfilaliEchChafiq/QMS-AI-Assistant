@@ -3,8 +3,8 @@
  * latency of each candidate embedding model on the same clause chunks and
  * gold questions as the database evaluation.
  *
- * The comparison runs in memory because the database column is fixed at 768
- * dimensions while BGE-M3 and Qwen3-Embedding produce 1,024. Candidate chunks
+ * The comparison runs in memory so that every candidate sees identical chunks
+ * without a re-index of the database per model. Candidate chunks
  * are filtered by the asker's clearance exactly as row-level security does,
  * and ranking is exact cosine similarity (the database uses an HNSW index,
  * which can only lose recall relative to this).

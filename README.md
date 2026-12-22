@@ -15,7 +15,7 @@ Action Priority follows the AIAG-VDA 2019 logic, reconstructed from public sourc
 
 ## Run it locally
 
-Prerequisites: Node.js 20 or later, pnpm 10, Docker Desktop, and optionally [Ollama](https://ollama.com) for local models (`ollama pull nomic-embed-text` for embeddings).
+Prerequisites: Node.js 20 or later, pnpm 10, Docker Desktop, and optionally [Ollama](https://ollama.com) for local models (`ollama pull bge-m3` for embeddings).
 
 ```bash
 pnpm install

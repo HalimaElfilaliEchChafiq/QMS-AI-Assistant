@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(20);
+select plan(24);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
@@ -31,6 +31,16 @@ values
   ('20000000-0000-0000-0000-000000000001', 'torque wrench calibration', 0, pg_temp.onehot(1), 'ollama/nomic-embed-text-v1.5-prefixed'),
   ('20000000-0000-0000-0000-000000000002', 'torque wrench secret canary', 0, pg_temp.onehot(1), 'ollama/nomic-embed-text-v1.5-prefixed');
 
+-- 1,024-d vectors for BGE-M3 (migration 20261222000100): same layout.
+create or replace function pg_temp.onehot1024(i int) returns extensions.vector language sql as $$
+  select (select array_agg(case when g = i then 1.0 else 0.0 end order by g) from generate_series(1, 1024) g)::extensions.vector
+$$;
+insert into public.document_chunks (document_id, content, chunk_index, embedding, embedding_model_id)
+values
+  ('20000000-0000-0000-0000-000000000001', 'gauge repeatability study', 1, pg_temp.onehot1024(1), 'ollama/bge-m3'),
+  ('20000000-0000-0000-0000-000000000002', 'gauge study secret canary', 1, pg_temp.onehot1024(1), 'ollama/bge-m3');
+select set_config('test.q1024', pg_temp.onehot1024(1)::text, true);
+
 -- The query vector is kept in a transaction-local setting so the
 -- authenticated role can use it without access to the temporary function.
 select set_config('test.q', pg_temp.onehot(1)::text, true);
@@ -43,7 +53,7 @@ end $$;
 
 -- ------------------------------------------------------------ registry
 select is((select count(*)::int from public.embedding_models where is_active), 1, 'exactly one model is active');
-select is((select id from public.embedding_models where is_active), 'ollama/nomic-embed-text-v1.5-prefixed', 'the default model is active on a fresh database');
+select is((select id from public.embedding_models where is_active), 'ollama/bge-m3', 'the default model is active on a fresh database');
 
 select throws_ok(
   $$ insert into public.document_chunks (document_id, content, chunk_index, embedding)
@@ -63,9 +73,16 @@ select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
 select is(
   (select count(*)::int from public.search_chunks_vector(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text-v1.5-prefixed', 10, 0.5)),
   1, 'vector search returns the low chunk only to a low user');
+select throws_ok(
+  $$ select * from public.search_chunks_vector(current_setting('test.q')::extensions.vector, 'test/other-1024', 10, 0.5) $$,
+  '22000', null, 'a query vector of another dimension than its model is an error, never a cross-model comparison');
 select is(
-  (select count(*)::int from public.search_chunks_vector(current_setting('test.q')::extensions.vector, 'test/other-1024', 10, 0.5)),
-  0, 'vector search with another model id returns nothing');
+  (select count(*)::int from public.search_chunks_vector(current_setting('test.q1024')::extensions.vector, 'ollama/bge-m3', 10, 0.5)),
+  1, '1,024-d vector search returns the low chunk only to a low user');
+select is(
+  (select count(*)::int from public.search_chunks_hybrid(current_setting('test.q1024')::extensions.vector, 'ollama/bge-m3', 'secret canary', 10, 0.5)
+    where document_id = '20000000-0000-0000-0000-000000000002'),
+  0, '1,024-d hybrid search never returns the high canary to a low user');
 select is(
   (select count(*)::int from public.search_chunks_hybrid(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text-v1.5-prefixed', 'torque wrench', 10, 0.5)),
   1, 'hybrid search hides the high chunk from a low user');
@@ -92,11 +109,14 @@ select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
 select is(
   (select count(*)::int from public.search_chunks_hybrid(current_setting('test.q')::extensions.vector, 'ollama/nomic-embed-text-v1.5-prefixed', 'torque wrench', 10, 0.5)),
   2, 'an admin finds both chunks');
+select is(
+  (select count(*)::int from public.search_chunks_vector(current_setting('test.q1024')::extensions.vector, 'ollama/bge-m3', 10, 0.5)),
+  2, 'an admin finds both 1,024-d chunks, and only those of the queried model');
 select lives_ok(
   $$ select public.request_embedding_model_switch('test/other-1024') $$,
   'an admin can queue a model switch');
 select is(
-  (select id from public.embedding_models where is_active), 'ollama/nomic-embed-text-v1.5-prefixed',
+  (select id from public.embedding_models where is_active), 'ollama/bge-m3',
   'the active model does not change until the re-index job completes');
 
 
@@ -116,6 +136,24 @@ select throws_ok(
 select lives_ok(
   $$ update public.embedding_models set is_active = is_active $$,
   'activation can still change');
+
+
+-- ------------------------------- per-dimension HNSW index (20261222000100)
+-- The query shape search_chunks_vector builds for 1,024 dimensions must be
+-- able to use the partial index (sequential scans disabled to force the choice).
+set local enable_seqscan = off;
+create or replace function pg_temp.plan_text() returns text language plpgsql as $$
+declare line text; acc text := '';
+begin
+  for line in execute format($q$ explain select dc.id from public.document_chunks dc
+      where extensions.vector_dims(dc.embedding) = 1024 and dc.embedding_model_id = 'ollama/bge-m3'
+      order by dc.embedding::extensions.vector(1024) operator(extensions.<=>) %L::extensions.vector(1024) limit 5 $q$,
+      current_setting('test.q1024'))
+  loop acc := acc || line || E'\n'; end loop;
+  return acc;
+end $$;
+select matches(pg_temp.plan_text(), 'idx_document_chunks_embedding_1024', 'the 1,024-d query shape uses the 1,024-d HNSW index');
+reset enable_seqscan;
 
 select * from finish();
 rollback;
