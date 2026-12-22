@@ -9,6 +9,7 @@ import {
 } from '@kit/ui/shadcn-sidebar';
 
 import { AppLogo } from '~/components/app-logo';
+import { CommandPalette } from '~/components/command-palette';
 import { ProfileAccountDropdownContainer } from '~/components/personal-account-dropdown-container';
 import { navigationFor } from '~/config/navigation.config';
 import type { SidebarAccount } from '~/lib/server/load-account';
@@ -19,12 +20,13 @@ export function HomeSidebar(props: {
 }) {
   return (
     <Sidebar collapsible={'icon'}>
-      <SidebarHeader className={'h-16 justify-center'}>
-        <div className={'flex items-center justify-between space-x-2'}>
+      <SidebarHeader className={'gap-3 pt-4'}>
+        <div className={'flex h-8 items-center justify-between space-x-2'}>
           <div>
             <AppLogo className={'max-w-full'} />
           </div>
         </div>
+        <CommandPalette isAdmin={props.account?.role === 'admin'} />
       </SidebarHeader>
 
       <SidebarContent>

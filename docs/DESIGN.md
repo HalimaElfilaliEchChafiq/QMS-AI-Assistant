@@ -19,7 +19,7 @@ A plant quality engineer or quality manager at an automotive supplier, working o
 | An industrial MES (for example Siemens Opcenter screens) | Status language operators already know: red/amber/green only for priority and state, always paired with a letter or word |
 
 ## Layout principles
-- App shell: a 232 px left sidebar (collapsible to icons), a 48 px top bar with breadcrumb and command palette trigger, content on a 12-column grid with 24 px gutters, max content width 1440 px for reading pages; grids and tables use the full width.
+- App shell: a 232 px left sidebar (collapsible to icons) whose header holds the logo and the command palette trigger ("Go to", Ctrl+K or Cmd+K: every page the role can see, every PFMEA and 8D report the user can read; words match as substrings, never as scattered letters). There is no separate top bar: the page header carries the title, a one-line description and the page's primary action. Detail pages (a PFMEA, an 8D report, procedure checklists) show a breadcrumb above the title back to their list. Content sits on a 12-column grid with 24 px gutters; grids and tables use the full width.
 - Left-aligned content; no centred hero blocks inside the app. One primary action per view, top right of the page header.
 - Density: 32 px table rows (28 px in the compact PFMEA grid), 36 px controls, 14 px body text. Whitespace separates groups; borders separate rows; shadows only on floating layers (popover, dialog, hover-card).
 - Every list and table: sortable columns, a filter bar, an empty state with one action, skeleton rows while loading.
