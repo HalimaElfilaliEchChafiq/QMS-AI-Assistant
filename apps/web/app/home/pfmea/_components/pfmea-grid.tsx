@@ -865,7 +865,9 @@ export function PfmeaGrid({
         ref={scrollRef}
         onScroll={updateMoreRight}
         className={cn(
-          'bg-surface overflow-x-auto rounded-md border',
+          // Hand scrolling settles on column edges just after the sticky row
+          // number and process step (2.5rem + 8rem).
+          'bg-surface snap-x snap-proximity scroll-pl-[10.5rem] overflow-x-auto rounded-md border',
           moreRight &&
             '[mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]',
         )}
@@ -923,6 +925,7 @@ export function PfmeaGrid({
                         // Relative, so the visually hidden label of the last column stays inside the scroll area.
                         'text-muted-foreground relative px-2 py-2 text-left align-bottom text-xs font-medium',
                         meta?.width,
+                        !meta?.sticky && 'snap-start',
                         meta?.sortKey &&
                           ['severity', 'occurrence', 'detection'].includes(
                             meta.sortKey,
