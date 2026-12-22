@@ -63,7 +63,7 @@ describe('generatePfmeaRows', () => {
     const out = await generatePfmeaRows(llm, request);
     expect(calls).toHaveLength(1);
     expect(calls[0]!.options).toEqual({ jsonSchema: PFMEA_DRAFT_JSON_SCHEMA, maxTokens: MIN_OUTPUT_TOKENS });
-    expect(out).toMatchObject({ repairRequested: false, firstAnswerParsed: true });
+    expect(out).toMatchObject({ repairRequested: false, firstAnswerParsed: true, firstAnswerRows: 1 });
     expect(out.result.rows[0]!.actionPriority).toBe('M');
   });
 
@@ -80,7 +80,7 @@ describe('generatePfmeaRows', () => {
     expect(calls).toHaveLength(2);
     expect(calls[1]!.messages.at(-2)).toEqual({ role: 'assistant', content: 'Here is your PFMEA: {rows' });
     expect(calls[1]!.messages.at(-1)!.content).toMatch(/not valid JSON/);
-    expect(out).toMatchObject({ repairRequested: true, firstAnswerParsed: false });
+    expect(out).toMatchObject({ repairRequested: true, firstAnswerParsed: false, firstAnswerRows: 0 });
     expect(out.result.rows).toHaveLength(1);
     expect(out.result.firstPassValidRate).toBe(0);
   });
@@ -94,6 +94,7 @@ describe('generatePfmeaRows', () => {
     expect(out.result.rows).toHaveLength(1);
     expect(out.result.invalid).toHaveLength(1);
     expect(out.result.firstPassValidRate).toBe(0.5);
+    expect(out.firstAnswerRows).toBe(2);
   });
 });
 

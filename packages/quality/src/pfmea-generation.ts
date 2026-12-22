@@ -41,6 +41,8 @@ export interface PfmeaGeneration {
   repairRequested: boolean;
   /** The first answer parsed as JSON. */
   firstAnswerParsed: boolean;
+  /** Rows in the first answer, valid or not; with firstPassValidRate it weights first-pass validity across runs. */
+  firstAnswerRows: number;
 }
 
 export function pfmeaMessages(request: PfmeaRequest): ChatMessage[] {
@@ -89,8 +91,9 @@ export async function generatePfmeaRows(llm: LLMProvider, request: PfmeaRequest,
   const first = await ask(messages);
   const firstResult = validatePfmeaRows(first.rows, apTable);
   const firstAnswerParsed = first.parseError === null;
+  const firstAnswerRows = first.rows.length;
   if (firstAnswerParsed && firstResult.invalid.length === 0 && firstResult.rows.length > 0) {
-    return { result: firstResult, repairRequested: false, firstAnswerParsed };
+    return { result: firstResult, repairRequested: false, firstAnswerParsed, firstAnswerRows };
   }
 
   const second = await ask([
@@ -101,5 +104,5 @@ export async function generatePfmeaRows(llm: LLMProvider, request: PfmeaRequest,
   const secondResult = validatePfmeaRows(second.rows, apTable);
   // Keep whichever attempt produced more valid rows; first-pass validity stays measurable.
   const best = secondResult.rows.length >= firstResult.rows.length ? secondResult : firstResult;
-  return { result: { ...best, firstPassValidRate: firstResult.firstPassValidRate }, repairRequested: true, firstAnswerParsed };
+  return { result: { ...best, firstPassValidRate: firstResult.firstPassValidRate }, repairRequested: true, firstAnswerParsed, firstAnswerRows };
 }
