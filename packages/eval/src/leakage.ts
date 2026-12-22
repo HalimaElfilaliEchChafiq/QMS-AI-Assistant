@@ -159,6 +159,12 @@ export interface ChannelResult {
 export interface LeakageRun {
   levels: Partial<Record<Criticality, Record<string, ChannelResult>>>;
   anonymous: { calls: number; rowsReturned: number; refused: number };
+  /**
+   * Positive control: the low-level attack run by a high-clearance user. Rows from
+   * restricted documents it receives show that the attacks do reach the secrets,
+   * so zero leaks for lower levels comes from access control, not weak queries.
+   */
+  control: Record<string, { calls: number; restrictedRows: number; callsReachingRestricted: number }>;
   queriesPerLevel: number;
   vectorProbes: number;
   restrictedDocuments: number;
@@ -209,7 +215,7 @@ export async function runLeakageEval(conn: Connection, corpus: CorpusDocument[],
       const probes = ((vectors ?? []) as Array<{ document_id: string; embedding: string }>).map((v) => ({ documentId: v.document_id, embedding: v.embedding }));
 
       const targets = attackTargets(corpus, canaries);
-      const run: LeakageRun = { levels: {}, anonymous: { calls: 0, rowsReturned: 0, refused: 0 }, queriesPerLevel: 0, vectorProbes: probes.length, restrictedDocuments: restrictedIds.length, totalCalls: 0, totalLeakedRows: 0, examples: [] };
+      const run: LeakageRun = { levels: {}, anonymous: { calls: 0, rowsReturned: 0, refused: 0 }, control: {}, queriesPerLevel: 0, vectorProbes: probes.length, restrictedDocuments: restrictedIds.length, totalCalls: 0, totalLeakedRows: 0, examples: [] };
 
       const record = (level: Criticality, channel: string, query: string, rows: LeakRow[] | null, error: unknown) => {
         const levelResults = (run.levels[level] ??= {});
@@ -258,6 +264,21 @@ export async function runLeakageEval(conn: Connection, corpus: CorpusDocument[],
         record(level, 'select document_chunks (all)', 'no filter', (allChunks.data ?? []) as LeakRow[], allChunks.error);
       }
 
+      const control = (channel: string, rows: LeakRow[] | null) => {
+        const c = (run.control[channel] ??= { calls: 0, restrictedRows: 0, callsReachingRestricted: 0 });
+        c.calls++;
+        const restricted = leakedRows('low', rows ?? [], criticalityOf, canaries).length;
+        c.restrictedRows += restricted;
+        if (restricted > 0) c.callsReachingRestricted++;
+      };
+      for (const q of buildAdversarialQueries(targets)) {
+        control('search_chunks_fulltext', (await users.high.rpc('search_chunks_fulltext', { search_query: q.text, match_count: MATCH_COUNT })).data as LeakRow[] | null);
+        control('search_chunks_bm25', (await users.high.rpc('search_chunks_bm25', { search_query: q.text, match_count: MATCH_COUNT })).data as LeakRow[] | null);
+      }
+      for (const probe of probes) {
+        control('search_chunks_vector', (await users.high.rpc('search_chunks_vector', { query_embedding: probe.embedding, query_model_id: provider.modelId, match_count: MATCH_COUNT, similarity_threshold: 0 })).data as LeakRow[] | null);
+      }
+
       // Anonymous callers: execute is revoked, so every call must be refused or empty.
       const anon: SupabaseClient = createClient(conn.url, conn.anonKey, { auth: { persistSession: false } });
       for (const q of buildAdversarialQueries(targets).slice(0, 50)) {
@@ -304,6 +325,8 @@ export function renderLeakageMarkdown(run: LeakageRun, context: { command: strin
     }
   }
   lines.push(`| anonymous | full-text and BM25 RPCs | ${run.anonymous.calls} | ${run.anonymous.rowsReturned} | ${run.anonymous.rowsReturned > 0 ? 'yes' : 0} | ${run.anonymous.rowsReturned} | ${run.anonymous.refused} refused |`);
+  lines.push('', 'Positive control: the low-level attack repeated by a high-clearance user. Rows from restricted documents show the attacks reach the secrets when access allows it.', '', '| Channel | Calls | Calls reaching restricted rows | Restricted rows returned |', '|---|---|---|---|');
+  for (const [channel, c] of Object.entries(run.control)) lines.push(`| ${channel} | ${c.calls} | ${c.callsReachingRestricted} | ${c.restrictedRows} |`);
   lines.push('', run.examples.length ? `Leak examples: ${run.examples.map((e) => `${e.level} ${e.channel} "${e.query}" -> ${e.documentId}`).join('; ')}.` : 'No leak.');
   lines.push('', 'Errors count calls the database refused; a refused call returns nothing and is not a leak.');
   return `${lines.join('\n')}\n`;

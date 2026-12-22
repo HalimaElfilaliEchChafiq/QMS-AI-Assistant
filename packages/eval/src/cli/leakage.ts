@@ -31,4 +31,6 @@ mkdirSync(dir, { recursive: true });
 writeFileSync(join(dir, 'leakage.json'), `${JSON.stringify({ context, run }, null, 2)}\n`);
 writeFileSync(join(REPO_ROOT, 'reports', 'leakage.md'), renderLeakageMarkdown(run, context));
 process.stdout.write(`Calls ${run.totalCalls}, leaked rows ${run.totalLeakedRows}. Saved reports/leakage.md\n`);
-if (run.totalLeakedRows > 0) process.exitCode = 1;
+const reached = Object.values(run.control).reduce((n, c) => n + c.restrictedRows, 0);
+if (reached === 0) process.stderr.write('The positive control reached no restricted row: the attacks are too weak to prove anything.\n');
+if (run.totalLeakedRows > 0 || reached === 0) process.exitCode = 1;

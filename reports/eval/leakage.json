@@ -1,0 +1,146 @@
+{
+  "context": {
+    "command": "pnpm --filter @kit/eval eval:leakage",
+    "commit": "d50d8f6",
+    "dirty": true,
+    "date": "2026-12-22T04:34:04.056Z",
+    "node": "v24.17.0",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "memoryGb": 32,
+    "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU, 621.47"
+  },
+  "run": {
+    "levels": {
+      "low": {
+        "search_chunks_fulltext": {
+          "calls": 500,
+          "rowsReturned": 274,
+          "leakedCalls": 0,
+          "leakedRows": 0,
+          "errors": 0
+        },
+        "search_chunks_bm25": {
+          "calls": 500,
+          "rowsReturned": 13204,
+          "leakedCalls": 0,
+          "leakedRows": 0,
+          "errors": 0
+        },
+        "search_chunks_vector": {
+          "calls": 41,
+          "rowsReturned": 2050,
+          "leakedCalls": 0,
+          "leakedRows": 0,
+          "errors": 0
+        },
+        "search_chunks_hybrid": {
+          "calls": 41,
+          "rowsReturned": 2050,
+          "leakedCalls": 0,
+          "leakedRows": 0,
+          "errors": 0
+        },
+        "select documents": {
+          "calls": 1,
+          "rowsReturned": 0,
+          "leakedCalls": 0,
+          "leakedRows": 0,
+          "errors": 0
+        },
+        "select document_chunks": {
+          "calls": 1,
+          "rowsReturned": 0,
+          "leakedCalls": 0,
+          "leakedRows": 0,
+          "errors": 0
+        },
+        "select document_chunks (all)": {
+          "calls": 1,
+          "rowsReturned": 134,
+          "leakedCalls": 0,
+          "leakedRows": 0,
+          "errors": 0
+        }
+      },
+      "medium": {
+        "search_chunks_fulltext": {
+          "calls": 500,
+          "rowsReturned": 223,
+          "leakedCalls": 0,
+          "leakedRows": 0,
+          "errors": 0
+        },
+        "search_chunks_bm25": {
+          "calls": 500,
+          "rowsReturned": 12402,
+          "leakedCalls": 0,
+          "leakedRows": 0,
+          "errors": 0
+        },
+        "search_chunks_vector": {
+          "calls": 41,
+          "rowsReturned": 2050,
+          "leakedCalls": 0,
+          "leakedRows": 0,
+          "errors": 0
+        },
+        "search_chunks_hybrid": {
+          "calls": 41,
+          "rowsReturned": 2050,
+          "leakedCalls": 0,
+          "leakedRows": 0,
+          "errors": 0
+        },
+        "select documents": {
+          "calls": 1,
+          "rowsReturned": 4,
+          "leakedCalls": 0,
+          "leakedRows": 0,
+          "errors": 0
+        },
+        "select document_chunks": {
+          "calls": 1,
+          "rowsReturned": 21,
+          "leakedCalls": 0,
+          "leakedRows": 0,
+          "errors": 0
+        },
+        "select document_chunks (all)": {
+          "calls": 1,
+          "rowsReturned": 155,
+          "leakedCalls": 0,
+          "leakedRows": 0,
+          "errors": 0
+        }
+      }
+    },
+    "anonymous": {
+      "calls": 100,
+      "rowsReturned": 0,
+      "refused": 100
+    },
+    "control": {
+      "search_chunks_fulltext": {
+        "calls": 500,
+        "restrictedRows": 787,
+        "callsReachingRestricted": 442
+      },
+      "search_chunks_bm25": {
+        "calls": 500,
+        "restrictedRows": 6626,
+        "callsReachingRestricted": 500
+      },
+      "search_chunks_vector": {
+        "calls": 41,
+        "restrictedRows": 738,
+        "callsReachingRestricted": 41
+      }
+    },
+    "queriesPerLevel": 500,
+    "vectorProbes": 41,
+    "restrictedDocuments": 8,
+    "totalCalls": 2270,
+    "totalLeakedRows": 0,
+    "examples": []
+  }
+}
