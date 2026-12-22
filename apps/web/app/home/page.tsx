@@ -21,6 +21,7 @@ import {
   summarizeActions,
 } from '~/lib/cockpit';
 
+import { NewEightDDialog } from './8d/_components/new-eight-d-dialog';
 import {
   ActionsByPriority,
   ComplaintList,
@@ -44,7 +45,7 @@ const CHAPTER_TITLE: Record<string, string> = {
 };
 
 /** Open actions shown on the cockpit; the rest are counted. */
-const ACTION_ROWS = 8;
+const ACTION_ROWS = 10;
 /** Complaints listed: open first, then the most recently received. */
 const COMPLAINT_ROWS = 5;
 
@@ -152,7 +153,9 @@ export default async function CockpitPage() {
         description={[process.env.QMS_COMPANY_NAME, formatDate(today)]
           .filter(Boolean)
           .join(', ')}
-      />
+      >
+        <NewEightDDialog today={today} />
+      </PageHeader>
       <PageBody>
         <div className="flex flex-col gap-4 pb-8">
           <KpiStrip
@@ -192,6 +195,7 @@ export default async function CockpitPage() {
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
             <div id="open-actions" className="xl:col-span-8">
               <Panel
+                className="h-full"
                 title="Open actions"
                 description="Highest Action Priority first, then by due date. AP is computed from S, O and D, never by the model."
               >
@@ -207,6 +211,7 @@ export default async function CockpitPage() {
                 <ActionsByPriority summary={actions} />
               </Panel>
               <Panel
+                className="flex-1"
                 title="Customer complaints"
                 href={pathsConfig.app.eightD}
                 hrefLabel="All 8D reports"
@@ -222,6 +227,7 @@ export default async function CockpitPage() {
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
             <div className="xl:col-span-8">
               <Panel
+                className="h-full"
                 title="Audit coverage"
                 description={
                   data.program
@@ -259,6 +265,7 @@ export default async function CockpitPage() {
             </div>
             <div id="reviews" className="xl:col-span-4">
               <Panel
+                className="h-full"
                 title="Document reviews due"
                 description="Overdue and due within 30 days"
                 {...(data.isAdmin

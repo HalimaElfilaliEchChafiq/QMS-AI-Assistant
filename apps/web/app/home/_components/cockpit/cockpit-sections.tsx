@@ -76,20 +76,13 @@ const AP_BAR: Record<
 };
 
 export function ActionsByPriority({ summary }: { summary: ActionSummary }) {
-  const rows = [
-    ...AP_ORDER.map((ap) => ({
-      key: ap,
-      label: `AP ${AP_BAR[ap].name}`,
-      ...summary.byPriority[ap],
-      solid: AP_BAR[ap].solid,
-    })),
-    {
-      key: 'none',
-      label: '8D and audit',
-      ...summary.withoutPriority,
-      solid: 'bg-muted-foreground',
-    },
-  ];
+  const rows = AP_ORDER.map((ap) => ({
+    key: ap,
+    label: `AP ${AP_BAR[ap].name}`,
+    ...summary.byPriority[ap],
+    solid: AP_BAR[ap].solid,
+  }));
+  const other = summary.withoutPriority;
   const max = Math.max(1, ...rows.map((r) => r.open));
   if (summary.open === 0)
     return (
@@ -126,6 +119,18 @@ export function ActionsByPriority({ summary }: { summary: ActionSummary }) {
           </li>
         ))}
       </ul>
+      {other.open > 0 ? (
+        <p className="text-muted-foreground mt-4 border-t pt-3 text-xs tabular-nums">
+          Plus {other.open} 8D and audit action{other.open === 1 ? '' : 's'}{' '}
+          without an AP
+          {other.overdue > 0 ? (
+            <span className="text-danger font-medium">
+              , {other.overdue} late
+            </span>
+          ) : null}
+          .
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -196,16 +201,22 @@ export function OpenActionsTable({
                   {a.action_priority ? (
                     <ApBadge ap={a.action_priority} />
                   ) : (
-                    <span className="text-muted-foreground text-xs">
-                      {SOURCE_LABEL[a.source]}
+                    <span
+                      className="text-muted-foreground pl-1"
+                      title={`${SOURCE_LABEL[a.source]} actions carry no Action Priority`}
+                    >
+                      <span aria-hidden>{'\u2014'}</span>
+                      <span className="sr-only">No Action Priority</span>
                     </span>
                   )}
                 </td>
                 <td className="py-2 pr-4 align-top">
                   <div className="leading-snug">{a.title}</div>
                   {a.source_ref ? (
-                    <div className="text-muted-foreground mt-0.5 font-mono text-xs">
-                      {a.source_ref}
+                    <div className="text-muted-foreground mt-0.5 text-xs tabular-nums">
+                      {a.source_ref.startsWith(SOURCE_LABEL[a.source])
+                        ? a.source_ref
+                        : `${SOURCE_LABEL[a.source]} ${a.source_ref}`}
                     </div>
                   ) : null}
                 </td>
@@ -461,7 +472,7 @@ export function ComplaintList({
             className="hover:bg-surface-sunken focus-visible:bg-surface-sunken block px-4 py-2.5"
           >
             <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="font-mono text-xs font-medium">
+              <span className="text-xs font-medium tabular-nums">
                 {c.reference}
               </span>
               <span
