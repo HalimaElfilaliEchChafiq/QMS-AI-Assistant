@@ -22,7 +22,7 @@ const CaseSchema = z.object({
   id: z.string().regex(/^V\d+$/),
   document: z.string().min(1),
   clause: z.string().min(1),
-  expected: z.enum(['addressed', 'missing']),
+  expected: z.enum(['addressed', 'partial', 'missing']),
 });
 export type VerifierCase = z.infer<typeof CaseSchema>;
 
@@ -44,7 +44,7 @@ export interface VerifierRecord {
   id: string;
   clause: string;
   document: string;
-  expected: 'addressed' | 'missing';
+  expected: VerifierCase['expected'];
   status: FindingStatus;
   correct: boolean;
   repairRequested: boolean;
@@ -56,6 +56,12 @@ export interface VerifierRecord {
 export interface VerifierSummary {
   cases: number;
   accuracy: Interval;
+  /** Accuracy over the cases that reached the model (the keyword screen did not decide them). */
+  modelAccuracy: number;
+  /** Cases per expected class. */
+  byExpected: Record<VerifierCase['expected'], number>;
+  /** Of the partial cases, the share reported partial. */
+  partialRecall: number;
   /** Of the cases that are gaps, the share reported missing. */
   gapRecall: number;
   /** Of the cases reported missing, the share that are gaps. */
@@ -67,8 +73,9 @@ export interface VerifierSummary {
   latencyMsP95: number;
 }
 
+/** "addressed" accepts met or partial; "partial" and "missing" need that exact verdict. */
 export const isCorrect = (expected: VerifierRecord['expected'], status: FindingStatus) =>
-  expected === 'addressed' ? status === 'met' || status === 'partial' : status === 'missing';
+  expected === 'addressed' ? status === 'met' || status === 'partial' : status === expected;
 
 export function summarizeVerifier(records: VerifierRecord[]): VerifierSummary {
   const gaps = records.filter((r) => r.expected === 'missing');
@@ -78,6 +85,13 @@ export function summarizeVerifier(records: VerifierRecord[]): VerifierSummary {
   return {
     cases: records.length,
     accuracy: bootstrapMean(records.map((r) => (r.correct ? 1 : 0))),
+    modelAccuracy: rate(records.filter((r) => r.llmCalls > 0 && r.correct).length, records.filter((r) => r.llmCalls > 0).length),
+    byExpected: {
+      addressed: records.filter((r) => r.expected === 'addressed').length,
+      partial: records.filter((r) => r.expected === 'partial').length,
+      missing: records.filter((r) => r.expected === 'missing').length,
+    },
+    partialRecall: rate(records.filter((r) => r.expected === 'partial' && r.status === 'partial').length, records.filter((r) => r.expected === 'partial').length),
     gapRecall: rate(gaps.filter((r) => r.status === 'missing').length, gaps.length),
     gapPrecision: rate(reportedMissing.filter((r) => r.expected === 'missing').length, reportedMissing.length),
     needsReviewRate: rate(records.filter((r) => r.status === 'needs-review').length, records.length),

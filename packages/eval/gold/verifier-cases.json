@@ -1,5 +1,5 @@
 {
-  "$comment": "Document verifier gold cases over the demo corpus. 'addressed' means the procedure covers the requirement (met or partial); 'missing' means it does not. Missing cases were chosen where a scan of the procedure finds none of the requirement's topic terms; the last two are near misses from a neighbouring area.",
+  "$comment": "Document verifier gold cases over the demo corpus. 'addressed' means the procedure covers the requirement (met or partial); 'missing' means it does not. Missing cases were chosen where a scan of the procedure finds none of the requirement's topic terms; the last two are near misses from a neighbouring area. 'partial' means the procedure covers some elements of the requirement and clearly omits others, and only a partial verdict is correct: V25 PPAP covers initial capability but not ongoing indices or reaction plans; V26 labels shipments with the lot but says nothing of inspection status in production or traceability records; V27 checks the gauge's calibration label but not intervals, traceable standards or re-evaluation after an out-of-tolerance finding.",
   "cases": [
     { "id": "V01", "document": "PR-QA-07-measurement-system-analysis.md", "clause": "7.1.5.1.1", "expected": "addressed" },
     { "id": "V02", "document": "PR-QA-08-calibration.md", "clause": "7.1.5", "expected": "addressed" },
@@ -24,6 +24,9 @@
     { "id": "V21", "document": "PR-QA-14-corrective-action-8d.md", "clause": "7.1.5.1.1", "expected": "missing" },
     { "id": "V22", "document": "PR-LOG-03-packaging-labelling.md", "clause": "10.2.4", "expected": "missing" },
     { "id": "V23", "document": "PR-QA-08-calibration.md", "clause": "7.1.5.1.1", "expected": "missing" },
-    { "id": "V24", "document": "PR-ENG-03-process-fmea-control-plan.md", "clause": "10.2.4", "expected": "missing" }
+    { "id": "V24", "document": "PR-ENG-03-process-fmea-control-plan.md", "clause": "10.2.4", "expected": "missing" },
+    { "id": "V25", "document": "PR-PRD-05-ppap.md", "clause": "9.1.1.1", "expected": "partial" },
+    { "id": "V26", "document": "PR-LOG-03-packaging-labelling.md", "clause": "8.5.2", "expected": "partial" },
+    { "id": "V27", "document": "WI-MCH-014-bore-diameter-inspection.md", "clause": "7.1.5", "expected": "partial" }
   ]
 }

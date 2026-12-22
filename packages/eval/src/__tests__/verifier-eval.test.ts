@@ -19,7 +19,8 @@ const record = (over: Partial<VerifierRecord>): VerifierRecord => ({
 describe('verifier cases', () => {
   it('loads the gold cases, all pointing at corpus documents and catalogue clauses', () => {
     const cases = loadVerifierCases(undefined, corpus);
-    expect(cases).toHaveLength(24);
+    expect(cases).toHaveLength(27);
+    expect(cases.filter((c) => c.expected === 'partial').length).toBe(3);
     expect(cases.filter((c) => c.expected === 'missing').length).toBe(13);
   });
 
@@ -40,6 +41,9 @@ describe('summarizeVerifier', () => {
     expect(isCorrect('addressed', 'needs-review')).toBe(false);
     expect(isCorrect('missing', 'missing')).toBe(true);
     expect(isCorrect('missing', 'met')).toBe(false);
+    expect(isCorrect('partial', 'partial')).toBe(true);
+    expect(isCorrect('partial', 'met')).toBe(false);
+    expect(isCorrect('partial', 'missing')).toBe(false);
   });
 
   it('computes accuracy, gap precision and recall, and the model-free share', () => {
@@ -56,6 +60,18 @@ describe('summarizeVerifier', () => {
     expect(s.needsReviewRate).toBeCloseTo(0.2);
     expect(s.repairRate).toBeCloseTo(0.5);
     expect(s.decidedWithoutModel).toBe(1);
+    expect(s.modelAccuracy).toBeCloseTo(0.25);
+    expect(s.byExpected).toEqual({ addressed: 3, partial: 0, missing: 2 });
+    expect(s.partialRecall).toBeNaN();
+  });
+
+  it('scores partial cases strictly', () => {
+    const s = summarizeVerifier([
+      record({ id: 'P1', expected: 'partial', status: 'partial' }),
+      record({ id: 'P2', expected: 'partial', status: 'met', correct: false }),
+    ]);
+    expect(s.partialRecall).toBeCloseTo(0.5);
+    expect(s.byExpected.partial).toBe(2);
   });
 
   it('returns NaN rates when there is nothing to divide by', () => {
