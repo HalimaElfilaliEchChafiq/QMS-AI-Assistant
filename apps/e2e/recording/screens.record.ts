@@ -60,6 +60,19 @@ async function scrollTo(page: Page, text: string) {
     .evaluate((el) => el.scrollIntoView({ block: 'start' }));
 }
 
+/**
+ * Opens a record by its link's address rather than a click: one run stalled
+ * for ten minutes on a client-side navigation that never started, and the
+ * capture is about the page, not the router.
+ */
+async function openLink(page: Page, name: string) {
+  const href = await page
+    .getByRole('link', { name, exact: true })
+    .getAttribute('href');
+  expect(href).toBeTruthy();
+  await page.goto(href!);
+}
+
 test('capture key screens', async ({ page }) => {
   test.setTimeout(10 * 60 * 1000);
   await signIn(page);
@@ -85,8 +98,7 @@ test('capture key screens', async ({ page }) => {
   await page.goto('/home/pfmea');
   await shot(page, 'pfmea-list');
 
-  await page.getByRole('link', { name: 'HSG-100 housing line' }).click();
-  await page.waitForURL('**/home/pfmea/**');
+  await openLink(page, 'HSG-100 housing line');
   await shot(page, 'pfmea-grid');
   await page.getByRole('button', { name: 'Optimisation', exact: true }).click();
   await shot(page, 'pfmea-grid-optimization');
@@ -124,8 +136,7 @@ test('capture key screens', async ({ page }) => {
   await page.goto('/home/8d');
   await shot(page, '8d-list');
 
-  await page.getByRole('link', { name: '8D-2026-017' }).click();
-  await page.waitForURL('**/home/8d/**');
+  await openLink(page, '8D-2026-017');
   await settle(page);
   await page.getByRole('button', { name: /Root cause/ }).click();
   await shot(page, '8d-root-cause');
@@ -158,7 +169,7 @@ test('capture key screens', async ({ page }) => {
   await page.goto('/home/admin/insights');
   await settle(page);
   await page.getByRole('button', { name: 'Draft insights' }).click();
-  await expect(page.getByText(/^Read \d+ 8D report/)).toBeVisible({
+  await expect(page.getByText(/Read \d+ 8D report/)).toBeVisible({
     timeout: DRAFT_TIMEOUT_MS,
   });
   await shot(page, 'admin-insights');

@@ -10,6 +10,7 @@ import {
   apCounts,
   emptyRow,
   fromRaw,
+  groupInitials,
   isActionOverdue,
   needsAction,
   parseRating,
@@ -356,5 +357,13 @@ describe('rowProblems on step 6 dates', () => {
     expect(
       rowProblems({ ...base(), completionDate: '2020-01-01' }).completionDate,
     ).toBeUndefined();
+  });
+});
+
+describe('groupInitials', () => {
+  it('shortens a group label to the initials of its words', () => {
+    expect(groupInitials('Failure analysis')).toBe('FA');
+    expect(groupInitials('Optimisation: planned action')).toBe('OPA');
+    expect(groupInitials('Structure')).toBe('S');
   });
 });

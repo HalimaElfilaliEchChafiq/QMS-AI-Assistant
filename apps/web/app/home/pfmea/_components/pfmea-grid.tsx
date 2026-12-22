@@ -58,6 +58,7 @@ import {
   apCounts,
   emptyRow,
   fromRaw,
+  groupInitials,
   isActionOverdue,
   needsAction,
   rowActionPriority,
@@ -123,6 +124,9 @@ const FREE_TEXT_LABEL: Record<FreeTextField, string> = {
   responsible: 'Responsible',
   actionTaken: 'Action taken',
 };
+/** Widths of the rating and AP columns, too narrow for a group label. */
+const RATING_WIDTHS: ReadonlySet<string> = new Set(['w-11', 'w-12']);
+
 const OPTIONAL_TEXT: ReadonlySet<FreeTextField> = new Set([
   'preventionControl',
   'detectionControl',
@@ -494,7 +498,7 @@ function StatusCell({
       {row.actionStatus ? null : (
         <span
           aria-hidden
-          className="text-muted-foreground pointer-events-none absolute top-1.5 left-1.5 text-xs group-focus-within/status:hidden group-hover/status:hidden pointer-coarse:hidden"
+          className="text-muted-foreground pointer-events-none absolute inset-y-0 left-1.5 flex items-center text-sm group-focus-within/status:hidden group-hover/status:hidden pointer-coarse:hidden"
         >
           {EMPTY_CELL}
         </span>
@@ -1215,9 +1219,23 @@ export function PfmeaGrid({
                         }
                         className="text-muted-foreground border-r px-2 py-1.5 text-left text-xs font-medium whitespace-nowrap last:border-r-0"
                       >
-                        {flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
+                        {typeof header.column.columnDef.header === 'string' &&
+                        header.colSpan === 1 &&
+                        RATING_WIDTHS.has(
+                          header.column
+                            .getLeafColumns()
+                            .find((c) => c.getIsVisible())?.columnDef.meta
+                            ?.width ?? '',
+                        ) ? (
+                          // A group narrowed by the step view to one rating column keeps its initials; the title has the name.
+                          <abbr className="no-underline">
+                            {groupInitials(header.column.columnDef.header)}
+                          </abbr>
+                        ) : (
+                          flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )
                         )}
                       </th>
                     );

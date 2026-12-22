@@ -338,3 +338,12 @@ export function rowsToMarkdown(rows: readonly PfmeaRow[]): string {
   );
   return [header, divider, ...body].join('\n');
 }
+
+/** "Failure analysis" -> "FA": the label of a group narrowed to one column. */
+export function groupInitials(label: string): string {
+  return label
+    .split(/[\s:]+/)
+    .filter(Boolean)
+    .map((word) => word[0]!.toUpperCase())
+    .join('');
+}
