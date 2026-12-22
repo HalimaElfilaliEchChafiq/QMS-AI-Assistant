@@ -147,7 +147,8 @@ export function SourceList({
               />
               <span className="truncate">{source.documentTitle}</span>
               {source.clause ? (
-                <span className="text-muted-foreground shrink-0 font-mono">
+                <span className="text-muted-foreground shrink-0 tabular-nums">
+                  {'\u00a7'}
                   {source.clause}
                 </span>
               ) : null}

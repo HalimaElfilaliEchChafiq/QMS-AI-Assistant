@@ -4,12 +4,18 @@ import type { ReactNode } from 'react';
 
 import { Paperclip } from 'lucide-react';
 
+import { cn } from '@kit/ui/utils';
+
 import { formatTime } from '~/components/quality/format';
+import { parseBlocks } from '~/lib/chat-markdown';
 import { citedSources, cleanAnswer, splitCitations } from '~/lib/citations';
 
 import { CitationChip, SourceList } from './citation-card';
 import { ConfidenceBadge } from './confidence-badge';
 import type { ChatMessage, Source } from './types';
+
+/** Extra indent per nesting level of a list item. */
+const NESTED_INDENT_PX = 16;
 
 /**
  * One chat message. Assistant answers render a small Markdown subset (bold,
@@ -85,77 +91,60 @@ function renderInline(
 }
 
 function renderMarkdown(text: string, sources: Source[]): ReactNode[] {
-  const out: ReactNode[] = [];
-  const lines = text.split('\n');
-  let code: string[] | null = null;
-  lines.forEach((line, i) => {
-    if (line.trimStart().startsWith('```')) {
-      if (code) {
-        out.push(
+  return parseBlocks(text).map((block, i) => {
+    switch (block.kind) {
+      case 'gap':
+        return <div key={`gap-${i}`} className="h-2" />;
+      case 'heading':
+        return (
+          <p key={`h-${i}`} className="mt-2 mb-0.5 font-semibold">
+            {renderInline(block.text, sources, `h${i}`)}
+          </p>
+        );
+      case 'paragraph':
+        return (
+          <p key={`p-${i}`} className="py-0.5">
+            {renderInline(block.text, sources, `p${i}`)}
+          </p>
+        );
+      case 'code':
+        return (
           <pre
             key={`code-${i}`}
             className="bg-surface-sunken my-2 overflow-x-auto rounded-md border p-3 font-mono text-xs leading-relaxed"
           >
-            <code>{code.join('\n')}</code>
-          </pre>,
+            <code>{block.text}</code>
+          </pre>
         );
-        code = null;
-      } else code = [];
-      return;
-    }
-    if (code) return void code.push(line);
-    if (line.trim() === '')
-      return void out.push(<div key={`sp-${i}`} className="h-2" />);
-    const heading = /^(#{1,4})\s+(.+)$/.exec(line);
-    if (heading) {
-      return void out.push(
-        <p key={`h-${i}`} className="mt-2 mb-0.5 font-semibold">
-          {renderInline(heading[2]!, sources, `h${i}`)}
-        </p>,
-      );
-    }
-    const bullet = /^(\s*)[-*]\s+(.+)$/.exec(line);
-    const numbered = /^(\s*)(\d+)[.)]\s+(.+)$/.exec(line);
-    if (bullet || numbered) {
-      const indent = Math.floor(((bullet ?? numbered)![1]?.length ?? 0) / 2);
-      return void out.push(
-        <div
-          key={`li-${i}`}
-          className="flex gap-2 py-0.5"
-          style={{ paddingLeft: `${indent * 16}px` }}
-        >
-          <span
-            className="text-muted-foreground w-4 shrink-0 text-right tabular-nums"
-            aria-hidden
-          >
-            {numbered ? `${numbered[2]}.` : '-'}
-          </span>
-          <span className="min-w-0 flex-1">
-            {renderInline(
-              bullet ? bullet[2]! : numbered![3]!,
-              sources,
-              `li${i}`,
+      case 'list': {
+        const List = block.ordered ? 'ol' : 'ul';
+        return (
+          <List
+            key={`list-${i}`}
+            start={block.ordered && block.start !== 1 ? block.start : undefined}
+            className={cn(
+              'marker:text-muted-foreground grid gap-1 py-0.5 pl-5',
+              block.ordered ? 'list-decimal marker:tabular-nums' : 'list-disc',
             )}
-          </span>
-        </div>,
-      );
+          >
+            {block.items.map((item, k) => (
+              <li
+                key={k}
+                className="pl-1"
+                style={
+                  item.depth > 0
+                    ? { marginLeft: `${item.depth * NESTED_INDENT_PX}px` }
+                    : undefined
+                }
+              >
+                {renderInline(item.text, sources, `li${i}-${k}`)}
+              </li>
+            ))}
+          </List>
+        );
+      }
     }
-    out.push(
-      <p key={`p-${i}`} className="py-0.5">
-        {renderInline(line, sources, `p${i}`)}
-      </p>,
-    );
   });
-  if (code)
-    out.push(
-      <pre
-        key="code-open"
-        className="bg-surface-sunken my-2 overflow-x-auto rounded-md border p-3 font-mono text-xs"
-      >
-        {(code as string[]).join('\n')}
-      </pre>,
-    );
-  return out;
 }
 
 function timeOf(iso: string): string {

@@ -49,6 +49,9 @@ import { ownsChatSession } from '~/lib/chat-session';
 // ---------------------------------------------------------------------------
 // POST /api/chat
 // ---------------------------------------------------------------------------
+/** Session titles keep the whole question up to this length; the list truncates with CSS. */
+const SESSION_TITLE_MAX = 120;
+
 export async function POST(request: NextRequest) {
   try {
     // 1. Authenticate
@@ -100,7 +103,9 @@ export async function POST(request: NextRequest) {
     let sessionId = existingSessionId;
     if (!sessionId) {
       const sessionTitle =
-        message.length > 60 ? message.slice(0, 57) + '…' : message;
+        message.length > SESSION_TITLE_MAX
+          ? `${message.slice(0, SESSION_TITLE_MAX - 1)}\u2026`
+          : message;
       const { data: newSession, error: sessionError } = await adminClient
         .from('chat_sessions')
         .insert({
