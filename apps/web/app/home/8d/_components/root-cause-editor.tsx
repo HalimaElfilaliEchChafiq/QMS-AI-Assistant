@@ -280,20 +280,23 @@ export function RootCauseEditor({
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-center gap-3">
-        {draftButton}
-        {references.length ? (
-          <p className="text-muted-foreground text-xs">
-            Draft based on: {references.join('; ')}. Review every line before
-            saving.
-          </p>
-        ) : null}
-        {draftError ? (
-          <p role="alert" className="text-danger text-sm">
-            {draftError}
-          </p>
-        ) : null}
-      </div>
+      {/* The toolbar holds only editing controls and notices: absent in read mode. */}
+      {draftButton || references.length || draftError ? (
+        <div className="flex flex-wrap items-center gap-3">
+          {draftButton}
+          {references.length ? (
+            <p className="text-muted-foreground text-xs">
+              Draft based on: {references.join('; ')}. Review every line before
+              saving.
+            </p>
+          ) : null}
+          {draftError ? (
+            <p role="alert" className="text-danger text-sm">
+              {draftError}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <WhyChain

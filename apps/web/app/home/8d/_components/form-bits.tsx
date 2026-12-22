@@ -10,6 +10,26 @@ import { Label } from '@kit/ui/label';
 import { Textarea } from '@kit/ui/textarea';
 import { cn } from '@kit/ui/utils';
 
+import { formatDate } from '~/components/quality/format';
+
+/**
+ * A field's value in read mode (people who may read but not edit a report):
+ * plain text instead of a greyed-out input, so the report reads as a document.
+ */
+function ReadValue({ id, value }: { id: string; value: string }) {
+  return (
+    <p
+      id={id}
+      className={cn(
+        'text-sm whitespace-pre-line',
+        value.trim() ? null : 'text-muted-foreground',
+      )}
+    >
+      {value.trim() || 'Not recorded'}
+    </p>
+  );
+}
+
 interface FieldProps {
   label: string;
   value: string;
@@ -35,15 +55,21 @@ export function TextField({
       <Label htmlFor={id} className={cn('text-xs', hideLabel && 'sr-only')}>
         {label}
       </Label>
-      <Input
-        id={id}
-        type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-        placeholder={placeholder}
-        className="h-8 text-sm"
-      />
+      {disabled ? (
+        <ReadValue
+          id={id}
+          value={type === 'date' && value ? formatDate(value) : value}
+        />
+      ) : (
+        <Input
+          id={id}
+          type={type}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="h-8 text-sm"
+        />
+      )}
     </div>
   );
 }
@@ -67,14 +93,17 @@ export function InlineTextField({
         {label}
         {srSuffix ? <span className="sr-only"> {srSuffix}</span> : null}
       </Label>
-      <Input
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-        placeholder={placeholder}
-        className="h-8 text-sm"
-      />
+      {disabled ? (
+        <ReadValue id={id} value={value} />
+      ) : (
+        <Input
+          id={id}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="h-8 text-sm"
+        />
+      )}
     </>
   );
 }
@@ -93,15 +122,18 @@ export function TextAreaField({
       <Label htmlFor={id} className="text-xs">
         {label}
       </Label>
-      <Textarea
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-        placeholder={placeholder}
-        rows={2}
-        className="min-h-0 text-sm"
-      />
+      {disabled ? (
+        <ReadValue id={id} value={value} />
+      ) : (
+        <Textarea
+          id={id}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          rows={2}
+          className="min-h-0 text-sm"
+        />
+      )}
     </div>
   );
 }
@@ -117,6 +149,13 @@ export function CheckField({
   onChange: (value: boolean) => void;
   disabled?: boolean;
 }) {
+  if (disabled)
+    return (
+      <p className="text-sm">
+        <span className="text-muted-foreground">{label}: </span>
+        {checked ? 'Yes' : 'No'}
+      </p>
+    );
   return (
     <label className="flex items-center gap-2 text-sm">
       <input
@@ -124,7 +163,6 @@ export function CheckField({
         className="accent-primary h-4 w-4"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        disabled={disabled}
       />
       {label}
     </label>
@@ -150,19 +188,25 @@ export function SelectField<T extends string>({
       <Label htmlFor={id} className="text-xs">
         {label}
       </Label>
-      <select
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value as T)}
-        disabled={disabled}
-        className="border-input bg-background focus-visible:ring-ring h-8 rounded-md border px-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+      {disabled ? (
+        <ReadValue
+          id={id}
+          value={options.find((o) => o.value === value)?.label ?? value}
+        />
+      ) : (
+        <select
+          id={id}
+          value={value}
+          onChange={(e) => onChange(e.target.value as T)}
+          className="border-input bg-background focus-visible:ring-ring h-8 rounded-md border px-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
+        >
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      )}
     </div>
   );
 }
