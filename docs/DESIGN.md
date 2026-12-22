@@ -38,7 +38,7 @@ Inter (variable, SIL OFL 1.1) for the interface, including clause numbers, ratin
 | mono | 13 / 20 | 450 | Clause numbers, S/O/D, ids |
 
 ## Colour
-All raw colours live in `apps/web/styles/tokens.css`. The shadcn variables are aliases of the `--qp-*` tokens (`shadcn-ui.css`), and Tailwind exposes the status, Action Priority and heat-map colours (`bg-ap-high-bg text-ap-high`, `text-success`, `bg-seq-3`, ...). `scripts/check_colors.py` fails on hex values, colour functions and Tailwind palette utilities anywhere else (C.5). Status: shared primitives are clean; the page-level hits (106 lines) are the screens being redesigned, and the check joins CI when they reach zero.
+All raw colours live in `apps/web/styles/tokens.css`. The shadcn variables are aliases of the `--qp-*` tokens (`shadcn-ui.css`), and Tailwind exposes the status, Action Priority and heat-map colours (`bg-ap-high-bg text-ap-high`, `text-success`, `bg-seq-3`, ...). `scripts/check_colors.py` fails on hex values, colour functions and Tailwind palette utilities anywhere else (C.5). It reports zero and runs in pre-commit and CI.
 
 - Neutral ramp: warm grey, `--qp-n0` to `--qp-n950`. Background `--qp-bg` (n25), surfaces white, borders `--qp-border`.
 - One accent: `--qp-accent` #2550C4 (light) / #7A9CF0 (dark) for primary actions, links, focus and selection.
@@ -160,3 +160,37 @@ Round 4 cross-cutting fixes: the bar glyph means criticality or clearance only; 
 Declined in round 4, with the reason:
 - Marking verified root causes on the Ishikawa diagram: causes are free text with no verified flag, and matching them to the 5-Why answers by text would mark the wrong bone. It needs a schema field, listed in docs/AUDIT.md under open issues.
 - Accept or dismiss on insights: an insight changes nothing until someone acts on it, and Delete already dismisses one. A workflow state would add a table for no decision the app takes.
+
+| Date | Screen | Reviewer | Score | Findings | Fixes |
+|---|---|---|---|---|---|
+| 2026-12-22 | Cockpit | Independent (round 4) | 7 | Heat-map below the fold; AP bars repeat the action table | Round 5 |
+| 2026-12-22 | Chat | Independent (round 4) | 7 | Citation reads as a locator, not a section; chips too small; narrow column; no way to reuse an answer | Round 5 |
+| 2026-12-22 | PFMEA list | Independent (round 4) | 7 | AP mix bar adds nothing; "Rows" is not the user's word; footer repeats the summary | Round 5 |
+| 2026-12-22 | PFMEA grid | Independent (round 4) | 7 | AP as a word, not the H, M, L letter the brief asks for; title misaligned with the sidebar trigger | Round 5 |
+| 2026-12-22 | PFMEA grid, step 6 | Independent (round 4) | 5 | Sticky-column bleed; no action results or revised AP; whole grid scrolls sideways | Round 5 |
+| 2026-12-22 | 8D list | Independent (round 4) | 8 | Status words differ from the cockpit | Round 5 |
+| 2026-12-22 | 8D root cause | Independent (round 4) | 7 | Root-cause marker weak; no per-step remove; verification field without context | Round 5 |
+| 2026-12-22 | 8D Ishikawa | Independent (round 4) | 7 | Bones as heavy as the spine; labels crowd | Round 5 |
+| 2026-12-22 | Audit programme | Independent (round 4) | 8 | Processes not ordered by risk | Round 5 |
+| 2026-12-22 | Document check | Independent (round 4) | 7 | Assessments truncated; "P4" passage labels; zero counts in plain text | Round 5 |
+| 2026-12-22 | Documents | Independent (round 4) | 7 | Edit hidden until hover; review status on a second line | Round 5 |
+| 2026-12-22 | Users | Independent (round 4) | 7 | No visible change control; role not sortable | Round 5 |
+| 2026-12-22 | Audit trail | Independent (round 4) | 8 | 8D references not linked; no export | Round 5 |
+| 2026-12-22 | Insights | Independent (round 4) | 6 | American spelling; generic recommendations; a cited record that does not show the theme; chips do not read as links | Round 5 |
+| 2026-12-22 | SharePoint | Independent (round 4) | 7 | Not in the navigation; missing settings not named one by one | Round 5 |
+| 2026-12-22 | Model settings | Independent (round 4) | 7 | "7.5B" parameter count in the model label; disabled buttons styled differently | Round 5 |
+
+Round 5 fixes (commits 4757b1f to fd1dc70), screen by screen:
+- PFMEA grid: a step-view control (All steps, Failure analysis, Risk analysis, Optimisation) hides the other AIAG-VDA groups, so the optimisation view fits 1920 px with no sideways scroll; the action result columns (action taken, completion date, revised S, O, D and the revised AP computed by the same function as the AP) are added to the grid and to the Excel export; overdue target dates are marked. AP is the letter H, M or L in a pill again, with "Action Priority High" for screen readers, as the brief requires. The page title sits under the sidebar trigger, aligned with the content.
+- Action status in the grid uses the five AIAG-VDA values as they are (open, decision pending, implementation pending, completed, not implemented); open and not implemented are neutral, so colour marks only what needs a decision, what is under way and what is done.
+- Cockpit: an "Actions by owner" table (open, overdue, oldest overdue) replaces the AP bars, and the heat-map moves into the first screen.
+- PFMEA list: failure chains and open actions in the summary; no AP mix bar or footer.
+- Chat: citations name the section ("section 7.1.5 Monitoring and measuring resources"); larger chips with a focus ring; a wider answer column; "Copy with sources".
+- 8D root cause: each why has its own remove control; the last answer has a strong left rule and a "Root cause" label; verification has a heading and a sentence on what counts as evidence. Ishikawa bones are 1 px against a 1.5 px spine, spaced further apart.
+- Audit programme: processes ordered by risk with a risk tag.
+- Document check: full assessments, "Passage 4, section ..." labels, every count as a status pill.
+- Documents and Users: Edit and Change clearance always visible in a muted style; Role sortable.
+- Audit trail: an "Export CSV" action (admin only, formulas neutralised, at most 5,000 rows, itself recorded in the trail); 8D references in the details link to the report.
+- Insights: the prompt asks for British English and a recommendation that names the process, step, document or control to change; a cited record must share a content word with the theme, or it is dropped and the theme goes back for repair; linked chips carry an arrow and underline on hover.
+- SharePoint: in the admin navigation; step 2 lists each setting as set or missing.
+- Model settings: labels without parameter counts. Buttons: one disabled style (50 % opacity) for every variant.

@@ -21,6 +21,8 @@ const CHAT_QUESTION =
 const ANSWER_TIMEOUT_MS = 2 * 60 * 1000;
 /** The document check asks the local model about four requirements. */
 const CHECK_TIMEOUT_MS = 4 * 60 * 1000;
+/** Insights: one model call over every record, plus at most one repair. */
+const DRAFT_TIMEOUT_MS = 4 * 60 * 1000;
 
 test.use({ video: 'off' });
 
@@ -71,16 +73,7 @@ test('capture key screens', async ({ page }) => {
   await page.getByRole('link', { name: 'HSG-100 housing line' }).click();
   await page.waitForURL('**/home/pfmea/**');
   await shot(page, 'pfmea-grid');
-  // Bring the first optimisation column next to the sticky process step,
-  // whose width the grid declares as its scroll padding.
-  await page
-    .getByRole('columnheader', { name: 'Prevention action' })
-    .evaluate((th) => {
-      const grid = th.closest('table')!.parentElement!;
-      grid.scrollLeft =
-        (th as HTMLElement).offsetLeft -
-        parseFloat(getComputedStyle(grid).scrollPaddingLeft);
-    });
+  await page.getByRole('button', { name: 'Optimisation', exact: true }).click();
   await shot(page, 'pfmea-grid-optimization');
 
   await page.goto('/home/verify');
@@ -129,11 +122,27 @@ test('capture key screens', async ({ page }) => {
     ['/home/admin/documents', 'admin-documents'],
     ['/home/admin/users', 'admin-users'],
     ['/home/admin/audit', 'admin-audit-trail'],
-    ['/home/admin/insights', 'admin-insights'],
     ['/home/admin/sharepoint', 'admin-sharepoint'],
     ['/home/admin/settings', 'admin-settings'],
   ] as const) {
     await page.goto(path);
     await shot(page, name);
   }
+
+  // Insights are drafted by the local model and are not part of the seed:
+  // clear earlier drafts so the capture shows one run of the current prompt.
+  const listed = await page.request.get('/api/qms/insights');
+  expect(listed.ok()).toBe(true);
+  const { insights } = (await listed.json()) as { insights: { id: string }[] };
+  for (const { id } of insights) {
+    const removed = await page.request.delete(`/api/qms/insights?id=${id}`);
+    expect(removed.ok()).toBe(true);
+  }
+  await page.goto('/home/admin/insights');
+  await settle(page);
+  await page.getByRole('button', { name: 'Draft insights' }).click();
+  await expect(page.getByText(/^Read \d+ 8D report/)).toBeVisible({
+    timeout: DRAFT_TIMEOUT_MS,
+  });
+  await shot(page, 'admin-insights');
 });
