@@ -9,11 +9,83 @@
  *   level (the passage belongs to an evidence document).
  * - Grounded hit: an expected answer cites at least one passage containing
  *   the gold evidence.
+ * - Sentence support (lexical proxy): a sentence with citations is supported
+ *   when at least SUPPORT_THRESHOLD of its content words occur in the passages
+ *   it cites. The gold set names one evidence passage per question, so the
+ *   precision figures above are lower bounds; this proxy also credits a
+ *   correct citation of another passage, and catches sentences whose words
+ *   are not in the cited text.
  */
 import { extractCitations, isAbstention } from '@kit/llm/prompts';
 
 import { type GoldQuestion } from './gold';
 import { type RetrievedChunk, isRelevantChunk, isRelevantDocument, mean } from './metrics';
+
+/** Share of a sentence's content words that must occur in its cited passages. */
+export const SUPPORT_THRESHOLD = 0.6;
+/** Words shorter than this, and stop words, are not content words. */
+const MIN_CONTENT_WORD = 3;
+const STOP_WORDS = new Set(
+  'the and for are but not you all any can had her was one our out has have this that with from they will what when your their which there been than then them these those into must shall should would could also each such only other more most some very'.split(' '),
+);
+
+const SUFFIXES = ['ing', 'ed', 'es', 's'] as const;
+
+/** Crude suffix stripping so "reviewed" matches "review"; keeps at least MIN_CONTENT_WORD letters. */
+export function stem(word: string): string {
+  if (/\d/.test(word)) return word;
+  for (const suffix of SUFFIXES) {
+    if (word.endsWith(suffix) && word.length - suffix.length >= MIN_CONTENT_WORD) return word.slice(0, -suffix.length);
+  }
+  return word;
+}
+
+/**
+ * Lower-cased, stemmed content words of a text, without punctuation, citation
+ * labels or stop words. Tokens with a digit always count: numbers carry the facts.
+ */
+export function contentWords(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/\[s\d+\]/g, ' ')
+    .split(/[^a-z0-9.%-]+/)
+    .map((w) => w.replace(/^[.%-]+|[.%-]+$/g, ''))
+    .filter((w) => /\d/.test(w) || (w.length >= MIN_CONTENT_WORD && !STOP_WORDS.has(w)))
+    .map(stem);
+}
+
+/** Sentences of an answer: split after . ! ? or a line break, list markers removed. */
+export function sentences(answer: string): string[] {
+  return answer
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((t) => t.replace(/^\s*(?:[-*]|\d+[.)])\s+/, '').trim())
+    .filter((t) => contentWords(t).length > 0);
+}
+
+export interface SentenceSupport {
+  /** Sentences with at least one valid citation. */
+  cited: number;
+  /** Cited sentences whose content words are mostly in the cited passages. */
+  supported: number;
+  /** Sentences with content but no citation. */
+  uncited: number;
+}
+
+export function sentenceSupport(answer: string, passages: RetrievedChunk[]): SentenceSupport {
+  const result: SentenceSupport = { cited: 0, supported: 0, uncited: 0 };
+  for (const sentence of sentences(answer)) {
+    const { cited } = extractCitations(sentence, passages.length);
+    if (cited.length === 0) {
+      result.uncited++;
+      continue;
+    }
+    result.cited++;
+    const source = new Set(contentWords(cited.map((i) => passages[i]!.content).join(' ')));
+    const words = contentWords(sentence);
+    if (words.filter((w) => source.has(w)).length / words.length >= SUPPORT_THRESHOLD) result.supported++;
+  }
+  return result;
+}
 
 export interface AnswerRecord {
   id: string;
@@ -30,6 +102,8 @@ export interface AnswerRecord {
   citedPassageHits: number;
   citedDocumentHits: number;
   invalidCitations: number;
+  /** Sentence-level support of the answer (zero counts for an abstention). */
+  support: SentenceSupport;
   retrievalMs: number;
   /** Model time to first token; null when the model was not called. */
   timeToFirstTokenMs: number | null;
@@ -50,7 +124,7 @@ export interface ScoreInput {
 
 export function scoreAnswer(input: ScoreInput): Pick<
   AnswerRecord,
-  'abstained' | 'evidenceInContext' | 'cited' | 'citedPassageHits' | 'citedDocumentHits' | 'invalidCitations'
+  'abstained' | 'evidenceInContext' | 'cited' | 'citedPassageHits' | 'citedDocumentHits' | 'invalidCitations' | 'support'
 > {
   const { question, answer, passages } = input;
   const abstained = isAbstention(answer);
@@ -63,6 +137,7 @@ export function scoreAnswer(input: ScoreInput): Pick<
     citedPassageHits: citedPassages.filter((p) => isRelevantChunk(question, p)).length,
     citedDocumentHits: citedPassages.filter((p) => isRelevantDocument(question, p)).length,
     invalidCitations: abstained ? 0 : invalid.length,
+    support: abstained ? { cited: 0, supported: 0, uncited: 0 } : sentenceSupport(answer, passages),
   };
 }
 
@@ -83,6 +158,10 @@ export interface AnswerSummary {
   /** Same, among expected records whose prompt contained the evidence (isolates the model from retrieval). */
   groundedHitRateGivenEvidence: number;
   invalidCitations: number;
+  /** Cited sentences supported by their passages (lexical proxy), over all answered records. */
+  supportedSentenceRate: number;
+  /** Sentences without a citation, over all sentences of answered records. */
+  uncitedSentenceRate: number;
   latencyMs: {
     retrievalP50: number;
     timeToFirstTokenP50: number;
@@ -123,6 +202,8 @@ export function summarizeAnswers(records: AnswerRecord[]): AnswerSummary {
     groundedHitRate: ratio(expected.filter((r) => !r.abstained && r.citedPassageHits > 0).length, expected.length),
     groundedHitRateGivenEvidence: ratio(withEvidence.filter((r) => !r.abstained && r.citedPassageHits > 0).length, withEvidence.length),
     invalidCitations: sum(answered, (r) => r.invalidCitations),
+    supportedSentenceRate: ratio(sum(answered, (r) => r.support.supported), sum(answered, (r) => r.support.cited)),
+    uncitedSentenceRate: ratio(sum(answered, (r) => r.support.uncited), sum(answered, (r) => r.support.cited + r.support.uncited)),
     latencyMs: {
       retrievalP50: percentile(records.map((r) => r.retrievalMs), 0.5),
       timeToFirstTokenP50: percentile(modelCalls.map((r) => r.timeToFirstTokenMs!), 0.5),
