@@ -17,7 +17,8 @@
     "./ap-table-loader": "./src/ap-table-loader.ts",
     "./pfmea-generation": "./src/pfmea-generation.ts",
     "./requirements": "./src/requirements.ts",
-    "./audit-program": "./src/audit-program.ts"
+    "./audit-program": "./src/audit-program.ts",
+    "./verification": "./src/verification.ts"
   },
   "devDependencies": {
     "@kit/eslint-config": "workspace:*",

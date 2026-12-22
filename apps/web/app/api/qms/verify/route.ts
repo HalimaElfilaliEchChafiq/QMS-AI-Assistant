@@ -1,175 +1,105 @@
 /**
- * -------------------------------------------------------
- * API Route: Document Verify Mode (F3)
+ * GET  /api/qms/verify  Requirements that a document can be verified against.
+ * POST /api/qms/verify  Check an uploaded procedure against selected clauses.
  *
- * POST /api/qms/verify
- *
- * Upload a document temporarily, extract its text, and
- * audit it against QMS rules found via hybrid search.
- * The uploaded document is NOT ingested permanently.
- * -------------------------------------------------------
+ * The file is read in memory and never stored. The result is a gap list:
+ * for each requirement, met / partial / missing / needs-review with the
+ * quoted passage. Evidence quotes are checked word for word by
+ * @kit/quality/verification, so a model cannot cite text that is not there.
  */
-
 import { NextRequest, NextResponse } from 'next/server';
 
-import { createLLMProvider } from '@kit/llm/client';
-import { createHybridSearch } from '@kit/ingestion/hybrid-search';
-import { extractTextFromBuffer } from '@kit/ingestion/text-extractor';
+import { z } from 'zod';
 
+import { UnsupportedFormatError, extractTextFromBuffer } from '@kit/ingestion/text-extractor';
+import { createLLMProvider } from '@kit/llm/client';
+import { ProviderConfigError, ProviderHttpError, ProviderNetworkError } from '@kit/llm/providers';
+import { type Requirement, StandardSchema, findRequirement, inScope, requirementsFor } from '@kit/quality/requirements';
+import { verifyDocument } from '@kit/quality/verification';
+import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
-const SUPPORTED_EXTENSIONS = ['.pdf', '.docx', '.txt', '.md'];
+/** One model call per clause (two with repair): keep a request within about a minute locally. */
+const MAX_CLAUSES = 12;
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
-// ---------------------------------------------------------------------------
-// POST /api/qms/verify
-// ---------------------------------------------------------------------------
+const formSchema = z.object({
+  standard: StandardSchema.default('IATF16949'),
+  clauses: z
+    .string()
+    .transform((s) => [...new Set(s.split(',').map((c) => c.trim()).filter(Boolean))])
+    .pipe(z.array(z.string()).min(1, 'Select at least one clause.').max(MAX_CLAUSES, `Select at most ${MAX_CLAUSES} clauses.`)),
+});
+
+async function currentUser() {
+  const supabase = getSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user;
+}
+
+export async function GET() {
+  if (!(await currentUser())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const requirements = requirementsFor('IATF16949').map(({ standard, clause, title, summary }) => ({ standard, clause, title, summary }));
+  return NextResponse.json({ requirements, maxClauses: MAX_CLAUSES });
+}
+
 export async function POST(request: NextRequest) {
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const formData = await request.formData();
+  const file = formData.get('file');
+  if (!(file instanceof File) || file.size === 0) {
+    return NextResponse.json({ error: 'Attach the procedure to verify.' }, { status: 400 });
+  }
+  if (file.size > MAX_FILE_BYTES) {
+    return NextResponse.json({ error: 'The file is larger than 10 MB.' }, { status: 400 });
+  }
+  const parsed = formSchema.safeParse({ standard: formData.get('standard') ?? undefined, clauses: formData.get('clauses') ?? '' });
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request.' }, { status: 400 });
+  }
+
+  const { standard, clauses } = parsed.data;
+  const requirements: Requirement[] = [];
+  for (const clause of clauses) {
+    const requirement = findRequirement(clause);
+    if (!requirement || !inScope(requirement, standard)) {
+      return NextResponse.json({ error: `Clause ${clause} is not a ${standard} requirement of the catalogue.` }, { status: 400 });
+    }
+    requirements.push(requirement);
+  }
+
+  let text: string;
   try {
-    const supabase = getSupabaseServerClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+    ({ text } = await extractTextFromBuffer(Buffer.from(await file.arrayBuffer()), file.name));
+  } catch (error) {
+    if (error instanceof UnsupportedFormatError) return NextResponse.json({ error: error.message }, { status: 400 });
+    throw error;
+  }
+  if (!text.trim()) {
+    return NextResponse.json({ error: 'No text could be extracted from the file. Scanned PDFs need OCR first.' }, { status: 400 });
+  }
 
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const formData = await request.formData();
-    const file = formData.get('file') as File | null;
-
-    if (!file || file.size === 0) {
-      return NextResponse.json(
-        { error: 'A document file is required' },
-        { status: 400 },
-      );
-    }
-
-    // Validate extension
-    const fileName = file.name;
-    const ext = '.' + fileName.split('.').pop()?.toLowerCase();
-    if (!SUPPORTED_EXTENSIONS.includes(ext)) {
-      return NextResponse.json(
-        {
-          error: `Unsupported file type. Allowed: ${SUPPORTED_EXTENSIONS.join(', ')}`,
-        },
-        { status: 400 },
-      );
-    }
-
-    // 1. Extract text from the uploaded file (in-memory, NOT persisted)
-    const fileBuffer = Buffer.from(await file.arrayBuffer());
-    const { text: documentText } = await extractTextFromBuffer(
-      fileBuffer,
-      fileName,
-    );
-
-    if (!documentText.trim()) {
-      return NextResponse.json(
-        { error: 'Could not extract text from the uploaded document' },
-        { status: 400 },
-      );
-    }
-
-    // 2. Search for relevant QMS rules/procedures in the user's authorized scope
-    const search = createHybridSearch(supabase);
-    const searchQuery = `QMS quality management procedure rules requirements compliance ${documentText.slice(0, 200)}`;
-    const searchResults = await search.search(searchQuery, undefined, {
-      limit: 8,
-      similarityThreshold: 0.15,
-    });
-
-    // 3. Build audit-focused prompt
-    const referenceContext =
-      searchResults.length > 0
-        ? searchResults
-            .map(
-              (r, i) =>
-                `### Reference ${i + 1}: ${r.document.title} (${r.document.docType || 'N/A'})\n${r.content}`,
-            )
-            .join('\n\n')
-        : 'No QMS reference documents were found in your authorized scope.';
-
-    const systemPrompt = `You are a QMS (Quality Management System) compliance auditor.
-
-## Task
-Audit the uploaded document against the QMS rules and procedures found in the reference document base. Identify:
-1. **Missing fields or sections** that should be present according to QMS standards
-2. **Inconsistencies** between the document and QMS procedures
-3. **Non-conformities** or deviations from established rules
-4. **Recommendations** for bringing the document into compliance
-
-## QMS Reference Documents
-${referenceContext}
-
-## Output Format
-Provide a structured audit report with the following sections:
-
-### Compliance summary
-A brief overall assessment (Compliant / Partially Compliant / Non-Compliant)
-
-### Findings
-For each finding, include:
-- **Finding #N**: [Title]
-- **Type**: Missing Field | Inconsistency | Non-Conformity
-- **Severity**: High | Medium | Low
-- **Description**: What was found
-- **Reference**: Which QMS procedure/rule applies
-- **Recommendation**: What action to take
-
-### Compliant areas
-List areas where the document meets QMS requirements.
-
-## IMPORTANT
-- Only compare against the provided reference documents. Do NOT invent rules not present in the references.
-- If no reference documents were found, state that verification cannot be fully performed without a QMS reference base.`;
-
-    const userPrompt = `Please audit the following document for QMS compliance:
-
-**Document name:** ${fileName}
-
-**Document content:**
-${documentText.slice(0, 8000)}${documentText.length > 8000 ? '\n\n[... document truncated for analysis ...]' : ''}`;
-
-    // 4. Call LLM
+  const logger = await getLogger();
+  try {
     const llm = await createLLMProvider();
-    const llmResponse = await llm.chat([
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userPrompt },
-    ]);
+    const result = await verifyDocument(llm, text, requirements, request.signal);
 
-    // 5. Audit trail (document NOT stored)
-    const adminClient = getSupabaseServerAdminClient();
-    adminClient
+    await getSupabaseServerAdminClient()
       .from('audit_trail')
-      .insert({
-        user_id: user.id,
-        action: 'verify_document',
-        query: `Verify: ${fileName}`,
-      })
-      .then(() => {});
+      .insert({ user_id: user.id, action: 'verify_document', query: `Verify ${file.name} against ${clauses.join(', ')}` });
 
-    // 6. Return findings (document is NOT persisted)
-    const referencedDocs = searchResults.map((r) => ({
-      documentId: r.documentId,
-      title: r.document.title,
-      docType: r.document.docType,
-      criticality: r.document.criticality,
-    }));
-
-    return NextResponse.json({
-      success: true,
-      fileName,
-      analysis: llmResponse.content,
-      referencedDocuments: referencedDocs,
-      documentPersisted: false,
-    });
-  } catch (err) {
-    console.error('[API /api/qms/verify POST] Error:', err);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 },
-    );
+    return NextResponse.json({ fileName: file.name, standard, model: llm.model, ...result, documentPersisted: false });
+  } catch (error) {
+    if (error instanceof ProviderConfigError || error instanceof ProviderHttpError || error instanceof ProviderNetworkError) {
+      logger.warn({ error: error.message }, 'Verification model unavailable');
+      return NextResponse.json({ error: `The language model is unavailable: ${error.message}` }, { status: 503 });
+    }
+    logger.error({ error }, 'Document verification failed');
+    return NextResponse.json({ error: 'Verification failed.' }, { status: 500 });
   }
 }
