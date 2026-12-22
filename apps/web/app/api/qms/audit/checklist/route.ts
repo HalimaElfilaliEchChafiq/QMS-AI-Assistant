@@ -14,6 +14,7 @@ import { createHybridSearch } from '@kit/ingestion/hybrid-search';
 
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
+import { getLogger } from '@kit/shared/logger';
 
 const VALID_STANDARDS = ['ISO9001', 'IATF16949'] as const;
 
@@ -186,7 +187,7 @@ Please provide a complete, structured audit checklist.`;
       },
     });
   } catch (err) {
-    console.error('[API /api/qms/audit/checklist POST] Error:', err);
+    (await getLogger()).error({ err }, 'Generating the audit checklist failed');
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 },
@@ -236,7 +237,7 @@ export async function GET() {
 
     return NextResponse.json({ checklists: data || [] });
   } catch (err) {
-    console.error('[API /api/qms/audit/checklist GET] Error:', err);
+    (await getLogger()).error({ err }, 'Listing audit checklists failed');
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 },

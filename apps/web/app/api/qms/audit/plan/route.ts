@@ -13,6 +13,7 @@ import { createLLMProvider } from '@kit/llm/client';
 
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
+import { getLogger } from '@kit/shared/logger';
 
 // ---------------------------------------------------------------------------
 // POST /api/qms/audit/plan
@@ -177,7 +178,7 @@ ${checklistJson}
       },
     });
   } catch (err) {
-    console.error('[API /api/qms/audit/plan POST] Error:', err);
+    (await getLogger()).error({ err }, 'Generating the audit plan failed');
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 },
@@ -231,7 +232,7 @@ export async function GET() {
 
     return NextResponse.json({ plans: filtered || [] });
   } catch (err) {
-    console.error('[API /api/qms/audit/plan GET] Error:', err);
+    (await getLogger()).error({ err }, 'Listing audit plans failed');
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 },

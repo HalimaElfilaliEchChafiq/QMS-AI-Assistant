@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
+import { getLogger } from '@kit/shared/logger';
 
 // GET — List user's chat sessions
 export async function GET() {
@@ -34,7 +35,7 @@ export async function GET() {
 
     return NextResponse.json({ sessions: data });
   } catch (err) {
-    console.error('[API /api/chat/sessions GET] Error:', err);
+    (await getLogger()).error({ err }, 'Listing chat sessions failed');
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -67,7 +68,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ session: data }, { status: 201 });
   } catch (err) {
-    console.error('[API /api/chat/sessions POST] Error:', err);
+    (await getLogger()).error({ err }, 'Creating a chat session failed');
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -31,6 +31,7 @@ import { validatePfmeaRows } from '@kit/quality/pfmea';
 import { pfmeaWorkbook } from '@kit/quality/pfmea-export';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
+import { getLogger } from '@kit/shared/logger';
 
 const EXPORT_FORMAT_LABEL = { xlsx: 'Excel', docx: 'Word', pdf: 'PDF' } as const;
 
@@ -685,7 +686,7 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (err) {
-    console.error('[API /api/qms/export POST] Error:', err);
+    (await getLogger()).error({ err }, 'Exporting the report failed');
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 },

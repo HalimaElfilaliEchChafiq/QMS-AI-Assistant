@@ -25,6 +25,7 @@ import {
   type SearchFilters,
   type SearchOptions,
 } from '@kit/ingestion/hybrid-search';
+import { getLogger } from '@kit/shared/logger';
 
 // ---------------------------------------------------------------------------
 // Request validation schema (Zod)
@@ -139,7 +140,7 @@ export async function POST(request: NextRequest) {
       })),
     });
   } catch (err) {
-    console.error('[API /api/search] Error:', err);
+    (await getLogger()).error({ err }, 'Search failed');
 
     // Return 500 only for truly unexpected errors
     // Filter mismatches should return empty results, not 500

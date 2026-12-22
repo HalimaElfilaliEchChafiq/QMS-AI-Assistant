@@ -161,10 +161,12 @@ export async function POST(request: NextRequest) {
     const guardPassed = abstention.answer;
     const confidenceResult = { level: confidenceFromDecision(abstention), score: abstention.probability };
 
-    // 8. Gather memory
+    // 8. Gather memory (best effort: failures are logged, the answer goes on without it)
+    const logger = await getLogger();
+    const memoryWarn = (msg: string, err: unknown) => logger.warn({ err, sessionId }, msg);
     const [episodicMemory, semanticFacts] = await Promise.all([
-      getEpisodicMemory(adminClient, sessionId),
-      getSemanticMemory(adminClient, user.id),
+      getEpisodicMemory(adminClient, sessionId, undefined, memoryWarn),
+      getSemanticMemory(adminClient, user.id, undefined, memoryWarn),
     ]);
 
     // 9. Build system prompt
@@ -216,7 +218,7 @@ export async function POST(request: NextRequest) {
         })
         .then(() => { });
 
-      extractAndStoreSemanticFacts(adminClient, user.id, message, content).catch(() => { });
+      void extractAndStoreSemanticFacts(adminClient, user.id, message, content, memoryWarn);
       return assistantMsg;
     };
 
@@ -262,7 +264,7 @@ export async function POST(request: NextRequest) {
             send({ event: 'done', data: { id: stored?.id ?? null, createdAt: stored?.created_at ?? null } });
           } catch (err) {
             if (!request.signal.aborted && !cancelled) {
-              console.error('[API /api/chat] Stream error:', err);
+              (await getLogger()).error({ err }, 'Streaming the chat answer failed');
               send({ event: 'error', data: { message: 'The answer could not be completed. Try again.' } });
             }
           } finally {
@@ -293,7 +295,7 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (err) {
-    console.error('[API /api/chat] Error:', err);
+    (await getLogger()).error({ err }, 'Answering the chat message failed');
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 },

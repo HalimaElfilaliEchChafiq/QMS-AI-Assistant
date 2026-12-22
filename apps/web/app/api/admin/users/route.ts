@@ -11,6 +11,7 @@ import { NextResponse } from 'next/server';
 
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
+import { getLogger } from '@kit/shared/logger';
 
 async function verifyAdmin() {
   const userClient = getSupabaseServerClient();
@@ -53,7 +54,7 @@ export async function GET() {
 
     return NextResponse.json({ users: data, currentUserId: user.id });
   } catch (err) {
-    console.error('[API /api/admin/users GET] Error:', err);
+    (await getLogger()).error({ err }, 'Listing users failed');
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 },

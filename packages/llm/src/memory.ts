@@ -13,6 +13,15 @@ import { type SupabaseClient } from '@supabase/supabase-js';
 
 import { type ChatMessage, createLLMProvider } from './client';
 
+/**
+ * Where non-fatal memory failures are reported. Memory is best effort: a failure
+ * degrades the answer (no history, no facts) but never fails the request. The app
+ * passes its structured logger; the default drops the report.
+ */
+export type MemoryWarn = (message: string, error: unknown) => void;
+
+const ignore: MemoryWarn = () => undefined;
+
 // ---------------------------------------------------------------------------
 // Configuration
 // ---------------------------------------------------------------------------
@@ -61,6 +70,7 @@ export async function getEpisodicMemory(
   supabase: SupabaseClient,
   sessionId: string,
   limit?: number,
+  warn: MemoryWarn = ignore,
 ): Promise<EpisodicMemory> {
   const k = limit ?? MEMORY_CONFIG.episodicMessageCount;
 
@@ -72,7 +82,7 @@ export async function getEpisodicMemory(
     .limit(k);
 
   if (error) {
-    console.error('[Memory:Episodic] Error fetching messages:', error);
+    warn('Episodic memory: fetching messages failed', error);
     return { messages: [] };
   }
 
@@ -98,6 +108,7 @@ export async function getSemanticMemory(
   supabase: SupabaseClient,
   userId: string,
   limit?: number,
+  warn: MemoryWarn = ignore,
 ): Promise<SemanticFact[]> {
   const maxFacts = limit ?? MEMORY_CONFIG.maxSemanticFacts;
 
@@ -109,7 +120,7 @@ export async function getSemanticMemory(
     .limit(maxFacts);
 
   if (error) {
-    console.error('[Memory:Semantic] Error fetching facts:', error);
+    warn('Semantic memory: fetching facts failed', error);
     return [];
   }
 
@@ -130,6 +141,7 @@ export async function extractAndStoreSemanticFacts(
   userId: string,
   userMessage: string,
   assistantResponse: string,
+  warn: MemoryWarn = ignore,
 ): Promise<void> {
   try {
     const llm = await createLLMProvider();
@@ -197,8 +209,8 @@ EXTRACTED FACTS (JSON array only):`;
       await supabase.from('memory_semantic').insert(newFacts);
     }
   } catch (err) {
-    // Non-critical: log and continue
-    console.error('[Memory:Semantic] Extraction failed:', err);
+    // Non-critical: report and continue
+    warn('Semantic memory: fact extraction failed', err);
   }
 }
 

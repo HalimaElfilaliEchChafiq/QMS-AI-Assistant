@@ -46,6 +46,7 @@ export function getI18nSettings(
   let lng = language ?? defaultLanguage;
 
   if (!languages.includes(lng)) {
+    // This module also runs in the browser, where the server logger is not available.
     console.warn(
       `Language "${lng}" is not supported. Falling back to "${defaultLanguage}"`,
     );

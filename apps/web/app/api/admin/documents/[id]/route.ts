@@ -10,6 +10,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 
+import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
@@ -99,7 +100,7 @@ export async function PATCH(
 
     return NextResponse.json({ success: true, document: data });
   } catch (err) {
-    console.error('[API /api/admin/documents/[id]] Error:', err);
+    (await getLogger()).error({ err }, 'Updating document metadata failed');
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 },

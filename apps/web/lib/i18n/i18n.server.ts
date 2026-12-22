@@ -6,6 +6,7 @@ import {
   initializeServerI18n,
   parseAcceptLanguageHeader,
 } from '@kit/i18n/server';
+import { getLogger } from '@kit/shared/logger';
 
 import featuresFlagConfig from '~/config/feature-flags.config';
 import {
@@ -71,9 +72,7 @@ function getLanguageOrFallback(language: string | undefined) {
   let selectedLanguage = language;
 
   if (!languages.includes(language ?? '')) {
-    console.warn(
-      `Language "${language}" is not supported. Falling back to "${languages[0]}"`,
-    );
+    void getLogger().then((logger) => logger.warn({ language, fallback: languages[0] }, 'Unsupported language; using the fallback'));
 
     selectedLanguage = languages[0];
   }
