@@ -7,6 +7,11 @@ export default [
         {
           paths: [
             {
+              name: '@radix-ui/react-icons',
+              message:
+                'Use lucide-react: the product uses one icon set (docs/DESIGN.md).',
+            },
+            {
               name: '@kit/supabase/database',
               importNames: ['Database'],
               message:

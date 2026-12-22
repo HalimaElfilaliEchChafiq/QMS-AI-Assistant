@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 
-import { CheckCircledIcon } from '@radix-ui/react-icons';
+import { CircleCheck } from 'lucide-react';
 
 import { useSignUpWithEmailAndPassword } from '@kit/supabase/hooks/use-sign-up-with-email-password';
 import { Alert, AlertDescription, AlertTitle } from '@kit/ui/alert';
@@ -91,7 +91,7 @@ export function EmailPasswordSignUpContainer({
 function SuccessAlert() {
   return (
     <Alert variant={'success'}>
-      <CheckCircledIcon className={'w-4'} />
+      <CircleCheck className={'w-4'} />
 
       <AlertTitle>
         <Trans i18nKey={'auth:emailConfirmationAlertHeading'} />

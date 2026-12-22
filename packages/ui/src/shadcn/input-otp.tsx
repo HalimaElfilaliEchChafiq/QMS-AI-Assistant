@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 
-import { DashIcon } from '@radix-ui/react-icons';
+import { Minus } from 'lucide-react';
 import { OTPInput, OTPInputContext } from 'input-otp';
 
 import { cn } from '../lib/utils';
@@ -66,7 +66,7 @@ const InputOTPSeparator: React.FC<React.ComponentPropsWithoutRef<'div'>> = ({
   ...props
 }) => (
   <div role="separator" {...props}>
-    <DashIcon />
+    <Minus className="h-4 w-4" />
   </div>
 );
 InputOTPSeparator.displayName = 'InputOTPSeparator';
