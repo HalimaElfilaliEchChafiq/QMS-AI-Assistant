@@ -1,5 +1,6 @@
 /**
- * GET  /api/admin/embeddings/reindex  Registered models, the active one, and recent jobs.
+ * GET  /api/admin/embeddings/reindex  Registered models, the active one, recent jobs, and
+ *      how many chunks are embedded with the active model.
  * POST /api/admin/embeddings/reindex  Optionally queue a switch to another model
  *      ({ "targetModelId": "..." }), then run the re-index worker until the open
  *      job is done. The new model becomes active only when every chunk uses it.
@@ -39,7 +40,16 @@ export async function GET() {
     ]);
     if (models.error) throw models.error;
     if (jobs.error) throw jobs.error;
-    return NextResponse.json({ models: models.data, jobs: jobs.data });
+    const active = models.data.find((m) => m.is_active);
+    const [all, onActive] = await Promise.all([
+      db.from('document_chunks').select('id', { count: 'exact', head: true }),
+      active
+        ? db.from('document_chunks').select('id', { count: 'exact', head: true }).eq('embedding_model_id', active.id)
+        : Promise.resolve({ count: 0, error: null }),
+    ]);
+    if (all.error) throw all.error;
+    if (onActive.error) throw onActive.error;
+    return NextResponse.json({ models: models.data, jobs: jobs.data, chunks: { total: all.count ?? 0, onActiveModel: onActive.count ?? 0 } });
   } catch (error) {
     if (error instanceof AdminAuthError) return NextResponse.json({ error: error.message }, { status: error.status });
     return NextResponse.json({ error: 'Could not read the embedding registry' }, { status: 500 });

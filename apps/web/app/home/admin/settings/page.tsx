@@ -1,18 +1,17 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 
-import { Badge } from '@kit/ui/badge';
 import { Button } from '@kit/ui/button';
 import { Input } from '@kit/ui/input';
-import { Label } from '@kit/ui/label';
 import { PageBody, PageHeader } from '@kit/ui/page';
 import { Skeleton } from '@kit/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@kit/ui/tabs';
+import { cn } from '@kit/ui/utils';
 
-import type { LlmConfigInput } from '~/lib/llm-config.schema';
+import { ALLOWED_LOCAL_LLM_HOSTS, ALLOWED_LOCAL_LLM_PORTS } from '@kit/llm/url-allowlist';
 
-type Status = { kind: 'success' | 'error'; message: string } | null;
+import { StatusPill, humanise } from '~/components/quality/pills';
+import { type LlmConfigInput, llmConfigSchema } from '~/lib/llm-config.schema';
 
 const DEFAULT_CONFIG: LlmConfigInput = {
   deployment_mode: 'local',
@@ -23,262 +22,427 @@ const DEFAULT_CONFIG: LlmConfigInput = {
 };
 
 type CloudKeys = Record<LlmConfigInput['cloud_provider'], boolean>;
-const NO_KEYS: CloudKeys = {
-  openai: false,
-  openai_compatible: false,
-  anthropic: false,
-};
+const NO_KEYS: CloudKeys = { openai: false, openai_compatible: false, anthropic: false };
 
 /** The server variables each vendor needs; keys are never entered in the browser. */
 const KEY_HELP: Record<LlmConfigInput['cloud_provider'], string> = {
   openai: 'Set OPENAI_API_KEY in the server environment.',
-  openai_compatible:
-    'Set LLM_BASE_URL and LLM_API_KEY in the server environment.',
+  openai_compatible: 'Set LLM_BASE_URL and LLM_API_KEY in the server environment.',
   anthropic: 'Set ANTHROPIC_API_KEY in the server environment.',
 };
+
+const MODES: { value: LlmConfigInput['deployment_mode']; label: string; description: string }[] = [
+  { value: 'local', label: 'Local', description: 'Ollama on this machine. Documents and questions never leave it.' },
+  { value: 'cloud', label: 'Cloud', description: 'A hosted provider. Passages sent as context leave the machine.' },
+];
+
+interface InstalledModel {
+  name: string;
+  sizeBytes: number | null;
+  parameters: string | null;
+  quantization: string | null;
+}
+
+interface EmbeddingRegistry {
+  models: { id: string; provider: string; model: string; dimension: number; is_active: boolean }[];
+  jobs: { id: number; target_model_id: string; status: string; total_chunks: number | null; done_chunks: number | null; error: string | null; updated_at: string }[];
+  chunks: { total: number; onActiveModel: number };
+}
+
+type Connection = { kind: 'idle' } | { kind: 'checking' } | { kind: 'ok'; model: string; latencyMs: number } | { kind: 'error'; message: string };
+
+const GIB = 1024 ** 3;
+
+function pickSettings(row: Partial<Record<keyof LlmConfigInput, unknown>>): Partial<LlmConfigInput> {
+  const keys = Object.keys(llmConfigSchema.shape) as (keyof LlmConfigInput)[];
+  return Object.fromEntries(keys.filter((k) => row[k] != null).map((k) => [k, row[k]])) as Partial<LlmConfigInput>;
+}
 
 async function readError(res: Response): Promise<string> {
   const data = (await res.json().catch(() => ({}))) as { error?: string };
   return data.error ?? `Request failed with HTTP ${res.status}`;
 }
 
+function modelLabel(m: InstalledModel): string {
+  const facts = [m.parameters, m.quantization, m.sizeBytes ? `${(m.sizeBytes / GIB).toFixed(1)} GB` : null].filter(Boolean);
+  return facts.length ? `${m.name} (${facts.join(', ')})` : m.name;
+}
+
+function EmbeddingPanel() {
+  const [registry, setRegistry] = useState<EmbeddingRegistry | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [target, setTarget] = useState('');
+  const [running, setRunning] = useState(false);
+  const [runStatus, setRunStatus] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
+  const targetId = useId();
+
+  const refresh = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/embeddings/reindex');
+      if (!res.ok) throw new Error(await readError(res));
+      setRegistry((await res.json()) as EmbeddingRegistry);
+      setError(null);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'The embedding registry could not be read.');
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  async function reindex(targetModelId?: string) {
+    setRunning(true);
+    setRunStatus(null);
+    try {
+      const res = await fetch('/api/admin/embeddings/reindex', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(targetModelId ? { targetModelId } : {}),
+      });
+      setRunStatus(res.ok ? { kind: 'success', message: 'Re-index finished.' } : { kind: 'error', message: await readError(res) });
+    } catch {
+      setRunStatus({ kind: 'error', message: 'The server could not be reached.' });
+    } finally {
+      setRunning(false);
+      setTarget('');
+      void refresh();
+    }
+  }
+
+  const active = registry?.models.find((m) => m.is_active);
+  const others = registry?.models.filter((m) => !m.is_active) ?? [];
+  const openJob = registry?.jobs.find((j) => j.status !== 'done' && j.status !== 'failed');
+  const consistent = registry ? registry.chunks.total === registry.chunks.onActiveModel : false;
+
+  return (
+    <aside className="bg-surface self-start rounded-md border" aria-labelledby="embedding-title">
+      <header className="flex items-start justify-between gap-3 border-b px-4 py-3">
+        <div>
+          <h2 id="embedding-title" className="text-sm font-semibold">
+            Embedding model
+          </h2>
+          <p className="text-muted-foreground text-xs">Questions are always embedded with the model that built the index.</p>
+        </div>
+        {registry ? <StatusPill tone={consistent ? 'success' : 'warning'}>{consistent ? 'Index consistent' : 'Re-index needed'}</StatusPill> : null}
+      </header>
+      {error ? (
+        <div role="alert" className="grid gap-2 px-4 py-3">
+          <p className="text-danger text-sm">{error}</p>
+          <Button variant="outline" size="sm" className="justify-self-start" onClick={() => void refresh()}>
+            Retry
+          </Button>
+        </div>
+      ) : !registry ? (
+        <div className="grid gap-2 px-4 py-3" aria-busy="true">
+          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-5 w-64" />
+        </div>
+      ) : (
+        <>
+          <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2 px-4 py-3 text-sm">
+            <dt className="text-muted-foreground">Active model</dt>
+            <dd className="font-mono text-xs leading-5">{active ? active.model : 'None'}</dd>
+            <dt className="text-muted-foreground">Dimension</dt>
+            <dd className="tabular-nums">{active?.dimension ?? 'Not set'}</dd>
+            <dt className="text-muted-foreground">Passages</dt>
+            <dd className="tabular-nums">
+              {registry.chunks.onActiveModel} of {registry.chunks.total} on the active model
+            </dd>
+            <dt className="text-muted-foreground">Last job</dt>
+            <dd>
+              {openJob
+                ? `${humanise(openJob.status)}: ${openJob.done_chunks ?? 0} of ${openJob.total_chunks ?? 'unknown'} passages`
+                : registry.jobs[0]
+                  ? `${humanise(registry.jobs[0].status)}, ${registry.jobs[0].target_model_id}`
+                  : 'None run yet'}
+            </dd>
+          </dl>
+          <footer className="grid gap-2 border-t px-4 py-3">
+            {others.length > 0 ? (
+              <label className="grid gap-1 text-sm" htmlFor={targetId}>
+                <span className="font-medium">Switch model</span>
+                <span className="flex gap-2">
+                  <select
+                    id={targetId}
+                    value={target}
+                    onChange={(e) => setTarget(e.target.value)}
+                    className="bg-background focus-visible:ring-ring h-9 min-w-0 flex-1 rounded-md border px-2 font-mono text-xs focus-visible:ring-1 focus-visible:outline-hidden"
+                  >
+                    <option value="">Choose a registered model</option>
+                    {others.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.model} ({m.dimension}-d)
+                      </option>
+                    ))}
+                  </select>
+                  <Button size="sm" variant="outline" className="h-9" disabled={!target || running} onClick={() => void reindex(target)}>
+                    Switch and re-index
+                  </Button>
+                </span>
+              </label>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-3">
+              {!consistent || openJob ? (
+                <Button size="sm" variant="outline" disabled={running} onClick={() => void reindex()}>
+                  {running ? 'Re-indexing...' : 'Resume re-index'}
+                </Button>
+              ) : null}
+              {running ? <span className="text-muted-foreground text-xs">Large corpora take several minutes.</span> : null}
+              {runStatus ? (
+                <span role="status" className={runStatus.kind === 'success' ? 'text-success text-sm' : 'text-danger text-sm'}>
+                  {runStatus.message}
+                </span>
+              ) : null}
+            </div>
+          </footer>
+        </>
+      )}
+    </aside>
+  );
+}
+
 export default function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'save' | 'test' | null>(null);
-  const [status, setStatus] = useState<Status>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
+  const [connection, setConnection] = useState<Connection>({ kind: 'idle' });
   const [cloudKeys, setCloudKeys] = useState<CloudKeys>(NO_KEYS);
   const [config, setConfig] = useState<LlmConfigInput>(DEFAULT_CONFIG);
-  const ids = {
-    url: useId(),
-    model: useId(),
-    provider: useId(),
-    cloudModel: useId(),
-  };
+  const [installed, setInstalled] = useState<InstalledModel[] | null>(null);
+  const [installedError, setInstalledError] = useState<string | null>(null);
+  const ids = { url: useId(), model: useId(), provider: useId(), cloudModel: useId() };
 
   useEffect(() => {
     let cancelled = false;
     fetch('/api/admin/llm-config')
       .then(async (res) => {
         if (!res.ok) throw new Error(await readError(res));
-        return res.json() as Promise<
-          LlmConfigInput & { cloud_keys: CloudKeys }
-        >;
+        return res.json() as Promise<LlmConfigInput & { cloud_keys: CloudKeys }>;
       })
       .then(({ cloud_keys, ...rest }) => {
         if (cancelled) return;
-        setConfig({ ...DEFAULT_CONFIG, ...rest });
+        // The row also carries id and updated_at; the strict schema accepts only the settings.
+        const parsed = llmConfigSchema.safeParse({ ...DEFAULT_CONFIG, ...pickSettings(rest) });
+        setConfig(parsed.success ? parsed.data : DEFAULT_CONFIG);
         setCloudKeys(cloud_keys ?? NO_KEYS);
       })
-      .catch(
-        (e: unknown) =>
-          !cancelled &&
-          setLoadError(
-            e instanceof Error ? e.message : 'Could not load settings',
-          ),
-      )
+      .catch((e: unknown) => !cancelled && setLoadError(e instanceof Error ? e.message : 'Could not load settings'))
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const send = async (kind: 'save' | 'test') => {
-    setBusy(kind);
-    setStatus(null);
+  const loadInstalled = useCallback(async (url: string) => {
+    setInstalledError(null);
     try {
-      const res = await fetch(
-        kind === 'save'
-          ? '/api/admin/llm-config'
-          : '/api/admin/llm-config/test',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(config),
-        },
-      );
+      const res = await fetch(`/api/admin/llm-config/models?url=${encodeURIComponent(url)}`);
       if (!res.ok) {
-        setStatus({ kind: 'error', message: await readError(res) });
-        return;
+        setInstalled(null);
+        return setInstalledError(await readError(res));
       }
-      const data = (await res.json()) as { model?: string; latencyMs?: number };
-      setStatus({
-        kind: 'success',
-        message:
-          kind === 'save'
-            ? 'Configuration saved.'
-            : `Connected to ${data.model ?? 'the model'} in ${data.latencyMs ?? 0} ms.`,
-      });
-    } catch (e) {
-      setStatus({
-        kind: 'error',
-        message: e instanceof Error ? e.message : 'Network error',
-      });
-    } finally {
-      setBusy(null);
+      setInstalled(((await res.json()) as { models: InstalledModel[] }).models);
+    } catch {
+      setInstalled(null);
+      setInstalledError('The server could not be reached.');
     }
-  };
+  }, []);
 
-  if (loading) {
-    return (
-      <PageBody>
-        <div
-          className="flex max-w-2xl flex-col gap-4"
-          aria-busy="true"
-          aria-label="Loading settings"
-        >
-          <Skeleton className="h-8 w-64" />
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-      </PageBody>
-    );
+  const testConnection = useCallback(async (current: LlmConfigInput) => {
+    setConnection({ kind: 'checking' });
+    try {
+      const res = await fetch('/api/admin/llm-config/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(current),
+      });
+      if (!res.ok) return setConnection({ kind: 'error', message: await readError(res) });
+      const data = (await res.json()) as { model?: string; latencyMs?: number };
+      setConnection({ kind: 'ok', model: data.model ?? current.local_model, latencyMs: data.latencyMs ?? 0 });
+    } catch {
+      setConnection({ kind: 'error', message: 'The server could not be reached.' });
+    }
+  }, []);
+
+  // Once the saved settings are loaded, read the installed models and check the connection.
+  useEffect(() => {
+    if (loading || loadError) return;
+    if (config.deployment_mode === 'local') void loadInstalled(config.local_url);
+    void testConnection(config);
+    // Only on load: later checks are explicit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, loadError]);
+
+  async function save() {
+    setSaving(true);
+    setSaveStatus(null);
+    try {
+      const res = await fetch('/api/admin/llm-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(config),
+      });
+      setSaveStatus(res.ok ? { kind: 'success', message: 'Saved. New questions use these settings.' } : { kind: 'error', message: await readError(res) });
+    } catch {
+      setSaveStatus({ kind: 'error', message: 'The server could not be reached.' });
+    } finally {
+      setSaving(false);
+    }
   }
 
-  if (loadError) {
-    return (
-      <PageBody>
-        <div role="alert" className="max-w-2xl space-y-3">
-          <h1 className="text-lg font-semibold">
-            Settings could not be loaded
-          </h1>
-          <p className="text-muted-foreground text-sm">{loadError}</p>
-          <Button variant="outline" onClick={() => window.location.reload()}>
-            Retry
-          </Button>
-        </div>
-      </PageBody>
-    );
-  }
+  const modelInList = installed?.some((m) => m.name === config.local_model) ?? false;
 
   return (
     <>
-      <PageHeader
-        title="Model settings"
-        description="Choose the local model served by Ollama or a cloud provider. API keys are read from the server environment and are never stored in the database."
-      />
+      <PageHeader title="Model settings" description="Which language model answers questions and drafts deliverables. API keys stay in the server environment, never in the database." />
       <PageBody>
-        <div className="flex max-w-2xl flex-col gap-6">
-          <Tabs
-            value={config.deployment_mode}
-            onValueChange={(val) =>
-              setConfig({
-                ...config,
-                deployment_mode: val as LlmConfigInput['deployment_mode'],
-              })
-            }
-          >
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="local">Local (Ollama)</TabsTrigger>
-              <TabsTrigger value="cloud">Cloud</TabsTrigger>
-            </TabsList>
+        {loading ? (
+          <div className="grid max-w-5xl gap-3" aria-busy="true" aria-label="Loading settings">
+            <Skeleton className="h-16 w-full max-w-2xl" />
+            <Skeleton className="h-40 w-full max-w-2xl" />
+          </div>
+        ) : loadError ? (
+          <div role="alert" className="grid max-w-2xl gap-3">
+            <p className="text-danger text-sm">Settings could not be loaded: {loadError}</p>
+            <Button variant="outline" size="sm" className="justify-self-start" onClick={() => window.location.reload()}>
+              Retry
+            </Button>
+          </div>
+        ) : (
+          <div className="grid gap-4 pb-8 xl:grid-cols-[minmax(0,42rem)_minmax(0,28rem)]">
+            <section className="bg-surface rounded-md border" aria-labelledby="llm-title">
+              <header className="flex items-start justify-between gap-3 border-b px-4 py-3">
+                <div>
+                  <h2 id="llm-title" className="text-sm font-semibold">
+                    Language model
+                  </h2>
+                  <p className="text-muted-foreground text-xs" aria-live="polite">
+                    {connection.kind === 'checking'
+                      ? 'Checking the connection...'
+                      : connection.kind === 'ok'
+                        ? `Answering: ${connection.model}, first reply in ${connection.latencyMs} ms.`
+                        : connection.kind === 'error'
+                          ? connection.message
+                          : 'Not checked yet.'}
+                  </p>
+                </div>
+                <StatusPill tone={connection.kind === 'ok' ? 'success' : connection.kind === 'error' ? 'danger' : 'neutral'}>
+                  {connection.kind === 'ok' ? 'Connected' : connection.kind === 'error' ? 'Unreachable' : 'Checking'}
+                </StatusPill>
+              </header>
 
-            <TabsContent value="local" className="mt-4 space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor={ids.url}>Ollama URL</Label>
-                <Input
-                  id={ids.url}
-                  value={config.local_url}
-                  onChange={(e) =>
-                    setConfig({ ...config, local_url: e.target.value })
-                  }
-                />
-                <p className="text-muted-foreground text-xs">
-                  Allowed hosts: localhost, 127.0.0.1, ollama,
-                  host.docker.internal, on port 11434.
-                </p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor={ids.model}>Model</Label>
-                <Input
-                  id={ids.model}
-                  value={config.local_model}
-                  onChange={(e) =>
-                    setConfig({ ...config, local_model: e.target.value })
-                  }
-                />
-              </div>
-            </TabsContent>
+              <div className="grid gap-4 px-4 py-4">
+                <fieldset className="grid gap-2 sm:grid-cols-2">
+                  <legend className="mb-2 text-sm font-medium">Where the model runs</legend>
+                  {MODES.map((mode) => (
+                    <label
+                      key={mode.value}
+                      className="has-[:checked]:border-primary has-[:focus-visible]:ring-ring flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 has-[:focus-visible]:ring-1"
+                    >
+                      <input
+                        type="radio"
+                        name="deployment_mode"
+                        value={mode.value}
+                        checked={config.deployment_mode === mode.value}
+                        onChange={() => setConfig({ ...config, deployment_mode: mode.value })}
+                        className="accent-primary mt-1"
+                      />
+                      <span className="grid gap-0.5">
+                        <span className="text-sm font-medium">{mode.label}</span>
+                        <span className="text-muted-foreground text-xs">{mode.description}</span>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
 
-            <TabsContent value="cloud" className="mt-4 space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor={ids.provider}>Provider</Label>
-                <select
-                  id={ids.provider}
-                  className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
-                  value={config.cloud_provider}
-                  onChange={(e) =>
-                    setConfig({
-                      ...config,
-                      cloud_provider: e.target
-                        .value as LlmConfigInput['cloud_provider'],
-                    })
-                  }
-                >
-                  <option value="openai">OpenAI</option>
-                  <option value="openai_compatible">
-                    OpenAI-compatible endpoint
-                  </option>
-                  <option value="anthropic">Anthropic</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor={ids.cloudModel}>Model</Label>
-                <Input
-                  id={ids.cloudModel}
-                  value={config.cloud_model}
-                  onChange={(e) =>
-                    setConfig({ ...config, cloud_model: e.target.value })
-                  }
-                />
-              </div>
-              <p className="text-sm">
-                API key:{' '}
-                <Badge
-                  variant={
-                    cloudKeys[config.cloud_provider] ? 'success' : 'outline'
-                  }
-                >
-                  {cloudKeys[config.cloud_provider]
-                    ? 'configured on the server'
-                    : 'not configured'}
-                </Badge>
-                {!cloudKeys[config.cloud_provider] && (
-                  <span className="text-muted-foreground ml-2 text-xs">
-                    {KEY_HELP[config.cloud_provider]}
-                  </span>
+                {config.deployment_mode === 'local' ? (
+                  <div className="grid gap-3">
+                    <label className="grid gap-1 text-sm" htmlFor={ids.url}>
+                      <span className="font-medium">Ollama URL</span>
+                      <span className="flex gap-2">
+                        <Input id={ids.url} value={config.local_url} onChange={(e) => setConfig({ ...config, local_url: e.target.value })} className="h-9 font-mono text-xs" />
+                        <Button type="button" variant="outline" size="sm" className="h-9" onClick={() => void loadInstalled(config.local_url)}>
+                          List models
+                        </Button>
+                      </span>
+                      <span className="text-muted-foreground text-xs">Allowed hosts: {ALLOWED_LOCAL_LLM_HOSTS.join(', ')}, on port {ALLOWED_LOCAL_LLM_PORTS.join(', ')}.</span>
+                    </label>
+                    <label className="grid gap-1 text-sm" htmlFor={ids.model}>
+                      <span className="font-medium">Model</span>
+                      {installed && installed.length > 0 ? (
+                        <select
+                          id={ids.model}
+                          value={config.local_model}
+                          onChange={(e) => setConfig({ ...config, local_model: e.target.value })}
+                          className="bg-background focus-visible:ring-ring h-9 rounded-md border px-2 font-mono text-xs focus-visible:ring-1 focus-visible:outline-hidden"
+                        >
+                          {!modelInList ? <option value={config.local_model}>{config.local_model} (not installed)</option> : null}
+                          {installed.map((m) => (
+                            <option key={m.name} value={m.name}>
+                              {modelLabel(m)}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <Input id={ids.model} value={config.local_model} onChange={(e) => setConfig({ ...config, local_model: e.target.value })} className="h-9 font-mono text-xs" />
+                      )}
+                      <span className={cn('text-xs', installedError ? 'text-danger' : 'text-muted-foreground')}>
+                        {installedError
+                          ? `Installed models could not be listed: ${installedError}`
+                          : 'Chosen by measurement: reports/model_selection.md compares the candidates on the gold set.'}
+                      </span>
+                    </label>
+                  </div>
+                ) : (
+                  <div className="grid gap-3">
+                    <label className="grid gap-1 text-sm" htmlFor={ids.provider}>
+                      <span className="font-medium">Provider</span>
+                      <select
+                        id={ids.provider}
+                        value={config.cloud_provider}
+                        onChange={(e) => setConfig({ ...config, cloud_provider: e.target.value as LlmConfigInput['cloud_provider'] })}
+                        className="bg-background focus-visible:ring-ring h-9 rounded-md border px-2 text-sm focus-visible:ring-1 focus-visible:outline-hidden"
+                      >
+                        <option value="openai">OpenAI</option>
+                        <option value="openai_compatible">OpenAI-compatible endpoint</option>
+                        <option value="anthropic">Anthropic</option>
+                      </select>
+                    </label>
+                    <label className="grid gap-1 text-sm" htmlFor={ids.cloudModel}>
+                      <span className="font-medium">Model</span>
+                      <Input id={ids.cloudModel} value={config.cloud_model} onChange={(e) => setConfig({ ...config, cloud_model: e.target.value })} className="h-9 font-mono text-xs" />
+                    </label>
+                    <p className="flex flex-wrap items-center gap-2 text-sm">
+                      API key
+                      <StatusPill tone={cloudKeys[config.cloud_provider] ? 'success' : 'neutral'}>
+                        {cloudKeys[config.cloud_provider] ? 'Set on the server' : 'Not set'}
+                      </StatusPill>
+                      {!cloudKeys[config.cloud_provider] ? <span className="text-muted-foreground text-xs">{KEY_HELP[config.cloud_provider]}</span> : null}
+                    </p>
+                  </div>
                 )}
-              </p>
-            </TabsContent>
-          </Tabs>
+              </div>
 
-          <div aria-live="polite" className="min-h-6 text-sm">
-            {status && (
-              <span
-                className={
-                  status.kind === 'success'
-                    ? 'text-success'
-                    : 'text-destructive'
-                }
-              >
-                {status.message}
-              </span>
-            )}
-          </div>
+              <footer className="flex flex-wrap items-center gap-3 border-t px-4 py-3">
+                <Button size="sm" variant="outline" onClick={() => void testConnection(config)} disabled={connection.kind === 'checking'}>
+                  {connection.kind === 'checking' ? 'Testing...' : 'Test connection'}
+                </Button>
+                <Button size="sm" onClick={() => void save()} disabled={saving}>
+                  {saving ? 'Saving...' : 'Save'}
+                </Button>
+                {saveStatus ? (
+                  <span role="status" className={saveStatus.kind === 'success' ? 'text-success text-sm' : 'text-danger text-sm'}>
+                    {saveStatus.message}
+                  </span>
+                ) : null}
+              </footer>
+            </section>
 
-          <div className="border-border flex gap-3 border-t pt-4">
-            <Button
-              variant="outline"
-              onClick={() => send('test')}
-              disabled={busy !== null}
-            >
-              {busy === 'test' ? 'Testing...' : 'Test connection'}
-            </Button>
-            <Button onClick={() => send('save')} disabled={busy !== null}>
-              {busy === 'save' ? 'Saving...' : 'Save'}
-            </Button>
+            <EmbeddingPanel />
           </div>
-        </div>
+        )}
       </PageBody>
     </>
   );
