@@ -44,7 +44,7 @@ const pathsConfig = PathsSchema.parse({
     profileSettings: '/home/settings',
     adminDocuments: '/home/admin/documents',
     adminUsers: '/home/admin/users',
-    adminAuditTrail: '/home/admin/audit-trail',
+    adminAuditTrail: '/home/admin/audit',
     adminInsights: '/home/admin/insights',
     adminSettings: '/home/admin/settings',
   },

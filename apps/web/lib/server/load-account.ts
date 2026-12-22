@@ -8,6 +8,7 @@ export interface SidebarAccount {
   id: string;
   name: string | null;
   picture_url: string | null;
+  role: string;
 }
 
 /**
@@ -16,6 +17,6 @@ export interface SidebarAccount {
  * Cached per request; null when the row cannot be read.
  */
 export const loadSidebarAccount = cache(async (userId: string): Promise<SidebarAccount | null> => {
-  const { data } = await getSupabaseServerClient().from('accounts').select('id, name, picture_url').eq('id', userId).maybeSingle();
+  const { data } = await getSupabaseServerClient().from('accounts').select('id, name, picture_url, role').eq('id', userId).maybeSingle();
   return data ?? null;
 });

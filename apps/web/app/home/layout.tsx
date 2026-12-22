@@ -46,7 +46,7 @@ function SidebarLayout({ children }: React.PropsWithChildren) {
         </PageNavigation>
 
         <PageMobileNavigation className={'flex items-center justify-between'}>
-          <MobileNavigation />
+          <MobileNavigation isAdmin={account?.role === 'admin'} />
         </PageMobileNavigation>
 
         {children}
@@ -56,14 +56,18 @@ function SidebarLayout({ children }: React.PropsWithChildren) {
 }
 
 function HeaderLayout({ children }: React.PropsWithChildren) {
+  const user = use(requireUserInServerComponent());
+  const account = use(loadSidebarAccount(user.sub as string));
+  const isAdmin = account?.role === 'admin';
+
   return (
     <Page style={'header'}>
       <PageNavigation>
-        <HomeMenuNavigation />
+        <HomeMenuNavigation isAdmin={isAdmin} />
       </PageNavigation>
 
       <PageMobileNavigation className={'flex items-center justify-between'}>
-        <MobileNavigation />
+        <MobileNavigation isAdmin={isAdmin} />
       </PageMobileNavigation>
 
       {children}
@@ -71,12 +75,12 @@ function HeaderLayout({ children }: React.PropsWithChildren) {
   );
 }
 
-function MobileNavigation() {
+function MobileNavigation({ isAdmin }: { isAdmin: boolean }) {
   return (
     <>
       <AppLogo />
 
-      <HomeMobileNavigation />
+      <HomeMobileNavigation isAdmin={isAdmin} />
     </>
   );
 }

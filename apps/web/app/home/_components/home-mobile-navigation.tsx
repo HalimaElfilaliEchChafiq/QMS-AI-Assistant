@@ -15,16 +15,16 @@ import {
 } from '@kit/ui/dropdown-menu';
 import { Trans } from '@kit/ui/trans';
 
-import { navigationConfig } from '~/config/navigation.config';
+import { navigationFor } from '~/config/navigation.config';
 
 /**
  * Mobile navigation for the home page
  * @constructor
  */
-export function HomeMobileNavigation() {
+export function HomeMobileNavigation({ isAdmin }: { isAdmin: boolean }) {
   const signOut = useSignOut();
 
-  const Links = navigationConfig.routes.map((item, index) => {
+  const Links = navigationFor(isAdmin).routes.map((item, index) => {
     if ('children' in item) {
       return item.children.map((child) => {
         return (

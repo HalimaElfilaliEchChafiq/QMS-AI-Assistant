@@ -107,11 +107,11 @@ describe('POST /api/qms/insights', () => {
     db.llmAnswers = [
       JSON.stringify({
         insights: [
-          { finding: 'Bore size escapes after tool changes', evidence: ['E1', 'E2'], recommendation: 'Add a first-off check to the tool-change procedure' },
-          { finding: 'Invented', evidence: ['E1', 'E9'], recommendation: 'r' },
+          { theme: 'Bore size escapes after tool change', finding: 'Bore size escapes after tool changes', evidence: ['E1', 'E2'], recommendation: 'Add a first-off check to the tool-change procedure' },
+          { theme: 'Invented', finding: 'Invented', evidence: ['E1', 'E9'], recommendation: 'r' },
         ],
       }),
-      JSON.stringify({ insights: [{ finding: 'Bore size escapes after tool changes', evidence: ['E1', 'E2'], recommendation: 'Add a first-off check to the tool-change procedure' }] }),
+      JSON.stringify({ insights: [{ theme: 'Bore size escapes after tool change', finding: 'Bore size escapes after tool changes', evidence: ['E1', 'E2'], recommendation: 'Add a first-off check to the tool-change procedure' }] }),
     ];
     const res = await route.POST();
     expect(res.status).toBe(200);
@@ -121,7 +121,7 @@ describe('POST /api/qms/insights', () => {
 
     const saved = db.inserted.find((i) => i.table === 'continuous_improvement_insights')!.values as Array<Record<string, unknown>>;
     expect(saved).toEqual([
-      { recurring_finding: 'Bore size escapes after tool changes', recommendation: 'Add a first-off check to the tool-change procedure', linked_documents: ['8D-2026-019', 'Action: Add second bore-gauge check'] },
+      { theme: 'Bore size escapes after tool change', recurring_finding: 'Bore size escapes after tool changes', recommendation: 'Add a first-off check to the tool-change procedure', linked_documents: ['8D-2026-019', 'Action: Add second bore-gauge check'] },
     ]);
     const audit = db.inserted.find((i) => i.table === 'audit_trail')!.values as Record<string, unknown>;
     expect(audit).toMatchObject({ user_id: 'admin-1', action: 'insights_generation' });

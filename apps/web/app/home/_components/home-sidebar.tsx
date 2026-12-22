@@ -10,7 +10,7 @@ import {
 
 import { AppLogo } from '~/components/app-logo';
 import { ProfileAccountDropdownContainer } from '~/components/personal-account-dropdown-container';
-import { navigationConfig } from '~/config/navigation.config';
+import { navigationFor } from '~/config/navigation.config';
 import type { SidebarAccount } from '~/lib/server/load-account';
 
 export function HomeSidebar(props: {
@@ -28,7 +28,7 @@ export function HomeSidebar(props: {
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarNavigation config={navigationConfig} />
+        <SidebarNavigation config={navigationFor(props.account?.role === 'admin')} />
       </SidebarContent>
 
       <SidebarFooter>

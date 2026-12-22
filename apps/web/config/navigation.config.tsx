@@ -20,6 +20,9 @@ import pathsConfig from '~/config/paths.config';
 
 const iconClasses = 'w-4';
 
+/** The Administration group: shown to admins only (the admin routes refuse everyone else). */
+const ADMIN_GROUP = 'common:routes.admin';
+
 const routes = [
   {
     label: 'common:routes.application',
@@ -75,7 +78,7 @@ const routes = [
     ],
   },
   {
-    label: 'common:routes.admin',
+    label: ADMIN_GROUP,
     collapsible: true,
     collapsed: false,
     children: [
@@ -114,3 +117,9 @@ export const navigationConfig = NavigationConfigSchema.parse({
   // Expanded unless NEXT_PUBLIC_HOME_SIDEBAR_COLLAPSED=true.
   sidebarCollapsed: process.env.NEXT_PUBLIC_HOME_SIDEBAR_COLLAPSED ?? 'false',
 });
+
+/** The navigation a user sees: without the Administration group unless they are an admin. */
+export function navigationFor(isAdmin: boolean): typeof navigationConfig {
+  if (isAdmin) return navigationConfig;
+  return { ...navigationConfig, routes: navigationConfig.routes.filter((item) => !('label' in item && item.label === ADMIN_GROUP)) };
+}

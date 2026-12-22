@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // The same JSX runtime as Next.js, so modules with icons (navigation.config.tsx) load in tests.
+  esbuild: { jsx: 'automatic' },
   resolve: {
     // Mirrors the "paths" of tsconfig.json: ~/lib, ~/components and ~/config are
     // top-level folders; every other ~/ import is under app/.
