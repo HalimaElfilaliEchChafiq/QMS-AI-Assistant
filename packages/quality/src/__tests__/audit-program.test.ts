@@ -79,11 +79,13 @@ describe('planAuditProgram', () => {
     expect(program.months).toHaveLength(12);
   });
 
-  it('audits high-risk processes twice, once in each half of the cycle', () => {
+  it('audits high-risk processes three times, once in each third of the cycle', () => {
     const mfg = program.audits.filter((a) => a.processId === 'P-MFG').map((a) => a.month);
-    expect(mfg).toHaveLength(2);
-    expect(mfg[0]! < '2027-07').toBe(true);
-    expect(mfg[1]! >= '2027-07').toBe(true);
+    expect(mfg).toHaveLength(3);
+    expect(mfg[0]! < '2027-05').toBe(true);
+    expect(mfg[1]! >= '2027-05' && mfg[1]! < '2027-09').toBe(true);
+    expect(mfg[2]! >= '2027-09').toBe(true);
+    expect(program.audits.filter((a) => a.processId === 'P-PUR')).toHaveLength(2);
     expect(program.audits.filter((a) => a.processId === 'P-ENG')).toHaveLength(1);
   });
 
@@ -144,6 +146,15 @@ describe('planAuditProgram', () => {
     expect(validateProgram(request, result)).toEqual([]);
   });
 
+  it('links each unstaffed audit to its own issue', () => {
+    const request: AuditProgramRequest = { ...atlas, processes: [process('P1', 'Quality', 'high', ['9.2'])], auditors: [auditor('a1', 'Quality')] };
+    const result = planAuditProgram(request);
+    const unstaffed = result.issues.filter((i) => i.code === 'no-independent-auditor');
+    expect(unstaffed.map((i) => i.auditId)).toEqual(result.audits.map((a) => a.id));
+    expect(new Set(unstaffed.map((i) => i.auditId)).size).toBe(3);
+    expect(validateProgram(request, result)).toEqual([]);
+  });
+
   it('caps the number of audits at the cycle length', () => {
     const request: AuditProgramRequest = { ...atlas, months: 1, auditsPerCycle: { high: 3, medium: 1, low: 1 }, processes: [process('P1', 'Production', 'high', ['8.5.1'])] };
     expect(planAuditProgram(request).audits).toHaveLength(1);
@@ -154,6 +165,8 @@ describe('planAuditProgram', () => {
     expect(() => planAuditProgram({ ...atlas, auditors: [auditor('a', 'X'), auditor('a', 'Y')] })).toThrow(/auditor id a is used twice/);
     expect(() => planAuditProgram({ ...atlas, processes: [] })).toThrow();
     expect(() => planAuditProgram({ ...atlas, months: 37 })).toThrow();
+    expect(() => planAuditProgram({ ...atlas, processes: Array.from({ length: 201 }, (_, i) => process(`P${i}`, 'X', 'low', ['8.5.1'])) })).toThrow();
+    expect(() => planAuditProgram({ ...atlas, processes: [process('P1', 'X', 'low', Array.from({ length: 61 }, () => '8.5.1'))] })).toThrow();
   });
 });
 
@@ -171,8 +184,20 @@ describe('validateProgram catches tampered programmes', () => {
     ['a month outside the cycle', (p: typeof program) => (p.audits[0]!.month = '2028-01'), /outside the cycle/],
     ['a missing audit', (p: typeof program) => p.audits.pop(), /audits planned, expected|coverage matrix/],
     ['an unknown process', (p: typeof program) => (p.audits[0]!.processId = 'P-X'), /unknown process/],
-    ['a clause the process does not own', (p: typeof program) => p.audits[0]!.clauses.push('8.3'), /not an in-scope clause/],
-    ['a truncated checklist', (p: typeof program) => p.audits[0]!.checklist.pop(), /checklist has/],
+    ['a clause the process does not own', (p: typeof program) => p.audits[0]!.clauses.push('8.3'), /are not the in-scope clauses/],
+    ['a dropped clause', (p: typeof program) => p.audits[0]!.clauses.pop(), /are not the in-scope clauses/],
+    ['an audit emptied of clauses and questions', (p: typeof program) => Object.assign(p.audits[0]!, { clauses: [], checklist: [] }), /are not the in-scope clauses/],
+    ['a checklist question replaced', (p: typeof program) => (p.audits[0]!.checklist[0]!.question = 'Is everything fine?'), /checklist does not match/],
+    ['repeat audits in the same window', (p: typeof program) => {
+      const mfg = p.audits.filter((a) => a.processId === 'P-MFG');
+      mfg[1]!.month = mfg[0]!.month;
+    }, /audit \d of 3 is in/],
+    ['an unstaffed audit without an issue', (p: typeof program) => (p.audits[0]!.auditorId = null), /no issue explains it/],
+    ['an uncovered clause without an issue', (p: typeof program) => {
+      const a = p.audits.find((x) => x.processId === 'P-ENG')!;
+      a.clauses = a.clauses.filter((c) => c !== '8.3');
+    }, /uncovered clause 8.3 has no issue|coverage/],
+    ['a truncated checklist', (p: typeof program) => p.audits[0]!.checklist.pop(), /checklist does not match/],
     ['an edited coverage matrix', (p: typeof program) => p.coverage.uncovered.push('4.1'), /coverage matrix/],
   ])('%s', (_name, change, message) => {
     expect(tamper(change).join('\n')).toMatch(message);

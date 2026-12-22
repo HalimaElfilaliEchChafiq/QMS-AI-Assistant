@@ -23,8 +23,12 @@ import {
 export const RiskSchema = z.enum(['high', 'medium', 'low']);
 export type Risk = z.infer<typeof RiskSchema>;
 
-/** Audits per cycle by process risk, unless the request overrides it. */
-export const DEFAULT_AUDITS_PER_CYCLE: Record<Risk, number> = { high: 2, medium: 1, low: 1 };
+/** Audits per cycle by process risk, unless the request overrides it (three, two and one in a 12-month cycle). */
+export const DEFAULT_AUDITS_PER_CYCLE: Record<Risk, number> = { high: 3, medium: 2, low: 1 };
+/** Request size limits: a plant programme is far below them, and they bound the planning work. */
+export const MAX_PROCESSES = 200;
+export const MAX_AUDITORS = 100;
+export const MAX_CLAUSES_PER_PROCESS = 60;
 export const DEFAULT_CYCLE_MONTHS = 12;
 export const MAX_CYCLE_MONTHS = 36;
 export const DEFAULT_MAX_AUDITS_PER_MONTH = 2;
@@ -39,7 +43,7 @@ export const AuditProcessSchema = z.object({
   /** Person id of the process owner; an owner never audits their own process. */
   ownerId: z.string().min(1),
   risk: RiskSchema,
-  clauses: z.array(z.string().min(1)).min(1),
+  clauses: z.array(z.string().min(1)).min(1).max(MAX_CLAUSES_PER_PROCESS),
 });
 export type AuditProcess = z.infer<typeof AuditProcessSchema>;
 
@@ -57,8 +61,8 @@ export const AuditProgramRequestSchema = z
     standard: StandardSchema,
     startMonth: z.string().regex(MONTH_PATTERN, 'use YYYY-MM'),
     months: z.number().int().min(1).max(MAX_CYCLE_MONTHS).default(DEFAULT_CYCLE_MONTHS),
-    processes: z.array(AuditProcessSchema).min(1),
-    auditors: z.array(AuditorSchema).min(1),
+    processes: z.array(AuditProcessSchema).min(1).max(MAX_PROCESSES),
+    auditors: z.array(AuditorSchema).min(1).max(MAX_AUDITORS),
     auditsPerCycle: z
       .object({ high: z.number().int().min(1), medium: z.number().int().min(1), low: z.number().int().min(1) })
       .default(DEFAULT_AUDITS_PER_CYCLE),
@@ -170,7 +174,10 @@ export function planAuditProgram(input: AuditProgramRequest, catalogue: Catalogu
   const qualified = request.auditors.filter((a) => isQualified(a, request.standard)).sort((a, b) => a.id.localeCompare(b.id));
 
   const processes = [...request.processes].sort((a, b) => RISK_ORDER[a.risk] - RISK_ORDER[b.risk] || a.id.localeCompare(b.id));
-  const audits: Array<Omit<PlannedAudit, 'id'> & { monthIndex: number }> = [];
+  type Draft = Omit<PlannedAudit, 'id'> & { monthIndex: number };
+  const audits: Draft[] = [];
+  /** Issue of each unstaffed audit, linked to its own audit once ids are known. */
+  const unstaffed = new Map<Draft, ProgramIssue>();
 
   for (const process of processes) {
     const { requirements, issues: clauseIssues } = scopedClauses(process, request.standard, catalogue);
@@ -178,9 +185,6 @@ export function planAuditProgram(input: AuditProgramRequest, catalogue: Catalogu
     if (requirements.length === 0) continue;
 
     const independent = qualified.filter((a) => isIndependent(a, process));
-    if (independent.length === 0) {
-      issues.push({ code: 'no-independent-auditor', processId: process.id, message: `No qualified auditor outside ${process.department} can audit ${process.name}.` });
-    }
 
     const count = Math.min(request.auditsPerCycle[process.risk], months.length);
     for (let k = 0; k < count; k++) {
@@ -204,30 +208,36 @@ export function planAuditProgram(input: AuditProgramRequest, catalogue: Catalogu
       if (placed) {
         auditorMonthLoad.get(placed.auditor.id)![monthIndex]! += 1;
         auditorTotal.set(placed.auditor.id, auditorTotal.get(placed.auditor.id)! + 1);
-      } else if (independent.length > 0) {
-        issues.push({ code: 'no-available-auditor', processId: process.id, message: `Every independent auditor of ${process.name} is fully booked between ${months[from]} and ${months[to - 1]}.` });
       }
       monthLoad[monthIndex]! += 1;
-      audits.push({
+      const audit = {
         processId: process.id,
         month: months[monthIndex]!,
         monthIndex,
         auditorId: placed?.auditor.id ?? null,
         clauses: requirements.map((r) => r.clause),
         checklist: checklistFor(requirements),
-      });
+      };
+      audits.push(audit);
+      if (!placed) {
+        const issue: ProgramIssue =
+          independent.length === 0
+            ? { code: 'no-independent-auditor', processId: process.id, message: `No qualified auditor outside ${process.department} can audit ${process.name}.` }
+            : { code: 'no-available-auditor', processId: process.id, message: `Every independent auditor of ${process.name} is fully booked between ${months[from]} and ${months[to - 1]}.` };
+        issues.push(issue);
+        unstaffed.set(audit, issue);
+      }
     }
   }
 
-  const ordered = audits
-    .sort((a, b) => a.monthIndex - b.monthIndex || a.processId.localeCompare(b.processId))
-    .map(({ monthIndex: _monthIndex, ...audit }, i) => ({ id: `A${String(i + 1).padStart(2, '0')}`, ...audit }));
-
-  for (const issue of issues) {
-    if (issue.code === 'no-available-auditor' || issue.code === 'no-independent-auditor') {
-      issue.auditId = ordered.find((a) => a.processId === issue.processId && a.auditorId === null)?.id;
-    }
-  }
+  audits.sort((a, b) => a.monthIndex - b.monthIndex || a.processId.localeCompare(b.processId));
+  const ordered = audits.map((draft, i) => {
+    const { monthIndex: _monthIndex, ...audit } = draft;
+    const id = `A${String(i + 1).padStart(2, '0')}`;
+    const issue = unstaffed.get(draft);
+    if (issue) issue.auditId = id;
+    return { id, ...audit };
+  });
 
   const coverage = coverageMatrix(request.standard, request.processes.map((p) => p.id), ordered, catalogue);
   for (const clause of coverage.uncovered) {
@@ -251,9 +261,10 @@ export function coverageMatrix(standard: Standard, processIds: string[], audits:
 }
 
 /**
- * Re-checks a programme against the request: frequency per process, months
- * inside the cycle, auditor qualification, independence and monthly load,
- * clause scope, and the coverage matrix. Returns one message per violation.
+ * Re-checks a programme against the request, without the planner's helpers:
+ * qualification, independence, scope and coverage are recomputed here with
+ * their own code, so a bug in a shared helper cannot pass both sides.
+ * Returns one message per violation.
  */
 export function validateProgram(input: AuditProgramRequest, program: AuditProgram, catalogue: Catalogue = CATALOGUE): string[] {
   const request: ParsedRequest = AuditProgramRequestSchema.parse(input);
@@ -261,6 +272,17 @@ export function validateProgram(input: AuditProgramRequest, program: AuditProgra
   const months = monthRange(request.startMonth, request.months);
   const processes = new Map(request.processes.map((p) => [p.id, p]));
   const auditors = new Map(request.auditors.map((a) => [a.id, a]));
+  const catalogueByClause = new Map(catalogue.clauses.map((r) => [r.clause, r]));
+  const scoped = (standard: Standard, clause: string) => {
+    const r = catalogueByClause.get(clause);
+    return r !== undefined && (standard === 'IATF16949' || r.standard === 'ISO9001');
+  };
+  const byNumber = (a: string, b: string) => {
+    const x = a.split('.').map(Number);
+    const y = b.split('.').map(Number);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? -1) !== (y[i] ?? -1)) return (x[i] ?? -1) - (y[i] ?? -1);
+    return 0;
+  };
   const load = new Map<string, number>();
 
   for (const audit of program.audits) {
@@ -270,36 +292,55 @@ export function validateProgram(input: AuditProgramRequest, program: AuditProgra
       continue;
     }
     if (!months.includes(audit.month)) errors.push(`${audit.id}: month ${audit.month} is outside the cycle`);
-    for (const clause of audit.clauses) {
-      const requirement = findRequirement(clause, catalogue);
-      if (!requirement || !inScope(requirement, request.standard) || !process.clauses.includes(clause)) errors.push(`${audit.id}: clause ${clause} is not an in-scope clause of ${process.id}`);
+    const expectedClauses = [...new Set(process.clauses)].filter((c) => scoped(request.standard, c)).sort(byNumber);
+    if (JSON.stringify(audit.clauses) !== JSON.stringify(expectedClauses)) errors.push(`${audit.id}: clauses ${audit.clauses.join(', ')} are not the in-scope clauses of ${process.id} (${expectedClauses.join(', ')})`);
+    const expectedChecklist = audit.clauses.flatMap((c) => (catalogueByClause.get(c)?.evidenceQuestions ?? []).map((q) => `${c}|${q}`));
+    if (JSON.stringify(audit.checklist.map((i) => `${i.clause}|${i.question}`)) !== JSON.stringify(expectedChecklist)) errors.push(`${audit.id}: checklist does not match the catalogue questions of its clauses`);
+
+    if (audit.auditorId === null) {
+      if (!program.issues.some((i) => i.auditId === audit.id && (i.code === 'no-available-auditor' || i.code === 'no-independent-auditor'))) errors.push(`${audit.id}: has no auditor and no issue explains it`);
+      continue;
     }
-    const expectedQuestions = audit.clauses.reduce((n, c) => n + (findRequirement(c, catalogue)?.evidenceQuestions.length ?? 0), 0);
-    if (audit.checklist.length !== expectedQuestions) errors.push(`${audit.id}: checklist has ${audit.checklist.length} questions, expected ${expectedQuestions}`);
-    if (audit.auditorId === null) continue;
     const auditor = auditors.get(audit.auditorId);
     if (!auditor) {
       errors.push(`${audit.id}: unknown auditor ${audit.auditorId}`);
       continue;
     }
-    if (!isQualified(auditor, request.standard)) errors.push(`${audit.id}: ${auditor.id} is not qualified for ${request.standard}`);
-    if (!isIndependent(auditor, process)) errors.push(`${audit.id}: ${auditor.id} is not independent of ${process.id}`);
+    const qualifiedForStandard = auditor.standards.includes(request.standard) || (request.standard === 'ISO9001' && auditor.standards.includes('IATF16949'));
+    if (!qualifiedForStandard) errors.push(`${audit.id}: ${auditor.id} is not qualified for ${request.standard}`);
+    const sameDepartment = auditor.department.trim().toLowerCase() === process.department.trim().toLowerCase();
+    if (auditor.id === process.ownerId || sameDepartment) errors.push(`${audit.id}: ${auditor.id} is not independent of ${process.id}`);
     const key = `${auditor.id}/${audit.month}`;
     load.set(key, (load.get(key) ?? 0) + 1);
     if (load.get(key)! > auditor.maxAuditsPerMonth) errors.push(`${audit.id}: ${auditor.id} has more than ${auditor.maxAuditsPerMonth} audits in ${audit.month}`);
   }
 
   for (const process of request.processes) {
-    const hasScopedClause = process.clauses.some((c) => {
-      const r = findRequirement(c, catalogue);
-      return r !== undefined && inScope(r, request.standard);
-    });
+    const hasScopedClause = process.clauses.some((c) => scoped(request.standard, c));
     const expected = hasScopedClause ? Math.min(request.auditsPerCycle[process.risk], months.length) : 0;
-    const actual = program.audits.filter((a) => a.processId === process.id).length;
-    if (actual !== expected) errors.push(`${process.id}: ${actual} audits planned, expected ${expected}`);
+    const own = program.audits.filter((a) => a.processId === process.id).map((a) => months.indexOf(a.month)).sort((a, b) => a - b);
+    if (own.length !== expected) {
+      errors.push(`${process.id}: ${own.length} audits planned, expected ${expected}`);
+      continue;
+    }
+    // Repeat audits fall in successive equal windows of the cycle.
+    own.forEach((monthIndex, k) => {
+      const from = Math.floor((k * months.length) / expected);
+      const to = Math.floor(((k + 1) * months.length) / expected);
+      if (monthIndex < from || monthIndex >= to) errors.push(`${process.id}: audit ${k + 1} of ${expected} is in ${months[monthIndex] ?? 'an unknown month'}, outside ${months[from]} to ${months[to - 1]}`);
+    });
   }
 
-  const expectedCoverage = coverageMatrix(request.standard, request.processes.map((p) => p.id), program.audits, catalogue);
-  if (JSON.stringify(expectedCoverage) !== JSON.stringify(program.coverage)) errors.push('coverage matrix does not match the planned audits');
+  const covered = new Set(program.audits.flatMap((a) => a.clauses));
+  const inScope = catalogue.clauses.filter((r) => scoped(request.standard, r.clause)).map((r) => r.clause);
+  const uncovered = inScope.filter((c) => !covered.has(c));
+  if (JSON.stringify([...program.coverage.uncovered].sort()) !== JSON.stringify([...uncovered].sort())) errors.push('coverage matrix does not list the clauses that no audit covers');
+  for (const clause of inScope) {
+    const cell = [...new Set(program.audits.filter((a) => a.clauses.includes(clause)).map((a) => a.processId))].sort();
+    if (JSON.stringify(program.coverage.cells[clause] ?? []) !== JSON.stringify(cell)) errors.push(`coverage cell ${clause} does not match the planned audits`);
+  }
+  for (const clause of uncovered) {
+    if (!program.issues.some((i) => i.code === 'uncovered-clause' && i.clause === clause)) errors.push(`uncovered clause ${clause} has no issue`);
+  }
   return errors;
 }

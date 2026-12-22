@@ -27,7 +27,7 @@ import {
 import { jsPDF } from 'jspdf';
 
 import { getConfiguredApTable } from '@kit/quality/ap-table-loader';
-import { type PfmeaRow } from '@kit/quality/pfmea';
+import { validatePfmeaRows } from '@kit/quality/pfmea';
 import { pfmeaWorkbook } from '@kit/quality/pfmea-export';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
@@ -585,8 +585,17 @@ export async function POST(request: NextRequest) {
     let contentType: string;
 
     if (format === 'xlsx') {
+      // Stored rows are validated again and AP recomputed with the configured table:
+      // the file never shows an Action Priority this code did not compute.
       const apTable = getConfiguredApTable();
-      const rows = (Array.isArray(record.rows) ? record.rows : []) as PfmeaRow[];
+      const validation = validatePfmeaRows(Array.isArray(record.rows) ? record.rows : [], apTable);
+      if (validation.invalid.length > 0 || validation.rows.length === 0) {
+        return NextResponse.json(
+          { error: `${validation.invalid.length} of ${validation.invalid.length + validation.rows.length} rows of this report fail validation; regenerate or correct the report before exporting it to Excel.` },
+          { status: 409 },
+        );
+      }
+      const rows = validation.rows;
       fileBuffer = await pfmeaWorkbook(
         {
           company: process.env.QMS_COMPANY_NAME ?? '',
@@ -594,7 +603,7 @@ export async function POST(request: NextRequest) {
           product: sanitizeText(record.product),
           pfmeaId: String(record.id),
           startDate: String(record.created_at).slice(0, 10),
-          apStatement: record.ap_table_id === apTable.id ? apTable.statement : `Action Priority table ${sanitizeText(record.ap_table_id)}`,
+          apStatement: apTable.statement,
         },
         rows,
       );
