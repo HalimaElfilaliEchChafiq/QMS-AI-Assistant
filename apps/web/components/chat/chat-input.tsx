@@ -75,7 +75,7 @@ export function ChatInput({
   );
 
   return (
-    <div className="border-t border-border/40 bg-card/50 p-4">
+    <div className="bg-surface border-t p-4">
       {/* Attachment indicators (above input when files are being extracted) */}
       {attachments.length > 0 && attachments.some(a => a.extracting) && (
         <div className="mx-auto mb-2 max-w-3xl">
@@ -105,9 +105,8 @@ export function ChatInput({
       {/* Ephemeral context notice when files are attached */}
       {attachments.length > 0 && !attachments.some(a => a.extracting) && (
         <div className="mx-auto mb-2 max-w-3xl">
-          <span className="text-[10px] text-muted-foreground/70">
-            {attachments.length} temporary file(s) — these will not be ingested into the
-            permanent document base.
+          <span className="text-muted-foreground text-xs">
+            {attachments.length === 1 ? 'The attached file is' : `The ${attachments.length} attached files are`} context for this question only; they are not added to the document base.
           </span>
         </div>
       )}
@@ -127,10 +126,10 @@ export function ChatInput({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask about your QMS documents…"
+            placeholder="Ask about your QMS documents"
+            aria-label="Question"
             rows={1}
-            className="w-full resize-none rounded-xl border border-border/60 bg-background px-4 py-3 pr-12 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary/30"
-            style={{ maxHeight: '120px' }}
+            className="bg-background focus-visible:border-ring focus-visible:ring-ring/30 block max-h-30 w-full resize-none rounded-md border px-3 py-2.5 text-sm outline-none focus-visible:ring-2"
           />
         </div>
 
@@ -142,11 +141,14 @@ export function ChatInput({
 
         {/* Send button */}
         <button
+          type="button"
           onClick={onSend}
           disabled={!value.trim() || disabled}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+          aria-label="Send question"
+          title="Send (Enter)"
+          className="bg-primary text-primary-foreground focus-visible:ring-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-md hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Send className="h-4 w-4" />
+          <Send className="h-4 w-4" aria-hidden />
         </button>
       </div>
     </div>

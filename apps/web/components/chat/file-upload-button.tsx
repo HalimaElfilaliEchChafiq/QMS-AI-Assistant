@@ -6,7 +6,6 @@ import {
   Check,
   FileText,
   Image as ImageIcon,
-  Loader2,
   Paperclip,
   X,
 } from 'lucide-react';
@@ -169,10 +168,11 @@ export function FileUploadButton({
           disabled={disabled || extracting}
           aria-busy={extracting}
           aria-label="Attach a file"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-all hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-          title="Attach file (image, PDF, DOCX) — temporary context, not permanently ingested"
+          type="button"
+          className="text-muted-foreground hover:bg-surface-sunken hover:text-foreground focus-visible:ring-ring flex h-9 w-9 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+          title="Attach a file (image, PDF, DOCX) as context for this question only; it is not added to the document base"
         >
-          <Paperclip className="h-4 w-4" />
+          <Paperclip className="h-4 w-4" aria-hidden />
         </button>
         )}
       </div>
@@ -192,41 +192,42 @@ export function AttachmentPreview({
   const isImage = attachment.type === 'image';
 
   return (
-    <div className="flex items-center gap-1.5 rounded-lg border border-border/50 bg-muted/50 px-2 py-1">
+    <div className="bg-surface-sunken flex items-center gap-1.5 rounded-md border px-2 py-1">
       {/* Icon or thumbnail */}
       {isImage && attachment.previewUrl ? (
-        <img
-          src={attachment.previewUrl}
-          alt=""
-          className="h-6 w-6 rounded object-cover"
-        />
+        // A local blob preview: next/image cannot optimise object URLs.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={attachment.previewUrl} alt="" className="h-6 w-6 rounded-sm object-cover" />
       ) : isImage ? (
-        <ImageIcon className="h-4 w-4 text-blue-500" />
+        <ImageIcon className="text-muted-foreground h-4 w-4" aria-hidden />
       ) : (
-        <FileText className="h-4 w-4 text-orange-500" />
+        <FileText className="text-muted-foreground h-4 w-4" aria-hidden />
       )}
 
       {/* File name */}
-      <span className="max-w-[120px] truncate text-xs text-foreground/80">
+      <span className="max-w-32 truncate text-xs">
         {attachment.name}
       </span>
 
       {/* Status */}
       {extracting || attachment.extracting ? (
-        <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
+        <span className="text-muted-foreground text-xs">Reading...</span>
       ) : attachment.error ? (
-        <span className="text-[9px] text-red-400">!</span>
+        <span className="text-danger text-xs" title={attachment.error}>
+          Not readable
+        </span>
       ) : (
-        <Check className="h-3 w-3 text-green-500" aria-label="Text extracted" />
+        <Check className="text-success h-3 w-3" aria-label="Text extracted" />
       )}
 
       {/* Remove button */}
       <button
         onClick={onRemove}
-        className="ml-0.5 rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        title="Remove attachment"
+        type="button"
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring ml-0.5 rounded-sm p-0.5 focus-visible:ring-2 focus-visible:outline-none"
+        aria-label={`Remove ${attachment.name}`}
       >
-        <X className="h-3 w-3" />
+        <X className="h-3 w-3" aria-hidden />
       </button>
     </div>
   );

@@ -129,11 +129,9 @@ export function AudioRecorder({
   if (state === 'transcribing') {
     return (
       <div className="flex items-center gap-1.5">
-        <div className="flex h-9 items-center gap-1.5 rounded-lg bg-violet-500/10 px-3">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-violet-500" />
-          <span className="text-xs font-medium text-violet-600 dark:text-violet-400">
-            Transcribing…
-          </span>
+        <div role="status" className="bg-info-subtle text-info flex h-9 items-center gap-1.5 rounded-md px-3">
+          <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
+          <span className="text-xs font-medium">Transcribing...</span>
         </div>
       </div>
     );
@@ -142,18 +140,20 @@ export function AudioRecorder({
   if (state === 'recording') {
     return (
       <div className="flex items-center gap-1.5">
-        <div className="flex h-9 items-center gap-1.5 rounded-lg bg-red-500/10 px-3">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
-          <span className="text-xs font-medium tabular-nums text-red-600 dark:text-red-400">
+        <div role="status" aria-label="Recording" className="bg-danger-subtle text-danger flex h-9 items-center gap-1.5 rounded-md px-3">
+          <span className="bg-danger h-2 w-2 animate-pulse rounded-full motion-reduce:animate-none" aria-hidden />
+          <span className="text-xs font-medium tabular-nums">
             {formatDuration(duration)}
           </span>
         </div>
         <button
           onClick={stopRecording}
-          className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-500 text-white shadow-sm transition-all hover:bg-red-600"
+          type="button"
+          className="bg-danger text-primary-foreground focus-visible:ring-ring flex h-9 w-9 items-center justify-center rounded-md hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
           title="Stop recording"
+          aria-label="Stop recording"
         >
-          <Square className="h-3.5 w-3.5" />
+          <Square className="h-3.5 w-3.5" aria-hidden />
         </button>
       </div>
     );
@@ -164,17 +164,15 @@ export function AudioRecorder({
       <button
         onClick={startRecording}
         disabled={disabled}
-        className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-all hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-        title="Record voice message"
+        type="button"
+        className="text-muted-foreground hover:bg-surface-sunken hover:text-foreground focus-visible:ring-ring flex h-9 w-9 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+        title="Ask by voice"
+        aria-label="Ask by voice"
       >
-        {error ? (
-          <MicOff className="h-4 w-4 text-red-400" />
-        ) : (
-          <Mic className="h-4 w-4" />
-        )}
+        {error ? <MicOff className="text-danger h-4 w-4" aria-hidden /> : <Mic className="h-4 w-4" aria-hidden />}
       </button>
       {error && (
-        <span className="mt-0.5 max-w-[120px] text-center text-[9px] text-red-400">
+        <span role="alert" className="text-danger mt-0.5 max-w-32 text-center text-xs">
           {error}
         </span>
       )}

@@ -1,412 +1,143 @@
 'use client';
 
-import React from 'react';
+import type { ReactNode } from 'react';
 
-import type { ChatMessage } from './types';
+import { Paperclip } from 'lucide-react';
+
+import { citedSources, cleanAnswer, splitCitations } from '~/lib/citations';
+
+import { CitationChip, SourceList } from './citation-card';
 import { ConfidenceBadge } from './confidence-badge';
-
-import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@kit/ui/accordion';
-import { Popover, PopoverContent, PopoverTrigger } from '@kit/ui/popover';
-import { Button } from '@kit/ui/button';
-import { Badge } from '@kit/ui/badge';
-import { BookOpen } from 'lucide-react';
+import type { ChatMessage, Source } from './types';
 
 /**
- * -------------------------------------------------------
- * Message Bubble Component
- *
- * Renders a single chat message with:
- *   - Avatar (user / AI gradient)
- *   - Markdown-rendered content (lightweight parser)
- *   - Confidence badge (assistant only)
- *   - F1 drill-down source panels (assistant only)
- *   - Timestamp
- * -------------------------------------------------------
+ * One chat message. Assistant answers render a small Markdown subset (bold,
+ * italic, code, links, headings, lists, code blocks) with every `[S1]` label
+ * turned into a citation chip whose hover-card shows the retrieved passage.
  */
 
-// ── Lightweight Markdown Renderer ────────────────────────────────────────────
-// Parses a subset of Markdown without any external dependency.
-// Supports: **bold**, *italic*, `code`, ```code blocks```, bullet lists,
-//           [links](url), --- separators, and ### headings.
+const INLINE = /(\*\*(.+?)\*\*)|(\*(.+?)\*)|(`([^`]+)`)|(\[([^\]]+)\]\((https?:\/\/[^)\s]+)\))/g;
 
-function renderMarkdown(text: string): React.ReactNode[] {
+function renderText(text: string, sources: Source[], key: string): ReactNode[] {
+  return splitCitations(text, sources.length).map((segment, i) => {
+    if (segment.kind === 'text') return segment.text;
+    const source = sources[segment.index]!;
+    return <CitationChip key={`${key}-c${i}`} source={source} label={source.label ?? segment.label} />;
+  });
+}
+
+function renderInline(text: string, sources: Source[], key: string): ReactNode[] {
+  const parts: ReactNode[] = [];
+  let last = 0;
+  let n = 0;
+  for (const m of text.matchAll(INLINE)) {
+    const start = m.index ?? 0;
+    if (start > last) parts.push(...renderText(text.slice(last, start), sources, `${key}-t${n}`));
+    const k = `${key}-m${n++}`;
+    if (m[1]) parts.push(<strong key={k} className="font-semibold">{renderText(m[2]!, sources, k)}</strong>);
+    else if (m[3]) parts.push(<em key={k}>{renderText(m[4]!, sources, k)}</em>);
+    else if (m[5]) parts.push(<code key={k} className="bg-surface-sunken rounded-sm px-1 py-0.5 font-mono text-xs">{m[6]}</code>);
+    else
+      parts.push(
+        <a key={k} href={m[9]} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
+          {m[8]}
+        </a>,
+      );
+    last = start + m[0].length;
+  }
+  if (last < text.length) parts.push(...renderText(text.slice(last), sources, `${key}-t${n}`));
+  return parts;
+}
+
+function renderMarkdown(text: string, sources: Source[]): ReactNode[] {
+  const out: ReactNode[] = [];
   const lines = text.split('\n');
-  const elements: React.ReactNode[] = [];
-  let inCodeBlock = false;
-  let codeLines: string[] = [];
-  let codeLanguage = '';
-  let blockIndex = 0;
-
-  const flushCodeBlock = () => {
-    if (codeLines.length > 0) {
-      elements.push(
-        <div
-          key={`code-${blockIndex++}`}
-          className="my-2 overflow-x-auto rounded-lg bg-zinc-900 dark:bg-zinc-950 p-3"
-        >
-          {codeLanguage && (
-            <span className="mb-1.5 block text-[10px] font-medium uppercase tracking-wider text-zinc-500">
-              {codeLanguage}
-            </span>
-          )}
-          <pre className="text-[13px] leading-relaxed text-zinc-200">
-            <code>{codeLines.join('\n')}</code>
-          </pre>
-        </div>,
-      );
-      codeLines = [];
-      codeLanguage = '';
-    }
-  };
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]!;
-
-    // Code block toggle
+  let code: string[] | null = null;
+  lines.forEach((line, i) => {
     if (line.trimStart().startsWith('```')) {
-      if (inCodeBlock) {
-        flushCodeBlock();
-        inCodeBlock = false;
-      } else {
-        inCodeBlock = true;
-        codeLanguage = line.trimStart().slice(3).trim();
-      }
-      continue;
+      if (code) {
+        out.push(
+          <pre key={`code-${i}`} className="bg-surface-sunken my-2 overflow-x-auto rounded-md border p-3 font-mono text-xs leading-relaxed">
+            <code>{code.join('\n')}</code>
+          </pre>,
+        );
+        code = null;
+      } else code = [];
+      return;
     }
-
-    if (inCodeBlock) {
-      codeLines.push(line);
-      continue;
-    }
-
-    // Empty line → spacer
-    if (line.trim() === '') {
-      elements.push(<div key={`sp-${i}`} className="h-2" />);
-      continue;
-    }
-
-    // Horizontal rule
-    if (/^---+$/.test(line.trim())) {
-      elements.push(
-        <hr
-          key={`hr-${i}`}
-          className="my-3 border-border/30"
-        />,
+    if (code) return void code.push(line);
+    if (line.trim() === '') return void out.push(<div key={`sp-${i}`} className="h-2" />);
+    const heading = /^(#{1,4})\s+(.+)$/.exec(line);
+    if (heading) {
+      return void out.push(
+        <p key={`h-${i}`} className="mt-2 mb-0.5 font-semibold">
+          {renderInline(heading[2]!, sources, `h${i}`)}
+        </p>,
       );
-      continue;
     }
-
-    // Headings
-    const headingMatch = line.match(/^(#{1,4})\s+(.+)$/);
-    if (headingMatch) {
-      const level = headingMatch[1]!.length;
-      const headingText = headingMatch[2]!;
-      const className =
-        level === 1
-          ? 'text-base font-bold mt-3 mb-1'
-          : level === 2
-            ? 'text-sm font-bold mt-2.5 mb-1'
-            : 'text-sm font-semibold mt-2 mb-0.5';
-      elements.push(
-        <div key={`h-${i}`} className={className}>
-          {renderInline(headingText)}
-        </div>,
-      );
-      continue;
-    }
-
-    // Bullet list items
-    const bulletMatch = line.match(/^(\s*)([-*]|\*\*)\s+(.+)$/);
-    if (bulletMatch) {
-      const indent = Math.floor((bulletMatch[1]?.length || 0) / 2);
-      elements.push(
-        <div
-          key={`li-${i}`}
-          className="flex gap-2 py-0.5"
-          style={{ paddingLeft: `${indent * 16 + 4}px` }}
-        >
-          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-foreground/40" />
-          <span className="flex-1">{renderInline(bulletMatch[3]!)}</span>
-        </div>,
-      );
-      continue;
-    }
-
-    // Numbered list items
-    const numberedMatch = line.match(/^(\s*)\d+[.)]\s+(.+)$/);
-    if (numberedMatch) {
-      const indent = Math.floor((numberedMatch[1]?.length || 0) / 2);
-      elements.push(
-        <div
-          key={`ol-${i}`}
-          className="flex gap-2 py-0.5"
-          style={{ paddingLeft: `${indent * 16 + 4}px` }}
-        >
-          <span className="shrink-0 text-muted-foreground font-medium">
-            {line.match(/\d+/)?.[0]}.
+    const bullet = /^(\s*)[-*]\s+(.+)$/.exec(line);
+    const numbered = /^(\s*)(\d+)[.)]\s+(.+)$/.exec(line);
+    if (bullet || numbered) {
+      const indent = Math.floor(((bullet ?? numbered)![1]?.length ?? 0) / 2);
+      return void out.push(
+        <div key={`li-${i}`} className="flex gap-2 py-0.5" style={{ paddingLeft: `${indent * 16}px` }}>
+          <span className="text-muted-foreground w-4 shrink-0 text-right tabular-nums" aria-hidden>
+            {numbered ? `${numbered[2]}.` : '-'}
           </span>
-          <span className="flex-1">{renderInline(numberedMatch[2]!)}</span>
+          <span className="min-w-0 flex-1">{renderInline(bullet ? bullet[2]! : numbered![3]!, sources, `li${i}`)}</span>
         </div>,
       );
-      continue;
     }
-
-    // Regular paragraph
-    elements.push(
+    out.push(
       <p key={`p-${i}`} className="py-0.5">
-        {renderInline(line)}
+        {renderInline(line, sources, `p${i}`)}
       </p>,
+    );
+  });
+  if (code) out.push(<pre key="code-open" className="bg-surface-sunken my-2 overflow-x-auto rounded-md border p-3 font-mono text-xs">{(code as string[]).join('\n')}</pre>);
+  return out;
+}
+
+function timeOf(iso: string): string {
+  return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+
+export function MessageBubble({ msg, streaming = false }: { msg: ChatMessage; streaming?: boolean }) {
+  if (msg.role === 'user') {
+    return (
+      <div className="flex flex-col items-end gap-1">
+        {msg.attachmentName ? (
+          <span className="text-muted-foreground flex items-center gap-1 text-xs">
+            <Paperclip className="h-3 w-3" aria-hidden />
+            {msg.attachmentName}
+          </span>
+        ) : null}
+        <div className="bg-surface-sunken max-w-[80%] rounded-md border px-3.5 py-2.5 text-sm whitespace-pre-wrap">{msg.content}</div>
+        <span className="text-muted-foreground text-xs tabular-nums">{timeOf(msg.createdAt)}</span>
+      </div>
     );
   }
 
-  // Flush any remaining code block
-  if (inCodeBlock) {
-    flushCodeBlock();
-  }
-
-  return elements;
-}
-
-/**
- * Parse inline Markdown: **bold**, *italic*, `code`, [link](url), [Source: ...]
- */
-function renderInline(text: string): React.ReactNode {
-  // Pattern order matters — longer patterns first
-  const pattern =
-    /(\*\*(.+?)\*\*)|(\*(.+?)\*)|(`([^`]+)`)|(\[([^\]]+)\]\(([^)]+)\))/g;
-
-  const parts: React.ReactNode[] = [];
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-  let keyIdx = 0;
-
-  while ((match = pattern.exec(text)) !== null) {
-    // Add text before the match
-    if (match.index > lastIndex) {
-      parts.push(text.slice(lastIndex, match.index));
-    }
-
-    if (match[1]) {
-      // **bold**
-      parts.push(
-        <strong key={`b-${keyIdx++}`} className="font-semibold">
-          {match[2]}
-        </strong>,
-      );
-    } else if (match[3]) {
-      // *italic*
-      parts.push(
-        <em key={`i-${keyIdx++}`} className="italic">
-          {match[4]}
-        </em>,
-      );
-    } else if (match[5]) {
-      // `code`
-      parts.push(
-        <code
-          key={`c-${keyIdx++}`}
-          className="rounded bg-muted px-1.5 py-0.5 text-[12px] font-mono text-foreground/80"
-        >
-          {match[6]}
-        </code>,
-      );
-    } else if (match[7]) {
-      // [text](url)
-      parts.push(
-        <a
-          key={`a-${keyIdx++}`}
-          href={match[9]}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-primary underline decoration-primary/30 underline-offset-2 hover:decoration-primary/60"
-        >
-          {match[8]}
-        </a>,
-      );
-    }
-
-    lastIndex = match.index + match[0].length;
-  }
-
-  // Add remaining text
-  if (lastIndex < text.length) {
-    parts.push(text.slice(lastIndex));
-  }
-
-  return parts.length === 1 ? parts[0] : <>{parts}</>;
-}
-
-// ── Message Bubble ───────────────────────────────────────────────────────────
-
-export function MessageBubble({ msg }: { msg: ChatMessage }) {
-  const isUser = msg.role === 'user';
-  const sources = msg.sources || [];
-  
-  // Cleanly split markdown for assistant responses
-  let cleaned = msg.content;
-  if (!isUser) {
-    // 1. Strip the JSON block (and any asterisks just before it)
-    cleaned = cleaned.split('```json:sources')[0]?.trim() || cleaned;
-    // Supprime agressivement "DETAILED_SOURCES" et tout ce qui suit
-    cleaned = cleaned.replace(/(?:\*\*)?\s*DETAILED_SOURCES[\s\S]*$/i, '').trim();
-    // Supprime "SOURCES [" ou "SOURCES\n```json\n[" et tout ce qui suit
-    cleaned = cleaned.replace(/(?:\*\*)?\s*SOURCES\s*(?:```[a-z]*\s*)?\[[\s\S]*$/i, '').trim();
-    // In case the model omits the "[" bracket and only prints "SOURCES" at the end
-    cleaned = cleaned.replace(/(?:\*\*)?\s*SOURCES\s*$/i, '').trim();
-    // Remove asterisks left alone at the very end of the message
-    cleaned = cleaned.replace(/\*\*$/, '').trim();
-    
-    // 1.5 Remove orphan asterisks at line starts (when the model did not close its bold)
-    cleaned = cleaned.replace(/^(\*\*\s*)([^*\n]+)$/gm, '$2');
-  }
-
-  // 2. Split summary and details
-  let summaryText = cleaned;
-  let detailText = '';
-
-  if (!isUser && cleaned.includes('---DETAILS---')) {
-    const parts = cleaned.split('---DETAILS---');
-    summaryText = parts[0]!.trim();
-    detailText = parts.slice(1).join('\n\n').trim();
-  } else if (!isUser && cleaned.length > 0) {
-    // Fallback if LLM failed to output the separator
-    const paragraphs = cleaned.split(/\n\s*\n/);
-    let currentLen = 0;
-    let i = 0;
-    summaryText = '';
-    for (; i < paragraphs.length; i++) {
-      summaryText += paragraphs[i] + '\n\n';
-      currentLen += paragraphs[i]!.length;
-      if (currentLen > 250 || paragraphs[i]!.trim().startsWith('#')) {
-        i++;
-        break;
-      }
-    }
-    for (; i < paragraphs.length; i++) {
-      detailText += paragraphs[i] + '\n\n';
-    }
-  }
-
-  const summary = isUser ? <div className="whitespace-pre-wrap">{cleaned}</div> : <div className="chat-markdown">{renderMarkdown(summaryText.trim())}</div>;
-  const details = detailText.trim().length > 0 ? <div className="chat-markdown">{renderMarkdown(detailText.trim())}</div> : null;
-
+  const sources = msg.sources ?? [];
+  const answer = cleanAnswer(msg.content);
+  const cited = citedSources(answer, sources.length);
   return (
-    <div className={`flex gap-3 ${isUser ? 'flex-row-reverse' : ''}`}>
-      {/* Avatar */}
-      <div
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-          isUser
-            ? 'bg-primary text-primary-foreground'
-            : 'bg-gradient-to-br from-violet-500 to-indigo-600 text-white'
-        }`}
-      >
-        {isUser ? 'U' : 'AI'}
-      </div>
-
-      {/* Content */}
-      <div
-        className={`flex max-w-[75%] flex-col gap-1.5 ${isUser ? 'items-end' : ''}`}
-      >
-        <div
-          className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-            isUser
-              ? 'rounded-br-md bg-primary text-primary-foreground'
-              : 'rounded-bl-md border border-border/30 bg-card shadow-sm'
-          }`}
-        >
-          {isUser ? (
-            summary
-          ) : (
-            <div className="flex flex-col gap-1 w-full">
-              {summary}
-              
-              {details && (
-                <Accordion type="single" collapsible className="mt-2 w-full">
-                  <AccordionItem value="details" className="border-b-0">
-                    <AccordionTrigger className="text-xs font-semibold py-2 text-primary hover:no-underline">
-                      More technical details
-                    </AccordionTrigger>
-                    <AccordionContent className="pt-2 text-sm text-foreground/90 bg-muted/20 p-3 rounded-lg mt-1">
-                      {details}
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Confidence badge + sources (assistant only) */}
-        {!isUser && (
-          <div className="flex flex-col gap-2">
-            {msg.confidenceLevel && (
-              <ConfidenceBadge level={msg.confidenceLevel} />
-            )}
-
-            {/* Sources (Popover drill-down) */}
-            {sources.length > 0 && (
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-7 text-xs w-fit flex items-center gap-2">
-                    <BookOpen className="w-3.5 h-3.5" />
-                    Voir les sources ({sources.length})
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-80 p-0" align="start">
-                  <div className="flex flex-col gap-2 p-3 border-b bg-muted/30">
-                    <h4 className="font-medium text-sm">Documents sources</h4>
-                    <p className="text-xs text-muted-foreground">The information was taken from these documents:</p>
-                  </div>
-                  <div className="flex flex-col max-h-72 overflow-y-auto">
-                    <Accordion type="single" collapsible className="w-full">
-                      {sources.map((src, i) => (
-                        <AccordionItem value={`src-${i}`} key={`${src.documentId}-${i}`} className="border-b last:border-0">
-                          <AccordionTrigger className="px-3 py-2 hover:bg-muted/10 hover:no-underline flex flex-row items-center justify-between text-left">
-                            <div className="flex flex-col gap-1.5 w-full pr-4">
-                              <div className="flex items-start justify-between gap-2">
-                                <span className="text-sm font-medium line-clamp-2">{src.documentTitle}</span>
-                                <Badge variant="outline" className="text-[10px] shrink-0">
-                                  {src.criticality || 'low'}
-                                </Badge>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <div className="h-1.5 flex-1 bg-muted rounded-full overflow-hidden">
-                                  <div 
-                                    className="h-full bg-primary" 
-                                    style={{ width: `${src.similarity ? Math.round(src.similarity * 100) : 0}%` }}
-                                  />
-                                </div>
-                                <span className="text-[10px] text-muted-foreground font-mono">
-                                  {src.similarity ? Math.round(src.similarity * 100) : 0}%
-                                </span>
-                              </div>
-                            </div>
-                          </AccordionTrigger>
-                          {src.excerpt && (
-                            <AccordionContent className="px-3 pb-3 pt-1">
-                              <div className="text-xs text-muted-foreground bg-muted/30 p-2 rounded-md italic border-l-2 border-primary/40">
-                                &ldquo;{src.excerpt}&rdquo;
-                              </div>
-                            </AccordionContent>
-                          )}
-                        </AccordionItem>
-                      ))}
-                    </Accordion>
-                  </div>
-                </PopoverContent>
-              </Popover>
-            )}
+    <article className="flex flex-col gap-2" aria-busy={streaming || undefined}>
+      <div className="text-sm leading-relaxed">{renderMarkdown(answer, sources)}</div>
+      {!streaming ? (
+        <div className="flex flex-col gap-2 border-t pt-2">
+          <SourceList sources={sources} cited={cited} />
+          <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            <ConfidenceBadge level={msg.confidenceLevel} />
+            {sources.length > 0 ? (
+              <span className="tabular-nums">
+                {cited.length} of {sources.length} retrieved passages cited
+              </span>
+            ) : null}
+            <span className="tabular-nums">{timeOf(msg.createdAt)}</span>
           </div>
-        )}
-
-        {/* Timestamp */}
-        <span className="text-[10px] text-muted-foreground">
-          {new Date(msg.createdAt).toLocaleTimeString('fr-FR', {
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
-        </span>
-      </div>
-    </div>
+        </div>
+      ) : null}
+    </article>
   );
 }

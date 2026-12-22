@@ -1,16 +1,7 @@
-/**
- * -------------------------------------------------------
- * Chat Component Types
- * Phase 4 — Shared types for all chat UI components
- * -------------------------------------------------------
- */
-
-export type LanguageMode =
-  | 'english_only'
-  | 'source_language'
-  | 'french_with_english_citations';
-
+/** A retrieved passage the answer may cite, as sent by /api/chat (SourceForMessage in @kit/llm/prompts). */
 export interface Source {
+  /** Citation label used in the answer, `S1` for the first passage; absent on messages stored before labels existed. */
+  label?: string;
   documentId: string;
   documentTitle: string;
   criticality: string;
@@ -19,6 +10,8 @@ export interface Source {
   chunkIndex: number;
   docType: string | null;
   version: string | null;
+  clause?: string | null;
+  clauseTitle?: string | null;
 }
 
 export interface ChatMessage {
@@ -28,16 +21,13 @@ export interface ChatMessage {
   sources: Source[];
   confidenceLevel: string | null;
   createdAt: string;
-  /** Name of the attached file (if any) — display only */
+  /** Names of the files attached to a user message, for display. */
   attachmentName?: string;
-  /** Extracted text from the attached file — used as extra context */
-  attachmentContext?: string;
 }
 
 export interface ChatSession {
   id: string;
   title: string;
-  language_mode: string;
   created_at: string;
   updated_at: string;
 }

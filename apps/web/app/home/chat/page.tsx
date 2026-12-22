@@ -2,58 +2,40 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { Loader2, MessageSquare, Paperclip } from 'lucide-react';
+import { PanelLeft } from 'lucide-react';
+
+import { readChatStream } from '@kit/llm/chat-stream';
+import { Skeleton } from '@kit/ui/skeleton';
 
 import { ChatEmptyState } from '~/components/chat/chat-empty-state';
 import { ChatInput } from '~/components/chat/chat-input';
 import { ChatSidebar } from '~/components/chat/chat-sidebar';
 import type { AttachedFile } from '~/components/chat/file-upload-button';
-import { LanguageSelector } from '~/components/chat/language-selector';
 import { MessageBubble } from '~/components/chat/message-bubble';
-import type {
-  ChatMessage,
-  ChatSession,
-  LanguageMode,
-  Source,
-} from '~/components/chat/types';
-
-import { readChatStream } from '@kit/llm/chat-stream';
+import type { ChatMessage, ChatSession, Source } from '~/components/chat/types';
 
 /**
- * -------------------------------------------------------
- * Chat Page — Main orchestrator
- *
- * Composes all chat sub-components and manages:
- *   - Session CRUD (fetch, create, delete)
- *   - Message flow (send, receive, persist)
- *   - Language mode switching
- *   - Auto-scroll on new messages
- *   - [Phase 6] Audio transcription integration
- *   - [Phase 6] File attachment state management
- * -------------------------------------------------------
+ * Ask the QMS: conversations, streamed grounded answers with citation
+ * hover-cards, voice input and per-question file attachments.
  */
 
+const MAX_ATTACHMENTS = 10;
+const MESSAGE_SKELETONS = 3;
+
 export default function ChatPage() {
-  // ── State ──────────────────────────────────────────────────────────────────
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [sending, setSending] = useState(false);
-  /** True once the streamed answer has started, so its bubble replaces the progress indicator. */
-  const [answering, setAnswering] = useState(false);
+  /** Id of the answer being streamed; its bubble replaces the progress line and hides its footer until done. */
+  const [streamingId, setStreamingId] = useState<string | null>(null);
   const [loadingSessions, setLoadingSessions] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [languageMode, setLanguageMode] =
-    useState<LanguageMode>('source_language');
-
-  // Phase 6: File attachment state (Array for up to 10 files)
   const [attachments, setAttachments] = useState<AttachedFile[]>([]);
-
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // ── Fetch sessions ─────────────────────────────────────────────────────────
   const fetchSessions = useCallback(async () => {
     setLoadingSessions(true);
     try {
@@ -61,7 +43,7 @@ export default function ChatPage() {
       const data = await res.json();
       if (res.ok) setSessions(data.sessions || []);
     } catch {
-      /* ignore */
+      // The list stays as it was; the next send or reload fetches it again.
     } finally {
       setLoadingSessions(false);
     }
@@ -71,7 +53,6 @@ export default function ChatPage() {
     fetchSessions();
   }, [fetchSessions]);
 
-  // ── Load session messages ──────────────────────────────────────────────────
   const loadSession = useCallback(async (sessionId: string) => {
     setActiveSessionId(sessionId);
     setLoadingMessages(true);
@@ -89,18 +70,14 @@ export default function ChatPage() {
             createdAt: m.created_at as string,
           })),
         );
-        if (data.session?.language_mode) {
-          setLanguageMode(data.session.language_mode as LanguageMode);
-        }
       }
     } catch {
-      /* ignore */
+      setMessages([]);
     } finally {
       setLoadingMessages(false);
     }
   }, []);
 
-  // ── New session ────────────────────────────────────────────────────────────
   const handleNewSession = useCallback(() => {
     setActiveSessionId(null);
     setMessages([]);
@@ -108,44 +85,35 @@ export default function ChatPage() {
     setAttachments([]);
   }, []);
 
-  // ── Delete session ─────────────────────────────────────────────────────────
   const handleDeleteSession = useCallback(
     async (sessionId: string) => {
       await fetch(`/api/chat/sessions/${sessionId}`, { method: 'DELETE' });
-      if (activeSessionId === sessionId) {
-        handleNewSession();
-      }
+      if (activeSessionId === sessionId) handleNewSession();
       fetchSessions();
     },
     [activeSessionId, handleNewSession, fetchSessions],
   );
 
-  // ── File attachment handlers (Phase 6) ─────────────────────────────────────
   const handleFileAttached = useCallback((attached: AttachedFile) => {
     setAttachments((prev) => {
-      // Allow up to 10 files
-      if (prev.length >= 10) return prev;
-      // Remove any existing file with the same name if re-uploading
-      const filtered = prev.filter(f => f.name !== attached.name);
-      return [...filtered, attached];
+      if (prev.length >= MAX_ATTACHMENTS) return prev;
+      // Re-attaching a file with the same name replaces it.
+      return [...prev.filter((f) => f.name !== attached.name), attached];
     });
   }, []);
 
   const handleRemoveAttachment = useCallback((fileName: string) => {
     setAttachments((prev) => {
-      const fileToRemove = prev.find(f => f.name === fileName);
-      if (fileToRemove?.previewUrl) {
-        URL.revokeObjectURL(fileToRemove.previewUrl);
-      }
-      return prev.filter(f => f.name !== fileName);
+      const removed = prev.find((f) => f.name === fileName);
+      if (removed?.previewUrl) URL.revokeObjectURL(removed.previewUrl);
+      return prev.filter((f) => f.name !== fileName);
     });
   }, []);
 
-  // ── Send message ───────────────────────────────────────────────────────────
   const appendError = useCallback((content: string) => {
     setMessages((prev) => [
       ...prev,
-      { id: `err-${Date.now()}`, role: 'assistant', content, sources: [], confidenceLevel: 'low', createdAt: new Date().toISOString() },
+      { id: `err-${Date.now()}`, role: 'assistant', content, sources: [], confidenceLevel: null, createdAt: new Date().toISOString() },
     ]);
   }, []);
 
@@ -155,25 +123,23 @@ export default function ChatPage() {
 
     setSending(true);
     setInputValue('');
-
-    // Capture attachments info before clearing
     const currentAttachments = [...attachments];
     setAttachments([]);
 
-    // Optimistic user message
-    const tempUserMsg: ChatMessage = {
-      id: `temp-${Date.now()}`,
-      role: 'user',
-      content: text,
-      sources: [],
-      confidenceLevel: null,
-      createdAt: new Date().toISOString(),
-      attachmentName: currentAttachments.length > 0 
-        ? currentAttachments.map(a => a.name).join(', ') 
-        : undefined,
-    };
-    setMessages((prev) => [...prev, tempUserMsg]);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `temp-${Date.now()}`,
+        role: 'user',
+        content: text,
+        sources: [],
+        confidenceLevel: null,
+        createdAt: new Date().toISOString(),
+        attachmentName: currentAttachments.length > 0 ? currentAttachments.map((a) => a.name).join(', ') : undefined,
+      },
+    ]);
 
+    const readable = currentAttachments.filter((a) => a.extractedText);
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
@@ -182,15 +148,10 @@ export default function ChatPage() {
           stream: true,
           message: text,
           sessionId: activeSessionId,
-          languageMode,
-          // Phase 6: include attachments context
-          ...(currentAttachments.length > 0 && currentAttachments.some(a => a.extractedText)
+          ...(readable.length > 0
             ? {
-                attachmentContext: currentAttachments
-                  .filter(a => a.extractedText)
-                  .map(a => `[Document: ${a.name}]\n${a.extractedText}`)
-                  .join('\n\n'),
-                attachmentName: currentAttachments.map(a => a.name).join(', '),
+                attachmentContext: readable.map((a) => `[Document: ${a.name}]\n${a.extractedText}`).join('\n\n'),
+                attachmentName: currentAttachments.map((a) => a.name).join(', '),
               }
             : {}),
         }),
@@ -198,7 +159,7 @@ export default function ChatPage() {
 
       if (!res.ok || !res.body) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        appendError(`Error: ${data.error || 'Failed to get response'}`);
+        appendError(`The question could not be answered: ${data.error || `HTTP ${res.status}`}. Try again.`);
         return;
       }
 
@@ -210,7 +171,7 @@ export default function ChatPage() {
             setActiveSessionId(e.data.sessionId);
             fetchSessions();
           }
-          setAnswering(true);
+          setStreamingId(assistantId);
           setMessages((prev) => [
             ...prev,
             {
@@ -227,40 +188,32 @@ export default function ChatPage() {
           setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, content: m.content + fragment } : m)));
         } else if (e.event === 'done') {
           const { id, createdAt } = e.data;
-          setMessages((prev) =>
-            prev.map((m) => (m.id === assistantId ? { ...m, id: id ?? m.id, createdAt: createdAt ?? m.createdAt } : m)),
-          );
+          setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, id: id ?? m.id, createdAt: createdAt ?? m.createdAt } : m)));
         } else {
-          appendError(`Error: ${e.data.message}`);
+          appendError(e.data.message);
         }
       }
     } catch {
       appendError('Network error. Check your connection and try again.');
     } finally {
       setSending(false);
-      setAnswering(false);
-      // Clean up preview URLs
+      setStreamingId(null);
       currentAttachments.forEach((att) => {
         if (att.previewUrl) URL.revokeObjectURL(att.previewUrl);
       });
     }
-  }, [inputValue, sending, activeSessionId, languageMode, fetchSessions, attachments, appendError]);
+  }, [inputValue, sending, activeSessionId, fetchSessions, attachments, appendError]);
 
-  // ── Auto-scroll ────────────────────────────────────────────────────────────
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    messagesEndRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'end' });
   }, [messages]);
 
-  // ── Suggestion click → prefill input ───────────────────────────────────────
-  const handleSuggestionClick = useCallback((text: string) => {
-    setInputValue(text);
-  }, []);
+  const title = activeSessionId ? (sessions.find((x) => x.id === activeSessionId)?.title ?? 'Conversation') : 'New conversation';
 
-  // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className="flex h-[calc(100vh-4rem)] flex-1">
-      {/* Sidebar */}
-      {sidebarOpen && (
+      {sidebarOpen ? (
         <ChatSidebar
           sessions={sessions}
           activeSessionId={activeSessionId}
@@ -269,70 +222,51 @@ export default function ChatPage() {
           onNewSession={handleNewSession}
           onDeleteSession={handleDeleteSession}
         />
-      )}
+      ) : null}
 
-      {/* Main Chat Area */}
-      <div className="flex flex-1 flex-col">
-        {/* Header */}
-        <div className="flex items-center gap-3 border-b border-border/40 px-4 py-2.5">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex h-12 items-center gap-2 border-b px-3">
           <button
+            type="button"
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted"
+            aria-label={sidebarOpen ? 'Hide conversations' : 'Show conversations'}
+            aria-expanded={sidebarOpen}
+            className="text-muted-foreground hover:bg-surface-sunken hover:text-foreground focus-visible:ring-ring flex h-7 w-7 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none"
           >
-            <MessageSquare className="h-4 w-4" />
+            <PanelLeft className="h-4 w-4" aria-hidden />
           </button>
-          <div className="flex-1">
-            <h1 className="text-sm font-semibold">
-              {activeSessionId
-                ? sessions.find((s) => s.id === activeSessionId)?.title ||
-                  'Chat'
-                : 'New Conversation'}
-            </h1>
-          </div>
-          <LanguageSelector value={languageMode} onChange={setLanguageMode} />
+          <h1 className="truncate text-sm font-semibold">{title}</h1>
         </div>
 
-        {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto px-4 py-6">
           {loadingMessages ? (
-            <div className="flex h-full items-center justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </div>
-          ) : messages.length === 0 ? (
-            <ChatEmptyState onSuggestionClick={handleSuggestionClick} />
-          ) : (
-            <div className="mx-auto flex max-w-3xl flex-col gap-4">
-              {messages.map((msg) => (
-                <div key={msg.id}>
-                  {/* Show attachment indicator on user messages */}
-                  {msg.attachmentName && msg.role === 'user' && (
-                    <div className="mb-1 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">
-                      <Paperclip className="h-3 w-3" />
-                      <span>{msg.attachmentName}</span>
-                    </div>
-                  )}
-                  <MessageBubble msg={msg} />
+            <div className="mx-auto flex max-w-3xl flex-col gap-6" aria-label="Loading conversation">
+              {Array.from({ length: MESSAGE_SKELETONS }, (_, i) => (
+                <div key={i} className="flex flex-col gap-2">
+                  <Skeleton className="ml-auto h-9 w-2/5" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-4/5" />
                 </div>
               ))}
-              {sending && !answering && (
-                <div className="flex gap-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 text-xs font-bold text-white">
-                    AI
-                  </div>
-                  <div className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-border/30 bg-card px-4 py-3 shadow-sm">
-                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">
-                      Searching documents & generating response…
-                    </span>
-                  </div>
-                </div>
-              )}
+            </div>
+          ) : messages.length === 0 ? (
+            <ChatEmptyState onSuggestionClick={setInputValue} />
+          ) : (
+            <div className="mx-auto flex max-w-3xl flex-col gap-6">
+              {messages.map((msg) => (
+                <MessageBubble key={msg.id} msg={msg} streaming={msg.id === streamingId} />
+              ))}
+              {sending && !streamingId ? (
+                <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
+                  <span className="bg-primary h-1.5 w-1.5 animate-pulse rounded-full motion-reduce:animate-none" aria-hidden />
+                  Searching the documents you can read
+                </p>
+              ) : null}
               <div ref={messagesEndRef} />
             </div>
           )}
         </div>
 
-        {/* Input */}
         <ChatInput
           value={inputValue}
           onChange={setInputValue}
