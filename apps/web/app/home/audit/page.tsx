@@ -138,54 +138,57 @@ export default async function AuditProgramPage({
               request={selected.request as AuditProgramRequest}
               currentMonth={todayIso().slice(0, 7)}
             />
-            <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
-              <Panel
-                title="Clause coverage"
-                description="Planned audits per clause and process over the cycle."
-              >
-                <CoverageHeatmapView
-                  map={coverageHeatmap(
-                    program,
-                    Object.fromEntries(
-                      request.data.processes.map((p) => [p.id, p.name]),
-                    ),
-                  )}
-                  programTitle={selected.title}
-                />
-              </Panel>
-              <div className="flex flex-col gap-4">
-                <AuditorLoad
-                  program={program}
-                  request={selected.request as AuditProgramRequest}
-                />
-                {programs.length > 1 ? (
-                  <Panel title="Saved programmes">
-                    <ul className="divide-y">
-                      {programs.map((p) => (
-                        <li key={p.id}>
-                          <Link
-                            href={`${pathsConfig.app.audit}?id=${p.id}`}
-                            aria-current={
-                              p.id === selected.id ? 'page' : undefined
-                            }
-                            className={cn(
-                              'hover:bg-surface-sunken flex items-baseline justify-between gap-4 px-4 py-2 text-sm',
-                              p.id === selected.id &&
-                                'bg-surface-sunken font-medium',
-                            )}
-                          >
-                            <span className="truncate">{p.title}</span>
-                            <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                              {formatMonth(String(p.created_at).slice(0, 7))}
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </Panel>
-                ) : null}
-              </div>
+            <div
+              className={cn(
+                'grid items-start gap-4',
+                programs.length > 1 && 'xl:grid-cols-[3fr_2fr]',
+              )}
+            >
+              <AuditorLoad
+                program={program}
+                request={selected.request as AuditProgramRequest}
+              />
+              {programs.length > 1 ? (
+                <Panel title="Saved programmes">
+                  <ul className="divide-y">
+                    {programs.map((p) => (
+                      <li key={p.id}>
+                        <Link
+                          href={`${pathsConfig.app.audit}?id=${p.id}`}
+                          aria-current={
+                            p.id === selected.id ? 'page' : undefined
+                          }
+                          className={cn(
+                            'hover:bg-surface-sunken flex items-baseline justify-between gap-4 px-4 py-2 text-sm',
+                            p.id === selected.id &&
+                              'bg-surface-sunken font-medium',
+                          )}
+                        >
+                          <span className="truncate">{p.title}</span>
+                          <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                            {formatMonth(String(p.created_at).slice(0, 7))}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </Panel>
+              ) : null}
             </div>
+            <Panel
+              title="Clause coverage"
+              description="Planned audits per clause and process over the cycle."
+            >
+              <CoverageHeatmapView
+                map={coverageHeatmap(
+                  program,
+                  Object.fromEntries(
+                    request.data.processes.map((p) => [p.id, p.name]),
+                  ),
+                )}
+                programTitle={selected.title}
+              />
+            </Panel>
             <AuditList
               program={program}
               request={selected.request as AuditProgramRequest}

@@ -104,7 +104,11 @@ export interface CoverageHeatmap {
   maxAudits: number;
 }
 
-/** Clause x process audit counts of a saved programme. */
+/**
+ * Clause x process audit counts of a saved programme. Processes follow the key
+ * order of `processNames` (callers pass the programme request order, the order
+ * of the calendar); ids without a name come last.
+ */
 export function coverageHeatmap(
   program: AuditProgram,
   processNames: Record<string, string>,
@@ -124,10 +128,12 @@ export function coverageHeatmap(
   }
   return {
     clauses: program.coverage.clauses,
-    processes: program.coverage.processIds.map((id) => ({
-      id,
-      name: processNames[id] ?? id,
-    })),
+    processes: [
+      ...Object.keys(processNames).filter((id) =>
+        program.coverage.processIds.includes(id),
+      ),
+      ...program.coverage.processIds.filter((id) => !(id in processNames)),
+    ].map((id) => ({ id, name: processNames[id] ?? id })),
     cells,
     uncovered: program.coverage.uncovered,
     maxAudits,

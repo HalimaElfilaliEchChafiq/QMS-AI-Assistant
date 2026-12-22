@@ -289,7 +289,7 @@ const CLAUSE_ROWS: HeatmapRows = {
   header: 'Clause',
   label: (c) => c,
   uncoveredNote: () => 'not covered',
-  mono: true,
+  mono: false,
 };
 
 export function CoverageHeatmapView({
@@ -351,7 +351,7 @@ export function CoverageHeatmapView({
               <th
                 scope="row"
                 className={cn(
-                  'pr-2 text-left font-normal whitespace-nowrap',
+                  'pr-2 text-left font-normal whitespace-nowrap tabular-nums',
                   rows.mono && 'font-mono',
                 )}
               >

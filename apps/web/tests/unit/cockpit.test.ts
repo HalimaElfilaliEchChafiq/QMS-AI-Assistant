@@ -138,6 +138,14 @@ describe('coverageHeatmap', () => {
     expect(map.maxAudits).toBe(2);
   });
 
+  it('orders processes like the programme request, not by id', () => {
+    const ordered = coverageHeatmap(program, {
+      QA: 'Quality assurance',
+      MCH: 'Machining',
+    });
+    expect(ordered.processes.map((p) => p.id)).toEqual(['QA', 'MCH']);
+  });
+
   it('names processes and falls back to the id', () => {
     expect(map.processes).toEqual([
       { id: 'MCH', name: 'Machining' },

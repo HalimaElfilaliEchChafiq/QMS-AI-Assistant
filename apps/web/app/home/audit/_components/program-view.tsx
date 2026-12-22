@@ -5,6 +5,7 @@ import {
   type AuditProgramRequest,
   AuditProgramRequestSchema,
   isIndependent,
+  isQualified,
 } from '@kit/quality/audit-program';
 import { cn } from '@kit/ui/utils';
 
@@ -289,6 +290,26 @@ export function ProgramCalendar({
   );
 }
 
+function standardLabel(standard: string): string {
+  return standard === 'IATF16949' ? 'IATF 16949' : 'ISO 9001';
+}
+
+/** An auditor's audit count; an idle auditor gets the reason next to the zero. */
+function AuditCount({ audits, reason }: { audits: number; reason: string }) {
+  return (
+    <td className="py-2 pr-4 text-right tabular-nums">
+      {audits > 0 ? (
+        audits
+      ) : (
+        <span className="grid justify-items-end leading-tight">
+          <span className="text-warning font-medium">0</span>
+          <span className="text-muted-foreground text-xs">{reason}</span>
+        </span>
+      )}
+    </td>
+  );
+}
+
 export function AuditorLoad({
   program,
   request,
@@ -328,13 +349,18 @@ export function AuditorLoad({
               <td className="py-2 pr-4 pl-4 font-medium">{a.name}</td>
               <td className="py-2 pr-4">{a.department}</td>
               <td className="py-2 pr-4 text-xs">
-                {a.standards
-                  .map((s) => (s === 'IATF16949' ? 'IATF 16949' : 'ISO 9001'))
-                  .join(', ')}
+                {a.standards.map(standardLabel).join(', ')}
               </td>
-              <td className="py-2 pr-4 text-right tabular-nums">
-                {program.audits.filter((x) => x.auditorId === a.id).length}
-              </td>
+              <AuditCount
+                audits={
+                  program.audits.filter((x) => x.auditorId === a.id).length
+                }
+                reason={
+                  isQualified(a, parsed.standard)
+                    ? 'Every audit went to an independent auditor with a free month'
+                    : `Not qualified for ${standardLabel(parsed.standard)}`
+                }
+              />
               <td className="py-2 pr-4 text-right tabular-nums">
                 {a.maxAuditsPerMonth}
               </td>
