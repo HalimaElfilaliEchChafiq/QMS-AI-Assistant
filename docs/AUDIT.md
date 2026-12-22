@@ -176,6 +176,7 @@ The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was buil
 - Citations give the document, clause number and clause title but no page number: the demo corpus is plain text without pages. A PDF corpus would need page offsets stored per chunk at ingestion.
 - The PFMEA grid save is last-write-wins: two people editing the same report at once overwrite each other (no version check).
 - N5 (two Supabase folders) and N7 (audit trail forgeable by its own user).
-- The re-index worker runs inside an admin API request; there is no admin screen for it yet (phase 6).
+- The re-index worker runs inside the admin API request started from Model settings ("Switch and re-index", "Resume re-index"); a very large corpus would need a background job.
+- 8D reports, quality actions and audit programmes are readable by every signed-in user (`*_read` policies `using (true)` in `20261222000400_quality_workspace.sql`; PFMEA reports stay owner-or-admin); only writes are restricted to the author or an admin through the server routes. 8D bodies can name customers, parts and people, so a plant that needs need-to-know access must add criticality or team scoping to these tables. To be carried into `docs/SECURITY.md` (threat model).
 - One unexplained failure of the re-index integration test (run right after editing a neighbouring test; output not kept). It did not recur in 7 consecutive runs. Gate logs are now kept in full.
 - Agent skills (B.8) are installed (ADR 0009, `skills-lock.json`); they still have to be applied in the phase 6 design reviews and the Q7 docs pass.
