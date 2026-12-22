@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 
 import { useRouter } from 'next/navigation';
 
@@ -47,6 +47,11 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
   const [form, setForm] = useState<ProgramForm>(initial);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Stable row keys: removing a middle row must not move focus or DOM state to its neighbour.
+  const keyCounter = useRef(0);
+  const newKey = () => `row-${keyCounter.current++}`;
+  const keysFor = (f: ProgramForm) => ({ processes: f.processes.map(newKey), auditors: f.auditors.map(newKey) });
+  const [rowKeys, setRowKeys] = useState(() => keysFor(initial));
 
   const setProcess = (i: number, patch: Partial<ProcessRow>) =>
     setForm((f) => ({
@@ -85,7 +90,10 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
       open={open}
       onOpenChange={(next) => {
         if (pending) return;
-        if (next) setForm(initial);
+        if (next) {
+          setForm(initial);
+          setRowKeys(keysFor(initial));
+        }
         setOpen(next);
       }}
     >
@@ -187,7 +195,7 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
               </thead>
               <tbody>
                 {form.processes.map((p, i) => (
-                  <tr key={i} className="border-t">
+                  <tr key={rowKeys.processes[i] ?? i} className="border-t">
                     <td className="p-1">
                       <input
                         aria-label={`Process ${i + 1} name`}
@@ -250,12 +258,13 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
                     <td className="p-1">
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
                           setForm((f) => ({
                             ...f,
                             processes: f.processes.filter((_, j) => j !== i),
-                          }))
-                        }
+                          }));
+                          setRowKeys((k) => ({ ...k, processes: k.processes.filter((_, j) => j !== i) }));
+                        }}
                         aria-label={`Remove process ${i + 1}`}
                         className="text-muted-foreground hover:text-danger focus-visible:text-danger flex h-8 w-8 items-center justify-center rounded-sm focus-visible:outline-none"
                       >
@@ -272,7 +281,8 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
             variant="ghost"
             size="sm"
             className="mt-1"
-            onClick={() =>
+            onClick={() => {
+              setRowKeys((k) => ({ ...k, processes: [...k.processes, newKey()] }));
               setForm((f) => ({
                 ...f,
                 processes: [
@@ -285,8 +295,8 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
                     clauses: '',
                   },
                 ],
-              }))
-            }
+              }));
+            }}
           >
             <Plus className="mr-1 h-4 w-4" aria-hidden />
             Add process
@@ -318,7 +328,7 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
               </thead>
               <tbody>
                 {form.auditors.map((a, i) => (
-                  <tr key={i} className="border-t">
+                  <tr key={rowKeys.auditors[i] ?? i} className="border-t">
                     <td className="p-1">
                       <input
                         aria-label={`Auditor ${i + 1} name`}
@@ -381,12 +391,13 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
                     <td className="p-1">
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
                           setForm((f) => ({
                             ...f,
                             auditors: f.auditors.filter((_, j) => j !== i),
-                          }))
-                        }
+                          }));
+                          setRowKeys((k) => ({ ...k, auditors: k.auditors.filter((_, j) => j !== i) }));
+                        }}
                         aria-label={`Remove auditor ${i + 1}`}
                         className="text-muted-foreground hover:text-danger focus-visible:text-danger flex h-8 w-8 items-center justify-center rounded-sm focus-visible:outline-none"
                       >
@@ -403,7 +414,8 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
             variant="ghost"
             size="sm"
             className="mt-1"
-            onClick={() =>
+            onClick={() => {
+              setRowKeys((k) => ({ ...k, auditors: [...k.auditors, newKey()] }));
               setForm((f) => ({
                 ...f,
                 auditors: [
@@ -415,8 +427,8 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
                     maxAuditsPerMonth: 2,
                   },
                 ],
-              }))
-            }
+              }));
+            }}
           >
             <Plus className="mr-1 h-4 w-4" aria-hidden />
             Add auditor
