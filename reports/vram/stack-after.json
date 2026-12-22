@@ -11,23 +11,23 @@
   "steps": [
     {
       "step": "reranker only (cuda)",
-      "used_mib": 2311
+      "used_mib": 2837
     },
     {
       "step": "+ bge-m3 (cpu)",
-      "used_mib": 2306
+      "used_mib": 2837
     },
     {
       "step": "+ qualitypilot/gemma4-e4b-text",
-      "used_mib": 5805
+      "used_mib": 6330
     },
     {
       "step": "+ bge-m3 called again",
-      "used_mib": 5801
+      "used_mib": 6330
     }
   ],
   "embed_device": "cpu",
-  "free_mib_all_loaded": 2350,
+  "free_mib_all_loaded": 1821,
   "all_resident": true,
   "ollama_ps": [
     {
@@ -39,12 +39,12 @@
       "context": 4096
     }
   ],
-  "date": "2026-12-22T12:31:42+00:00",
+  "date": "2026-12-22T19:26:17+00:00",
   "context": {
     "command": "python scripts/vram_stack.py --llm qualitypilot/gemma4-e4b-text --embed-device cpu --out reports/vram/stack-after.json",
-    "commit": "c757a6f",
-    "dirty": true,
-    "date": "2026-12-22T12:31:42+00:00",
+    "commit": "87bc207",
+    "dirty": false,
+    "date": "2026-12-22T19:26:17+00:00",
     "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
   }
 }

@@ -107,11 +107,15 @@ These three runs come from one commit without uncommitted changes. The cross-com
 
 ## GPU memory with every model loaded
 
-Command: `python scripts/vram_stack.py --llm <model> --embed-device <gpu|cpu> --out reports/vram/stack-<before|after>.json`. The script loads the models one at a time and reads `nvidia-smi` memory.used after each step. Total GPU memory is 8,151 MiB.
+Command: `python scripts/vram_stack.py --llm <model> --embed-device <gpu|cpu> --out reports/vram/stack-<before|after>.json`. The script loads the models one at a time and reads `nvidia-smi` memory.used after each step. Total GPU memory is 8,151 MiB. Both runs: commit `87bc207`, clean tree, 2026-12-22 19:25 UTC, with the dev server, two browsers and the desktop running.
 
 | Configuration | Reranker only | + embedder | + LLM | Free with all loaded |
 |---|---|---|---|---|
-| Before: `gemma4:e4b`, BGE-M3 on the GPU (`stack-before.json`) | 2,367 MiB | 3,143 MiB | 6,895 MiB (7,602 MiB after the embedder is called again) | 549 MiB |
-| After: `qualitypilot/gemma4-e4b-text`, BGE-M3 on the CPU (`stack-after.json`) | 2,311 MiB | 2,306 MiB | 5,805 MiB | 2,350 MiB |
+| Before: `gemma4:e4b`, BGE-M3 on the GPU (`stack-before.json`) | 3,257 MiB | 4,015 MiB | 7,529 MiB (7,601 MiB after the embedder is called again) | 550 MiB |
+| After: `qualitypilot/gemma4-e4b-text`, BGE-M3 on the CPU (`stack-after.json`) | 2,837 MiB | 2,837 MiB | 6,330 MiB | 1,821 MiB |
 
-The "reranker only" step includes about 1.1 GB that the desktop uses. The target of at least 1.5 GB of headroom is met: 2,350 MiB stay free with every model resident. The peak during a recorded browser session is measured separately in `reports/vram/recording.json`.
+The "reranker only" step includes what the desktop and the browsers use. That amount varies between runs (it was about 1.1 GB lower in an earlier run at `c757a6f`, which had 2,350 MiB free after the change).
+
+Peak during a recording (`python scripts/vram_record.py --out reports/vram/recording.json -- pnpm --filter web-e2e exec playwright test -c recording chat-session`, commit `87bc207`, clean tree). The script samples `nvidia-smi` every 250 ms while the Playwright recording of a full chat session runs in Microsoft Edge with every model loaded. Results: 6,349 MiB used before the run, a peak of 6,561 MiB, and at least 1,590 MiB free throughout. The target of at least 1.5 GB of headroom is met, both at rest and during a recording.
+
+Reranker on the CPU instead of the GPU (`reports/vram/rerank-<cpu|gpu>-30.json`, `scripts/rerank_latency.py`, 30 passages, commit `87bc207`): the CPU takes 9,246 ms p95, against 244 ms on the GPU. Moving the reranker off the GPU is therefore not an option for freeing memory.

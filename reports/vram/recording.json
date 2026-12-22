@@ -1,0 +1,38 @@
+{
+  "context": {
+    "command": "python scripts/vram_record.py --out reports/vram/recording.json -- pnpm --filter web-e2e exec playwright test -c recording chat-session",
+    "commit": "87bc207",
+    "dirty": false,
+    "date": "2026-12-22T19:32:54+00:00",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
+  },
+  "command": "pnpm --filter web-e2e exec playwright test -c recording chat-session",
+  "exit_code": 0,
+  "seconds": 35.4,
+  "sample_ms": 250,
+  "samples": 111,
+  "total_mib": 8151,
+  "used_before_mib": 6349,
+  "peak_used_mib": 6561,
+  "min_free_mib": 1590,
+  "models_before": [
+    {
+      "name": "bge-m3:latest",
+      "size_vram_mib": 0
+    },
+    {
+      "name": "qualitypilot/gemma4-e4b-text:latest",
+      "size_vram_mib": 232
+    }
+  ],
+  "models_after": [
+    {
+      "name": "qualitypilot/gemma4-e4b-text:latest",
+      "size_vram_mib": 232
+    },
+    {
+      "name": "bge-m3:latest",
+      "size_vram_mib": 0
+    }
+  ]
+}
