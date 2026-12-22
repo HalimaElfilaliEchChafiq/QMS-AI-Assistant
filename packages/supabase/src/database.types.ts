@@ -138,6 +138,36 @@ export type Database = {
           },
         ]
       }
+      audit_programs: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          program: Json
+          request: Json
+          standard: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          program: Json
+          request: Json
+          standard: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          program?: Json
+          request?: Json
+          standard?: string
+          title?: string
+        }
+        Relationships: []
+      }
       audit_trail: {
         Row: {
           action: string
@@ -326,6 +356,7 @@ export type Database = {
           ingestion_status: string
           language: string | null
           owner: string | null
+          review_due: string | null
           site: string | null
           source: string
           title: string
@@ -344,6 +375,7 @@ export type Database = {
           ingestion_status?: string
           language?: string | null
           owner?: string | null
+          review_due?: string | null
           site?: string | null
           source?: string
           title: string
@@ -362,11 +394,54 @@ export type Database = {
           ingestion_status?: string
           language?: string | null
           owner?: string | null
+          review_due?: string | null
           site?: string | null
           source?: string
           title?: string
           updated_at?: string | null
           version?: string | null
+        }
+        Relationships: []
+      }
+      eight_d_reports: {
+        Row: {
+          closed_on: string | null
+          created_at: string
+          created_by: string
+          customer: string
+          id: string
+          part: string
+          received_on: string
+          reference: string
+          report: Json
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          closed_on?: string | null
+          created_at?: string
+          created_by?: string
+          customer: string
+          id?: string
+          part: string
+          received_on: string
+          reference: string
+          report?: Json
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          closed_on?: string | null
+          created_at?: string
+          created_by?: string
+          customer?: string
+          id?: string
+          part?: string
+          received_on?: string
+          reference?: string
+          report?: Json
+          title?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -496,6 +571,54 @@ export type Database = {
           rows?: Json
           template_ids?: Json
           user_id?: string
+        }
+        Relationships: []
+      }
+      quality_actions: {
+        Row: {
+          action_priority: string | null
+          completed_on: string | null
+          created_at: string
+          created_by: string
+          due_date: string
+          id: string
+          owner_name: string
+          process: string
+          source: Database["public"]["Enums"]["action_source"]
+          source_ref: string | null
+          status: Database["public"]["Enums"]["action_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          action_priority?: string | null
+          completed_on?: string | null
+          created_at?: string
+          created_by?: string
+          due_date: string
+          id?: string
+          owner_name: string
+          process: string
+          source: Database["public"]["Enums"]["action_source"]
+          source_ref?: string | null
+          status?: Database["public"]["Enums"]["action_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          action_priority?: string | null
+          completed_on?: string | null
+          created_at?: string
+          created_by?: string
+          due_date?: string
+          id?: string
+          owner_name?: string
+          process?: string
+          source?: Database["public"]["Enums"]["action_source"]
+          source_ref?: string | null
+          status?: Database["public"]["Enums"]["action_status"]
+          title?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -647,6 +770,8 @@ export type Database = {
       tsvector_token_count: { Args: { v: unknown }; Returns: number }
     }
     Enums: {
+      action_source: "pfmea" | "8d" | "audit"
+      action_status: "open" | "in_progress" | "done"
       app_role: "admin" | "user"
       criticality_level: "low" | "medium" | "high"
     }
@@ -779,6 +904,8 @@ export const Constants = {
   },
   public: {
     Enums: {
+      action_source: ["pfmea", "8d", "audit"],
+      action_status: ["open", "in_progress", "done"],
       app_role: ["admin", "user"],
       criticality_level: ["low", "medium", "high"],
     },

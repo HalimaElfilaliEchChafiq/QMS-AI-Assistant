@@ -1,7 +1,6 @@
 import * as React from 'react';
 
 import { cn } from '../lib/utils';
-import { Separator } from '../shadcn/separator';
 import { SidebarTrigger } from '../shadcn/sidebar';
 import { If } from './if';
 
@@ -124,11 +123,7 @@ export function PageNavigation(props: React.PropsWithChildren) {
 
 export function PageDescription(props: React.PropsWithChildren) {
   return (
-    <div className={'flex h-6 items-center'}>
-      <div className={'text-muted-foreground text-xs leading-none font-normal'}>
-        {props.children}
-      </div>
-    </div>
+    <p className={'text-muted-foreground text-sm'}>{props.children}</p>
   );
 }
 
@@ -136,7 +131,7 @@ export function PageTitle(props: React.PropsWithChildren) {
   return (
     <h1
       className={
-        'font-heading text-base leading-none font-bold tracking-tight dark:text-white'
+        'font-heading text-lg leading-tight font-semibold tracking-tight'
       }
     >
       {props.children}
@@ -167,26 +162,19 @@ export function PageHeader({
         className,
       )}
     >
-      <div className={'flex flex-col gap-y-2'}>
+      <div className={'flex min-w-0 flex-col gap-y-1'}>
         <div className="flex items-center gap-x-2.5">
           {displaySidebarTrigger ? (
             <SidebarTrigger className="text-muted-foreground hover:text-secondary-foreground hidden h-4.5 w-4.5 cursor-pointer lg:inline-flex" />
           ) : null}
 
-          <If condition={description}>
-            <If condition={displaySidebarTrigger}>
-              <Separator
-                orientation="vertical"
-                className="hidden h-4 w-px lg:group-data-[minimized]:block"
-              />
-            </If>
-
-            <PageDescription>{description}</PageDescription>
+          <If condition={title}>
+            <PageTitle>{title}</PageTitle>
           </If>
         </div>
 
-        <If condition={title}>
-          <PageTitle>{title}</PageTitle>
+        <If condition={description}>
+          <PageDescription>{description}</PageDescription>
         </If>
       </div>
 

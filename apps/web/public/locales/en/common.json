@@ -53,31 +53,20 @@
   "newVersionSubmitButton": "Reload and Update",
   "back": "Back",
   "routes": {
-    "home": "Home",
-    "account": "Account",
-    "members": "Members",
-    "billing": "Billing",
-    "dashboard": "Dashboard",
+    "home": "Cockpit",
     "settings": "Settings",
     "profile": "Profile",
-    "application": "Application",
+    "application": "Workspace",
     "admin": "Administration",
     "adminDocuments": "Documents",
     "adminUsers": "Users",
-    "adminAuditTrail": "Audit Trail",
-    "adminInsights": "AI Insights",
-    "chat": "QMS Chat",
-    "qmsTools": "QMS Tools",
-    "pfmea": "PFMEA Generator",
-    "verify": "Verify Mode",
-    "audit": "Audit Planner"
-  },
-  "roles": {
-    "owner": {
-      "label": "Owner"
-    },
-    "member": {
-      "label": "Member"
-    }
+    "adminAuditTrail": "Audit trail",
+    "adminInsights": "Insights",
+    "chat": "Ask the QMS",
+    "qmsTools": "Deliverables",
+    "pfmea": "PFMEA",
+    "verify": "Document check",
+    "audit": "Audit programme",
+    "eightD": "8D reports"
   }
 }

@@ -1,4 +1,4 @@
-import { ClipboardCheck, FileSearch, FileUp, Home, LineChart, MessageSquare, ScrollText, Settings, ShieldCheck, User, Users } from 'lucide-react';
+import { ClipboardCheck, FileSearch, FileUp, Gauge, GitBranch, LineChart, MessageSquare, ScrollText, Settings, ShieldCheck, User, Users } from 'lucide-react';
 import { z } from 'zod';
 
 import { NavigationConfigSchema } from '@kit/ui/navigation-schema';
@@ -14,7 +14,7 @@ const routes = [
       {
         label: 'common:routes.home',
         path: pathsConfig.app.home,
-        Icon: <Home className={iconClasses} />,
+        Icon: <Gauge className={iconClasses} />,
         end: true,
       },
       {
@@ -38,6 +38,11 @@ const routes = [
         label: 'common:routes.verify',
         path: pathsConfig.app.verify,
         Icon: <FileSearch className={iconClasses} />,
+      },
+      {
+        label: 'common:routes.eightD',
+        path: pathsConfig.app.eightD,
+        Icon: <GitBranch className={iconClasses} />,
       },
       {
         label: 'common:routes.audit',
@@ -93,7 +98,8 @@ const routes = [
 export const navigationConfig = NavigationConfigSchema.parse({
   routes,
   style: process.env.NEXT_PUBLIC_NAVIGATION_STYLE,
-  sidebarCollapsed: process.env.NEXT_PUBLIC_HOME_SIDEBAR_COLLAPSED,
+  // Expanded unless NEXT_PUBLIC_HOME_SIDEBAR_COLLAPSED=true.
+  sidebarCollapsed: process.env.NEXT_PUBLIC_HOME_SIDEBAR_COLLAPSED ?? 'false',
 });
 
 

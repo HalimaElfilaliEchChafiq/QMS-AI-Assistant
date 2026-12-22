@@ -33,11 +33,11 @@ function HomeLayout({ children }: React.PropsWithChildren) {
 export default withI18n(HomeLayout);
 
 function SidebarLayout({ children }: React.PropsWithChildren) {
-  const sidebarMinimized = navigationConfig.sidebarCollapsed;
+  const sidebarOpen = !navigationConfig.sidebarCollapsed;
   const [user] = use(Promise.all([requireUserInServerComponent()]));
 
   return (
-    <SidebarProvider defaultOpen={sidebarMinimized}>
+    <SidebarProvider defaultOpen={sidebarOpen}>
       <Page style={'sidebar'}>
         <PageNavigation>
           <HomeSidebar user={user} />
