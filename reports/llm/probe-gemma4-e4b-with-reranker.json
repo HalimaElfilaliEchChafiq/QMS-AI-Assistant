@@ -1,0 +1,63 @@
+{
+  "command": "python scripts/llm_latency_probe.py --model gemma4:e4b --label with-reranker --runs 5 --think off --base-url http://127.0.0.1:11434",
+  "date": "2026-12-22T03:58:07.319636+00:00",
+  "model": "gemma4:e4b",
+  "label": "with-reranker",
+  "gpu_memory_used_mb": 6457,
+  "ollama_resident": [
+    {
+      "name": "gemma4:e4b",
+      "size_mb": 375,
+      "vram_mb": 375
+    }
+  ],
+  "median": {
+    "prompt_tokens": 1902,
+    "prompt_tokens_per_s": 4672.977561354328,
+    "generated_tokens_per_s": 146.9257261069384,
+    "time_to_first_token_ms": 434.2594,
+    "wall_ms": 1855.8608999010175
+  },
+  "runs": [
+    {
+      "prompt_tokens": 1902,
+      "prompt_tokens_per_s": 4712.283153216096,
+      "generated_tokens": 200,
+      "generated_tokens_per_s": 147.55889628896753,
+      "time_to_first_token_ms": 425.216,
+      "wall_ms": 1834.0367999626324
+    },
+    {
+      "prompt_tokens": 1902,
+      "prompt_tokens_per_s": 4672.977561354328,
+      "generated_tokens": 200,
+      "generated_tokens_per_s": 131.3347683845692,
+      "time_to_first_token_ms": 426.1185,
+      "wall_ms": 2007.7146999537945
+    },
+    {
+      "prompt_tokens": 1902,
+      "prompt_tokens_per_s": 4717.261904761905,
+      "generated_tokens": 200,
+      "generated_tokens_per_s": 155.39943092728393,
+      "time_to_first_token_ms": 434.2594,
+      "wall_ms": 1792.4287000205368
+    },
+    {
+      "prompt_tokens": 1902,
+      "prompt_tokens_per_s": 4546.367208788687,
+      "generated_tokens": 200,
+      "generated_tokens_per_s": 146.9257261069384,
+      "time_to_first_token_ms": 442.4876,
+      "wall_ms": 1855.8608999010175
+    },
+    {
+      "prompt_tokens": 1902,
+      "prompt_tokens_per_s": 4643.804110572345,
+      "generated_tokens": 200,
+      "generated_tokens_per_s": 145.11450259827515,
+      "time_to_first_token_ms": 436.7633,
+      "wall_ms": 1875.0962000340223
+    }
+  ]
+}
