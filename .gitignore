@@ -11,6 +11,7 @@ coverage
 # next.js
 .next/
 .next-prod/
+apps/web/.ladle/build/
 out/
 next-env.d.ts
 

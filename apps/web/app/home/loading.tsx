@@ -5,6 +5,7 @@ export default function HomeLoading() {
   return (
     <div
       className="flex flex-col gap-4 py-5 lg:px-4"
+      role="status"
       aria-busy="true"
       aria-label="Loading"
     >

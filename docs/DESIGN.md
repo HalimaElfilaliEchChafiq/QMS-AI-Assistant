@@ -60,6 +60,9 @@ Lucide only, 16 px in tables and controls, 20 px in navigation, stroke width 1.7
 ## Copy
 Plain verbs, sentence case, no exclamation marks. British spelling in product copy (programme, optimisation, synchronise); names quoted from the standards keep their own spelling (ISO clause titles such as "Context of the organization", AIAG-VDA form headings in the Excel export). Buttons say what happens ("Generate PFMEA", "Export to Excel"). Errors say what happened and what to do ("The file is larger than 10 MB. Split it or export the relevant section."). Numbers carry units. The product never claims a rating or citation it did not compute or check.
 
+## Component workshop
+Shared primitives and record views have Ladle stories next to their code (`apps/web/components/**/*.stories.tsx`), one per state: enabled and disabled buttons of every variant, every status tone, AP and level pills, filter bars (empty and filled search), panels (loaded, empty, loading, error), the actions table (loaded, empty, loading) and the Ishikawa diagram (filled and empty). Run `pnpm --filter web workshop`; `apps/e2e/recording/workshop.record.ts` scans every story with axe-core and saves snapshots to `docs/screenshots/workshop/`.
+
 ## Review log
 Each screen is captured at 1920x1080 and reviewed twice (C.3), then graded by an independent reviewer. Findings and fixes are logged here.
 
@@ -214,3 +217,35 @@ Declined in round 6, with the reason:
 - Inline editing on the Ishikawa diagram: the causes are edited in the form below the diagram, which keeps one keyboard-friendly editor; drag-and-drop labels would add a second.
 - Diffs in the audit trail: the trail stores what happened, not before and after values; storing them is a schema change logged in AUDIT.md under "Open issues".
 - Containment and customer-response due columns on the 8D list: the schema has no due date for those steps; the closure target from the procedure is shown instead.
+
+Round 7 independent review (fresh sub-agent, production build, commit a88f6ff). No forbidden pattern found. Scores: cockpit 8, chat 8, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 7, document check 8, 8D list 8, 8D root cause 8, Ishikawa 7, audit programme 8, documents 8, users 7, audit trail 8, insights 7, SharePoint 7, model settings 8.
+
+Round 7 fixes (a76b9e1, 9ee2b13):
+- Accessibility: the first axe-core scan (`apps/e2e/recording/a11y.record.ts`, WCAG 2.2 A and AA tags, 15 screens) found 546 elements in violation, all in the shared shell: an empty, nameless action button under every sidebar item, a wrapper between the sidebar `<ul>` and its `<li>`s, and a profile trigger whose label did not contain its visible text. All fixed; `reports/a11y.md` now records 0 violations.
+- Buttons: a disabled button loses its fill and takes a dashed border, so it reads neither as primary nor as the grey secondary (SharePoint, Model settings).
+- PFMEA optimisation: every empty cell shows one en dash (dates, ratings, status and revised AP included); a group narrowed to one rating column shows its initials ("FA") with the name in the title.
+- Ishikawa: an empty category keeps a solid muted bone; the effect box has the heading weight and a stronger border; the verification hint spans the field.
+- Users: role shown as a pill like clearance; "Change clearance" always visible.
+- Insights: the last run is one notice above the list. SharePoint: missing settings are no longer repeated next to each variable (the header counts them). Audit programme: the tile is "Audits with an auditor".
+- Chat answers in the captures now use the cross-encoder reranker and the calibrated abstention model (the local server environment had no `RERANK_URL`, so earlier captures fell back to the uncalibrated rule).
+
+Declined in round 7, with the reason:
+- Re-plan as the primary button: round 6 asked for the opposite, because re-planning replaces the programme people work from; the page's job is reading the plan, so it has no primary action.
+- Split "Open for" into Age and Due columns on the 8D list: the column sorts by age, and the due line is derived from it (30 days minus age); two sortable columns would sort identically.
+- Renumber chat sources per document: the S numbers are the citation markers in the answer text; renumbering would break the link between a marker and its passage.
+
+Round 8 independent review (fresh sub-agent, production build, commit 9ee2b13). No forbidden pattern found. Scores: cockpit 8, chat 5, PFMEA list 8, PFMEA grid 7, PFMEA optimisation 6.5, document check 8, 8D list 8, 8D root cause 8, Ishikawa 8, audit programme 8, documents 8, users 7.5, audit trail 8, insights 7, SharePoint 7.5, model settings 8.
+
+Round 8 fixes (7410ff0 and the next commit):
+- Chat: the low score came from a real defect, not styling. The system prompt carried two citation formats; once the reranker was on, the model cited document titles in brackets, so no citation could be linked to a passage and the answer still showed High confidence. The prompt now has one format (test in `packages/llm`), and an answer that cites no retrieved passage shows a warning instead of a confidence level.
+- PFMEA optimisation: step-6 cells stay blank on rows with no planned action and show a dash only for a gap in a planned action (round 7 asked for dashes everywhere, round 8 called that a wall of dashes; the rule now follows what the cell means). A group narrowed to one rating column has no visible label (the leaf header carries it) instead of the unexplained "FA".
+- PFMEA grid: a wider fade on the right edge and a footer hint, "More columns to the right", while the grid scrolls sideways.
+- Insights: the note that the wording is the model's moved into the page description; the date heading stands alone.
+- Users: only Admin is a pill; User is plain text.
+- Disabled buttons: lighter text, and the secondary variant takes the same dashed style.
+- Loading regions: every labelled loading container has `role="status"` (found by the workshop axe scan; a plain `div` may not carry `aria-label`).
+
+Declined in round 8, with the reason:
+- Make "Change clearance" appear on hover only: round 6 asked for hover, round 7 for always visible; it stays visible because it is the page's one action per row, and hover-only actions are invisible on touch screens and in the video.
+- Re-plan as primary on the audit programme: as in round 7.
+- Remove "Account > Profile" from the sidebar: it is the only keyboard path to the profile page that does not open a menu.

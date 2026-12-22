@@ -183,6 +183,26 @@ function computeRowProblems(
 }
 
 /** AIAG-VDA expects an action, or a documented decision, for every AP High chain. */
+/**
+ * Whether step 6 has been started for the row: any planned action, owner,
+ * date, status or result. A row without one shows blank step-6 cells; on a
+ * row with one, an empty cell is a gap and shows a dash.
+ */
+export function hasPlannedAction(row: EditableRow): boolean {
+  return [
+    row.preventionAction,
+    row.detectionAction,
+    row.responsible,
+    row.targetDate,
+    row.actionStatus,
+    row.actionTaken,
+    row.completionDate,
+    row.revisedSeverity,
+    row.revisedOccurrence,
+    row.revisedDetection,
+  ].some((value) => value.trim() !== '');
+}
+
 export function needsAction(
   row: EditableRow,
   ap: ActionPriority | null,
@@ -337,13 +357,4 @@ export function rowsToMarkdown(rows: readonly PfmeaRow[]): string {
       `| ${[r.processStep, r.failureMode, r.failureEffect, r.failureCause, r.preventionControl, r.detectionControl].map(escape).join(' | ')} | ${r.severity} | ${r.occurrence} | ${r.detection} | ${r.actionPriority} |`,
   );
   return [header, divider, ...body].join('\n');
-}
-
-/** "Failure analysis" -> "FA": the label of a group narrowed to one column. */
-export function groupInitials(label: string): string {
-  return label
-    .split(/[\s:]+/)
-    .filter(Boolean)
-    .map((word) => word[0]!.toUpperCase())
-    .join('');
 }

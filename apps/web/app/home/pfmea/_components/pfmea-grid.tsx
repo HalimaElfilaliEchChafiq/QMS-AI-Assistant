@@ -21,6 +21,7 @@ import {
 } from '@tanstack/react-table';
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   ArrowUpDown,
   Check,
@@ -58,7 +59,7 @@ import {
   apCounts,
   emptyRow,
   fromRaw,
-  groupInitials,
+  hasPlannedAction,
   isActionOverdue,
   needsAction,
   rowActionPriority,
@@ -116,6 +117,13 @@ type FreeTextField =
 
 /** What an empty cell shows: one en dash in every column, as in the rest of the app. */
 const EMPTY_CELL = '\u2013';
+/**
+ * The empty text of a step-6 cell: blank while the row has no planned action
+ * (nothing to do), a dash once it has one (a gap in the action).
+ */
+function step6Empty(row: EditableRow): string {
+  return hasPlannedAction(row) ? EMPTY_CELL : '';
+}
 
 const FREE_TEXT_LABEL: Record<FreeTextField, string> = {
   ...TEXT_LABEL,
@@ -209,7 +217,11 @@ function TextCell({
         aria-invalid={missing || undefined}
         // An empty step 6 cell shows a quiet dash, so it reads as "nothing planned", not as missing data.
         placeholder={
-          required ? 'Required' : STEP6_TEXT.has(field) ? EMPTY_CELL : 'None'
+          required
+            ? 'Required'
+            : STEP6_TEXT.has(field)
+              ? step6Empty(row)
+              : 'None'
         }
         rows={1}
         title={row[field] || undefined}
@@ -275,7 +287,7 @@ function RatingCell({
       data-rating={`${field}-${index}`}
       aria-label={`${RATING_LABEL[field].long}, row ${number}, 1 to 10`}
       aria-invalid={invalid || undefined}
-      placeholder={EMPTY_CELL}
+      placeholder={isBaseRating(field) ? EMPTY_CELL : step6Empty(row)}
       className={cn(
         'placeholder:text-muted-foreground block h-8 w-full rounded-sm border border-transparent bg-transparent text-center text-base font-semibold tabular-nums placeholder:font-normal',
         'hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none',
@@ -327,7 +339,7 @@ function DateCell({
           invalid && 'bg-danger-subtle text-danger',
         )}
       >
-        {value ? formatDate(value) : EMPTY_CELL}
+        {value ? formatDate(value) : step6Empty(row)}
         {overdue ? (
           <span className="text-danger block text-xs font-medium">
             {relativeDue(daysBetween(todayIso(), value))}
@@ -495,7 +507,7 @@ function StatusCell({
           </option>
         ))}
       </select>
-      {row.actionStatus ? null : (
+      {row.actionStatus || !hasPlannedAction(row) ? null : (
         <span
           aria-hidden
           className="text-muted-foreground pointer-events-none absolute inset-y-0 left-1.5 flex items-center text-sm group-focus-within/status:hidden group-hover/status:hidden pointer-coarse:hidden"
@@ -1003,7 +1015,7 @@ export function PfmeaGrid({
                 </div>
               ) : (
                 <div className="text-muted-foreground px-1.5 pt-1.5 text-center text-sm">
-                  {EMPTY_CELL}
+                  {step6Empty(row.original)}
                 </div>
               );
             },
@@ -1175,7 +1187,7 @@ export function PfmeaGrid({
           // number and process step (2.5rem + 7rem).
           'bg-surface snap-x snap-proximity scroll-pl-[9.5rem] overflow-x-auto rounded-md border',
           moreRight &&
-            '[mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]',
+            '[mask-image:linear-gradient(to_right,black_calc(100%-6rem),transparent)]',
         )}
       >
         <table
@@ -1227,10 +1239,12 @@ export function PfmeaGrid({
                             .find((c) => c.getIsVisible())?.columnDef.meta
                             ?.width ?? '',
                         ) ? (
-                          // A group narrowed by the step view to one rating column keeps its initials; the title has the name.
-                          <abbr className="no-underline">
-                            {groupInitials(header.column.columnDef.header)}
-                          </abbr>
+                          // A group narrowed by the step view to one rating column is too
+                          // narrow for its name: the leaf header (S) carries the column,
+                          // the name stays for screen readers and in the title.
+                          <span className="sr-only">
+                            {header.column.columnDef.header}
+                          </span>
                         ) : (
                           flexRender(
                             header.column.columnDef.header,
@@ -1374,6 +1388,12 @@ export function PfmeaGrid({
             : `${shown.length} of ${rows.length} rows shown`}
           {counts.pending > 0 ? `, ${counts.pending} without AP` : ''}
         </span>
+        {moreRight ? (
+          <span className="text-muted-foreground flex items-center gap-1">
+            <ArrowRight className="h-3 w-3" aria-hidden />
+            More columns to the right: scroll sideways or pick a step view
+          </span>
+        ) : null}
         {withoutAction > 0 ? (
           <span className="text-ap-high font-medium">
             {withoutAction} AP High row{withoutAction === 1 ? ' has' : 's have'}{' '}

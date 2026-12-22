@@ -152,6 +152,7 @@ export default function SharePointAdminPage() {
         {loading ? (
           <div
             className="grid max-w-5xl gap-3"
+            role="status"
             aria-busy="true"
             aria-label="Loading SharePoint settings"
           >

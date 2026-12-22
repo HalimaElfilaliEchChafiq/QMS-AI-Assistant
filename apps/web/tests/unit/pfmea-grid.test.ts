@@ -10,7 +10,7 @@ import {
   apCounts,
   emptyRow,
   fromRaw,
-  groupInitials,
+  hasPlannedAction,
   isActionOverdue,
   needsAction,
   parseRating,
@@ -360,10 +360,23 @@ describe('rowProblems on step 6 dates', () => {
   });
 });
 
-describe('groupInitials', () => {
-  it('shortens a group label to the initials of its words', () => {
-    expect(groupInitials('Failure analysis')).toBe('FA');
-    expect(groupInitials('Optimisation: planned action')).toBe('OPA');
-    expect(groupInitials('Structure')).toBe('S');
+describe('hasPlannedAction', () => {
+  it('is false for a row with no step-6 entry', () => {
+    expect(hasPlannedAction(emptyRow('a'))).toBe(false);
+  });
+
+  it('is true once any step-6 field is filled, whitespace aside', () => {
+    expect(hasPlannedAction({ ...emptyRow('a'), responsible: '  ' })).toBe(
+      false,
+    );
+    expect(
+      hasPlannedAction({ ...emptyRow('a'), responsible: 'Priya Nair' }),
+    ).toBe(true);
+    expect(hasPlannedAction({ ...emptyRow('a'), actionStatus: 'open' })).toBe(
+      true,
+    );
+    expect(hasPlannedAction({ ...emptyRow('a'), revisedDetection: '4' })).toBe(
+      true,
+    );
   });
 });

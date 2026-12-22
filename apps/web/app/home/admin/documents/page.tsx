@@ -603,6 +603,7 @@ export default function AdminDocumentsPage() {
                   <SpanRow colSpan={8}>
                     <div
                       className="grid gap-2"
+                      role="status"
                       aria-busy="true"
                       aria-label="Loading documents"
                     >

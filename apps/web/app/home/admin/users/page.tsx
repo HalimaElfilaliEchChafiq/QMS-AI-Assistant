@@ -344,6 +344,7 @@ export default function AdminUsersPage() {
                     <SpanRow colSpan={6}>
                       <div
                         className="grid gap-2"
+                        role="status"
                         aria-busy="true"
                         aria-label="Loading users"
                       >
@@ -394,9 +395,11 @@ export default function AdminUsersPage() {
                           </span>
                         </Td>
                         <Td>
-                          <StatusPill tone="neutral">
-                            {user.role === 'admin' ? 'Admin' : 'User'}
-                          </StatusPill>
+                          {user.role === 'admin' ? (
+                            <StatusPill tone="neutral">Admin</StatusPill>
+                          ) : (
+                            <span className="text-muted-foreground">User</span>
+                          )}
                         </Td>
                         <Td>
                           <LevelPill level={user.criticality_level} />

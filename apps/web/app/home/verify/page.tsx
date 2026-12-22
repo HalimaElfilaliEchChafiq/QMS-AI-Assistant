@@ -481,6 +481,7 @@ export default function VerifyPage() {
               ) : catalogue === null ? (
                 <div
                   className="grid gap-2 p-4"
+                  role="status"
                   aria-busy="true"
                   aria-label="Loading requirements"
                 >

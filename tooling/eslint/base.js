@@ -68,6 +68,8 @@ export default tsEsLint.config(
       '**/.next',
       // The production build used for screen captures (NEXT_DIST_DIR=.next-prod).
       '**/.next-prod',
+      // The built component workshop (pnpm --filter web workshop:build).
+      '**/.ladle/build',
       '**/public',
       'dist',
       'pnpm-lock.yaml',

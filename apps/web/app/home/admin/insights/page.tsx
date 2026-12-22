@@ -304,7 +304,7 @@ export default function InsightsPage() {
     <>
       <PageHeader
         title="Insights"
-        description="Themes that recur across 8D reports, open actions and AP High PFMEA rows. Each one cites at least two records."
+        description="Themes that recur across 8D reports, open actions and AP High PFMEA rows, each citing at least two records. The wording is the model's: check each recommendation against its records before acting."
       >
         {insights && insights.length > 0 ? draftButton : null}
       </PageHeader>
@@ -348,6 +348,7 @@ export default function InsightsPage() {
           ) : insights === null ? (
             <div
               className="bg-surface grid gap-3 rounded-md border p-4"
+              role="status"
               aria-busy="true"
               aria-label="Loading insights"
             >
@@ -382,8 +383,6 @@ export default function InsightsPage() {
                     {group.day
                       ? `Drafted by the model on ${formatDate(group.day)}`
                       : 'Undated'}
-                    . Wording is the model&rsquo;s; check each recommendation
-                    against the linked records before acting.
                   </h2>
                   <ul className="bg-surface divide-y rounded-md border">
                     {group.items.map((insight) => (

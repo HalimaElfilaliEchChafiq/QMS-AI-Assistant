@@ -503,6 +503,7 @@ export default function AdminSettingsPage() {
         {loading ? (
           <div
             className="grid max-w-5xl gap-3"
+            role="status"
             aria-busy="true"
             aria-label="Loading settings"
           >
