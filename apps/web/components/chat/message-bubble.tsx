@@ -177,9 +177,6 @@ export function MessageBubble({
         <div className="bg-surface-sunken max-w-[80%] rounded-md border px-3.5 py-2.5 text-sm whitespace-pre-wrap">
           {msg.content}
         </div>
-        <span className="text-muted-foreground text-xs tabular-nums">
-          {formatTime(msg.createdAt)}
-        </span>
       </div>
     );
   }
@@ -202,7 +199,9 @@ export function MessageBubble({
                 {cited.length} of {sources.length} retrieved passages cited
               </span>
             ) : null}
-            <span className="tabular-nums">{formatTime(msg.createdAt)}</span>
+            <time dateTime={msg.createdAt} className="tabular-nums">
+              {formatTime(msg.createdAt)}
+            </time>
           </div>
         </div>
       ) : null}

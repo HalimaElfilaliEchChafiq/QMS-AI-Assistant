@@ -18,6 +18,27 @@ describe('splitCitations', () => {
     ]);
   });
 
+  it('pulls punctuation against a citation and drops blanks between citations', () => {
+    expect(
+      splitCitations('Weekly [S1] [S2] . Then daily [S1], always.', 2),
+    ).toEqual([
+      { kind: 'text', text: 'Weekly ' },
+      { kind: 'cite', label: 'S1', index: 0 },
+      { kind: 'cite', label: 'S2', index: 1 },
+      { kind: 'text', text: '. Then daily ' },
+      { kind: 'cite', label: 'S1', index: 0 },
+      { kind: 'text', text: ', always.' },
+    ]);
+  });
+
+  it('keeps the space before words that follow a citation', () => {
+    expect(splitCitations('Weekly [S1] then daily.', 1)).toEqual([
+      { kind: 'text', text: 'Weekly ' },
+      { kind: 'cite', label: 'S1', index: 0 },
+      { kind: 'text', text: ' then daily.' },
+    ]);
+  });
+
   it('returns no segment for empty text and a single segment without labels', () => {
     expect(splitCitations('', 2)).toEqual([]);
     expect(splitCitations('No citation here.', 2)).toEqual([
