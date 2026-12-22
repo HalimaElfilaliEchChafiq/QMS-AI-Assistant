@@ -157,7 +157,7 @@ export default function SharePointAdminPage() {
             <Skeleton className="h-48 w-full" />
           </div>
         ) : (
-          <div className="grid gap-4 pb-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="grid items-start gap-4 pb-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
             <section
               className="bg-surface rounded-md border"
               aria-labelledby="sp-connection"
@@ -170,7 +170,7 @@ export default function SharePointAdminPage() {
                   <p className="text-muted-foreground text-xs">
                     {ready
                       ? `Configured. ${config?.syncedDocuments ?? 0} document${config?.syncedDocuments === 1 ? '' : 's'} synchronised so far.`
-                      : `Not configured: ${missing.length} of ${env.length} settings are not set. The rest of the product works without it.`}
+                      : `${missing.length} of ${env.length} settings are missing. Everything else in QualityPilot works without SharePoint.`}
                   </p>
                 </div>
                 <StatusPill tone={ready ? 'success' : 'neutral'}>
@@ -197,9 +197,9 @@ export default function SharePointAdminPage() {
                   {env.map(([name, set]) => (
                     <li
                       key={name}
-                      className="odd:bg-surface-sunken/60 flex items-center justify-between gap-3 rounded-sm px-2 py-1 font-mono text-xs"
+                      className="odd:bg-surface-sunken/60 flex items-center justify-between gap-3 rounded-sm px-2 py-1 text-xs"
                     >
-                      <span>{name}</span>
+                      <span className="font-mono">{name}</span>
                       <span
                         className={
                           set ? 'text-success' : 'text-muted-foreground'

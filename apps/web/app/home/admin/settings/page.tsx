@@ -142,7 +142,7 @@ function EmbeddingPanel() {
         <>
           <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2 px-4 py-3 text-sm">
             <dt className="text-muted-foreground">Active model</dt>
-            <dd className="font-mono text-xs leading-5">{active ? active.model : 'None'}</dd>
+            <dd>{active ? active.model : 'None'}</dd>
             <dt className="text-muted-foreground">Dimension</dt>
             <dd className="tabular-nums">{active?.dimension ?? 'Not set'}</dd>
             <dt className="text-muted-foreground">Passages</dt>
@@ -167,7 +167,7 @@ function EmbeddingPanel() {
                     id={targetId}
                     value={target}
                     onChange={(e) => setTarget(e.target.value)}
-                    className="bg-background focus-visible:ring-ring h-9 min-w-0 flex-1 rounded-md border px-2 font-mono text-xs focus-visible:ring-1 focus-visible:outline-hidden"
+                    className="bg-background focus-visible:ring-ring h-8 min-w-0 flex-1 rounded-md border px-2 text-sm focus-visible:ring-1 focus-visible:outline-hidden"
                   >
                     <option value="">Choose a registered model</option>
                     {others.map((m) => (
@@ -176,7 +176,7 @@ function EmbeddingPanel() {
                       </option>
                     ))}
                   </select>
-                  <Button size="sm" variant="outline" className="h-9" disabled={!target || running} onClick={() => void reindex(target)}>
+                  <Button size="sm" variant="outline" disabled={!target || running} onClick={() => void reindex(target)}>
                     Switch and re-index
                   </Button>
                 </span>
@@ -311,7 +311,7 @@ export default function AdminSettingsPage() {
             </Button>
           </div>
         ) : (
-          <div className="grid gap-4 pb-8 xl:grid-cols-[minmax(0,42rem)_minmax(0,28rem)]">
+          <div className="grid items-start gap-4 pb-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <section className="bg-surface rounded-md border" aria-labelledby="llm-title">
               <header className="flex items-start justify-between gap-3 border-b px-4 py-3">
                 <div>
@@ -322,7 +322,11 @@ export default function AdminSettingsPage() {
                     {connection.kind === 'checking'
                       ? 'Checking the connection...'
                       : connection.kind === 'ok'
-                        ? `Answering: ${connection.model}, first reply in ${connection.latencyMs} ms.`
+                        ? `First reply in ${connection.latencyMs} ms.${
+                            connection.model !== (config.deployment_mode === 'local' ? config.local_model : config.cloud_model)
+                              ? ` Still answering with ${connection.model} until you save.`
+                              : ''
+                          }`
                         : connection.kind === 'error'
                           ? connection.message
                           : 'Not checked yet.'}
@@ -362,8 +366,8 @@ export default function AdminSettingsPage() {
                     <label className="grid gap-1 text-sm" htmlFor={ids.url}>
                       <span className="font-medium">Ollama URL</span>
                       <span className="flex gap-2">
-                        <Input id={ids.url} value={config.local_url} onChange={(e) => setConfig({ ...config, local_url: e.target.value })} className="h-9 font-mono text-xs" />
-                        <Button type="button" variant="outline" size="sm" className="h-9" onClick={() => void loadInstalled(config.local_url)}>
+                        <Input id={ids.url} value={config.local_url} onChange={(e) => setConfig({ ...config, local_url: e.target.value })} className="h-8" />
+                        <Button type="button" variant="outline" size="sm" onClick={() => void loadInstalled(config.local_url)}>
                           List models
                         </Button>
                       </span>
@@ -376,7 +380,7 @@ export default function AdminSettingsPage() {
                           id={ids.model}
                           value={config.local_model}
                           onChange={(e) => setConfig({ ...config, local_model: e.target.value })}
-                          className="bg-background focus-visible:ring-ring h-9 rounded-md border px-2 font-mono text-xs focus-visible:ring-1 focus-visible:outline-hidden"
+                          className="bg-background focus-visible:ring-ring h-8 rounded-md border px-2 text-sm focus-visible:ring-1 focus-visible:outline-hidden"
                         >
                           {!modelInList ? <option value={config.local_model}>{config.local_model} (not installed)</option> : null}
                           {installed.map((m) => (
@@ -386,7 +390,7 @@ export default function AdminSettingsPage() {
                           ))}
                         </select>
                       ) : (
-                        <Input id={ids.model} value={config.local_model} onChange={(e) => setConfig({ ...config, local_model: e.target.value })} className="h-9 font-mono text-xs" />
+                        <Input id={ids.model} value={config.local_model} onChange={(e) => setConfig({ ...config, local_model: e.target.value })} className="h-8" />
                       )}
                       <span className={cn('text-xs', installedError ? 'text-danger' : 'text-muted-foreground')}>
                         {installedError
@@ -403,7 +407,7 @@ export default function AdminSettingsPage() {
                         id={ids.provider}
                         value={config.cloud_provider}
                         onChange={(e) => setConfig({ ...config, cloud_provider: e.target.value as LlmConfigInput['cloud_provider'] })}
-                        className="bg-background focus-visible:ring-ring h-9 rounded-md border px-2 text-sm focus-visible:ring-1 focus-visible:outline-hidden"
+                        className="bg-background focus-visible:ring-ring h-8 rounded-md border px-2 text-sm focus-visible:ring-1 focus-visible:outline-hidden"
                       >
                         <option value="openai">OpenAI</option>
                         <option value="openai_compatible">OpenAI-compatible endpoint</option>
@@ -412,7 +416,7 @@ export default function AdminSettingsPage() {
                     </label>
                     <label className="grid gap-1 text-sm" htmlFor={ids.cloudModel}>
                       <span className="font-medium">Model</span>
-                      <Input id={ids.cloudModel} value={config.cloud_model} onChange={(e) => setConfig({ ...config, cloud_model: e.target.value })} className="h-9 font-mono text-xs" />
+                      <Input id={ids.cloudModel} value={config.cloud_model} onChange={(e) => setConfig({ ...config, cloud_model: e.target.value })} className="h-8" />
                     </label>
                     <p className="flex flex-wrap items-center gap-2 text-sm">
                       API key

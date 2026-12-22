@@ -6,19 +6,21 @@ import type { VariantProps } from 'class-variance-authority';
 
 import { cn } from '../lib/utils';
 
+// Disabled buttons of every variant look the same: muted text, and a muted fill
+// and border for the filled and outline variants (no opacity fade).
 const buttonVariants = cva(
-  'focus-visible:ring-ring inline-flex items-center justify-center rounded-md text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-1 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50',
+  'focus-visible:ring-ring inline-flex items-center justify-center rounded-md text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-1 focus-visible:outline-hidden disabled:text-muted-foreground disabled:pointer-events-none disabled:shadow-none',
   {
     variants: {
       variant: {
         default:
-          'bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground disabled:border-border shadow-xs disabled:border disabled:opacity-100 disabled:shadow-none',
+          'bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs disabled:bg-muted disabled:border-border disabled:border',
         destructive:
-          'bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-xs',
+          'bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-xs disabled:bg-muted disabled:border-border disabled:border',
         outline:
-          'border-input bg-background hover:bg-accent hover:text-accent-foreground border shadow-xs',
+          'border-input bg-background hover:bg-accent hover:text-accent-foreground border shadow-xs disabled:bg-muted disabled:border-border disabled:border',
         secondary:
-          'bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-xs',
+          'bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-xs disabled:bg-muted disabled:border-border disabled:border',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
         link: 'decoration-primary underline-offset-4 hover:underline',
       },
