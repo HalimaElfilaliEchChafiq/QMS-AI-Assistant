@@ -409,6 +409,8 @@ function FactorNameForm(
 
 function QrImage({ src }: { src: string }) {
   return (
+    // The QR code is a generated data URL shown once; next/image has nothing to optimise.
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       alt={'QR Code'}
       src={src}
