@@ -1,17 +1,39 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+} from 'react';
 
 import { AlertTriangle, Search } from 'lucide-react';
 
 import { Button } from '@kit/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@kit/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@kit/ui/dialog';
 import { Input } from '@kit/ui/input';
 import { PageBody, PageHeader } from '@kit/ui/page';
 import { Skeleton } from '@kit/ui/skeleton';
 
 import { LevelPill, Tag } from '~/components/quality/pills';
-import { DataTable, HeadRow, SortTh, SpanRow, Td, Th, Tr, nextSort } from '~/components/quality/table';
+import {
+  DataTable,
+  HeadRow,
+  SortTh,
+  SpanRow,
+  Td,
+  Th,
+  Tr,
+  nextSort,
+} from '~/components/quality/table';
 
 type AppRole = 'admin' | 'user';
 type Clearance = 'low' | 'medium' | 'high';
@@ -27,7 +49,11 @@ interface UserAccount {
 const CLEARANCES: { value: Clearance; label: string; reads: string }[] = [
   { value: 'low', label: 'Low', reads: 'Low-criticality documents only' },
   { value: 'medium', label: 'Medium', reads: 'Low and medium documents' },
-  { value: 'high', label: 'High', reads: 'Every document, including high criticality' },
+  {
+    value: 'high',
+    label: 'High',
+    reads: 'Every document, including high criticality',
+  },
 ];
 
 const RANK: Record<Clearance, number> = { low: 0, medium: 1, high: 2 };
@@ -51,7 +77,8 @@ function ChangeClearanceDialog({
   const [confirmed, setConfirmed] = useState(false);
 
   function submit() {
-    if (isSelf && !confirmed) return setError('Confirm that you want to change your own clearance.');
+    if (isSelf && !confirmed)
+      return setError('Confirm that you want to change your own clearance.');
     setError(null);
     startTransition(async () => {
       try {
@@ -61,7 +88,8 @@ function ChangeClearanceDialog({
           body: JSON.stringify({ criticality_level: level }),
         });
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        if (!res.ok) return setError(data.error ?? 'The clearance could not be changed.');
+        if (!res.ok)
+          return setError(data.error ?? 'The clearance could not be changed.');
         onSaved();
       } catch {
         setError('The server could not be reached. Try again.');
@@ -76,14 +104,19 @@ function ChangeClearanceDialog({
           <DialogTitle>Change clearance</DialogTitle>
           <DialogDescription>
             {target.name}
-            {target.email ? <span className="block font-mono text-xs">{target.email}</span> : null}
+            {target.email ? (
+              <span className="block text-xs">{target.email}</span>
+            ) : null}
           </DialogDescription>
         </DialogHeader>
 
         {isSelf || target.role === 'admin' ? (
           <p className="border-warning/40 bg-warning-subtle text-warning flex items-start gap-2 rounded-md border px-3 py-2 text-sm">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            {isSelf ? 'This is your own account.' : 'This is another administrator.'} The change is recorded in the audit trail.
+            {isSelf
+              ? 'This is your own account.'
+              : 'This is another administrator.'}{' '}
+            The change is recorded in the audit trail.
           </p>
         ) : null}
 
@@ -112,8 +145,13 @@ function ChangeClearanceDialog({
 
         {isSelf ? (
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="accent-primary" />I
-            want to change my own clearance
+            <input
+              type="checkbox"
+              checked={confirmed}
+              onChange={(e) => setConfirmed(e.target.checked)}
+              className="accent-primary"
+            />
+            I want to change my own clearance
           </label>
         ) : null}
 
@@ -127,7 +165,10 @@ function ChangeClearanceDialog({
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={pending || level === target.criticality_level}>
+          <Button
+            onClick={submit}
+            disabled={pending || level === target.criticality_level}
+          >
             {pending ? 'Saving...' : 'Apply'}
           </Button>
         </DialogFooter>
@@ -142,7 +183,10 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<{ key: SortKey; direction: 'asc' | 'desc' } | null>({ key: 'name', direction: 'asc' });
+  const [sort, setSort] = useState<{
+    key: SortKey;
+    direction: 'asc' | 'desc';
+  } | null>({ key: 'name', direction: 'asc' });
   const [editing, setEditing] = useState<UserAccount | null>(null);
 
   const fetchUsers = useCallback(async () => {
@@ -150,8 +194,13 @@ export default function AdminUsersPage() {
     setLoadError(null);
     try {
       const res = await fetch('/api/admin/users');
-      const data = (await res.json().catch(() => ({}))) as { users?: UserAccount[]; currentUserId?: string; error?: string };
-      if (!res.ok) return setLoadError(data.error ?? 'Users could not be loaded.');
+      const data = (await res.json().catch(() => ({}))) as {
+        users?: UserAccount[];
+        currentUserId?: string;
+        error?: string;
+      };
+      if (!res.ok)
+        return setLoadError(data.error ?? 'Users could not be loaded.');
       setUsers(data.users ?? []);
       setCurrentUserId(data.currentUserId ?? null);
     } catch {
@@ -167,33 +216,46 @@ export default function AdminUsersPage() {
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const filtered = users.filter((u) => !q || u.name.toLowerCase().includes(q) || (u.email ?? '').toLowerCase().includes(q));
+    const filtered = users.filter(
+      (u) =>
+        !q ||
+        u.name.toLowerCase().includes(q) ||
+        (u.email ?? '').toLowerCase().includes(q),
+    );
     if (!sort) return filtered;
     const factor = sort.direction === 'asc' ? 1 : -1;
     return [...filtered].sort((a, b) =>
       sort.key === 'name'
         ? factor * a.name.localeCompare(b.name)
-        : factor * (RANK[a.criticality_level] - RANK[b.criticality_level]) || a.name.localeCompare(b.name),
+        : factor * (RANK[a.criticality_level] - RANK[b.criticality_level]) ||
+          a.name.localeCompare(b.name),
     );
   }, [users, query, sort]);
 
   const summary = useMemo(() => {
-    const count = (level: Clearance) => users.filter((u) => u.criticality_level === level).length;
+    const count = (level: Clearance) =>
+      users.filter((u) => u.criticality_level === level).length;
     const admins = users.filter((u) => u.role === 'admin').length;
     return `${users.length} people, ${admins} admin${admins === 1 ? '' : 's'}. Clearance: ${count('high')} high, ${count('medium')} medium, ${count('low')} low.`;
   }, [users]);
 
-  const directionOf = (key: SortKey) => (sort?.key === key ? sort.direction : null);
+  const directionOf = (key: SortKey) =>
+    sort?.key === key ? sort.direction : null;
 
   return (
     <>
-      <PageHeader title="Users" description="Roles and the document criticality each person is cleared to read." />
+      <PageHeader
+        title="Users"
+        description="Roles and the document criticality each person is cleared to read."
+      />
       <PageBody>
         <div className="flex flex-col gap-3 pb-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-muted-foreground text-sm tabular-nums">{loading ? ' ' : summary}</p>
+          <div className="flex flex-wrap items-center gap-3">
             <div className="relative w-full max-w-xs">
-              <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2" aria-hidden />
+              <Search
+                className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2"
+                aria-hidden
+              />
               <Input
                 type="search"
                 aria-label="Search users"
@@ -203,66 +265,155 @@ export default function AdminUsersPage() {
                 className="h-8 pl-8"
               />
             </div>
+            <p className="text-muted-foreground ml-auto text-sm tabular-nums">
+              {loading ? ' ' : summary}
+            </p>
           </div>
 
-          <section className="bg-surface rounded-md border" aria-label="Users">
-            <DataTable>
-              <HeadRow>
-                <SortTh label="Name" direction={directionOf('name')} onSort={() => setSort((s) => nextSort(s, 'name'))} />
-                <Th>Email</Th>
-                <Th>Role</Th>
-                <SortTh label="Clearance" direction={directionOf('clearance')} onSort={() => setSort((s) => nextSort(s, 'clearance'))} />
-                <Th align="right">
-                  <span className="sr-only">Actions</span>
-                </Th>
-              </HeadRow>
-              <tbody>
-                {loading ? (
-                  <SpanRow colSpan={5}>
-                    <div className="grid gap-2" aria-busy="true" aria-label="Loading users">
-                      {[0, 1, 2, 3].map((i) => (
-                        <Skeleton key={i} className="h-6 w-full" />
-                      ))}
-                    </div>
-                  </SpanRow>
-                ) : loadError ? (
-                  <SpanRow colSpan={5}>
-                    <div role="alert" className="flex items-center justify-between gap-3 text-sm">
-                      <span className="text-danger">{loadError}</span>
-                      <Button size="sm" variant="outline" onClick={() => void fetchUsers()}>
-                        Retry
-                      </Button>
-                    </div>
-                  </SpanRow>
-                ) : rows.length === 0 ? (
-                  <SpanRow colSpan={5}>
-                    <p className="text-muted-foreground py-6 text-center text-sm">No user matches &ldquo;{query}&rdquo;.</p>
-                  </SpanRow>
-                ) : (
-                  rows.map((user) => (
-                    <Tr key={user.id}>
-                      <Td className="font-medium">
-                        {user.name}
-                        {user.id === currentUserId ? <span className="text-muted-foreground ml-2 text-xs font-normal">(you)</span> : null}
-                      </Td>
-                      <Td className="text-muted-foreground font-mono text-xs">{user.email ?? 'No email'}</Td>
-                      <Td>
-                        <Tag className={user.role === 'admin' ? 'text-foreground' : undefined}>{user.role === 'admin' ? 'Admin' : 'User'}</Tag>
-                      </Td>
-                      <Td>
-                        <LevelPill level={user.criticality_level} />
-                      </Td>
-                      <Td align="right">
-                        <Button size="sm" variant="ghost" className="h-7" onClick={() => setEditing(user)}>
-                          Change clearance
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <section
+              className="bg-surface rounded-md border"
+              aria-label="Users"
+            >
+              <DataTable className="table-fixed">
+                <colgroup>
+                  <col className="w-56" />
+                  <col />
+                  <col className="w-24" />
+                  <col className="w-32" />
+                  <col className="w-44" />
+                </colgroup>
+                <HeadRow>
+                  <SortTh
+                    label="Name"
+                    direction={directionOf('name')}
+                    onSort={() => setSort((s) => nextSort(s, 'name'))}
+                  />
+                  <Th>Email</Th>
+                  <Th>Role</Th>
+                  <SortTh
+                    label="Clearance"
+                    direction={directionOf('clearance')}
+                    onSort={() => setSort((s) => nextSort(s, 'clearance'))}
+                  />
+                  <Th align="right">
+                    <span className="sr-only">Actions</span>
+                  </Th>
+                </HeadRow>
+                <tbody>
+                  {loading ? (
+                    <SpanRow colSpan={5}>
+                      <div
+                        className="grid gap-2"
+                        aria-busy="true"
+                        aria-label="Loading users"
+                      >
+                        {[0, 1, 2, 3].map((i) => (
+                          <Skeleton key={i} className="h-6 w-full" />
+                        ))}
+                      </div>
+                    </SpanRow>
+                  ) : loadError ? (
+                    <SpanRow colSpan={5}>
+                      <div
+                        role="alert"
+                        className="flex items-center justify-between gap-3 text-sm"
+                      >
+                        <span className="text-danger">{loadError}</span>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void fetchUsers()}
+                        >
+                          Retry
                         </Button>
-                      </Td>
-                    </Tr>
-                  ))
-                )}
-              </tbody>
-            </DataTable>
-          </section>
+                      </div>
+                    </SpanRow>
+                  ) : rows.length === 0 ? (
+                    <SpanRow colSpan={5}>
+                      <p className="text-muted-foreground py-6 text-center text-sm">
+                        No user matches &ldquo;{query}&rdquo;.
+                      </p>
+                    </SpanRow>
+                  ) : (
+                    rows.map((user) => (
+                      <Tr key={user.id}>
+                        <Td className="font-medium">
+                          {user.name}
+                          {user.id === currentUserId ? (
+                            <span className="text-muted-foreground ml-2 text-xs font-normal">
+                              (you)
+                            </span>
+                          ) : null}
+                        </Td>
+                        <Td className="text-muted-foreground">
+                          <span
+                            className="block truncate"
+                            title={user.email ?? undefined}
+                          >
+                            {user.email ?? 'No email'}
+                          </span>
+                        </Td>
+                        <Td>
+                          <Tag
+                            className={
+                              user.role === 'admin'
+                                ? 'text-foreground'
+                                : undefined
+                            }
+                          >
+                            {user.role === 'admin' ? 'Admin' : 'User'}
+                          </Tag>
+                        </Td>
+                        <Td>
+                          <LevelPill level={user.criticality_level} />
+                        </Td>
+                        <Td align="right">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setEditing(user)}
+                          >
+                            Change clearance
+                          </Button>
+                        </Td>
+                      </Tr>
+                    ))
+                  )}
+                </tbody>
+              </DataTable>
+            </section>
+
+            <aside
+              className="bg-surface grid gap-3 rounded-md border p-4 text-sm"
+              aria-labelledby="clearance-guide"
+            >
+              <h2 id="clearance-guide" className="font-semibold">
+                What each clearance reads
+              </h2>
+              <dl className="grid gap-2">
+                {CLEARANCES.slice()
+                  .reverse()
+                  .map((c) => (
+                    <div
+                      key={c.value}
+                      className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2"
+                    >
+                      <dt>
+                        <LevelPill level={c.value} />
+                      </dt>
+                      <dd className="text-muted-foreground">{c.reads}</dd>
+                    </div>
+                  ))}
+              </dl>
+              <p className="text-muted-foreground border-t pt-3">
+                People join by signing up with their work email. New accounts
+                start as User with Low clearance; an admin raises it here.
+                Answers, search results and citations never include a document
+                above the reader&rsquo;s clearance.
+              </p>
+            </aside>
+          </div>
         </div>
 
         {editing ? (
