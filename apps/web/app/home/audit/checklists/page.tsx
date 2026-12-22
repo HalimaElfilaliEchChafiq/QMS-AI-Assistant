@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useState, useTransition } from 'react';
 
-import Link from 'next/link';
-
 import { ChevronRight, Download } from 'lucide-react';
 
 import { Button } from '@kit/ui/button';
@@ -13,6 +11,7 @@ import { Skeleton } from '@kit/ui/skeleton';
 import { Textarea } from '@kit/ui/textarea';
 import { cn } from '@kit/ui/utils';
 
+import { Breadcrumb } from '~/components/quality/breadcrumb';
 import { formatDate } from '~/components/quality/format';
 import { Panel, PanelEmpty } from '~/components/quality/panel';
 import pathsConfig from '~/config/paths.config';
@@ -430,18 +429,15 @@ export default function ProcedureChecklistsPage() {
     <>
       <PageHeader
         title="Procedure checklists"
-        description={
-          <>
-            <Link
-              href={pathsConfig.app.audit}
-              className="hover:text-foreground hover:underline"
-            >
-              Audit programme
-            </Link>
-            <span aria-hidden> / </span>
-            Audit questions drafted from your own procedures
-          </>
+        eyebrow={
+          <Breadcrumb
+            parents={[
+              { label: 'Audit programme', href: pathsConfig.app.audit },
+            ]}
+            current="Procedure checklists"
+          />
         }
+        description="Audit questions drafted from your own procedures."
       />
       <PageBody>
         <div className="mb-8 flex flex-col gap-4">

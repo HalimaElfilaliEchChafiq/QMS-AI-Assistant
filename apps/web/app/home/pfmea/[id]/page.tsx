@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { z } from 'zod';
@@ -7,6 +6,7 @@ import { getConfiguredApTable } from '@kit/quality/ap-table-loader';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import { PageBody, PageHeader } from '@kit/ui/page';
 
+import { Breadcrumb } from '~/components/quality/breadcrumb';
 import { formatDate } from '~/components/quality/format';
 import pathsConfig from '~/config/paths.config';
 
@@ -37,19 +37,13 @@ export default async function PfmeaReportPage({
     <>
       <PageHeader
         title={`${report.process} PFMEA`}
-        description={
-          <>
-            <Link
-              href={pathsConfig.app.pfmea}
-              className="hover:text-foreground hover:underline"
-            >
-              PFMEA
-            </Link>
-            <span aria-hidden> / </span>
-            {report.product}, created{' '}
-            {formatDate(String(report.created_at).slice(0, 10))}
-          </>
+        eyebrow={
+          <Breadcrumb
+            parents={[{ label: 'PFMEA', href: pathsConfig.app.pfmea }]}
+            current={report.process}
+          />
         }
+        description={`${report.product}, created ${formatDate(String(report.created_at).slice(0, 10))}`}
       />
       <PageBody>
         <PfmeaGrid

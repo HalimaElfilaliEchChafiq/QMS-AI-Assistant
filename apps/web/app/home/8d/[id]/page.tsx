@@ -1,13 +1,12 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { ChevronRight } from 'lucide-react';
 import { z } from 'zod';
 
 import { EightDReportSchema } from '@kit/quality/eight-d';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import { PageBody, PageHeader } from '@kit/ui/page';
 
+import { Breadcrumb } from '~/components/quality/breadcrumb';
 import pathsConfig from '~/config/paths.config';
 
 import { EightDEditor } from '../_components/eight-d-editor';
@@ -26,7 +25,7 @@ export default async function EightDReportPage({
   const [{ data: row, error }, { data: auth }] = await Promise.all([
     client
       .from('eight_d_reports')
-      .select('id, reference, title, report, created_by')
+      .select('id, reference, title, customer, part, report, created_by')
       .eq('id', id)
       .maybeSingle(),
     client.auth.getUser(),
@@ -47,29 +46,14 @@ export default async function EightDReportPage({
   return (
     <>
       <PageHeader
-        title={
-          <>
-            <span className="text-muted-foreground mr-1 align-middle font-mono text-base font-medium">
-              {row.reference}
-            </span>{' '}
-            {row.title}
-          </>
+        eyebrow={
+          <Breadcrumb
+            parents={[{ label: '8D reports', href: pathsConfig.app.eightD }]}
+            current={row.reference}
+          />
         }
-        description={
-          // The header renders the description inside a paragraph, so the breadcrumb is inline content.
-          <span className="inline-flex items-center gap-1">
-            <Link
-              href={pathsConfig.app.eightD}
-              className="hover:text-foreground hover:underline focus-visible:underline"
-            >
-              8D reports
-            </Link>
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-            <span aria-current="page" className="font-mono">
-              {row.reference}
-            </span>
-          </span>
-        }
+        title={row.title}
+        description={`${row.customer}, ${row.part}`}
       />
       <PageBody>
         {parsed.success ? (

@@ -145,12 +145,15 @@ export function PageHeader({
   children,
   title,
   description,
+  eyebrow,
   className,
   displaySidebarTrigger = ENABLE_SIDEBAR_TRIGGER,
 }: React.PropsWithChildren<{
   className?: string;
   title?: string | React.ReactNode;
   description?: string | React.ReactNode;
+  /** Shown above the title, for example a breadcrumb back to the parent list. */
+  eyebrow?: React.ReactNode;
   displaySidebarTrigger?: boolean;
 }>) {
   return (
@@ -161,6 +164,12 @@ export function PageHeader({
       )}
     >
       <div className={'flex min-w-0 flex-col gap-y-1'}>
+        {eyebrow ? (
+          // Indented past the sidebar trigger so it lines up with the title.
+          <div className={cn(displaySidebarTrigger && 'lg:pl-7')}>
+            {eyebrow}
+          </div>
+        ) : null}
         <div className="flex items-center gap-x-2.5">
           {displaySidebarTrigger ? (
             <SidebarTrigger className="text-muted-foreground hover:text-secondary-foreground hidden h-4.5 w-4.5 cursor-pointer lg:inline-flex" />
