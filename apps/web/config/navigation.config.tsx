@@ -4,12 +4,12 @@ import {
   FileUp,
   FolderSync,
   Gauge,
-  GitBranch,
   LineChart,
   MessageSquare,
   ScrollText,
   Settings,
   ShieldCheck,
+  Target,
   User,
   Users,
 } from 'lucide-react';
@@ -59,7 +59,7 @@ const routes = [
       {
         label: 'common:routes.eightD',
         path: pathsConfig.app.eightD,
-        Icon: <GitBranch className={iconClasses} />,
+        Icon: <Target className={iconClasses} />,
       },
       {
         label: 'common:routes.audit',
@@ -69,7 +69,8 @@ const routes = [
     ],
   },
   {
-    label: 'common:routes.settings',
+    // Only the signed-in person's own settings; plant settings are under Administration.
+    label: 'Account',
     children: [
       {
         label: 'common:routes.profile',

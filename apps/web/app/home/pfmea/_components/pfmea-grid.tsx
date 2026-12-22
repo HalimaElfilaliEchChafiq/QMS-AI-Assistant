@@ -46,9 +46,9 @@ import { Input } from '@kit/ui/input';
 import { cn } from '@kit/ui/utils';
 
 import { ApBadge, apLabel } from '~/components/quality/ap-badge';
-import { formatDate, todayIso } from '~/components/quality/format';
+import { formatDate, relativeDue, todayIso } from '~/components/quality/format';
 import { type StatusTone, statusToneClass } from '~/components/quality/pills';
-import { AP_ORDER } from '~/lib/cockpit';
+import { AP_ORDER, daysBetween } from '~/lib/cockpit';
 import {
   type EditableRow,
   type PfmeaField,
@@ -200,15 +200,16 @@ function TextCell({
         onChange={(e) => onChange(e.target.value)}
         aria-label={`${FREE_TEXT_LABEL[field]}, row ${number}`}
         aria-invalid={missing || undefined}
+        // An empty step 6 cell shows a quiet dash, so it reads as "nothing planned", not as missing data.
         placeholder={
-          required ? 'Required' : STEP6_TEXT.has(field) ? undefined : 'None'
+          required ? 'Required' : STEP6_TEXT.has(field) ? '\u2013' : 'None'
         }
         rows={1}
         title={row[field] || undefined}
         className={cn(
           'block [field-sizing:content] min-h-8 w-full resize-none rounded-sm border border-transparent bg-transparent px-1.5 py-1 text-sm leading-snug',
           CLAMPED_TEXT,
-          'focus-visible:text-foreground text-transparent caret-current',
+          'focus-visible:text-foreground placeholder:text-muted-foreground text-transparent caret-current',
           'hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none',
           missing && 'placeholder:text-danger bg-danger-subtle',
         )}
@@ -320,7 +321,9 @@ function DateCell({
       >
         {value ? formatDate(value) : ''}
         {overdue ? (
-          <span className="text-danger block text-xs font-medium">Overdue</span>
+          <span className="text-danger block text-xs font-medium">
+            {relativeDue(daysBetween(todayIso(), value))}
+          </span>
         ) : null}
       </button>
     );
@@ -410,9 +413,10 @@ const STEP_VIEWS: ReadonlyArray<{
   {
     id: 'optimization',
     label: 'Optimisation',
+    // The failure analysis is one view away; here the step, the ratings before
+    // and after, and the action fit on one screen at 1920 px.
     columns: [
       'processStep',
-      'failureCause',
       // The ratings before the action, next to the revised ones under "result".
       'severity',
       'occurrence',
@@ -904,7 +908,7 @@ export function PfmeaGrid({
         columns: [
           text('preventionAction', 'w-40'),
           text('detectionAction', 'w-40'),
-          text('responsible', 'w-24'),
+          text('responsible', 'w-28'),
           {
             id: 'targetDate',
             header: 'Target date',

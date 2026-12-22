@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import Link from 'next/link';
 
-import { ArrowUpRight, Trash2 } from 'lucide-react';
+import { ArrowUpRight, FileSearch, Trash2 } from 'lucide-react';
 
 import { Button } from '@kit/ui/button';
 import { PageBody, PageHeader } from '@kit/ui/page';
@@ -82,7 +82,7 @@ function InsightRow({
   const detail = insight.theme ? insight.recurring_finding : null;
 
   return (
-    <li className="group grid gap-x-8 gap-y-3 px-4 py-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <li className="group grid gap-x-8 gap-y-3 px-4 py-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
       <div className="grid content-start gap-1.5">
         <h3 className="text-sm leading-5 font-semibold text-pretty">
           {headline}
@@ -97,7 +97,9 @@ function InsightRow({
             <p className="text-muted-foreground text-xs font-medium">
               Recommendation
             </p>
-            <p className="text-sm leading-6">{insight.recommendation}</p>
+            <p className="max-w-[75ch] text-sm leading-6">
+              {insight.recommendation}
+            </p>
             {restates ? (
               <p className="text-muted-foreground text-xs">
                 Already an open action: {restates}
@@ -293,6 +295,7 @@ export default function InsightsPage() {
 
   const draftButton = (
     <Button size="sm" onClick={() => void draft()} disabled={drafting}>
+      <FileSearch className="mr-1.5 h-4 w-4" aria-hidden />
       {drafting ? 'Reading records...' : 'Draft insights'}
     </Button>
   );
@@ -313,7 +316,7 @@ export default function InsightsPage() {
             </p>
           ) : null}
           {lastRun ? (
-            <p role="status" className="text-muted-foreground text-sm">
+            <p role="status" className="text-muted-foreground text-xs">
               Read {plural(lastRun.scope.eightD, '8D report')},{' '}
               {plural(lastRun.scope.actions, 'open action')} and{' '}
               {plural(lastRun.scope.pfmeaRows, 'AP High PFMEA row')}.{' '}

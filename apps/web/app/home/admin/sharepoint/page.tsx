@@ -192,11 +192,8 @@ export default function SharePointAdminPage() {
               <div className="grid gap-3 border-b px-4 py-3 text-sm">
                 {ready ? (
                   <p>
-                    Every setting is present in the server environment (
-                    <code className="font-mono text-xs">
-                      apps/web/.env.local
-                    </code>
-                    ). Settings never live in the database.
+                    Every setting is present in the server environment. Settings
+                    never live in the database.
                   </p>
                 ) : (
                   <ol className="grid list-decimal gap-2 pl-5">
@@ -209,11 +206,8 @@ export default function SharePointAdminPage() {
                     </li>
                     <li>
                       Add the tenant, the application&rsquo;s client ID and
-                      secret, the site and the drive to{' '}
-                      <code className="font-mono text-xs">
-                        apps/web/.env.local
-                      </code>
-                      :
+                      secret, the site and the drive to the server environment
+                      (README, &ldquo;SharePoint connector&rdquo;):
                       <ul className="mt-2 grid gap-1">
                         {env.map(([name, set]) => (
                           <li
@@ -358,15 +352,14 @@ export default function SharePointAdminPage() {
                           }
                         />
                       </span>
-                      <span>{match[2]}</span>
+                      <span>{sentenceCase(match[2]!)}</span>
                     </li>
                   );
                 })}
               </ul>
               <p className="text-muted-foreground border-t px-4 py-3 text-xs">
-                Organisation-wide groups come from{' '}
-                <code className="font-mono">SHAREPOINT_ORG_WIDE_GROUPS</code> (a
-                JSON list of group names).
+                Which groups count as the whole organisation is a server setting
+                (README, &ldquo;SharePoint connector&rdquo;).
               </p>
             </aside>
           </div>
@@ -374,4 +367,9 @@ export default function SharePointAdminPage() {
       </PageBody>
     </>
   );
+}
+
+/** "shared with the whole organisation" -> "Shared with the whole organisation". */
+function sentenceCase(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

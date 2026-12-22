@@ -28,7 +28,7 @@ import {
   FilterSummary,
   SearchField,
 } from '~/components/quality/filter-bar';
-import { formatDate } from '~/components/quality/format';
+import { formatDateTime } from '~/components/quality/format';
 import { LevelPill } from '~/components/quality/pills';
 import {
   DataTable,
@@ -280,11 +280,7 @@ export default function AdminUsersPage() {
         title="Users"
         description="Roles and the document criticality each person is cleared to read."
       >
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => void copySignUpLink()}
-        >
+        <Button size="sm" onClick={() => void copySignUpLink()}>
           <Link2 className="mr-1.5 h-4 w-4" aria-hidden />
           <span aria-live="polite">
             {copied === 'yes'
@@ -418,14 +414,14 @@ export default function AdminUsersPage() {
                           )}
                         >
                           {user.last_active_at
-                            ? formatDate(user.last_active_at)
+                            ? formatDateTime(user.last_active_at)
                             : 'Never'}
                         </Td>
                         <Td align="right">
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="text-muted-foreground hover:text-foreground h-7"
+                            className="text-muted-foreground hover:text-foreground h-7 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
                             aria-label={`Change clearance of ${user.name}`}
                             onClick={() => setEditing(user)}
                           >

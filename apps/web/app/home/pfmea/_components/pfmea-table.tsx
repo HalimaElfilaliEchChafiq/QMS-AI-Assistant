@@ -6,6 +6,7 @@ import Link from 'next/link';
 
 import { cn } from '@kit/ui/utils';
 
+import { ApBadge } from '~/components/quality/ap-badge';
 import {
   FilterBar,
   FilterSummary,
@@ -44,11 +45,6 @@ export interface PfmeaSummary {
 type SortKey = 'process' | 'rows' | ActionPriority | 'open' | 'created';
 type Scope = 'all' | 'high';
 
-const COUNT_TEXT: Record<ActionPriority, string> = {
-  H: 'text-ap-high',
-  M: 'text-ap-medium',
-  L: 'text-ap-low',
-};
 /** Column headers name the measure, so the counts do not read as a generic priority. */
 const AP_HEADER: Record<ActionPriority, string> = {
   H: 'AP High',
@@ -208,12 +204,18 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
                       align="right"
                       className={cn(
                         'tabular-nums',
-                        r.counts[ap] > 0
-                          ? cn('font-semibold', COUNT_TEXT[ap])
-                          : 'text-muted-foreground',
+                        r.counts[ap] === 0 && 'text-muted-foreground',
                       )}
                     >
-                      {r.counts[ap]}
+                      {/* The letter carries the priority; colour is never the only signal. */}
+                      {r.counts[ap] > 0 ? (
+                        <span className="inline-flex items-center gap-1.5 font-semibold">
+                          <ApBadge ap={ap} />
+                          {r.counts[ap]}
+                        </span>
+                      ) : (
+                        0
+                      )}
                     </Td>
                   ))}
                   {/* One line per row: the overdue and uncovered counts follow the total. */}

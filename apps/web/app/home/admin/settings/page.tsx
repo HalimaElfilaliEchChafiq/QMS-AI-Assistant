@@ -300,7 +300,15 @@ function EmbeddingPanel() {
                     size="sm"
                     variant="outline"
                     disabled={!target || running}
-                    onClick={() => void reindex(target)}
+                    onClick={() => {
+                      const count = registry?.chunks.total ?? 0;
+                      if (
+                        window.confirm(
+                          `Re-embed all ${count} passages with ${modelName(target)}? Search keeps using the current model until the re-index finishes, which can take several minutes for a large corpus.`,
+                        )
+                      )
+                        void reindex(target);
+                    }}
                   >
                     Switch and re-index
                   </Button>
@@ -589,6 +597,10 @@ export default function AdminSettingsPage() {
                         </span>
                         <span className="text-muted-foreground text-xs">
                           {mode.description}
+                          {mode.value === 'cloud' &&
+                          !Object.values(cloudKeys).some(Boolean)
+                            ? ' No provider key is set on the server.'
+                            : ''}
                         </span>
                       </span>
                     </label>
@@ -770,6 +782,11 @@ export default function AdminSettingsPage() {
                 >
                   {saving ? 'Saving...' : 'Save'}
                 </Button>
+                {!dirty && !saving && !saveStatus ? (
+                  <span className="text-muted-foreground text-xs">
+                    No unsaved changes
+                  </span>
+                ) : null}
                 {saveStatus ? (
                   <span
                     role="status"

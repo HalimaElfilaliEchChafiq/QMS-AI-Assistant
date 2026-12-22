@@ -47,6 +47,14 @@ pnpm eval:db reset          # empty it again after an interrupted run
 pnpm eval:db stop
 ```
 
+## SharePoint connector (optional)
+
+The connector imports a SharePoint document library and derives each file's criticality from who can read it.
+
+1. In Microsoft Entra ID, register an application with an application permission that can read the library's files and their sharing (for example `Sites.Read.All`), and grant admin consent.
+2. Set `SHAREPOINT_TENANT_ID`, `SHAREPOINT_CLIENT_ID`, `SHAREPOINT_CLIENT_SECRET`, `SHAREPOINT_SITE_ID` and `SHAREPOINT_DRIVE_ID` in the server environment (`apps/web/.env.local` when running locally; see `.env.example`). Optionally list the groups that mean "the whole organisation" in `SHAREPOINT_ORG_WIDE_GROUPS`.
+3. Restart the web app, open **Administration > SharePoint**, test the connection, then synchronise.
+
 ## Tests
 
 ```bash

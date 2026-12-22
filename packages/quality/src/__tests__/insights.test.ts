@@ -401,6 +401,28 @@ describe('recordSupportsTheme', () => {
     ).toBe(false);
     expect(recordSupportsTheme('', 'Anything')).toBe(false);
   });
+
+  it('matches a shorter word against a longer one it starts', () => {
+    expect(
+      recordSupportsTheme('Tool life is not counted', 'Tooling control gaps'),
+    ).toBe(true);
+  });
+
+  it('ignores the framing words a model puts in any headline', () => {
+    // A housing-leak 8D is not evidence of a torque theme, nor a screw 8D of a labelling one.
+    expect(
+      recordSupportsTheme(
+        '8D-2026-017: Housing leak at the customer; root cause: tool life not counted',
+        'Torque application issues on assembly fasteners',
+      ),
+    ).toBe(false);
+    expect(
+      recordSupportsTheme(
+        '8D-2026-014: Missing cover screw; part tracking not enabled',
+        'Part identification and labelling errors',
+      ),
+    ).toBe(false);
+  });
 });
 
 describe('draftInsights', () => {

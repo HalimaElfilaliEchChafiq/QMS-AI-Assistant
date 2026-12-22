@@ -720,7 +720,7 @@ export default function AdminDocumentsPage() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="text-muted-foreground hover:text-foreground h-7"
+                            className="text-muted-foreground hover:text-foreground h-7 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
                             onClick={() => setEditing(doc)}
                             aria-label={`Edit ${doc.title}`}
                           >

@@ -479,7 +479,7 @@ export function ComplaintList({
                 )}
               >
                 {c.closed
-                  ? `Closed after ${c.ageDays} d`
+                  ? `Closed in ${c.ageDays} d`
                   : `Open ${c.ageDays} d, at ${c.currentStep ?? 'D8'}`}
               </span>
             </div>
