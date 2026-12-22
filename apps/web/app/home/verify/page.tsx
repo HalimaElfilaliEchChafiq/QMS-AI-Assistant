@@ -103,6 +103,7 @@ export default function VerifyPage() {
         <p className="mt-1 text-sm text-muted-foreground">
           Check a procedure against selected requirements. Each finding quotes the passage it relies on; the file is read in memory and not stored.
         </p>
+        <p className="mt-1 text-xs text-muted-foreground">Requirements are short summaries for planning, identified by clause number. Refer to the standards themselves for the normative text.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="grid gap-6 rounded-lg border bg-card p-6 lg:grid-cols-[1fr_1.4fr]">
