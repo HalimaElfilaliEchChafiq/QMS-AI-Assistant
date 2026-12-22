@@ -17,6 +17,8 @@ const config = {
   reactStrictMode: true,
   // The dev-tools badge sits over the account menu and would appear in screenshots and the demo video.
   devIndicators: false,
+  /** A production build can sit next to a running dev server (NEXT_DIST_DIR=.next-prod). */
+  distDir: process.env.NEXT_DIST_DIR ?? '.next',
   /** Enables hot reloading for local packages without a build step */
   transpilePackages: INTERNAL_PACKAGES,
   images: {
