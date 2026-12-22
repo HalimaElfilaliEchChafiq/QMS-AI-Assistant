@@ -25,25 +25,49 @@ import { rowsToMarkdown } from '~/lib/pfmea-grid';
 const MAX_ROWS = 200;
 
 const bodySchema = z.object({
-  rows: z.array(z.unknown()).min(1, 'A PFMEA needs at least one row.').max(MAX_ROWS, `A PFMEA can hold at most ${MAX_ROWS} rows.`),
+  rows: z
+    .array(z.unknown())
+    .min(1, 'A PFMEA needs at least one row.')
+    .max(MAX_ROWS, `A PFMEA can hold at most ${MAX_ROWS} rows.`),
 });
 
-export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
   const { id } = await params;
-  if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: 'Unknown report.' }, { status: 404 });
+  if (!z.string().uuid().safeParse(id).success)
+    return NextResponse.json({ error: 'Unknown report.' }, { status: 404 });
 
   const supabase = getSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!user)
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request.' }, { status: 400 });
+  if (!parsed.success)
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? 'Invalid request.' },
+      { status: 400 },
+    );
 
-  const { data: visible, error: readError } = await supabase.from('pfmea_reports').select('id, process, product').eq('id', id).maybeSingle();
-  if (readError) return NextResponse.json({ error: 'The report could not be loaded.' }, { status: 500 });
-  if (!visible) return NextResponse.json({ error: 'Report not found, or you cannot edit it.' }, { status: 404 });
+  const { data: visible, error: readError } = await supabase
+    .from('pfmea_reports')
+    .select('id, process, product')
+    .eq('id', id)
+    .maybeSingle();
+  if (readError)
+    return NextResponse.json(
+      { error: 'The report could not be loaded.' },
+      { status: 500 },
+    );
+  if (!visible)
+    return NextResponse.json(
+      { error: 'Report not found, or you cannot edit it.' },
+      { status: 404 },
+    );
 
   const apTable = getConfiguredApTable();
   const validation = validatePfmeaRows(parsed.data.rows, apTable);
@@ -68,8 +92,19 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     .eq('id', id);
   if (error) {
     (await getLogger()).error({ error, id }, 'Saving PFMEA rows failed');
-    return NextResponse.json({ error: 'The report could not be saved.' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'The report could not be saved.' },
+      { status: 500 },
+    );
   }
-  await recordAudit({ userId: user.id, action: 'pfmea_edit', summary: `Saved PFMEA ${visible.process} / ${visible.product} (${validation.rows.length} rows)` });
-  return NextResponse.json({ id, rows: validation.rows, apTableId: apTable.id });
+  await recordAudit({
+    userId: user.id,
+    action: 'pfmea_edit',
+    summary: `Saved PFMEA ${visible.process} / ${visible.product} (${validation.rows.length} rows)`,
+  });
+  return NextResponse.json({
+    id,
+    rows: validation.rows,
+    apTableId: apTable.id,
+  });
 }

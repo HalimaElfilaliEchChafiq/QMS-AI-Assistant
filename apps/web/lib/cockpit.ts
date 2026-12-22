@@ -4,7 +4,11 @@
  * as text, which orders them correctly.
  */
 import type { AuditProgram } from '@kit/quality/audit-program';
-import { type Discipline, type EightDReport, checkEightD } from '@kit/quality/eight-d';
+import {
+  type Discipline,
+  type EightDReport,
+  checkEightD,
+} from '@kit/quality/eight-d';
 
 export type ActionPriority = 'H' | 'M' | 'L';
 export type ActionStatus = 'open' | 'in_progress' | 'done';
@@ -29,7 +33,10 @@ export const REVIEW_HORIZON_DAYS = 30;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY);
+  return Math.round(
+    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
+      MS_PER_DAY,
+  );
 }
 
 export interface ActionSummary {
@@ -45,21 +52,39 @@ export interface ActionSummary {
 
 const AP_RANK: Record<ActionPriority, number> = { H: 0, M: 1, L: 2 };
 
-export function summarizeActions(actions: ActionRecord[], today: string): ActionSummary {
+export function summarizeActions(
+  actions: ActionRecord[],
+  today: string,
+): ActionSummary {
   const open = actions.filter((a) => a.status !== 'done');
   const isOverdue = (a: ActionRecord) => a.due_date < today;
-  const byPriority = Object.fromEntries(AP_ORDER.map((ap) => [ap, { open: 0, overdue: 0 }])) as ActionSummary['byPriority'];
+  const byPriority = Object.fromEntries(
+    AP_ORDER.map((ap) => [ap, { open: 0, overdue: 0 }]),
+  ) as ActionSummary['byPriority'];
   const withoutPriority = { open: 0, overdue: 0 };
   for (const a of open) {
-    const bucket = a.action_priority ? byPriority[a.action_priority] : withoutPriority;
+    const bucket = a.action_priority
+      ? byPriority[a.action_priority]
+      : withoutPriority;
     bucket.open++;
     if (isOverdue(a)) bucket.overdue++;
   }
   const list = [...open].sort((a, b) => {
-    const rank = (x: ActionRecord) => (x.action_priority ? AP_RANK[x.action_priority] : AP_ORDER.length);
-    return rank(a) - rank(b) || a.due_date.localeCompare(b.due_date) || a.title.localeCompare(b.title);
+    const rank = (x: ActionRecord) =>
+      x.action_priority ? AP_RANK[x.action_priority] : AP_ORDER.length;
+    return (
+      rank(a) - rank(b) ||
+      a.due_date.localeCompare(b.due_date) ||
+      a.title.localeCompare(b.title)
+    );
   });
-  return { open: open.length, overdue: open.filter(isOverdue).length, byPriority, withoutPriority, list };
+  return {
+    open: open.length,
+    overdue: open.filter(isOverdue).length,
+    byPriority,
+    withoutPriority,
+    list,
+  };
 }
 
 export interface CoverageCell {
@@ -80,7 +105,10 @@ export interface CoverageHeatmap {
 }
 
 /** Clause x process audit counts of a saved programme. */
-export function coverageHeatmap(program: AuditProgram, processNames: Record<string, string>): CoverageHeatmap {
+export function coverageHeatmap(
+  program: AuditProgram,
+  processNames: Record<string, string>,
+): CoverageHeatmap {
   const cells: CoverageHeatmap['cells'] = {};
   for (const clause of program.coverage.clauses) cells[clause] = {};
   let maxAudits = 0;
@@ -96,7 +124,10 @@ export function coverageHeatmap(program: AuditProgram, processNames: Record<stri
   }
   return {
     clauses: program.coverage.clauses,
-    processes: program.coverage.processIds.map((id) => ({ id, name: processNames[id] ?? id })),
+    processes: program.coverage.processIds.map((id) => ({
+      id,
+      name: processNames[id] ?? id,
+    })),
     cells,
     uncovered: program.coverage.uncovered,
     maxAudits,
@@ -152,7 +183,13 @@ export function heatmapByChapter(map: CoverageHeatmap): ChapterHeatmap {
     }
   }
   return {
-    map: { clauses: chapters, processes: map.processes, cells, uncovered: chapters.filter((c) => uncoveredCount[c]! > 0), maxAudits },
+    map: {
+      clauses: chapters,
+      processes: map.processes,
+      cells,
+      uncovered: chapters.filter((c) => uncoveredCount[c]! > 0),
+      maxAudits,
+    },
     clauseCount,
     uncoveredCount,
   };
@@ -171,7 +208,11 @@ export interface ReviewDue extends ReviewRecord {
 }
 
 /** Documents overdue for review or due within the horizon, most urgent first. */
-export function reviewsDue(docs: ReviewRecord[], today: string, horizonDays = REVIEW_HORIZON_DAYS): ReviewDue[] {
+export function reviewsDue(
+  docs: ReviewRecord[],
+  today: string,
+  horizonDays = REVIEW_HORIZON_DAYS,
+): ReviewDue[] {
   return docs
     .map((d) => ({ ...d, daysLeft: daysBetween(today, d.review_due) }))
     .filter((d) => d.daysLeft <= horizonDays)
@@ -201,7 +242,10 @@ export interface ComplaintStatus {
   completedSteps: number;
 }
 
-export function complaintStatus(record: ComplaintRecord, today: string): ComplaintStatus {
+export function complaintStatus(
+  record: ComplaintRecord,
+  today: string,
+): ComplaintStatus {
   const checks = checkEightD(record.report);
   const current = checks.find((c) => !c.complete);
   return {

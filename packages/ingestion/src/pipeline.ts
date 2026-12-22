@@ -10,14 +10,21 @@ import { type SupabaseClient } from '@supabase/supabase-js';
 
 import { type Chunk } from './chunking';
 import { chunkByClause } from './clause-chunking';
-import { EMBEDDING_MODEL_COLUMNS, EmbeddingError, type EmbeddingModelRow, type EmbeddingProvider, createEmbeddingProviderForModel } from './embeddings';
+import {
+  EMBEDDING_MODEL_COLUMNS,
+  EmbeddingError,
+  type EmbeddingModelRow,
+  type EmbeddingProvider,
+  createEmbeddingProviderForModel,
+} from './embeddings';
 import { getActiveEmbeddingModel } from './hybrid-search';
 
 /** Splits a document; `title` feeds the breadcrumb of clause-aware chunks. */
 export type Chunker = (text: string, context: { title: string }) => Chunk[];
 
 /** Default chunker: one chunk per numbered clause (docs/adr/0007-clause-aware-chunking.md). */
-export const defaultChunker: Chunker = (text, { title }) => chunkByClause(text, { title });
+export const defaultChunker: Chunker = (text, { title }) =>
+  chunkByClause(text, { title });
 export type ProviderFactory = (row: EmbeddingModelRow) => EmbeddingProvider;
 
 /** Chunks re-embedded per round trip by the re-index worker. */
@@ -26,7 +33,8 @@ export const WRITE_BATCH_SIZE = 64;
 export const MAX_COMPLETION_ATTEMPTS = 3;
 /** A running job not updated for this long is treated as abandoned by a crashed worker. */
 export const STALE_JOB_MS = 15 * 60_000;
-const GENERIC_INGESTION_ERROR = 'Indexing failed because of an unexpected error; see the server log.';
+const GENERIC_INGESTION_ERROR =
+  'Indexing failed because of an unexpected error; see the server log.';
 /** Longest error text stored on a document or job. */
 const MAX_ERROR_LENGTH = 1000;
 
@@ -51,7 +59,8 @@ const toVector = (v: number[]) => `[${v.join(',')}]`;
  * is replaced by a generic message.
  */
 export function safeIngestionMessage(error: unknown): string {
-  if (error instanceof IngestionError || error instanceof EmbeddingError) return error.message.slice(0, MAX_ERROR_LENGTH);
+  if (error instanceof IngestionError || error instanceof EmbeddingError)
+    return error.message.slice(0, MAX_ERROR_LENGTH);
   return GENERIC_INGESTION_ERROR;
 }
 
@@ -63,9 +72,19 @@ export function quoteFilterValue(value: string): string {
   return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
 
-async function setStatus(db: SupabaseClient, documentId: string, fields: Record<string, unknown>): Promise<void> {
-  const { error } = await db.from('documents').update(fields).eq('id', documentId);
-  if (error) throw new IngestionError(`Could not update document status: ${error.message}`);
+async function setStatus(
+  db: SupabaseClient,
+  documentId: string,
+  fields: Record<string, unknown>,
+): Promise<void> {
+  const { error } = await db
+    .from('documents')
+    .update(fields)
+    .eq('id', documentId);
+  if (error)
+    throw new IngestionError(
+      `Could not update document status: ${error.message}`,
+    );
 }
 
 /**
@@ -80,17 +99,29 @@ export async function ingestDocumentText(
   options: { chunker?: Chunker; providerFactory?: ProviderFactory } = {},
 ): Promise<IngestResult> {
   const chunker = options.chunker ?? defaultChunker;
-  const factory = options.providerFactory ?? ((row: EmbeddingModelRow) => createEmbeddingProviderForModel(row));
+  const factory =
+    options.providerFactory ??
+    ((row: EmbeddingModelRow) => createEmbeddingProviderForModel(row));
 
-  await setStatus(db, documentId, { ingestion_status: 'processing', ingestion_error: null });
+  await setStatus(db, documentId, {
+    ingestion_status: 'processing',
+    ingestion_error: null,
+  });
   try {
-    const { data: doc, error: docError } = await db.from('documents').select('title').eq('id', documentId).single();
-    if (docError || !doc) throw new IngestionError(`Could not read document ${documentId}`);
+    const { data: doc, error: docError } = await db
+      .from('documents')
+      .select('title')
+      .eq('id', documentId)
+      .single();
+    if (docError || !doc)
+      throw new IngestionError(`Could not read document ${documentId}`);
     const chunks = chunker(text, { title: String(doc.title) });
-    if (chunks.length === 0) throw new IngestionError('The document contains no extractable text.');
+    if (chunks.length === 0)
+      throw new IngestionError('The document contains no extractable text.');
 
     const model = await getActiveEmbeddingModel(db);
-    if (!model) throw new IngestionError('No active embedding model is registered.');
+    if (!model)
+      throw new IngestionError('No active embedding model is registered.');
     const provider = factory(model);
     const vectors = await provider.embedDocuments(chunks.map((c) => c.content));
 
@@ -106,7 +137,10 @@ export async function ingestDocumentText(
       p_model_id: provider.modelId,
       p_chunks: payload,
     });
-    if (replaceError) throw new IngestionError(`Could not store chunks: ${replaceError.message}`);
+    if (replaceError)
+      throw new IngestionError(
+        `Could not store chunks: ${replaceError.message}`,
+      );
 
     await setStatus(db, documentId, {
       ingestion_status: 'indexed',
@@ -115,7 +149,10 @@ export async function ingestDocumentText(
     });
     return { documentId, chunkCount: chunks.length, modelId: provider.modelId };
   } catch (error) {
-    await setStatus(db, documentId, { ingestion_status: 'failed', ingestion_error: safeIngestionMessage(error) });
+    await setStatus(db, documentId, {
+      ingestion_status: 'failed',
+      ingestion_error: safeIngestionMessage(error),
+    });
     throw error;
   }
 }
@@ -134,9 +171,14 @@ export interface ReindexProgress {
  */
 export async function runReindexJob(
   db: SupabaseClient,
-  options: { providerFactory?: ProviderFactory; onProgress?: (p: ReindexProgress) => void } = {},
+  options: {
+    providerFactory?: ProviderFactory;
+    onProgress?: (p: ReindexProgress) => void;
+  } = {},
 ): Promise<ReindexProgress | null> {
-  const factory = options.providerFactory ?? ((row: EmbeddingModelRow) => createEmbeddingProviderForModel(row));
+  const factory =
+    options.providerFactory ??
+    ((row: EmbeddingModelRow) => createEmbeddingProviderForModel(row));
   const now = () => new Date().toISOString();
   const check = (error: { message: string } | null, what: string) => {
     if (error) throw new IngestionError(`${what}: ${error.message}`);
@@ -152,7 +194,9 @@ export async function runReindexJob(
     .or(`status.eq.queued,and(status.eq.running,updated_at.lt.${staleBefore})`)
     .select('id, target_model_id');
   check(claimError, 'Could not claim the re-index job');
-  const job = (claimed ?? [])[0] as { id: number; target_model_id: string } | undefined;
+  const job = (claimed ?? [])[0] as
+    | { id: number; target_model_id: string }
+    | undefined;
   if (!job) return null;
   const { id: jobId, target_model_id: targetModelId } = job;
 
@@ -162,12 +206,23 @@ export async function runReindexJob(
       .select(EMBEDDING_MODEL_COLUMNS)
       .eq('id', targetModelId)
       .single();
-    if (modelError || !model) throw new IngestionError(`Unknown target model ${targetModelId}`);
+    if (modelError || !model)
+      throw new IngestionError(`Unknown target model ${targetModelId}`);
     const provider = factory(model as EmbeddingModelRow);
 
-    const { count: total, error: countError } = await db.from('document_chunks').select('id', { count: 'exact', head: true });
+    const { count: total, error: countError } = await db
+      .from('document_chunks')
+      .select('id', { count: 'exact', head: true });
     check(countError, 'Could not count chunks');
-    check((await db.from('reindex_jobs').update({ total_chunks: total ?? 0, updated_at: now() }).eq('id', jobId)).error, 'Could not update the job');
+    check(
+      (
+        await db
+          .from('reindex_jobs')
+          .update({ total_chunks: total ?? 0, updated_at: now() })
+          .eq('id', jobId)
+      ).error,
+      'Could not update the job',
+    );
 
     let done = 0;
     for (let attempt = 1; ; attempt++) {
@@ -176,40 +231,74 @@ export async function runReindexJob(
           .from('document_chunks')
           .select('id, content')
           .not('embedding', 'is', null)
-          .or(`embedding_model_id.is.null,embedding_model_id.neq.${quoteFilterValue(targetModelId)}`)
+          .or(
+            `embedding_model_id.is.null,embedding_model_id.neq.${quoteFilterValue(targetModelId)}`,
+          )
           .limit(WRITE_BATCH_SIZE);
         check(error, 'Could not read chunks');
         const rows = (batch ?? []) as Array<{ id: string; content: string }>;
         if (rows.length === 0) break;
 
-        const vectors = await provider.embedDocuments(rows.map((r) => r.content));
+        const vectors = await provider.embedDocuments(
+          rows.map((r) => r.content),
+        );
         for (const [k, row] of rows.entries()) {
           const { error: updateError } = await db
             .from('document_chunks')
-            .update({ embedding: toVector(vectors[k]!), embedding_model_id: targetModelId })
+            .update({
+              embedding: toVector(vectors[k]!),
+              embedding_model_id: targetModelId,
+            })
             .eq('id', row.id);
           check(updateError, `Could not update chunk ${row.id}`);
         }
         done += rows.length;
-        check((await db.from('reindex_jobs').update({ done_chunks: done, updated_at: now() }).eq('id', jobId)).error, 'Could not update the job');
-        options.onProgress?.({ jobId, targetModelId, done, total: total ?? done });
+        check(
+          (
+            await db
+              .from('reindex_jobs')
+              .update({ done_chunks: done, updated_at: now() })
+              .eq('id', jobId)
+          ).error,
+          'Could not update the job',
+        );
+        options.onProgress?.({
+          jobId,
+          targetModelId,
+          done,
+          total: total ?? done,
+        });
       }
 
       // Activation checks, under a lock, that no chunk uses another model. A
       // document indexed while the worker ran makes it fail with 55000; scan again.
-      const { error: completeError } = await db.rpc('complete_reindex_job', { job_id: jobId });
+      const { error: completeError } = await db.rpc('complete_reindex_job', {
+        job_id: jobId,
+      });
       if (!completeError) break;
-      if (completeError.code !== '55000' || attempt >= MAX_COMPLETION_ATTEMPTS) {
-        throw new IngestionError(`Could not activate ${targetModelId}: ${completeError.message}`);
+      if (
+        completeError.code !== '55000' ||
+        attempt >= MAX_COMPLETION_ATTEMPTS
+      ) {
+        throw new IngestionError(
+          `Could not activate ${targetModelId}: ${completeError.message}`,
+        );
       }
     }
     return { jobId, targetModelId, done, total: total ?? done };
   } catch (error) {
     const { error: failError } = await db
       .from('reindex_jobs')
-      .update({ status: 'failed', error: safeIngestionMessage(error), updated_at: now() })
+      .update({
+        status: 'failed',
+        error: safeIngestionMessage(error),
+        updated_at: now(),
+      })
       .eq('id', jobId);
-    if (failError) throw new IngestionError(`Re-index failed and the job status could not be saved: ${failError.message}`);
+    if (failError)
+      throw new IngestionError(
+        `Re-index failed and the job status could not be saved: ${failError.message}`,
+      );
     throw error;
   }
 }

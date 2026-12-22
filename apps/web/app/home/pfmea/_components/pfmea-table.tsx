@@ -9,7 +9,15 @@ import { cn } from '@kit/ui/utils';
 
 import { apLabel } from '~/components/quality/ap-badge';
 import { formatDate } from '~/components/quality/format';
-import { DataTable, HeadRow, SortTh, Td, Th, Tr, nextSort } from '~/components/quality/table';
+import {
+  DataTable,
+  HeadRow,
+  SortTh,
+  Td,
+  Th,
+  Tr,
+  nextSort,
+} from '~/components/quality/table';
 import pathsConfig from '~/config/paths.config';
 import { AP_ORDER, type ActionPriority } from '~/lib/cockpit';
 
@@ -25,15 +33,43 @@ export interface PfmeaSummary {
 
 type SortKey = 'process' | 'rows' | 'H' | 'created';
 
-const COUNT_TEXT: Record<ActionPriority, string> = { H: 'text-ap-high', M: 'text-ap-medium', L: 'text-ap-low' };
-const SEGMENT: Record<ActionPriority, string> = { H: 'bg-ap-high', M: 'bg-ap-medium', L: 'bg-ap-low' };
+const COUNT_TEXT: Record<ActionPriority, string> = {
+  H: 'text-ap-high',
+  M: 'text-ap-medium',
+  L: 'text-ap-low',
+};
+const SEGMENT: Record<ActionPriority, string> = {
+  H: 'bg-ap-high',
+  M: 'bg-ap-medium',
+  L: 'bg-ap-low',
+};
 
 /** The share of rows at each priority, as one bar; the counts beside it carry the numbers. */
-function ApProfile({ counts, total }: { counts: Record<ActionPriority, number>; total: number }) {
-  if (total === 0) return <span className="bg-muted block h-1.5 w-full rounded-full" aria-hidden />;
+function ApProfile({
+  counts,
+  total,
+}: {
+  counts: Record<ActionPriority, number>;
+  total: number;
+}) {
+  if (total === 0)
+    return (
+      <span className="bg-muted block h-1.5 w-full rounded-full" aria-hidden />
+    );
   return (
-    <span className="bg-muted flex h-1.5 w-full overflow-hidden rounded-full" aria-hidden>
-      {AP_ORDER.map((ap) => (counts[ap] > 0 ? <span key={ap} className={SEGMENT[ap]} style={{ width: `${(counts[ap] / total) * 100}%` }} /> : null))}
+    <span
+      className="bg-muted flex h-1.5 w-full overflow-hidden rounded-full"
+      aria-hidden
+    >
+      {AP_ORDER.map((ap) =>
+        counts[ap] > 0 ? (
+          <span
+            key={ap}
+            className={SEGMENT[ap]}
+            style={{ width: `${(counts[ap] / total) * 100}%` }}
+          />
+        ) : null,
+      )}
     </span>
   );
 }
@@ -41,23 +77,43 @@ function ApProfile({ counts, total }: { counts: Record<ActionPriority, number>; 
 export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
   const [query, setQuery] = useState('');
   const [highOnly, setHighOnly] = useState(false);
-  const [sort, setSort] = useState<{ key: SortKey; direction: 'asc' | 'desc' } | null>({ key: 'created', direction: 'desc' });
+  const [sort, setSort] = useState<{
+    key: SortKey;
+    direction: 'asc' | 'desc';
+  } | null>({ key: 'created', direction: 'desc' });
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const rows = reports.filter((r) => (!highOnly || r.counts.H > 0) && (!needle || `${r.process} ${r.product}`.toLowerCase().includes(needle)));
+    const rows = reports.filter(
+      (r) =>
+        (!highOnly || r.counts.H > 0) &&
+        (!needle || `${r.process} ${r.product}`.toLowerCase().includes(needle)),
+    );
     if (!sort) return rows;
-    const value = (r: PfmeaSummary) => (sort.key === 'process' ? r.process : sort.key === 'rows' ? r.rowCount : sort.key === 'H' ? r.counts.H : r.createdOn);
+    const value = (r: PfmeaSummary) =>
+      sort.key === 'process'
+        ? r.process
+        : sort.key === 'rows'
+          ? r.rowCount
+          : sort.key === 'H'
+            ? r.counts.H
+            : r.createdOn;
     return [...rows].sort((a, b) => {
       const x = value(a);
       const y = value(b);
-      const order = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
+      const order =
+        typeof x === 'number' && typeof y === 'number'
+          ? x - y
+          : String(x).localeCompare(String(y));
       return sort.direction === 'asc' ? order : -order;
     });
   }, [reports, query, highOnly, sort]);
 
-  const direction = (key: SortKey) => (sort?.key === key ? sort.direction : null);
-  const totals = AP_ORDER.map((ap) => [ap, reports.reduce((n, r) => n + r.counts[ap], 0)] as const);
+  const direction = (key: SortKey) =>
+    sort?.key === key ? sort.direction : null;
+  const totals = AP_ORDER.map(
+    (ap) => [ap, reports.reduce((n, r) => n + r.counts[ap], 0)] as const,
+  );
 
   return (
     <section className="bg-surface rounded-md border" aria-label="PFMEAs">
@@ -71,26 +127,51 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
           className="h-8 w-64 text-sm"
         />
         <label className="flex cursor-pointer items-center gap-2 text-sm">
-          <input type="checkbox" checked={highOnly} onChange={(e) => setHighOnly(e.target.checked)} className="accent-primary" />
+          <input
+            type="checkbox"
+            checked={highOnly}
+            onChange={(e) => setHighOnly(e.target.checked)}
+            className="accent-primary"
+          />
           With AP High rows
         </label>
         <p className="text-muted-foreground ml-auto text-xs tabular-nums">
-          {visible.length === reports.length ? `${reports.length} PFMEAs` : `${visible.length} of ${reports.length} PFMEAs`}
+          {visible.length === reports.length
+            ? `${reports.length} PFMEAs`
+            : `${visible.length} of ${reports.length} PFMEAs`}
           {', '}
           {totals.map(([ap, n], i) => (
             <span key={ap}>
               {i > 0 ? ', ' : ''}
-              <span className={cn('font-medium', n > 0 && COUNT_TEXT[ap])}>{n}</span> {apLabel(ap)}
+              <span className={cn('font-medium', n > 0 && COUNT_TEXT[ap])}>
+                {n}
+              </span>{' '}
+              {apLabel(ap)}
             </span>
           ))}
         </p>
       </header>
       <DataTable>
         <HeadRow>
-          <SortTh label="Process" direction={direction('process')} onSort={() => setSort(nextSort(sort, 'process'))} />
+          <SortTh
+            label="Process"
+            direction={direction('process')}
+            onSort={() => setSort(nextSort(sort, 'process'))}
+          />
           <Th>Product</Th>
-          <SortTh label="Rows" align="right" direction={direction('rows')} onSort={() => setSort(nextSort(sort, 'rows'))} />
-          <SortTh label="High" align="right" direction={direction('H')} onSort={() => setSort(nextSort(sort, 'H'))} className="w-16" />
+          <SortTh
+            label="Rows"
+            align="right"
+            direction={direction('rows')}
+            onSort={() => setSort(nextSort(sort, 'rows'))}
+          />
+          <SortTh
+            label="High"
+            align="right"
+            direction={direction('H')}
+            onSort={() => setSort(nextSort(sort, 'H'))}
+            className="w-16"
+          />
           <Th align="right" className="w-16">
             Medium
           </Th>
@@ -101,12 +182,20 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
             <span className="sr-only">Priority profile</span>
           </Th>
           <Th align="right">Needs review</Th>
-          <SortTh label="Created" align="right" direction={direction('created')} onSort={() => setSort(nextSort(sort, 'created'))} />
+          <SortTh
+            label="Created"
+            align="right"
+            direction={direction('created')}
+            onSort={() => setSort(nextSort(sort, 'created'))}
+          />
         </HeadRow>
         <tbody>
           {visible.length === 0 ? (
             <tr>
-              <td colSpan={9} className="text-muted-foreground px-4 py-6 text-sm">
+              <td
+                colSpan={9}
+                className="text-muted-foreground px-4 py-6 text-sm"
+              >
                 No PFMEA matches these filters.
               </td>
             </tr>
@@ -114,7 +203,10 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
             visible.map((r) => (
               <Tr key={r.id}>
                 <Td>
-                  <Link href={`${pathsConfig.app.pfmea}/${r.id}`} className="text-primary font-medium hover:underline focus-visible:underline">
+                  <Link
+                    href={`${pathsConfig.app.pfmea}/${r.id}`}
+                    className="text-primary font-medium hover:underline focus-visible:underline"
+                  >
                     {r.process}
                   </Link>
                 </Td>
@@ -123,14 +215,31 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
                   {r.rowCount}
                 </Td>
                 {AP_ORDER.map((ap) => (
-                  <Td key={ap} align="right" className={cn('font-mono tabular-nums', r.counts[ap] > 0 ? cn('font-semibold', COUNT_TEXT[ap]) : 'text-muted-foreground')}>
+                  <Td
+                    key={ap}
+                    align="right"
+                    className={cn(
+                      'font-mono tabular-nums',
+                      r.counts[ap] > 0
+                        ? cn('font-semibold', COUNT_TEXT[ap])
+                        : 'text-muted-foreground',
+                    )}
+                  >
                     {r.counts[ap]}
                   </Td>
                 ))}
                 <Td>
                   <ApProfile counts={r.counts} total={r.rowCount} />
                 </Td>
-                <Td align="right" className={cn('tabular-nums', r.review > 0 ? 'text-warning font-medium' : 'text-muted-foreground')}>
+                <Td
+                  align="right"
+                  className={cn(
+                    'tabular-nums',
+                    r.review > 0
+                      ? 'text-warning font-medium'
+                      : 'text-muted-foreground',
+                  )}
+                >
                   {r.review}
                 </Td>
                 <Td align="right" className="whitespace-nowrap tabular-nums">

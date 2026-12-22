@@ -1,17 +1,12 @@
 'use client';
 
-import {
-  type KeyboardEvent,
-  useCallback,
-  useEffect,
-  useRef,
-} from 'react';
+import { type KeyboardEvent, useCallback, useEffect, useRef } from 'react';
 
 import { Send } from 'lucide-react';
 
 import { AudioRecorder } from './audio-recorder';
 import type { AttachedFile } from './file-upload-button';
-import { FileUploadButton, AttachmentPreview } from './file-upload-button';
+import { AttachmentPreview, FileUploadButton } from './file-upload-button';
 
 /** Tallest the question box grows before it scrolls. */
 const MAX_TEXTAREA_PX = 160;
@@ -80,7 +75,12 @@ export function ChatInput({
         {attachments.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
             {attachments.map((att) => (
-              <AttachmentPreview key={att.name} attachment={att} onRemove={() => onRemoveAttachment(att.name)} extracting={att.extracting} />
+              <AttachmentPreview
+                key={att.name}
+                attachment={att}
+                onRemove={() => onRemoveAttachment(att.name)}
+                extracting={att.extracting}
+              />
             ))}
             <span className="text-muted-foreground text-xs">
               {extracting.length > 0
@@ -102,17 +102,25 @@ export function ChatInput({
         />
 
         <div className="flex items-center gap-1 px-1.5 pb-1.5">
-          <FileUploadButton attachments={attachments} onFileAttached={onFileAttached} disabled={disabled || attachments.length >= MAX_ATTACHMENTS} />
-          <AudioRecorder onTranscribed={handleTranscribed} disabled={disabled} />
+          <FileUploadButton
+            attachments={attachments}
+            onFileAttached={onFileAttached}
+            disabled={disabled || attachments.length >= MAX_ATTACHMENTS}
+          />
+          <AudioRecorder
+            onTranscribed={handleTranscribed}
+            disabled={disabled}
+          />
           <span className="text-muted-foreground ml-auto hidden pr-2 text-xs sm:inline">
-            <kbd className="font-sans">Enter</kbd> to send, <kbd className="font-sans">Shift+Enter</kbd> for a new line
+            <kbd className="font-sans">Enter</kbd> to send,{' '}
+            <kbd className="font-sans">Shift+Enter</kbd> for a new line
           </span>
           <button
             type="button"
             onClick={onSend}
             disabled={!value.trim() || disabled}
             aria-label="Send question"
-            className="bg-primary text-primary-foreground focus-visible:ring-ring ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed sm:ml-0"
+            className="bg-primary text-primary-foreground focus-visible:ring-ring disabled:bg-muted disabled:text-muted-foreground ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed sm:ml-0"
           >
             <Send className="h-4 w-4" aria-hidden />
           </button>

@@ -6,14 +6,12 @@
  * GET  /api/qms/audit/plan — List user's audit plans
  * -------------------------------------------------------
  */
-
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createLLMProvider } from '@kit/llm/client';
-
+import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
-import { getLogger } from '@kit/shared/logger';
 
 // ---------------------------------------------------------------------------
 // POST /api/qms/audit/plan
@@ -67,10 +65,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (checklist.user_id !== user.id && account?.role !== 'admin') {
-      return NextResponse.json(
-        { error: 'Forbidden' },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     // 2. Build prompt for audit plan

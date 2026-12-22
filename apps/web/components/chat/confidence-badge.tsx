@@ -11,9 +11,14 @@ type Level = (typeof LEVELS)[number];
 
 export function ConfidenceBadge({ level }: { level: string | null }) {
   if (!level) return null;
-  const known: Level = (LEVELS as readonly string[]).includes(level) ? (level as Level) : 'low';
+  const known: Level = (LEVELS as readonly string[]).includes(level)
+    ? (level as Level)
+    : 'low';
   return (
-    <span title="Calibrated probability that the retrieved passages answer the question" className="inline-flex">
+    <span
+      title="Calibrated probability that the retrieved passages answer the question"
+      className="inline-flex"
+    >
       <LevelPill level={known} suffix="confidence" />
     </span>
   );

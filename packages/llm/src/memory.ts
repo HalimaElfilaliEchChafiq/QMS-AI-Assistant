@@ -8,7 +8,6 @@
  *   3. Procedural — constant system rules (from procedural-rules.ts)
  * -------------------------------------------------------
  */
-
 import { type SupabaseClient } from '@supabase/supabase-js';
 
 import { type ChatMessage, createLLMProvider } from './client';
@@ -34,13 +33,7 @@ export const MEMORY_CONFIG = {
   maxSemanticFacts: 15,
 
   /** Categories for semantic facts */
-  categories: [
-    'project',
-    'preference',
-    'role',
-    'context',
-    'general',
-  ] as const,
+  categories: ['project', 'preference', 'role', 'context', 'general'] as const,
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -87,12 +80,10 @@ export async function getEpisodicMemory(
   }
 
   // Reverse to get chronological order
-  const messages: ChatMessage[] = (data ?? [])
-    .reverse()
-    .map((m) => ({
-      role: m.role as 'user' | 'assistant',
-      content: m.content,
-    }));
+  const messages: ChatMessage[] = (data ?? []).reverse().map((m) => ({
+    role: m.role as 'user' | 'assistant',
+    content: m.content,
+  }));
 
   return { messages };
 }
@@ -194,10 +185,7 @@ EXTRACTED FACTS (JSON array only):`;
 
     const newFacts = facts
       .filter(
-        (f) =>
-          f.fact &&
-          f.category &&
-          !existingFacts.has(f.fact.toLowerCase()),
+        (f) => f.fact && f.category && !existingFacts.has(f.fact.toLowerCase()),
       )
       .map((f) => ({
         user_id: userId,
@@ -228,10 +216,9 @@ export function formatEpisodicBlock(memory: EpisodicMemory): string {
     (m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`,
   );
 
-  return [
-    '## Recent Conversation History (Episodic Memory)',
-    ...lines,
-  ].join('\n');
+  return ['## Recent Conversation History (Episodic Memory)', ...lines].join(
+    '\n',
+  );
 }
 
 /**
@@ -240,9 +227,7 @@ export function formatEpisodicBlock(memory: EpisodicMemory): string {
 export function formatSemanticBlock(facts: SemanticFact[]): string {
   if (facts.length === 0) return '';
 
-  const lines = facts.map(
-    (f) => `- [${f.category}] ${f.fact}`,
-  );
+  const lines = facts.map((f) => `- [${f.category}] ${f.fact}`);
 
   return [
     '## Known Facts About This User (Semantic Memory)',

@@ -39,11 +39,25 @@ describe('daysBetween', () => {
 
 describe('summarizeActions', () => {
   const actions = [
-    action({ title: 'late high', action_priority: 'H', due_date: '2026-12-01' }),
+    action({
+      title: 'late high',
+      action_priority: 'H',
+      due_date: '2026-12-01',
+    }),
     action({ title: 'high', action_priority: 'H', due_date: '2027-01-05' }),
     action({ title: 'low', action_priority: 'L' }),
-    action({ title: 'done high', action_priority: 'H', status: 'done', due_date: '2026-11-01' }),
-    action({ title: 'audit late', source: 'audit', action_priority: null, due_date: '2026-12-21' }),
+    action({
+      title: 'done high',
+      action_priority: 'H',
+      status: 'done',
+      due_date: '2026-11-01',
+    }),
+    action({
+      title: 'audit late',
+      source: 'audit',
+      action_priority: null,
+      due_date: '2026-12-21',
+    }),
     action({ title: 'due today', action_priority: 'M', due_date: TODAY }),
   ];
   const summary = summarizeActions(actions, TODAY);
@@ -58,7 +72,13 @@ describe('summarizeActions', () => {
   });
 
   it('lists AP High first, then by due date, actions without AP last', () => {
-    expect(summary.list.map((a) => a.title)).toEqual(['late high', 'high', 'due today', 'low', 'audit late']);
+    expect(summary.list.map((a) => a.title)).toEqual([
+      'late high',
+      'high',
+      'due today',
+      'low',
+      'audit late',
+    ]);
   });
 
   it('handles no actions', () => {
@@ -72,18 +92,47 @@ describe('coverageHeatmap', () => {
   const program = {
     standard: 'IATF16949',
     months: ['2026-12', '2027-01'],
-    coverage: { clauses: ['8.5.1', '9.2', '10.2'], processIds: ['MCH', 'QA'], cells: {}, uncovered: ['9.2'] },
+    coverage: {
+      clauses: ['8.5.1', '9.2', '10.2'],
+      processIds: ['MCH', 'QA'],
+      cells: {},
+      uncovered: ['9.2'],
+    },
     audits: [
-      { id: 'A1', processId: 'MCH', month: '2027-01', auditorId: 'x', clauses: ['8.5.1'], checklist: [] },
-      { id: 'A2', processId: 'MCH', month: '2026-12', auditorId: 'x', clauses: ['8.5.1'], checklist: [] },
-      { id: 'A3', processId: 'QA', month: '2026-12', auditorId: 'y', clauses: ['10.2'], checklist: [] },
+      {
+        id: 'A1',
+        processId: 'MCH',
+        month: '2027-01',
+        auditorId: 'x',
+        clauses: ['8.5.1'],
+        checklist: [],
+      },
+      {
+        id: 'A2',
+        processId: 'MCH',
+        month: '2026-12',
+        auditorId: 'x',
+        clauses: ['8.5.1'],
+        checklist: [],
+      },
+      {
+        id: 'A3',
+        processId: 'QA',
+        month: '2026-12',
+        auditorId: 'y',
+        clauses: ['10.2'],
+        checklist: [],
+      },
     ],
     issues: [],
   } as unknown as AuditProgram;
   const map = coverageHeatmap(program, { MCH: 'Machining' });
 
   it('counts audits per clause and process with their months in order', () => {
-    expect(map.cells['8.5.1']!.MCH).toEqual({ audits: 2, months: ['2026-12', '2027-01'] });
+    expect(map.cells['8.5.1']!.MCH).toEqual({
+      audits: 2,
+      months: ['2026-12', '2027-01'],
+    });
     expect(map.cells['10.2']!.QA!.audits).toBe(1);
     expect(map.cells['9.2']).toEqual({});
     expect(map.maxAudits).toBe(2);
@@ -107,7 +156,10 @@ describe('heatmapByChapter', () => {
     ],
     cells: {
       '7.1.5': { MCH: { audits: 2, months: ['2027-01', '2027-07'] } },
-      '7.2': { MCH: { audits: 2, months: ['2027-01', '2027-07'] }, ENG: { audits: 1, months: ['2027-03'] } },
+      '7.2': {
+        MCH: { audits: 2, months: ['2027-01', '2027-07'] },
+        ENG: { audits: 1, months: ['2027-03'] },
+      },
       '8.3': {},
       '8.5.1': { MCH: { audits: 1, months: ['2027-04'] } },
     },
@@ -129,9 +181,18 @@ describe('heatmapByChapter', () => {
   });
 
   it('counts distinct audit months, not the sum of clause cells', () => {
-    expect(rolled.map.cells['7']!.MCH).toEqual({ audits: 2, months: ['2027-01', '2027-07'] });
-    expect(rolled.map.cells['7']!.ENG).toEqual({ audits: 1, months: ['2027-03'] });
-    expect(rolled.map.cells['8']!.MCH).toEqual({ audits: 1, months: ['2027-04'] });
+    expect(rolled.map.cells['7']!.MCH).toEqual({
+      audits: 2,
+      months: ['2027-01', '2027-07'],
+    });
+    expect(rolled.map.cells['7']!.ENG).toEqual({
+      audits: 1,
+      months: ['2027-03'],
+    });
+    expect(rolled.map.cells['8']!.MCH).toEqual({
+      audits: 1,
+      months: ['2027-04'],
+    });
     expect(rolled.map.cells['8']!.ENG).toBeUndefined();
     expect(rolled.map.maxAudits).toBe(2);
   });
@@ -153,23 +214,56 @@ describe('reviewsDue', () => {
   });
 
   it('respects the horizon', () => {
-    expect(reviewsDue(docs, TODAY, 0).map((d) => d.title)).toEqual(['A overdue', 'B overdue']);
+    expect(reviewsDue(docs, TODAY, 0).map((d) => d.title)).toEqual([
+      'A overdue',
+      'B overdue',
+    ]);
   });
 });
 
 describe('complaintStatus', () => {
   const report = EightDReportSchema.parse({
-    complaint: { reference: 'CC-1', customer: 'Customer', part: 'Part', receivedOn: '2026-12-01' },
-    d1Team: { leader: 'Lead', members: [{ name: 'A', role: 'QE' }, { name: 'B', role: 'PE' }] },
-    d2Problem: { what: 'w', where: 'w', when: 'w', howMany: '3', howDetected: 'test' },
-    d3Containment: [{ action: 'Sort stock', owner: 'A', due: '2026-12-03', verified: true }],
+    complaint: {
+      reference: 'CC-1',
+      customer: 'Customer',
+      part: 'Part',
+      receivedOn: '2026-12-01',
+    },
+    d1Team: {
+      leader: 'Lead',
+      members: [
+        { name: 'A', role: 'QE' },
+        { name: 'B', role: 'PE' },
+      ],
+    },
+    d2Problem: {
+      what: 'w',
+      where: 'w',
+      when: 'w',
+      howMany: '3',
+      howDetected: 'test',
+    },
+    d3Containment: [
+      { action: 'Sort stock', owner: 'A', due: '2026-12-03', verified: true },
+    ],
     d4RootCause: null,
     d7Prevention: {},
     d8Closure: {},
   });
 
   it('reports the first incomplete discipline and the age of an open complaint', () => {
-    const status = complaintStatus({ id: 'x', reference: 'CC-1', title: 't', customer: 'Customer', received_on: '2026-12-01', closed_on: null, report }, TODAY);
+    const status = complaintStatus(
+      {
+        id: 'x',
+        reference: 'CC-1',
+        title: 't',
+        customer: 'Customer',
+        received_on: '2026-12-01',
+        closed_on: null,
+        report,
+      },
+      TODAY,
+    );
     expect(status.currentStep).toBe('D4');
     expect(status.completedSteps).toBe(3);
     expect(status.ageDays).toBe(21);
@@ -177,7 +271,18 @@ describe('complaintStatus', () => {
   });
 
   it('measures the age of a closed complaint up to its closure', () => {
-    const status = complaintStatus({ id: 'x', reference: 'CC-1', title: 't', customer: 'Customer', received_on: '2026-12-01', closed_on: '2026-12-11', report }, TODAY);
+    const status = complaintStatus(
+      {
+        id: 'x',
+        reference: 'CC-1',
+        title: 't',
+        customer: 'Customer',
+        received_on: '2026-12-01',
+        closed_on: '2026-12-11',
+        report,
+      },
+      TODAY,
+    );
     expect(status.ageDays).toBe(10);
     expect(status.closed).toBe(true);
   });

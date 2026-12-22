@@ -50,11 +50,7 @@ function MobileNavigationDropdown({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={'w-full'}>
-        <div
-          className={
-            'Button w-full justify-start ring-2 ring-border'
-          }
-        >
+        <div className={'Button ring-border w-full justify-start ring-2'}>
           <span
             className={
               'ButtonNormal flex w-full items-center justify-between space-x-2'

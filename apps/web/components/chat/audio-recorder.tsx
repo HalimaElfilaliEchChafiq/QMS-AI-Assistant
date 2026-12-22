@@ -129,8 +129,14 @@ export function AudioRecorder({
   if (state === 'transcribing') {
     return (
       <div className="flex items-center gap-1.5">
-        <div role="status" className="bg-info-subtle text-info flex h-9 items-center gap-1.5 rounded-md px-3">
-          <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
+        <div
+          role="status"
+          className="bg-info-subtle text-info flex h-9 items-center gap-1.5 rounded-md px-3"
+        >
+          <Loader2
+            className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+            aria-hidden
+          />
           <span className="text-xs font-medium">Transcribing...</span>
         </div>
       </div>
@@ -140,8 +146,15 @@ export function AudioRecorder({
   if (state === 'recording') {
     return (
       <div className="flex items-center gap-1.5">
-        <div role="status" aria-label="Recording" className="bg-danger-subtle text-danger flex h-9 items-center gap-1.5 rounded-md px-3">
-          <span className="bg-danger h-2 w-2 animate-pulse rounded-full motion-reduce:animate-none" aria-hidden />
+        <div
+          role="status"
+          aria-label="Recording"
+          className="bg-danger-subtle text-danger flex h-9 items-center gap-1.5 rounded-md px-3"
+        >
+          <span
+            className="bg-danger h-2 w-2 animate-pulse rounded-full motion-reduce:animate-none"
+            aria-hidden
+          />
           <span className="text-xs font-medium tabular-nums">
             {formatDuration(duration)}
           </span>
@@ -169,10 +182,17 @@ export function AudioRecorder({
         title="Ask by voice"
         aria-label="Ask by voice"
       >
-        {error ? <MicOff className="text-danger h-4 w-4" aria-hidden /> : <Mic className="h-4 w-4" aria-hidden />}
+        {error ? (
+          <MicOff className="text-danger h-4 w-4" aria-hidden />
+        ) : (
+          <Mic className="h-4 w-4" aria-hidden />
+        )}
       </button>
       {error && (
-        <span role="alert" className="text-danger mt-0.5 max-w-32 text-center text-xs">
+        <span
+          role="alert"
+          className="text-danger mt-0.5 max-w-32 text-center text-xs"
+        >
           {error}
         </span>
       )}

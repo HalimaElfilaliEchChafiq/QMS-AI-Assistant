@@ -1,7 +1,6 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-
 import { afterEach, describe, expect, it } from 'vitest';
 
 import tableFile from '../../data/ap-table.aiag-vda-2019.json';
@@ -18,15 +17,25 @@ import {
   findMonotonicityViolations,
   isValidRating,
 } from '../action-priority';
-import { getConfiguredApTable, loadApTableFromFile, resetApTableCache } from '../ap-table-loader';
+import {
+  getConfiguredApTable,
+  loadApTableFromFile,
+  resetApTableCache,
+} from '../ap-table-loader';
 
 type Rows = Record<string, Record<string, string>>;
 const RATINGS = Array.from({ length: 10 }, (_, i) => i + 1);
 const ORDER: Record<ActionPriority, number> = { L: 0, M: 1, H: 2 };
 
-const sBands = tableFile.bands.severity.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`));
-const oBands = tableFile.bands.occurrence.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`));
-const dBands = tableFile.bands.detection.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`));
+const sBands = tableFile.bands.severity.map(([a, b]) =>
+  a === b ? `${a}` : `${a}-${b}`,
+);
+const oBands = tableFile.bands.occurrence.map(([a, b]) =>
+  a === b ? `${a}` : `${a}-${b}`,
+);
+const dBands = tableFile.bands.detection.map(([a, b]) =>
+  a === b ? `${a}` : `${a}-${b}`,
+);
 
 function inBand(r: number, label: string): boolean {
   const [lo, hi] = label.split('-').map(Number);
@@ -67,14 +76,19 @@ describe('AP data file', () => {
 
   it('cites at least 5 independent sources, each with a URL', () => {
     expect(tableFile.sources.length).toBeGreaterThanOrEqual(5);
-    expect(new Set(tableFile.sources.map((s) => new URL(s.url).hostname)).size).toBe(tableFile.sources.length);
+    expect(
+      new Set(tableFile.sources.map((s) => new URL(s.url).hostname)).size,
+    ).toBe(tableFile.sources.length);
   });
 
   it('has every cell covered by at least two sources', () => {
     for (const sl of sBands)
       for (const ol of oBands)
         dBands.forEach((_, di) => {
-          const n = Object.values(votesFor(sl, ol, di)).reduce((a, b) => a + b, 0);
+          const n = Object.values(votesFor(sl, ol, di)).reduce(
+            (a, b) => a + b,
+            0,
+          );
           expect(n, `S${sl} O${ol} D${dBands[di]}`).toBeGreaterThanOrEqual(2);
         });
   });
@@ -86,7 +100,10 @@ describe('AP data file', () => {
         dBands.forEach((dl, di) => {
           const expected = majority(votesFor(sl, ol, di));
           const published = (tableFile.rows as Rows)[sl]![ol]![di];
-          if (published !== expected) mismatches.push(`S${sl} O${ol} D${dl}: published ${published}, majority ${expected}`);
+          if (published !== expected)
+            mismatches.push(
+              `S${sl} O${ol} D${dl}: published ${published}, majority ${expected}`,
+            );
         });
     expect(mismatches).toEqual([]);
   });
@@ -97,24 +114,35 @@ describe('AP data file', () => {
       for (const ol of oBands)
         dBands.forEach((dl, di) => {
           const votes = votesFor(sl, ol, di);
-          if (Object.keys(votes).length > 1) contested.push(`${sl}|${ol}|${dl}|${JSON.stringify(votes)}`);
+          if (Object.keys(votes).length > 1)
+            contested.push(`${sl}|${ol}|${dl}|${JSON.stringify(votes)}`);
         });
     const noted = tableFile.cellNotes.map((n) => {
-      const sorted = Object.fromEntries(Object.entries(n.votes).sort(([a], [b]) => a.localeCompare(b)));
+      const sorted = Object.fromEntries(
+        Object.entries(n.votes).sort(([a], [b]) => a.localeCompare(b)),
+      );
       return `${n.severity}|${n.occurrence}|${n.detection}|${JSON.stringify(sorted)}`;
     });
     const normalise = (x: string) => {
       const [s, o, d, v] = x.split('|');
-      const sorted = Object.fromEntries(Object.entries(JSON.parse(v!) as Record<string, number>).sort(([a], [b]) => a.localeCompare(b)));
+      const sorted = Object.fromEntries(
+        Object.entries(JSON.parse(v!) as Record<string, number>).sort(
+          ([a], [b]) => a.localeCompare(b),
+        ),
+      );
       return `${s}|${o}|${d}|${JSON.stringify(sorted)}`;
     };
-    expect(noted.map(normalise).sort()).toEqual(contested.map(normalise).sort());
+    expect(noted.map(normalise).sort()).toEqual(
+      contested.map(normalise).sort(),
+    );
   });
 
   it('records the noted value as the published value', () => {
     for (const n of tableFile.cellNotes) {
       const di = dBands.indexOf(n.detection);
-      expect((tableFile.rows as Rows)[n.severity]![n.occurrence]![di]).toBe(n.value);
+      expect((tableFile.rows as Rows)[n.severity]![n.occurrence]![di]).toBe(
+        n.value,
+      );
     }
   });
 });
@@ -127,7 +155,10 @@ describe('computeActionPriority with the default table', () => {
         for (const d of RATINGS) {
           const expected = lookupFromFile(tableFile.rows as Rows, s, o, d);
           const actual = computeActionPriority(s, o, d);
-          if (actual !== expected) mismatches.push(`S${s} O${o} D${d}: expected ${expected}, got ${actual}`);
+          if (actual !== expected)
+            mismatches.push(
+              `S${s} O${o} D${d}: expected ${expected}, got ${actual}`,
+            );
         }
     expect(mismatches).toEqual([]);
   });
@@ -179,7 +210,14 @@ function companyTable(overrides: Record<string, unknown> = {}) {
     id: 'acme-official',
     title: 'ACME licensed copy',
     statement: 'Company AP table',
-    bands: { severity: [[1, 10]], occurrence: [[1, 5], [6, 10]], detection: [[1, 10]] },
+    bands: {
+      severity: [[1, 10]],
+      occurrence: [
+        [1, 5],
+        [6, 10],
+      ],
+      detection: [[1, 10]],
+    },
     rows: { '1-10': { '1-5': 'L', '6-10': 'H' } },
     ...overrides,
   };
@@ -194,20 +232,86 @@ describe('compileApTable (replaceable tables)', () => {
   });
 
   it.each([
-    ['a gap in the bands', { bands: { severity: [[1, 9]], occurrence: [[1, 5], [6, 10]], detection: [[1, 10]] } }, /severity rating 10 is not in any band/],
-    ['overlapping bands', { bands: { severity: [[1, 10]], occurrence: [[1, 6], [6, 10]], detection: [[1, 10]] } }, /occurrence rating 6 is in more than one band/],
-    ['a band outside 1..10', { bands: { severity: [[0, 10]], occurrence: [[1, 5], [6, 10]], detection: [[1, 10]] } }, /outside 1\.\.10/],
-    ['an inverted band', { bands: { severity: [[10, 1]], occurrence: [[1, 5], [6, 10]], detection: [[1, 10]] } }, /lower bound/],
-    ['a missing row', { rows: { '1-10': { '1-5': 'L' } } }, /missing row severity 1-10, occurrence 6-10/],
-    ['a wrong letter', { rows: { '1-10': { '1-5': 'X', '6-10': 'H' } } }, /must have 1 letters/],
-    ['a wrong length', { rows: { '1-10': { '1-5': 'LL', '6-10': 'H' } } }, /must have 1 letters/],
+    [
+      'a gap in the bands',
+      {
+        bands: {
+          severity: [[1, 9]],
+          occurrence: [
+            [1, 5],
+            [6, 10],
+          ],
+          detection: [[1, 10]],
+        },
+      },
+      /severity rating 10 is not in any band/,
+    ],
+    [
+      'overlapping bands',
+      {
+        bands: {
+          severity: [[1, 10]],
+          occurrence: [
+            [1, 6],
+            [6, 10],
+          ],
+          detection: [[1, 10]],
+        },
+      },
+      /occurrence rating 6 is in more than one band/,
+    ],
+    [
+      'a band outside 1..10',
+      {
+        bands: {
+          severity: [[0, 10]],
+          occurrence: [
+            [1, 5],
+            [6, 10],
+          ],
+          detection: [[1, 10]],
+        },
+      },
+      /outside 1\.\.10/,
+    ],
+    [
+      'an inverted band',
+      {
+        bands: {
+          severity: [[10, 1]],
+          occurrence: [
+            [1, 5],
+            [6, 10],
+          ],
+          detection: [[1, 10]],
+        },
+      },
+      /lower bound/,
+    ],
+    [
+      'a missing row',
+      { rows: { '1-10': { '1-5': 'L' } } },
+      /missing row severity 1-10, occurrence 6-10/,
+    ],
+    [
+      'a wrong letter',
+      { rows: { '1-10': { '1-5': 'X', '6-10': 'H' } } },
+      /must have 1 letters/,
+    ],
+    [
+      'a wrong length',
+      { rows: { '1-10': { '1-5': 'LL', '6-10': 'H' } } },
+      /must have 1 letters/,
+    ],
     ['no id', { id: '' }, /id/],
   ])('rejects %s', (_, overrides, message) => {
     expect(() => compileApTable(companyTable(overrides))).toThrow(message);
   });
 
   it('reports monotonicity violations of a bad table', () => {
-    const t = compileApTable(companyTable({ rows: { '1-10': { '1-5': 'H', '6-10': 'L' } } }));
+    const t = compileApTable(
+      companyTable({ rows: { '1-10': { '1-5': 'H', '6-10': 'L' } } }),
+    );
     expect(findMonotonicityViolations(t).length).toBeGreaterThan(0);
   });
 });
@@ -229,7 +333,9 @@ describe('ap-table-loader', () => {
   });
 
   it('fails loudly on an unreadable or invalid file', () => {
-    expect(() => loadApTableFromFile(join(tmpdir(), 'does-not-exist-ap.json'))).toThrow(InvalidApTableError);
+    expect(() =>
+      loadApTableFromFile(join(tmpdir(), 'does-not-exist-ap.json')),
+    ).toThrow(InvalidApTableError);
     const dir = mkdtempSync(join(tmpdir(), 'ap-'));
     const file = join(dir, 'bad.json');
     writeFileSync(file, '{ not json');

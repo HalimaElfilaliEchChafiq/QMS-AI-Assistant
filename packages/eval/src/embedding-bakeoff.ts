@@ -9,8 +9,12 @@
  * and ranking is exact cosine similarity (the database uses an HNSW index,
  * which can only lose recall relative to this).
  */
-import { type EmbeddingModelRow, OllamaEmbeddingProvider } from '@kit/ingestion/embeddings';
+import {
+  type EmbeddingModelRow,
+  OllamaEmbeddingProvider,
+} from '@kit/ingestion/embeddings';
 
+import { percentile } from './answer-metrics';
 import { type CorpusDocument, canRead } from './corpus';
 import { GOLD_CATEGORIES, type GoldCategory, type GoldSet } from './gold';
 import {
@@ -25,7 +29,6 @@ import {
   pairedDifference,
   summarize,
 } from './metrics';
-import { percentile } from './answer-metrics';
 import { CHUNKERS, TOP_K } from './retrieval';
 
 export interface CandidateModel {
@@ -40,14 +43,43 @@ export interface CandidateModel {
 }
 
 /** Task instruction for Qwen3-Embedding queries (the card recommends one per task, in English). */
-const QWEN_TASK = 'Given a question about a manufacturer\u2019s quality management documents, retrieve the passages that answer it';
+const QWEN_TASK =
+  'Given a question about a manufacturer\u2019s quality management documents, retrieve the passages that answer it';
 
 /** Prompt formats copied from each model card (checked 2026-12-22). */
 export const CANDIDATES: CandidateModel[] = [
-  { label: 'nomic-embed-text-v1.5', ollamaModel: 'nomic-embed-text', dimension: 768, queryPrefix: 'search_query: ', documentPrefix: 'search_document: ', licence: 'Apache-2.0' },
-  { label: 'qwen3-embedding-0.6b', ollamaModel: 'qwen3-embedding:0.6b', dimension: 1024, queryPrefix: `Instruct: ${QWEN_TASK}\nQuery:`, documentPrefix: '', licence: 'Apache-2.0' },
-  { label: 'bge-m3', ollamaModel: 'bge-m3', dimension: 1024, queryPrefix: '', documentPrefix: '', licence: 'MIT' },
-  { label: 'embeddinggemma-300m', ollamaModel: 'embeddinggemma:300m', dimension: 768, queryPrefix: 'task: search result | query: ', documentPrefix: 'title: none | text: ', licence: 'Gemma Terms of Use' },
+  {
+    label: 'nomic-embed-text-v1.5',
+    ollamaModel: 'nomic-embed-text',
+    dimension: 768,
+    queryPrefix: 'search_query: ',
+    documentPrefix: 'search_document: ',
+    licence: 'Apache-2.0',
+  },
+  {
+    label: 'qwen3-embedding-0.6b',
+    ollamaModel: 'qwen3-embedding:0.6b',
+    dimension: 1024,
+    queryPrefix: `Instruct: ${QWEN_TASK}\nQuery:`,
+    documentPrefix: '',
+    licence: 'Apache-2.0',
+  },
+  {
+    label: 'bge-m3',
+    ollamaModel: 'bge-m3',
+    dimension: 1024,
+    queryPrefix: '',
+    documentPrefix: '',
+    licence: 'MIT',
+  },
+  {
+    label: 'embeddinggemma-300m',
+    ollamaModel: 'embeddinggemma:300m',
+    dimension: 768,
+    queryPrefix: 'task: search result | query: ',
+    documentPrefix: 'title: none | text: ',
+    licence: 'Gemma Terms of Use',
+  },
 ];
 
 export function cosine(a: number[], b: number[]): number {
@@ -68,7 +100,12 @@ export interface IndexedChunk extends RetrievedChunk {
 }
 
 /** Top-k chunks by cosine similarity among those the clearance can read. */
-export function rankChunks(query: number[], chunks: IndexedChunk[], clearance: CorpusDocument['criticality'], k = TOP_K): IndexedChunk[] {
+export function rankChunks(
+  query: number[],
+  chunks: IndexedChunk[],
+  clearance: CorpusDocument['criticality'],
+  k = TOP_K,
+): IndexedChunk[] {
   return chunks
     .filter((c) => canRead(clearance, c.criticality))
     .map((c) => ({ c, s: cosine(query, c.vector) }))
@@ -93,26 +130,54 @@ export interface BakeoffResult {
   queryMsP95: number;
 }
 
-type EmbedderFactory = (row: EmbeddingModelRow) => { embedQuery(t: string): Promise<number[]>; embedDocuments(t: string[]): Promise<number[][]> };
+type EmbedderFactory = (row: EmbeddingModelRow) => {
+  embedQuery(t: string): Promise<number[]>;
+  embedDocuments(t: string[]): Promise<number[][]>;
+};
 
 export async function runEmbeddingBakeoff(
   corpus: CorpusDocument[],
   gold: GoldSet,
   candidate: CandidateModel,
-  options: { ollamaUrl: string; makeEmbedder?: EmbedderFactory; log?: (line: string) => void },
+  options: {
+    ollamaUrl: string;
+    makeEmbedder?: EmbedderFactory;
+    log?: (line: string) => void;
+  },
 ): Promise<BakeoffResult> {
   const log = options.log ?? (() => undefined);
-  const row: EmbeddingModelRow = { id: `bakeoff/${candidate.label}`, provider: 'ollama', model: candidate.ollamaModel, dimension: candidate.dimension, query_prefix: candidate.queryPrefix, document_prefix: candidate.documentPrefix };
-  const embedder = options.makeEmbedder ? options.makeEmbedder(row) : new OllamaEmbeddingProvider(row, { baseUrl: options.ollamaUrl });
+  const row: EmbeddingModelRow = {
+    id: `bakeoff/${candidate.label}`,
+    provider: 'ollama',
+    model: candidate.ollamaModel,
+    dimension: candidate.dimension,
+    query_prefix: candidate.queryPrefix,
+    document_prefix: candidate.documentPrefix,
+  };
+  const embedder = options.makeEmbedder
+    ? options.makeEmbedder(row)
+    : new OllamaEmbeddingProvider(row, { baseUrl: options.ollamaUrl });
 
   // Same text and chunker as the database fixture.
-  const pieces = corpus.flatMap((doc) => CHUNKERS.clause(`${doc.title}\n\n${doc.body}`, `${doc.id} ${doc.title}`).map((chunk) => ({ doc, content: chunk.content })));
+  const pieces = corpus.flatMap((doc) =>
+    CHUNKERS.clause(
+      `${doc.title}\n\n${doc.body}`,
+      `${doc.id} ${doc.title}`,
+    ).map((chunk) => ({ doc, content: chunk.content })),
+  );
   await embedder.embedQuery('warm-up'); // loads the model before timing
   const start = performance.now();
   const vectors = await embedder.embedDocuments(pieces.map((p) => p.content));
   const indexSeconds = (performance.now() - start) / 1000;
-  const chunks: IndexedChunk[] = pieces.map((p, i) => ({ docId: p.doc.id, content: p.content, criticality: p.doc.criticality, vector: vectors[i]! }));
-  log(`${candidate.label}: ${chunks.length} chunks in ${indexSeconds.toFixed(1)} s`);
+  const chunks: IndexedChunk[] = pieces.map((p, i) => ({
+    docId: p.doc.id,
+    content: p.content,
+    criticality: p.doc.criticality,
+    vector: vectors[i]!,
+  }));
+  log(
+    `${candidate.label}: ${chunks.length} chunks in ${indexSeconds.toFixed(1)} s`,
+  );
 
   const outcomes: QuestionOutcome[] = [];
   const latencies: number[] = [];
@@ -122,7 +187,11 @@ export async function runEmbeddingBakeoff(
     const qv = await embedder.embedQuery(q.question);
     const ranked = rankChunks(qv, chunks, q.minClearance);
     latencies.push(performance.now() - t0);
-    outcomes.push({ id: q.id, rank: firstRelevantRank(q, ranked), docRank: firstRelevantRank(q, ranked, isRelevantDocument) });
+    outcomes.push({
+      id: q.id,
+      rank: firstRelevantRank(q, ranked),
+      docRank: firstRelevantRank(q, ranked, isRelevantDocument),
+    });
   }
   return {
     label: candidate.label,
@@ -146,7 +215,9 @@ export function summarizeByCategory(
 ): Partial<Record<GoldCategory, RetrievalSummary>> {
   const result: Partial<Record<GoldCategory, RetrievalSummary>> = {};
   for (const category of GOLD_CATEGORIES) {
-    const ids = new Set(questions.filter((q) => q.category === category).map((q) => q.id));
+    const ids = new Set(
+      questions.filter((q) => q.category === category).map((q) => q.id),
+    );
     const subset = outcomes.filter((o) => ids.has(o.id));
     if (subset.length) result[category] = summarize(subset);
   }
@@ -161,10 +232,16 @@ export const PERMISSIVE_LICENCES = new Set(['Apache-2.0', 'MIT']);
  * licence (and that fit in VRAM, checked separately), the best recall@5,
  * then the best MRR@10. Returns undefined when no model qualifies.
  */
-export function ruleWinner(results: BakeoffResult[]): BakeoffResult | undefined {
+export function ruleWinner(
+  results: BakeoffResult[],
+): BakeoffResult | undefined {
   return results
     .filter((r) => PERMISSIVE_LICENCES.has(r.licence))
-    .sort((a, b) => b.summary.recall['@5']!.mean - a.summary.recall['@5']!.mean || b.summary.mrr.mean - a.summary.mrr.mean)[0];
+    .sort(
+      (a, b) =>
+        b.summary.recall['@5']!.mean - a.summary.recall['@5']!.mean ||
+        b.summary.mrr.mean - a.summary.mrr.mean,
+    )[0];
 }
 
 export interface WinnerComparison {
@@ -174,23 +251,48 @@ export interface WinnerComparison {
 }
 
 /** Paired differences between the rule winner and every other model, on the same questions. */
-export function compareWithWinner(winner: BakeoffResult, results: BakeoffResult[]): WinnerComparison[] {
+export function compareWithWinner(
+  winner: BakeoffResult,
+  results: BakeoffResult[],
+): WinnerComparison[] {
   return results
     .filter((r) => r.label !== winner.label)
-    .map((r) => ({ other: r.label, recallAt5: pairedDifference(winner.outcomes, r.outcomes, RECALL_AT_5), mrrAt10: pairedDifference(winner.outcomes, r.outcomes, MRR_AT_10) }));
+    .map((r) => ({
+      other: r.label,
+      recallAt5: pairedDifference(winner.outcomes, r.outcomes, RECALL_AT_5),
+      mrrAt10: pairedDifference(winner.outcomes, r.outcomes, MRR_AT_10),
+    }));
 }
 
 /** Plain-English reading of a comparison, worded only as strongly as the interval allows. */
-export function describeComparison(winner: string, c: WinnerComparison): string {
+export function describeComparison(
+  winner: string,
+  c: WinnerComparison,
+): string {
   const sig = c.recallAt5.significant || c.mrrAt10.significant;
   const ahead = c.mrrAt10.mean > 0 || c.recallAt5.mean > 0;
-  if (sig && ahead && c.recallAt5.mean >= 0 && c.mrrAt10.mean >= 0) return `${winner} is ahead of ${c.other} (95 % interval of the difference excludes zero)`;
-  if (sig) return `mixed: at least one difference with ${c.other} excludes zero, in opposite directions or against ${winner}`;
-  if (ahead) return `${winner} matched or slightly exceeded ${c.other} (the interval of the difference includes zero)`;
+  if (sig && ahead && c.recallAt5.mean >= 0 && c.mrrAt10.mean >= 0)
+    return `${winner} is ahead of ${c.other} (95 % interval of the difference excludes zero)`;
+  if (sig)
+    return `mixed: at least one difference with ${c.other} excludes zero, in opposite directions or against ${winner}`;
+  if (ahead)
+    return `${winner} matched or slightly exceeded ${c.other} (the interval of the difference includes zero)`;
   return `${winner} did not exceed ${c.other} (the interval of the difference includes zero)`;
 }
 
-export function renderBakeoffMarkdown(results: BakeoffResult[], vramMiB: Record<string, number | null>, context: { command: string; commit: string; dirty: boolean; diffHash?: string | null; date: string; cpu: string; gpu: string }): string {
+export function renderBakeoffMarkdown(
+  results: BakeoffResult[],
+  vramMiB: Record<string, number | null>,
+  context: {
+    command: string;
+    commit: string;
+    dirty: boolean;
+    diffHash?: string | null;
+    date: string;
+    cpu: string;
+    gpu: string;
+  },
+): string {
   const f = (x: number) => x.toFixed(3);
   const lines = [
     '# Embedding bake-off',
@@ -208,30 +310,60 @@ export function renderBakeoffMarkdown(results: BakeoffResult[], vramMiB: Record<
   ];
   for (const r of results) {
     const s = r.summary;
-    const iv = (x: { mean: number; low: number; high: number }) => `${f(x.mean)} [${x.low.toFixed(2)}, ${x.high.toFixed(2)}]`;
+    const iv = (x: { mean: number; low: number; high: number }) =>
+      `${f(x.mean)} [${x.low.toFixed(2)}, ${x.high.toFixed(2)}]`;
     const vram = vramMiB[r.label];
     lines.push(
       `| ${r.label} (\`${r.ollamaModel}\`) | ${r.licence} | ${r.dimension} | ${f(s.recall['@1']!.mean)} | ${iv(s.recall['@5']!)} | ${f(s.recall['@10']!.mean)} | ${iv(s.mrr)} | ${f(s.docRecallAt5.mean)} | ${r.chunksPerSecond.toFixed(1)} | ${r.queryMsP50.toFixed(0)} / ${r.queryMsP95.toFixed(0)} | ${vram === null || vram === undefined ? 'n/a' : vram.toLocaleString('en-US')} |`,
     );
   }
 
-  const categories = GOLD_CATEGORIES.filter((c) => results.some((r) => r.byCategory[c]));
+  const categories = GOLD_CATEGORIES.filter((c) =>
+    results.some((r) => r.byCategory[c]),
+  );
   if (categories.length) {
-    lines.push('', '## By question category', '', 'Recall@5 / MRR@10 per category of the gold set (number of scored questions in brackets).', '');
-    lines.push(`| Model | ${categories.map((c) => `${c} (${results[0]?.byCategory[c]?.questions ?? 0})`).join(' | ')} |`);
+    lines.push(
+      '',
+      '## By question category',
+      '',
+      'Recall@5 / MRR@10 per category of the gold set (number of scored questions in brackets).',
+      '',
+    );
+    lines.push(
+      `| Model | ${categories.map((c) => `${c} (${results[0]?.byCategory[c]?.questions ?? 0})`).join(' | ')} |`,
+    );
     lines.push(`|---|${categories.map(() => '---').join('|')}|`);
     for (const r of results) {
-      lines.push(`| ${r.label} | ${categories.map((c) => { const x = r.byCategory[c]; return x ? `${f(x.recall['@5']!.mean)} / ${f(x.mrr.mean)}` : 'n/a'; }).join(' | ')} |`);
+      lines.push(
+        `| ${r.label} | ${categories
+          .map((c) => {
+            const x = r.byCategory[c];
+            return x ? `${f(x.recall['@5']!.mean)} / ${f(x.mrr.mean)}` : 'n/a';
+          })
+          .join(' | ')} |`,
+      );
     }
   }
 
   const winner = ruleWinner(results);
   if (winner) {
-    const d = (x: PairedDifference) => `${x.mean >= 0 ? '+' : ''}${f(x.mean)} [${x.low >= 0 ? '+' : ''}${x.low.toFixed(3)}, ${x.high >= 0 ? '+' : ''}${x.high.toFixed(3)}]`;
-    lines.push('', '## Rule winner and paired comparison', '', `Rule winner: **${winner.label}**. Differences are ${winner.label} minus the other model on the same questions, with a paired bootstrap 95 % interval; better / worse / tied counts are per question for MRR@10.`, '');
-    lines.push('| Compared with | Recall@5 difference | MRR@10 difference | Better / worse / tied | Reading |', '|---|---|---|---|---|');
+    const d = (x: PairedDifference) =>
+      `${x.mean >= 0 ? '+' : ''}${f(x.mean)} [${x.low >= 0 ? '+' : ''}${x.low.toFixed(3)}, ${x.high >= 0 ? '+' : ''}${x.high.toFixed(3)}]`;
+    lines.push(
+      '',
+      '## Rule winner and paired comparison',
+      '',
+      `Rule winner: **${winner.label}**. Differences are ${winner.label} minus the other model on the same questions, with a paired bootstrap 95 % interval; better / worse / tied counts are per question for MRR@10.`,
+      '',
+    );
+    lines.push(
+      '| Compared with | Recall@5 difference | MRR@10 difference | Better / worse / tied | Reading |',
+      '|---|---|---|---|---|',
+    );
     for (const c of compareWithWinner(winner, results)) {
-      lines.push(`| ${c.other} | ${d(c.recallAt5)} | ${d(c.mrrAt10)} | ${c.mrrAt10.better} / ${c.mrrAt10.worse} / ${c.mrrAt10.ties} | ${describeComparison(winner.label, c)} |`);
+      lines.push(
+        `| ${c.other} | ${d(c.recallAt5)} | ${d(c.mrrAt10)} | ${c.mrrAt10.better} / ${c.mrrAt10.worse} / ${c.mrrAt10.ties} | ${describeComparison(winner.label, c)} |`,
+      );
     }
   }
   return `${lines.join('\n')}\n`;

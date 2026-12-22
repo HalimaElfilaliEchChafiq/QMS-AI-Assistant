@@ -14,7 +14,8 @@ import { mulberry32 } from '../metrics';
 /** Samples from a known model: P(y = 1) = sigmoid(0.5 + 2 x0 - 1 x1). */
 function synthetic(n: number, seed: number) {
   const rand = mulberry32(seed);
-  const gauss = () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
+  const gauss = () =>
+    Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
   const x: number[][] = [];
   const y: number[] = [];
   for (let i = 0; i < n; i++) {
@@ -27,12 +28,27 @@ function synthetic(n: number, seed: number) {
 
 describe('solve', () => {
   it('solves a linear system that needs pivoting', () => {
-    const x = solve([[0, 2, 1], [1, 1, 0], [3, 0, 1]], [5, 3, 4]);
+    const x = solve(
+      [
+        [0, 2, 1],
+        [1, 1, 0],
+        [3, 0, 1],
+      ],
+      [5, 3, 4],
+    );
     [1, 2, 1].forEach((v, i) => expect(x[i]).toBeCloseTo(v, 10));
   });
 
   it('rejects a singular system', () => {
-    expect(() => solve([[1, 2], [2, 4]], [1, 2])).toThrow(/Singular/);
+    expect(() =>
+      solve(
+        [
+          [1, 2],
+          [2, 4],
+        ],
+        [1, 2],
+      ),
+    ).toThrow(/Singular/);
   });
 });
 
@@ -43,7 +59,9 @@ describe('fitLogistic', () => {
     // Weights are in standardised units: multiply back by the feature std.
     expect(fit.weights[0]! / fit.std[0]!).toBeCloseTo(2, 1);
     expect(fit.weights[1]! / fit.std[1]!).toBeCloseTo(-1, 1);
-    const intercept = fit.bias - fit.weights.reduce((s, w, j) => s + (w * fit.mean[j]!) / fit.std[j]!, 0);
+    const intercept =
+      fit.bias -
+      fit.weights.reduce((s, w, j) => s + (w * fit.mean[j]!) / fit.std[j]!, 0);
     expect(intercept).toBeCloseTo(0.5, 1);
   });
 
@@ -55,7 +73,15 @@ describe('fitLogistic', () => {
   });
 
   it('handles a constant feature without dividing by zero', () => {
-    const fit = fitLogistic([[1, 0], [1, 1], [1, 2], [1, 3]], [0, 0, 1, 1]);
+    const fit = fitLogistic(
+      [
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3],
+      ],
+      [0, 0, 1, 1],
+    );
     expect(fit.weights.every(Number.isFinite)).toBe(true);
   });
 
@@ -90,7 +116,10 @@ describe('calibration metrics', () => {
 
   it('bins predictions, includes 1.0 in the last bin and omits empty bins', () => {
     const bins = reliabilityBins([0.05, 0.07, 1, 0.95], [0, 1, 1, 1]);
-    expect(bins.map((b) => [b.low, b.count])).toEqual([[0, 2], [0.9, 2]]);
+    expect(bins.map((b) => [b.low, b.count])).toEqual([
+      [0, 2],
+      [0.9, 2],
+    ]);
     expect(bins[0]!.observedRate).toBe(0.5);
   });
 });

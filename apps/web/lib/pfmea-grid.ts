@@ -6,8 +6,18 @@
  * editing comes from the same table the server uses, and the server
  * recomputes it on save, so the stored value is never one the browser sent.
  */
-import { type ActionPriority, type ApTable, RATING_MAX, RATING_MIN, computeActionPriority } from '@kit/quality/action-priority';
-import { type PfmeaDraftRow, type PfmeaRow, repairDraftRow } from '@kit/quality/pfmea';
+import {
+  type ActionPriority,
+  type ApTable,
+  RATING_MAX,
+  RATING_MIN,
+  computeActionPriority,
+} from '@kit/quality/action-priority';
+import {
+  type PfmeaDraftRow,
+  type PfmeaRow,
+  repairDraftRow,
+} from '@kit/quality/pfmea';
 
 export const PFMEA_TEXT_FIELDS = [
   'processStep',
@@ -18,22 +28,44 @@ export const PFMEA_TEXT_FIELDS = [
   'preventionControl',
   'detectionControl',
 ] as const;
-export const PFMEA_RATING_FIELDS = ['severity', 'occurrence', 'detection'] as const;
+export const PFMEA_RATING_FIELDS = [
+  'severity',
+  'occurrence',
+  'detection',
+] as const;
 /** AIAG-VDA step 6, completed by the team; all optional. */
-export const PFMEA_OPTIMIZATION_FIELDS = ['preventionAction', 'detectionAction', 'responsible', 'targetDate', 'actionStatus'] as const;
+export const PFMEA_OPTIMIZATION_FIELDS = [
+  'preventionAction',
+  'detectionAction',
+  'responsible',
+  'targetDate',
+  'actionStatus',
+] as const;
 
 export type PfmeaTextField = (typeof PFMEA_TEXT_FIELDS)[number];
 export type PfmeaRatingField = (typeof PFMEA_RATING_FIELDS)[number];
 export type PfmeaOptimizationField = (typeof PFMEA_OPTIMIZATION_FIELDS)[number];
-export type PfmeaField = PfmeaTextField | PfmeaRatingField | PfmeaOptimizationField;
+export type PfmeaField =
+  | PfmeaTextField
+  | PfmeaRatingField
+  | PfmeaOptimizationField;
 
 /** One grid row while it is being edited: ratings are kept as typed. */
-export type EditableRow = { key: string } & Record<PfmeaTextField | PfmeaRatingField | PfmeaOptimizationField, string>;
+export type EditableRow = { key: string } & Record<
+  PfmeaTextField | PfmeaRatingField | PfmeaOptimizationField,
+  string
+>;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Fields that must not be blank (prevention and detection controls may be). */
-const REQUIRED_TEXT: readonly PfmeaTextField[] = ['processStep', 'processFunction', 'failureMode', 'failureEffect', 'failureCause'];
+const REQUIRED_TEXT: readonly PfmeaTextField[] = [
+  'processStep',
+  'processFunction',
+  'failureMode',
+  'failureEffect',
+  'failureCause',
+];
 
 /** Parse a typed rating; null unless it is an integer in 1..10. */
 export function parseRating(value: string): number | null {
@@ -44,7 +76,10 @@ export function parseRating(value: string): number | null {
 }
 
 /** Action Priority of an edited row, or null while a rating is missing or out of range. */
-export function rowActionPriority(row: Pick<EditableRow, PfmeaRatingField>, table: ApTable): ActionPriority | null {
+export function rowActionPriority(
+  row: Pick<EditableRow, PfmeaRatingField>,
+  table: ApTable,
+): ActionPriority | null {
   const s = parseRating(row.severity);
   const o = parseRating(row.occurrence);
   const d = parseRating(row.detection);
@@ -53,21 +88,32 @@ export function rowActionPriority(row: Pick<EditableRow, PfmeaRatingField>, tabl
 }
 
 /** Problems that block saving, one message per field. */
-export function rowProblems(row: EditableRow): Partial<Record<PfmeaField, string>> {
+export function rowProblems(
+  row: EditableRow,
+): Partial<Record<PfmeaField, string>> {
   const problems: Partial<Record<PfmeaField, string>> = {};
   for (const field of REQUIRED_TEXT) {
     if (row[field].trim() === '') problems[field] = 'Required';
   }
   for (const field of PFMEA_RATING_FIELDS) {
-    if (parseRating(row[field]) === null) problems[field] = `Whole number ${RATING_MIN} to ${RATING_MAX}`;
+    if (parseRating(row[field]) === null)
+      problems[field] = `Whole number ${RATING_MIN} to ${RATING_MAX}`;
   }
-  if (row.targetDate.trim() !== '' && !ISO_DATE.test(row.targetDate.trim())) problems.targetDate = 'Use YYYY-MM-DD';
+  if (row.targetDate.trim() !== '' && !ISO_DATE.test(row.targetDate.trim()))
+    problems.targetDate = 'Use YYYY-MM-DD';
   return problems;
 }
 
 /** AIAG-VDA expects an action, or a documented decision, for every AP High chain. */
-export function needsAction(row: EditableRow, ap: ActionPriority | null): boolean {
-  return ap === 'H' && row.preventionAction.trim() === '' && row.detectionAction.trim() === '';
+export function needsAction(
+  row: EditableRow,
+  ap: ActionPriority | null,
+): boolean {
+  return (
+    ap === 'H' &&
+    row.preventionAction.trim() === '' &&
+    row.detectionAction.trim() === ''
+  );
 }
 
 export function toEditable(row: PfmeaDraftRow, key: string): EditableRow {
@@ -98,11 +144,21 @@ export function toEditable(row: PfmeaDraftRow, key: string): EditableRow {
  */
 export function fromRaw(raw: unknown, key: string): EditableRow {
   const repaired = repairDraftRow(raw);
-  const source = repaired !== null && typeof repaired === 'object' && !Array.isArray(repaired) ? (repaired as Record<string, unknown>) : {};
+  const source =
+    repaired !== null &&
+    typeof repaired === 'object' &&
+    !Array.isArray(repaired)
+      ? (repaired as Record<string, unknown>)
+      : {};
   const row = emptyRow(key);
-  for (const field of [...PFMEA_TEXT_FIELDS, ...PFMEA_RATING_FIELDS, ...PFMEA_OPTIMIZATION_FIELDS]) {
+  for (const field of [
+    ...PFMEA_TEXT_FIELDS,
+    ...PFMEA_RATING_FIELDS,
+    ...PFMEA_OPTIMIZATION_FIELDS,
+  ]) {
     const value = source[field];
-    if (typeof value === 'string' || typeof value === 'number') row[field] = String(value);
+    if (typeof value === 'string' || typeof value === 'number')
+      row[field] = String(value);
   }
   return row;
 }
@@ -112,7 +168,9 @@ export function fromRaw(raw: unknown, key: string): EditableRow {
  * typed and rejected there. Blank step 6 fields are left out, so a row nobody
  * planned an action for is stored exactly as before.
  */
-export function toDraft(row: EditableRow): Record<keyof PfmeaDraftRow, string | number | undefined> {
+export function toDraft(
+  row: EditableRow,
+): Record<keyof PfmeaDraftRow, string | number | undefined> {
   const rating = (v: string) => parseRating(v) ?? v;
   const optional = (v: string) => (v.trim() === '' ? undefined : v.trim());
   return {
@@ -156,7 +214,9 @@ export function emptyRow(key: string, processStep = ''): EditableRow {
 }
 
 /** Count rows per Action Priority; rows without a valid AP are counted as pending. */
-export function apCounts(aps: ReadonlyArray<ActionPriority | null>): Record<ActionPriority, number> & { pending: number } {
+export function apCounts(
+  aps: ReadonlyArray<ActionPriority | null>,
+): Record<ActionPriority, number> & { pending: number } {
   const counts = { H: 0, M: 0, L: 0, pending: 0 };
   for (const ap of aps) {
     if (ap === null) counts.pending++;
@@ -167,9 +227,11 @@ export function apCounts(aps: ReadonlyArray<ActionPriority | null>): Record<Acti
 
 /** Deterministic Markdown summary of saved rows, kept for the Word and PDF exports. */
 export function rowsToMarkdown(rows: readonly PfmeaRow[]): string {
-  const header = '| Step | Failure mode | Effect | Cause | Prevention | Detection control | S | O | D | AP |';
+  const header =
+    '| Step | Failure mode | Effect | Cause | Prevention | Detection control | S | O | D | AP |';
   const divider = '|---|---|---|---|---|---|---|---|---|---|';
-  const escape = (value: string) => value.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+  const escape = (value: string) =>
+    value.replace(/\|/g, '\\|').replace(/\n/g, ' ');
   const body = rows.map(
     (r) =>
       `| ${[r.processStep, r.failureMode, r.failureEffect, r.failureCause, r.preventionControl, r.detectionControl].map(escape).join(' | ')} | ${r.severity} | ${r.occurrence} | ${r.detection} | ${r.actionPriority} |`,

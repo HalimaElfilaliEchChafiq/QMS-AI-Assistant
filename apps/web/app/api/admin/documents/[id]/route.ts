@@ -7,7 +7,6 @@
  * owner, site, language). Server-side admin check.
  * -------------------------------------------------------
  */
-
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getLogger } from '@kit/shared/logger';
@@ -18,7 +17,10 @@ const VALID_CRITICALITIES = ['low', 'medium', 'high'] as const;
 
 async function verifyAdmin() {
   const userClient = getSupabaseServerClient();
-  const { data: { user }, error } = await userClient.auth.getUser();
+  const {
+    data: { user },
+    error,
+  } = await userClient.auth.getUser();
   if (error || !user) return null;
 
   const adminClient = getSupabaseServerAdminClient();
@@ -61,7 +63,8 @@ export async function PATCH(
     // Build update object with only provided fields
     const updateData: Record<string, unknown> = {};
     if (body.title !== undefined) updateData.title = body.title;
-    if (body.criticality !== undefined) updateData.criticality = body.criticality;
+    if (body.criticality !== undefined)
+      updateData.criticality = body.criticality;
     if (body.doc_type !== undefined) updateData.doc_type = body.doc_type;
     if (body.version !== undefined) updateData.version = body.version;
     if (body.owner !== undefined) updateData.owner = body.owner;
@@ -95,7 +98,9 @@ export async function PATCH(
       user_id: user.id,
       action: 'document_edit',
       document_id: id,
-      query: `Updated metadata: ${Object.keys(updateData).filter(k => k !== 'updated_at').join(', ')}`,
+      query: `Updated metadata: ${Object.keys(updateData)
+        .filter((k) => k !== 'updated_at')
+        .join(', ')}`,
     });
 
     return NextResponse.json({ success: true, document: data });

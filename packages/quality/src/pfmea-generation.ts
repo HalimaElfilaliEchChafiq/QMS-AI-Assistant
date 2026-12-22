@@ -6,10 +6,18 @@
  * value the model returns is ignored. Shared by the API route and the model
  * bake-off so both measure the same code path.
  */
-import { type ChatMessage, type LLMProvider, parseJsonAnswer } from '@kit/llm/providers';
+import {
+  type ChatMessage,
+  type LLMProvider,
+  parseJsonAnswer,
+} from '@kit/llm/providers';
 
 import { type ApTable, DEFAULT_AP_TABLE } from './action-priority';
-import { PFMEA_DRAFT_JSON_SCHEMA, type PfmeaValidationResult, validatePfmeaRows } from './pfmea';
+import {
+  PFMEA_DRAFT_JSON_SCHEMA,
+  type PfmeaValidationResult,
+  validatePfmeaRows,
+} from './pfmea';
 
 export const PFMEA_SYSTEM_PROMPT = `You are a process quality engineer preparing a PFMEA following the AIAG-VDA seven-step approach.
 For each known defect, describe one or more failure chains: process step, process function, failure mode,
@@ -47,7 +55,10 @@ export interface PfmeaGeneration {
 
 export function pfmeaMessages(request: PfmeaRequest): ChatMessage[] {
   const defectList = request.defects
-    .map((d, i) => `${i + 1}. ${d.description}${d.severity ? ` (reported severity: ${d.severity})` : ''}`)
+    .map(
+      (d, i) =>
+        `${i + 1}. ${d.description}${d.severity ? ` (reported severity: ${d.severity})` : ''}`,
+    )
     .join('\n');
   return [
     { role: 'system', content: PFMEA_SYSTEM_PROMPT },
@@ -59,11 +70,18 @@ export function pfmeaMessages(request: PfmeaRequest): ChatMessage[] {
 }
 
 function rowsOf(draft: unknown): unknown[] {
-  return draft && typeof draft === 'object' && Array.isArray((draft as { rows?: unknown }).rows) ? (draft as { rows: unknown[] }).rows : [];
+  return draft &&
+    typeof draft === 'object' &&
+    Array.isArray((draft as { rows?: unknown }).rows)
+    ? (draft as { rows: unknown[] }).rows
+    : [];
 }
 
 /** The repair request text for a parse error, an empty answer or invalid rows. */
-export function repairInstructions(parseError: string | null, result: PfmeaValidationResult): string {
+export function repairInstructions(
+  parseError: string | null,
+  result: PfmeaValidationResult,
+): string {
   const problems = parseError
     ? `Your answer was not valid JSON (${parseError}).`
     : result.rows.length === 0 && result.invalid.length === 0
@@ -71,19 +89,40 @@ export function repairInstructions(parseError: string | null, result: PfmeaValid
       : result.invalid
           .flatMap((row) => row.issues)
           .slice(0, MAX_REPAIR_ISSUES)
-          .map((issue) => `row ${issue.index + 1}, ${issue.path}: ${issue.message}`)
+          .map(
+            (issue) =>
+              `row ${issue.index + 1}, ${issue.path}: ${issue.message}`,
+          )
           .join('\n');
   return `Fix these problems and answer again with the complete JSON object:\n${problems}`;
 }
 
-export async function generatePfmeaRows(llm: LLMProvider, request: PfmeaRequest, apTable: ApTable = DEFAULT_AP_TABLE): Promise<PfmeaGeneration> {
-  const maxTokens = Math.max(MIN_OUTPUT_TOKENS, request.defects.length * TOKENS_PER_DEFECT);
+export async function generatePfmeaRows(
+  llm: LLMProvider,
+  request: PfmeaRequest,
+  apTable: ApTable = DEFAULT_AP_TABLE,
+): Promise<PfmeaGeneration> {
+  const maxTokens = Math.max(
+    MIN_OUTPUT_TOKENS,
+    request.defects.length * TOKENS_PER_DEFECT,
+  );
   const ask = async (messages: ChatMessage[]) => {
-    const answer = await llm.chat(messages, { jsonSchema: PFMEA_DRAFT_JSON_SCHEMA, maxTokens });
+    const answer = await llm.chat(messages, {
+      jsonSchema: PFMEA_DRAFT_JSON_SCHEMA,
+      maxTokens,
+    });
     try {
-      return { content: answer.content, rows: rowsOf(parseJsonAnswer(answer.content)), parseError: null as string | null };
+      return {
+        content: answer.content,
+        rows: rowsOf(parseJsonAnswer(answer.content)),
+        parseError: null as string | null,
+      };
     } catch (error) {
-      return { content: answer.content, rows: [] as unknown[], parseError: error instanceof Error ? error.message : 'invalid JSON' };
+      return {
+        content: answer.content,
+        rows: [] as unknown[],
+        parseError: error instanceof Error ? error.message : 'invalid JSON',
+      };
     }
   };
 
@@ -92,17 +131,37 @@ export async function generatePfmeaRows(llm: LLMProvider, request: PfmeaRequest,
   const firstResult = validatePfmeaRows(first.rows, apTable);
   const firstAnswerParsed = first.parseError === null;
   const firstAnswerRows = first.rows.length;
-  if (firstAnswerParsed && firstResult.invalid.length === 0 && firstResult.rows.length > 0) {
-    return { result: firstResult, repairRequested: false, firstAnswerParsed, firstAnswerRows };
+  if (
+    firstAnswerParsed &&
+    firstResult.invalid.length === 0 &&
+    firstResult.rows.length > 0
+  ) {
+    return {
+      result: firstResult,
+      repairRequested: false,
+      firstAnswerParsed,
+      firstAnswerRows,
+    };
   }
 
   const second = await ask([
     ...messages,
     { role: 'assistant', content: first.content.slice(0, MAX_ECHOED_ANSWER) },
-    { role: 'user', content: repairInstructions(first.parseError, firstResult) },
+    {
+      role: 'user',
+      content: repairInstructions(first.parseError, firstResult),
+    },
   ]);
   const secondResult = validatePfmeaRows(second.rows, apTable);
   // Keep whichever attempt produced more valid rows; first-pass validity stays measurable.
-  const best = secondResult.rows.length >= firstResult.rows.length ? secondResult : firstResult;
-  return { result: { ...best, firstPassValidRate: firstResult.firstPassValidRate }, repairRequested: true, firstAnswerParsed, firstAnswerRows };
+  const best =
+    secondResult.rows.length >= firstResult.rows.length
+      ? secondResult
+      : firstResult;
+  return {
+    result: { ...best, firstPassValidRate: firstResult.firstPassValidRate },
+    repairRequested: true,
+    firstAnswerParsed,
+    firstAnswerRows,
+  };
 }

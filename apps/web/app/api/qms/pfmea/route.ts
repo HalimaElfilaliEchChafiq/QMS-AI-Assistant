@@ -8,14 +8,17 @@
  * AP table (AP_TABLE_PATH or the table reconstructed from public sources). Any
  * AP the model might produce is ignored.
  */
-
 import { NextRequest, NextResponse } from 'next/server';
 
 import { z } from 'zod';
 
 import { createHybridSearch } from '@kit/ingestion/hybrid-search';
 import { createLLMProvider } from '@kit/llm/client';
-import { ProviderConfigError, ProviderHttpError, ProviderNetworkError } from '@kit/llm/providers';
+import {
+  ProviderConfigError,
+  ProviderHttpError,
+  ProviderNetworkError,
+} from '@kit/llm/providers';
 import { getConfiguredApTable } from '@kit/quality/ap-table-loader';
 import { generatePfmeaRows } from '@kit/quality/pfmea-generation';
 import { getLogger } from '@kit/shared/logger';
@@ -33,9 +36,19 @@ const requestSchema = z.object({
   process: z.string().trim().min(1, 'Process name is required').max(MAX_TEXT),
   product: z.string().trim().min(1, 'Product name is required').max(MAX_TEXT),
   defects: z
-    .array(z.object({ description: z.string().trim().max(MAX_TEXT), severity: z.string().trim().max(MAX_TEXT).optional() }))
+    .array(
+      z.object({
+        description: z.string().trim().max(MAX_TEXT),
+        severity: z.string().trim().max(MAX_TEXT).optional(),
+      }),
+    )
     .transform((defects) => defects.filter((d) => d.description.length > 0))
-    .pipe(z.array(z.any()).min(1, 'At least one defect is required').max(MAX_DEFECTS)),
+    .pipe(
+      z
+        .array(z.any())
+        .min(1, 'At least one defect is required')
+        .max(MAX_DEFECTS),
+    ),
 });
 
 export async function POST(request: NextRequest) {
@@ -50,57 +63,80 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const parsed = requestSchema.safeParse(await request.json().catch(() => null));
+    const parsed = requestSchema.safeParse(
+      await request.json().catch(() => null),
+    );
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 });
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? 'Invalid request' },
+        { status: 400 },
+      );
     }
     const { process: processName, product } = parsed.data;
-    const defects = parsed.data.defects as Array<{ description: string; severity?: string }>;
+    const defects = parsed.data.defects as Array<{
+      description: string;
+      severity?: string;
+    }>;
 
     // Reference excerpts are searched with the user's own client, so RLS limits
     // them to documents the user is cleared to read.
     const search = createHybridSearch(supabase);
-    const references = await search.search(`PFMEA ${processName} ${product} failure modes controls`, undefined, {
-      limit: REFERENCE_LIMIT,
-    });
+    const references = await search.search(
+      `PFMEA ${processName} ${product} failure modes controls`,
+      undefined,
+      {
+        limit: REFERENCE_LIMIT,
+      },
+    );
     const referenceContext = references
       .map((r, i) => `[${i + 1}] ${r.document.title}\n${r.content}`)
       .join('\n\n');
 
     const apTable = getConfiguredApTable();
     const llm = await createLLMProvider();
-    const { result: validation, repairRequested: repaired } = await generatePfmeaRows(
-      llm,
-      { process: processName, product, defects, referenceContext },
-      apTable,
-    );
+    const { result: validation, repairRequested: repaired } =
+      await generatePfmeaRows(
+        llm,
+        { process: processName, product, defects, referenceContext },
+        apTable,
+      );
 
     if (validation.rows.length === 0) {
-      logger.warn({ issues: validation.invalid.slice(0, 3) }, 'PFMEA generation produced no valid rows');
+      logger.warn(
+        { issues: validation.invalid.slice(0, 3) },
+        'PFMEA generation produced no valid rows',
+      );
       return NextResponse.json(
-        { error: 'The model did not return any valid PFMEA rows. Try again or rephrase the defects.' },
+        {
+          error:
+            'The model did not return any valid PFMEA rows. Try again or rephrase the defects.',
+        },
         { status: 502 },
       );
     }
 
-    const templateIds = references.map((r) => ({ documentId: r.documentId, title: r.document.title }));
+    const templateIds = references.map((r) => ({
+      documentId: r.documentId,
+      title: r.document.title,
+    }));
     // Reports are written by the server only (users have no INSERT grant), so a
     // stored Action Priority is always one this code computed.
-    const { data: report, error: insertError } = await getSupabaseServerAdminClient()
-      .from('pfmea_reports')
-      .insert({
-        user_id: user.id,
-        process: processName,
-        product,
-        defects: defects as Json,
-        generated_content: rowsToMarkdown(validation.rows),
-        template_ids: templateIds,
-        rows: validation.rows as unknown as Json,
-        invalid_rows: validation.invalid as unknown as Json,
-        ap_table_id: apTable.id,
-      })
-      .select('id, created_at')
-      .single();
+    const { data: report, error: insertError } =
+      await getSupabaseServerAdminClient()
+        .from('pfmea_reports')
+        .insert({
+          user_id: user.id,
+          process: processName,
+          product,
+          defects: defects as Json,
+          generated_content: rowsToMarkdown(validation.rows),
+          template_ids: templateIds,
+          rows: validation.rows as unknown as Json,
+          invalid_rows: validation.invalid as unknown as Json,
+          ap_table_id: apTable.id,
+        })
+        .select('id, created_at')
+        .single();
     if (insertError) throw insertError;
 
     await supabase.from('audit_trail').insert({
@@ -130,17 +166,32 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof ProviderConfigError) {
       logger.error({ error }, 'Language model is not configured');
-      return NextResponse.json({ error: 'The language model is not configured on the server.' }, { status: 503 });
+      return NextResponse.json(
+        { error: 'The language model is not configured on the server.' },
+        { status: 503 },
+      );
     }
     if (error instanceof ProviderNetworkError) {
-      return NextResponse.json({ error: 'The language model did not respond. Try again in a moment.' }, { status: 503 });
+      return NextResponse.json(
+        { error: 'The language model did not respond. Try again in a moment.' },
+        { status: 503 },
+      );
     }
     if (error instanceof ProviderHttpError) {
-      logger.error({ status: error.status, detail: error.detail }, 'Language model error');
-      return NextResponse.json({ error: `The language model returned HTTP ${error.status}.` }, { status: 502 });
+      logger.error(
+        { status: error.status, detail: error.detail },
+        'Language model error',
+      );
+      return NextResponse.json(
+        { error: `The language model returned HTTP ${error.status}.` },
+        { status: 502 },
+      );
     }
     logger.error({ error }, 'PFMEA generation failed');
-    return NextResponse.json({ error: 'PFMEA generation failed' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'PFMEA generation failed' },
+      { status: 500 },
+    );
   }
 }
 
@@ -159,13 +210,21 @@ export async function GET() {
     // RLS returns the user's own reports, and every report for administrators.
     const { data, error } = await supabase
       .from('pfmea_reports')
-      .select('id, process, product, defects, generated_content, template_ids, rows, ap_table_id, created_at')
+      .select(
+        'id, process, product, defects, generated_content, template_ids, rows, ap_table_id, created_at',
+      )
       .order('created_at', { ascending: false });
     if (error) throw error;
 
-    return NextResponse.json({ reports: data ?? [], apStatement: getConfiguredApTable().statement });
+    return NextResponse.json({
+      reports: data ?? [],
+      apStatement: getConfiguredApTable().statement,
+    });
   } catch (error) {
     logger.error({ error }, 'Listing PFMEA reports failed');
-    return NextResponse.json({ error: 'Could not load PFMEA reports' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Could not load PFMEA reports' },
+      { status: 500 },
+    );
   }
 }

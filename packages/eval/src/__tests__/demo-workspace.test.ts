@@ -1,12 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
 import { planAuditProgram } from '@kit/quality/audit-program';
-import { validatePfmeaRows } from '@kit/quality/pfmea';
 import { EightDReportSchema, checkEightD } from '@kit/quality/eight-d';
+import { validatePfmeaRows } from '@kit/quality/pfmea';
 
-import { DEMO_ACTIONS, DEMO_AUDIT_TRAIL, DEMO_EIGHT_DS, seedAuditTrail, DEMO_PFMEAS, DEMO_REVIEW_DUE, withPlannedActions, demoAuditRequest, isoDay, isoMonth } from '../demo-workspace';
 import { loadCorpus } from '../corpus';
 import { DEMO_EMAIL_DOMAIN, DEMO_USERS } from '../demo-seed';
+import {
+  DEMO_ACTIONS,
+  DEMO_AUDIT_TRAIL,
+  DEMO_EIGHT_DS,
+  DEMO_PFMEAS,
+  DEMO_REVIEW_DUE,
+  demoAuditRequest,
+  isoDay,
+  isoMonth,
+  seedAuditTrail,
+  withPlannedActions,
+} from '../demo-workspace';
 
 const BASE = new Date('2026-12-22T15:00:00Z');
 
@@ -21,19 +32,26 @@ describe('date helpers', () => {
 
 describe('demo actions', () => {
   it('give an Action Priority only to PFMEA actions, and to every one of them', () => {
-    for (const a of DEMO_ACTIONS) expect(a.ap !== undefined).toBe(a.source === 'pfmea');
+    for (const a of DEMO_ACTIONS)
+      expect(a.ap !== undefined).toBe(a.source === 'pfmea');
   });
 
   it('date every done action and include open, overdue and done items', () => {
-    for (const a of DEMO_ACTIONS.filter((x) => x.status === 'done')) expect(a.completedInDays).toBeDefined();
-    expect(DEMO_ACTIONS.some((a) => a.status !== 'done' && a.dueInDays < 0)).toBe(true);
-    expect(new Set(DEMO_ACTIONS.map((a) => a.ap).filter(Boolean))).toEqual(new Set(['H', 'M', 'L']));
+    for (const a of DEMO_ACTIONS.filter((x) => x.status === 'done'))
+      expect(a.completedInDays).toBeDefined();
+    expect(
+      DEMO_ACTIONS.some((a) => a.status !== 'done' && a.dueInDays < 0),
+    ).toBe(true);
+    expect(new Set(DEMO_ACTIONS.map((a) => a.ap).filter(Boolean))).toEqual(
+      new Set(['H', 'M', 'L']),
+    );
   });
 });
 
 describe('demo 8D reports', () => {
   it('validate against the application schema', () => {
-    for (const d of DEMO_EIGHT_DS) expect(() => EightDReportSchema.parse(d.report(BASE))).not.toThrow();
+    for (const d of DEMO_EIGHT_DS)
+      expect(() => EightDReportSchema.parse(d.report(BASE))).not.toThrow();
   });
 
   it('are closed only when D8 is complete', () => {
@@ -59,12 +77,15 @@ describe('demo audit programme', () => {
 describe('demo review dates', () => {
   it('refer to documents of the demo corpus', () => {
     const ids = new Set(loadCorpus().map((d) => d.id));
-    for (const id of Object.keys(DEMO_REVIEW_DUE)) expect(ids.has(id)).toBe(true);
+    for (const id of Object.keys(DEMO_REVIEW_DUE))
+      expect(ids.has(id)).toBe(true);
   });
 });
 
 describe('demo PFMEAs', () => {
-  const results = new Map(DEMO_PFMEAS.map((p) => [p.code, validatePfmeaRows(p.rows)]));
+  const results = new Map(
+    DEMO_PFMEAS.map((p) => [p.code, validatePfmeaRows(p.rows)]),
+  );
 
   it('validate without repair and have unique codes', () => {
     expect(results.size).toBe(DEMO_PFMEAS.length);
@@ -81,8 +102,14 @@ describe('demo PFMEAs', () => {
       const match = /^PFMEA (\S+) row (\d+)$/.exec(a.sourceRef);
       expect(match, a.sourceRef).not.toBeNull();
       const result = results.get(match![1]!);
-      expect(result, `${a.sourceRef} cites a PFMEA that is not seeded`).toBeDefined();
-      expect(result!.rows[Number(match![2]) - 1]?.actionPriority, a.sourceRef).toBe(a.ap);
+      expect(
+        result,
+        `${a.sourceRef} cites a PFMEA that is not seeded`,
+      ).toBeDefined();
+      expect(
+        result!.rows[Number(match![2]) - 1]?.actionPriority,
+        a.sourceRef,
+      ).toBe(a.ap);
     }
   });
 
@@ -90,16 +117,32 @@ describe('demo PFMEAs', () => {
     const base = new Date('2026-12-22T00:00:00Z');
     const pfmeaActions = DEMO_ACTIONS.filter((a) => a.source === 'pfmea');
     expect(pfmeaActions.every((a) => a.step6 !== undefined)).toBe(true);
-    const planned = DEMO_PFMEAS.flatMap((p) => withPlannedActions(p, base)).filter((r) => r.actionStatus);
+    const planned = DEMO_PFMEAS.flatMap((p) =>
+      withPlannedActions(p, base),
+    ).filter((r) => r.actionStatus);
     expect(planned).toHaveLength(pfmeaActions.length);
     const row4 = withPlannedActions(DEMO_PFMEAS[0]!, base)[3]!;
-    expect(row4).toMatchObject({ detectionAction: 'Add a second bore-gauge check after tool change on OP 20', responsible: 'Tomas Reyes', targetDate: '2026-12-16', actionStatus: 'implementation_pending' });
+    expect(row4).toMatchObject({
+      detectionAction:
+        'Add a second bore-gauge check after tool change on OP 20',
+      responsible: 'Tomas Reyes',
+      targetDate: '2026-12-16',
+      actionStatus: 'implementation_pending',
+    });
     expect(row4.preventionAction).toBeUndefined();
-    for (const p of DEMO_PFMEAS) expect(validatePfmeaRows(withPlannedActions(p, base)).invalid, p.code).toEqual([]);
+    for (const p of DEMO_PFMEAS)
+      expect(
+        validatePfmeaRows(withPlannedActions(p, base)).invalid,
+        p.code,
+      ).toEqual([]);
   });
 
   it('show every Action Priority level across the workspace', () => {
-    const levels = new Set([...results.values()].flatMap((r) => r.rows.map((row) => row.actionPriority)));
+    const levels = new Set(
+      [...results.values()].flatMap((r) =>
+        r.rows.map((row) => row.actionPriority),
+      ),
+    );
     expect(levels).toEqual(new Set(['H', 'M', 'L']));
   });
 });
@@ -128,7 +171,9 @@ describe('demo audit trail', () => {
       expect(e.at).toMatch(/^([01]\d|2[0-3]):[0-5]\d$/);
       expect(e.daysAgo).toBeGreaterThanOrEqual(0);
     }
-    expect(new Set(DEMO_AUDIT_TRAIL.map((e) => e.who)).size).toBeGreaterThanOrEqual(5);
+    expect(
+      new Set(DEMO_AUDIT_TRAIL.map((e) => e.who)).size,
+    ).toBeGreaterThanOrEqual(5);
   });
 
   it('inserts one row per entry with its user, local time and detail', async () => {
@@ -139,7 +184,9 @@ describe('demo audit trail', () => {
     const first = DEMO_AUDIT_TRAIL[0]!;
     const when = new Date(rows[0]!.created_at as string);
     expect(rows[0]!.user_id).toBe(ids.get(`${first.who}@${DEMO_EMAIL_DOMAIN}`));
-    expect(`${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`).toBe(first.at);
+    expect(
+      `${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`,
+    ).toBe(first.at);
     expect(rows[0]!.query).toBe(first.detail);
   });
 
@@ -148,11 +195,29 @@ describe('demo audit trail', () => {
     await seedAuditTrail(admin, ids, DEMO_EMAIL_DOMAIN, BASE, () => {});
     const request = demoAuditRequest(BASE);
     const planned = inserted[0]!.find((r) => r.action === 'audit_program_plan');
-    expect(planned?.query).toBe(`Planned IATF 16949 internal audit programme ${request.startMonth} (${planAuditProgram(request).audits.length} audits)`);
+    expect(planned?.query).toBe(
+      `Planned IATF 16949 internal audit programme ${request.startMonth} (${planAuditProgram(request).audits.length} audits)`,
+    );
   });
 
   it('fails on an unknown user and on an insert error', async () => {
-    await expect(seedAuditTrail(fakeAdmin().admin, new Map(), DEMO_EMAIL_DOMAIN, BASE, () => {})).rejects.toThrow(/unknown demo user/);
-    await expect(seedAuditTrail(fakeAdmin({ message: 'boom' }).admin, ids, DEMO_EMAIL_DOMAIN, BASE, () => {})).rejects.toThrow(/boom/);
+    await expect(
+      seedAuditTrail(
+        fakeAdmin().admin,
+        new Map(),
+        DEMO_EMAIL_DOMAIN,
+        BASE,
+        () => {},
+      ),
+    ).rejects.toThrow(/unknown demo user/);
+    await expect(
+      seedAuditTrail(
+        fakeAdmin({ message: 'boom' }).admin,
+        ids,
+        DEMO_EMAIL_DOMAIN,
+        BASE,
+        () => {},
+      ),
+    ).rejects.toThrow(/boom/);
   });
 });

@@ -6,15 +6,13 @@
  * GET  /api/qms/audit/checklist — List user's checklists
  * -------------------------------------------------------
  */
-
 import { NextRequest, NextResponse } from 'next/server';
 
-import { createLLMProvider } from '@kit/llm/client';
 import { createHybridSearch } from '@kit/ingestion/hybrid-search';
-
+import { createLLMProvider } from '@kit/llm/client';
+import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
-import { getLogger } from '@kit/shared/logger';
 
 const VALID_STANDARDS = ['ISO9001', 'IATF16949'] as const;
 
@@ -57,8 +55,7 @@ export async function POST(request: NextRequest) {
 
     // 1. Search for relevant QMS documents
     const search = createHybridSearch(supabase);
-    const standardLabel =
-      standard === 'ISO9001' ? 'ISO 9001' : 'IATF 16949';
+    const standardLabel = standard === 'ISO9001' ? 'ISO 9001' : 'IATF 16949';
     const searchQuery = `${standardLabel} audit checklist ${processScope} quality management`;
     const searchResults = await search.search(searchQuery, undefined, {
       limit: 8,
@@ -129,9 +126,7 @@ Please provide a complete, structured audit checklist.`;
     // 4. Try to parse checklist items from JSON
     let checklistContent: unknown[];
     try {
-      const jsonMatch = llmResponse.content.match(
-        /\[[\s\S]*\]/,
-      );
+      const jsonMatch = llmResponse.content.match(/\[[\s\S]*\]/);
       checklistContent = jsonMatch
         ? JSON.parse(jsonMatch[0])
         : [{ rawContent: llmResponse.content }];

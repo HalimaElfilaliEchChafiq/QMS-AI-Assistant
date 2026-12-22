@@ -48,20 +48,31 @@ export class HttpReranker implements Reranker {
       body: JSON.stringify({ query, documents: passages }),
       signal: AbortSignal.timeout(RERANK_TIMEOUT_MS),
     });
-    if (!res.ok) throw new RerankError(`Reranker failed with HTTP ${res.status}`);
+    if (!res.ok)
+      throw new RerankError(`Reranker failed with HTTP ${res.status}`);
     const data = (await res.json()) as RerankResponse;
     if (data.model) this.name = data.model;
     const scores = new Array<number>(passages.length).fill(Number.NaN);
     for (const r of data.results ?? []) {
-      if (Number.isInteger(r.index) && r.index >= 0 && r.index < passages.length) scores[r.index] = r.score;
+      if (
+        Number.isInteger(r.index) &&
+        r.index >= 0 &&
+        r.index < passages.length
+      )
+        scores[r.index] = r.score;
     }
-    if (scores.some((s) => !Number.isFinite(s))) throw new RerankError('Reranker returned an incomplete or invalid result');
+    if (scores.some((s) => !Number.isFinite(s)))
+      throw new RerankError(
+        'Reranker returned an incomplete or invalid result',
+      );
     return scores;
   }
 }
 
 /** Reranker from the server environment (RERANK_URL); null when reranking is not configured. */
-export function rerankerFromEnv(env: Record<string, string | undefined> = process.env): Reranker | null {
+export function rerankerFromEnv(
+  env: Record<string, string | undefined> = process.env,
+): Reranker | null {
   return env.RERANK_URL ? new HttpReranker({ baseUrl: env.RERANK_URL }) : null;
 }
 
@@ -70,5 +81,7 @@ export function rerankerFromEnv(env: Record<string, string | undefined> = proces
  * so an uninformative reranker leaves the first-stage ranking unchanged.
  */
 export function orderByScore(scores: number[]): number[] {
-  return scores.map((_, i) => i).sort((a, b) => scores[b]! - scores[a]! || a - b);
+  return scores
+    .map((_, i) => i)
+    .sort((a, b) => scores[b]! - scores[a]! || a - b);
 }

@@ -5,23 +5,30 @@
  * kept as plain text and reported, never linked to the wrong source.
  */
 
-export type AnswerSegment = { kind: 'text'; text: string } | { kind: 'cite'; label: string; index: number };
+export type AnswerSegment =
+  | { kind: 'text'; text: string }
+  | { kind: 'cite'; label: string; index: number };
 
 const CITATION = /\[S(\d{1,3})\]/g;
 
 /** Split one line of answer text into text and citation segments. */
-export function splitCitations(text: string, sourceCount: number): AnswerSegment[] {
+export function splitCitations(
+  text: string,
+  sourceCount: number,
+): AnswerSegment[] {
   const segments: AnswerSegment[] = [];
   let last = 0;
   for (const match of text.matchAll(CITATION)) {
     const n = Number(match[1]);
     if (n < 1 || n > sourceCount) continue;
     const start = match.index ?? 0;
-    if (start > last) segments.push({ kind: 'text', text: text.slice(last, start) });
+    if (start > last)
+      segments.push({ kind: 'text', text: text.slice(last, start) });
     segments.push({ kind: 'cite', label: `S${n}`, index: n - 1 });
     last = start + match[0].length;
   }
-  if (last < text.length) segments.push({ kind: 'text', text: text.slice(last) });
+  if (last < text.length)
+    segments.push({ kind: 'text', text: text.slice(last) });
   return segments;
 }
 
@@ -30,7 +37,8 @@ export function citedSources(answer: string, sourceCount: number): number[] {
   const cited: number[] = [];
   for (const match of answer.matchAll(CITATION)) {
     const index = Number(match[1]) - 1;
-    if (index >= 0 && index < sourceCount && !cited.includes(index)) cited.push(index);
+    if (index >= 0 && index < sourceCount && !cited.includes(index))
+      cited.push(index);
   }
   return cited;
 }
@@ -43,7 +51,10 @@ export function citedSources(answer: string, sourceCount: number): number[] {
 export function cleanAnswer(content: string): string {
   return content
     .split('```json:sources')[0]!
-    .replace(/(?:^|\n)[ \t]*(?:\*\*)?(?:DETAILED_)?SOURCES(?:\*\*)?[ \t]*:?\s*(?:```[a-z]*\s*)?(?:\[[\s\S]*)?$/i, '')
+    .replace(
+      /(?:^|\n)[ \t]*(?:\*\*)?(?:DETAILED_)?SOURCES(?:\*\*)?[ \t]*:?\s*(?:```[a-z]*\s*)?(?:\[[\s\S]*)?$/i,
+      '',
+    )
     .replace(/\*\*\s*$/, '')
     .trim();
 }

@@ -1,5 +1,4 @@
 import { fileURLToPath } from 'node:url';
-
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
@@ -13,7 +12,10 @@ export default defineConfig({
         find: new RegExp(`^~/${dir}/`),
         replacement: `${fileURLToPath(new URL(`./${dir}`, import.meta.url))}/`,
       })),
-      { find: /^~\//, replacement: `${fileURLToPath(new URL('./app', import.meta.url))}/` },
+      {
+        find: /^~\//,
+        replacement: `${fileURLToPath(new URL('./app', import.meta.url))}/`,
+      },
     ],
   },
   test: {

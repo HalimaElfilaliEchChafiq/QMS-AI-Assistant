@@ -122,9 +122,7 @@ export function PageNavigation(props: React.PropsWithChildren) {
 }
 
 export function PageDescription(props: React.PropsWithChildren) {
-  return (
-    <p className={'text-muted-foreground text-sm'}>{props.children}</p>
-  );
+  return <p className={'text-muted-foreground text-sm'}>{props.children}</p>;
 }
 
 export function PageTitle(props: React.PropsWithChildren) {

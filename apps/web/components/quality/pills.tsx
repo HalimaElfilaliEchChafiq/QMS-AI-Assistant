@@ -2,24 +2,42 @@ import { cn } from '@kit/ui/utils';
 
 type Level = 'low' | 'medium' | 'high';
 
-const LEVEL_LABEL: Record<Level, string> = { low: 'Low', medium: 'Medium', high: 'High' };
+const LEVEL_LABEL: Record<Level, string> = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+};
 
 /**
  * Criticality of a document or clearance of a person. A classification, not a
  * judgement: neutral colours, with three filled bars so the level reads at a glance
  * without using the AP or status colours (docs/DESIGN.md, "Colour").
  */
-export function LevelPill({ level, className, suffix }: { level: Level; className?: string; suffix?: string }) {
+export function LevelPill({
+  level,
+  className,
+  suffix,
+}: {
+  level: Level;
+  className?: string;
+  suffix?: string;
+}) {
   const filled = level === 'low' ? 1 : level === 'medium' ? 2 : 3;
   return (
     <span
-      className={cn('bg-muted text-foreground inline-flex h-5 items-center gap-1.5 rounded-sm px-1.5 text-xs font-medium', className)}
+      className={cn(
+        'bg-muted text-foreground inline-flex h-5 items-center gap-1.5 rounded-sm px-1.5 text-xs font-medium',
+        className,
+      )}
     >
       <span className="flex items-end gap-px" aria-hidden>
         {[1, 2, 3].map((bar) => (
           <span
             key={bar}
-            className={cn('w-0.5 rounded-full', bar <= filled ? 'bg-foreground' : 'bg-border')}
+            className={cn(
+              'w-0.5 rounded-full',
+              bar <= filled ? 'bg-foreground' : 'bg-border',
+            )}
             style={{ height: `${4 + bar * 2}px` }}
           />
         ))}
@@ -31,9 +49,17 @@ export function LevelPill({ level, className, suffix }: { level: Level; classNam
 }
 
 /** A plain neutral tag (role, document type, source). */
-export function Tag({ children, className }: React.PropsWithChildren<{ className?: string }>) {
+export function Tag({
+  children,
+  className,
+}: React.PropsWithChildren<{ className?: string }>) {
   return (
-    <span className={cn('bg-muted text-muted-foreground inline-flex h-5 items-center rounded-sm px-1.5 text-xs font-medium', className)}>
+    <span
+      className={cn(
+        'bg-muted text-muted-foreground inline-flex h-5 items-center rounded-sm px-1.5 text-xs font-medium',
+        className,
+      )}
+    >
       {children}
     </span>
   );
@@ -50,9 +76,19 @@ const TONE: Record<StatusTone, string> = {
 };
 
 /** Workflow status: the only other place colour is spent besides Action Priority. */
-export function StatusPill({ tone, children, className }: React.PropsWithChildren<{ tone: StatusTone; className?: string }>) {
+export function StatusPill({
+  tone,
+  children,
+  className,
+}: React.PropsWithChildren<{ tone: StatusTone; className?: string }>) {
   return (
-    <span className={cn('inline-flex h-5 items-center rounded-sm px-1.5 text-xs font-medium whitespace-nowrap', TONE[tone], className)}>
+    <span
+      className={cn(
+        'inline-flex h-5 items-center rounded-sm px-1.5 text-xs font-medium whitespace-nowrap',
+        TONE[tone],
+        className,
+      )}
+    >
       {children}
     </span>
   );

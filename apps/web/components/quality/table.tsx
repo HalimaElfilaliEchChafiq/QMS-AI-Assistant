@@ -6,7 +6,11 @@ import { cn } from '@kit/ui/utils';
  * The one table style of the work screens (docs/DESIGN.md, "Density"):
  * 12 px caption headers, 32 px rows (py-1.5 on 14 px text), row borders only.
  */
-export function DataTable({ className, children, ...props }: React.ComponentPropsWithoutRef<'table'>) {
+export function DataTable({
+  className,
+  children,
+  ...props
+}: React.ComponentPropsWithoutRef<'table'>) {
   return (
     <div className="overflow-x-auto">
       <table className={cn('w-full text-sm', className)} {...props}>
@@ -19,14 +23,20 @@ export function DataTable({ className, children, ...props }: React.ComponentProp
 export function HeadRow({ children }: React.PropsWithChildren) {
   return (
     <thead>
-      <tr className="text-muted-foreground border-b text-left text-xs">{children}</tr>
+      <tr className="text-muted-foreground border-b text-left text-xs">
+        {children}
+      </tr>
     </thead>
   );
 }
 
 type Align = 'left' | 'right' | 'center';
 
-const ALIGN: Record<Align, string> = { left: 'text-left', right: 'text-right', center: 'text-center' };
+const ALIGN: Record<Align, string> = {
+  left: 'text-left',
+  right: 'text-right',
+  center: 'text-center',
+};
 
 export function Th({
   align = 'left',
@@ -35,7 +45,15 @@ export function Th({
   ...props
 }: React.ComponentPropsWithoutRef<'th'> & { align?: Align }) {
   return (
-    <th scope="col" className={cn('relative px-3 py-2 font-medium first:pl-4 last:pr-4', ALIGN[align], className)} {...props}>
+    <th
+      scope="col"
+      className={cn(
+        'relative px-3 py-2 font-medium first:pl-4 last:pr-4',
+        ALIGN[align],
+        className,
+      )}
+      {...props}
+    >
       {children}
     </th>
   );
@@ -57,12 +75,27 @@ export function SortTh({
   align?: Align;
   className?: string;
 }) {
-  const Icon = direction === 'asc' ? ArrowUp : direction === 'desc' ? ArrowDown : ArrowUpDown;
+  const Icon =
+    direction === 'asc'
+      ? ArrowUp
+      : direction === 'desc'
+        ? ArrowDown
+        : ArrowUpDown;
   return (
     <th
       scope="col"
-      aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : 'none'}
-      className={cn('relative px-3 py-2 font-medium first:pl-4 last:pr-4', ALIGN[align], className)}
+      aria-sort={
+        direction === 'asc'
+          ? 'ascending'
+          : direction === 'desc'
+            ? 'descending'
+            : 'none'
+      }
+      className={cn(
+        'relative px-3 py-2 font-medium first:pl-4 last:pr-4',
+        ALIGN[align],
+        className,
+      )}
     >
       <button
         type="button"
@@ -74,15 +107,25 @@ export function SortTh({
         )}
       >
         {label}
-        <Icon className={cn('h-3 w-3', direction ? null : 'opacity-40')} aria-hidden />
+        <Icon
+          className={cn('h-3 w-3', direction ? null : 'opacity-40')}
+          aria-hidden
+        />
       </button>
     </th>
   );
 }
 
-export function Tr({ className, children, ...props }: React.ComponentPropsWithoutRef<'tr'>) {
+export function Tr({
+  className,
+  children,
+  ...props
+}: React.ComponentPropsWithoutRef<'tr'>) {
   return (
-    <tr className={cn('hover:bg-muted/40 border-b last:border-b-0', className)} {...props}>
+    <tr
+      className={cn('hover:bg-muted/40 border-b last:border-b-0', className)}
+      {...props}
+    >
       {children}
     </tr>
   );
@@ -95,14 +138,24 @@ export function Td({
   ...props
 }: React.ComponentPropsWithoutRef<'td'> & { align?: Align }) {
   return (
-    <td className={cn('px-3 py-1.5 align-middle first:pl-4 last:pr-4', ALIGN[align], className)} {...props}>
+    <td
+      className={cn(
+        'px-3 py-1.5 align-middle first:pl-4 last:pr-4',
+        ALIGN[align],
+        className,
+      )}
+      {...props}
+    >
       {children}
     </td>
   );
 }
 
 /** A full-width row for loading skeletons and empty states. */
-export function SpanRow({ colSpan, children }: React.PropsWithChildren<{ colSpan: number }>) {
+export function SpanRow({
+  colSpan,
+  children,
+}: React.PropsWithChildren<{ colSpan: number }>) {
   return (
     <tr>
       <td colSpan={colSpan} className="px-4 py-3">

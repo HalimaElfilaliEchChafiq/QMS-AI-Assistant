@@ -12,23 +12,35 @@ import { EightDReportSchema } from '@kit/quality/eight-d';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
-import { newEightDSchema } from '~/lib/eight-d-forms';
-
 import { recordAudit } from '~/lib/audit-trail';
+import { newEightDSchema } from '~/lib/eight-d-forms';
 
 export async function POST(request: NextRequest) {
   const supabase = getSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!user)
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const parsed = newEightDSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request.' }, { status: 400 });
-  const { reference, complaintRef, title, customer, part, receivedOn } = parsed.data;
+  const parsed = newEightDSchema.safeParse(
+    await request.json().catch(() => null),
+  );
+  if (!parsed.success)
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? 'Invalid request.' },
+      { status: 400 },
+    );
+  const { reference, complaintRef, title, customer, part, receivedOn } =
+    parsed.data;
 
   const report = EightDReportSchema.parse({
-    complaint: { reference: complaintRef ?? reference, customer, part, receivedOn },
+    complaint: {
+      reference: complaintRef ?? reference,
+      customer,
+      part,
+      receivedOn,
+    },
     d1Team: {},
     d2Problem: { what: title },
     d7Prevention: {},
@@ -36,13 +48,32 @@ export async function POST(request: NextRequest) {
   });
   const { data, error } = await getSupabaseServerAdminClient()
     .from('eight_d_reports')
-    .insert({ created_by: user.id, reference, title, customer, part, received_on: receivedOn, report })
+    .insert({
+      created_by: user.id,
+      reference,
+      title,
+      customer,
+      part,
+      received_on: receivedOn,
+      report,
+    })
     .select('id')
     .single();
   if (error) {
     const duplicate = error.code === '23505';
-    return NextResponse.json({ error: duplicate ? `An 8D report ${reference} already exists.` : 'The report could not be created.' }, { status: duplicate ? 409 : 500 });
+    return NextResponse.json(
+      {
+        error: duplicate
+          ? `An 8D report ${reference} already exists.`
+          : 'The report could not be created.',
+      },
+      { status: duplicate ? 409 : 500 },
+    );
   }
-  await recordAudit({ userId: user.id, action: 'eight_d_create', summary: `Opened 8D ${reference}: ${title}` });
+  await recordAudit({
+    userId: user.id,
+    action: 'eight_d_create',
+    summary: `Opened 8D ${reference}: ${title}`,
+  });
   return NextResponse.json({ id: data.id }, { status: 201 });
 }

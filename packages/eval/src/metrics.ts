@@ -16,18 +16,30 @@ export interface RetrievedChunk {
 export const RECALL_KS = [1, 3, 5, 10] as const;
 export const MRR_CUTOFF = 10;
 
-export function isRelevantChunk(question: GoldQuestion, chunk: RetrievedChunk): boolean {
+export function isRelevantChunk(
+  question: GoldQuestion,
+  chunk: RetrievedChunk,
+): boolean {
   const content = normalizeText(chunk.content);
-  return question.evidence.some((ev) => ev.doc === chunk.docId && content.includes(normalizeText(ev.text)));
+  return question.evidence.some(
+    (ev) => ev.doc === chunk.docId && content.includes(normalizeText(ev.text)),
+  );
 }
 
-export function isRelevantDocument(question: GoldQuestion, chunk: RetrievedChunk): boolean {
+export function isRelevantDocument(
+  question: GoldQuestion,
+  chunk: RetrievedChunk,
+): boolean {
   return question.evidence.some((ev) => ev.doc === chunk.docId);
 }
 
 type Judge = (question: GoldQuestion, chunk: RetrievedChunk) => boolean;
 
-function rankOf(question: GoldQuestion, ranked: RetrievedChunk[], judge: Judge): number | null {
+function rankOf(
+  question: GoldQuestion,
+  ranked: RetrievedChunk[],
+  judge: Judge,
+): number | null {
   const index = ranked.findIndex((c) => judge(question, c));
   return index < 0 ? null : index + 1;
 }
@@ -39,7 +51,11 @@ function rankOf(question: GoldQuestion, ranked: RetrievedChunk[], judge: Judge):
  * ranks), so a two-document question is found in the top k only when both
  * documents are.
  */
-export function firstRelevantRank(question: GoldQuestion, ranked: RetrievedChunk[], judge: Judge = isRelevantChunk): number | null {
+export function firstRelevantRank(
+  question: GoldQuestion,
+  ranked: RetrievedChunk[],
+  judge: Judge = isRelevantChunk,
+): number | null {
   if (question.match !== 'all') return rankOf(question, ranked, judge);
   let last = 0;
   for (const ev of question.evidence) {
@@ -51,17 +67,24 @@ export function firstRelevantRank(question: GoldQuestion, ranked: RetrievedChunk
 }
 
 /** True when the passages hold the question's evidence: one passage for match 'any', every one for 'all'. */
-export function evidenceCovered(question: GoldQuestion, passages: RetrievedChunk[]): boolean {
+export function evidenceCovered(
+  question: GoldQuestion,
+  passages: RetrievedChunk[],
+): boolean {
   return firstRelevantRank(question, passages) !== null;
 }
 
 /** Hit-rate style recall@k: 1 when a relevant result is in the top k, else 0. */
 export function hitAtK(rank: number | null, k: number): number {
-  if (!Number.isInteger(k) || k < 1) throw new RangeError(`k must be a positive integer, got ${k}`);
+  if (!Number.isInteger(k) || k < 1)
+    throw new RangeError(`k must be a positive integer, got ${k}`);
   return rank !== null && rank <= k ? 1 : 0;
 }
 
-export function reciprocalRank(rank: number | null, cutoff: number = MRR_CUTOFF): number {
+export function reciprocalRank(
+  rank: number | null,
+  cutoff: number = MRR_CUTOFF,
+): number {
   return rank !== null && rank <= cutoff ? 1 / rank : 0;
 }
 
@@ -73,7 +96,10 @@ export const NDCG_CUTOFF = 10;
  * DCG = 1 / log2(rank + 1) and the ideal DCG is 1. With several relevant
  * passages per question this is a lower bound of graded nDCG.
  */
-export function ndcgFirstRelevant(rank: number | null, cutoff: number = NDCG_CUTOFF): number {
+export function ndcgFirstRelevant(
+  rank: number | null,
+  cutoff: number = NDCG_CUTOFF,
+): number {
   return rank !== null && rank <= cutoff ? 1 / Math.log2(rank + 1) : 0;
 }
 
@@ -104,18 +130,30 @@ export const BOOTSTRAP_RESAMPLES = 2000;
 export const BOOTSTRAP_SEED = 20261221;
 
 /** Percentile bootstrap 95 % interval of the mean. */
-export function bootstrapMean(values: number[], resamples = BOOTSTRAP_RESAMPLES, seed = BOOTSTRAP_SEED): Interval {
+export function bootstrapMean(
+  values: number[],
+  resamples = BOOTSTRAP_RESAMPLES,
+  seed = BOOTSTRAP_SEED,
+): Interval {
   const m = mean(values);
-  if (values.length === 0) return { mean: m, low: Number.NaN, high: Number.NaN };
+  if (values.length === 0)
+    return { mean: m, low: Number.NaN, high: Number.NaN };
   const rand = mulberry32(seed);
   const means: number[] = [];
   for (let r = 0; r < resamples; r++) {
     let sum = 0;
-    for (let i = 0; i < values.length; i++) sum += values[Math.floor(rand() * values.length)]!;
+    for (let i = 0; i < values.length; i++)
+      sum += values[Math.floor(rand() * values.length)]!;
     means.push(sum / values.length);
   }
   means.sort((a, b) => a - b);
-  const at = (p: number) => means[Math.min(means.length - 1, Math.max(0, Math.round(p * (means.length - 1))))]!;
+  const at = (p: number) =>
+    means[
+      Math.min(
+        means.length - 1,
+        Math.max(0, Math.round(p * (means.length - 1))),
+      )
+    ]!;
   return { mean: m, low: at(0.025), high: at(0.975) };
 }
 
@@ -136,7 +174,8 @@ export interface RetrievalSummary {
 
 export function summarize(outcomes: QuestionOutcome[]): RetrievalSummary {
   const recall: Record<string, Interval> = {};
-  for (const k of RECALL_KS) recall[`@${k}`] = bootstrapMean(outcomes.map((o) => hitAtK(o.rank, k)));
+  for (const k of RECALL_KS)
+    recall[`@${k}`] = bootstrapMean(outcomes.map((o) => hitAtK(o.rank, k)));
   return {
     questions: outcomes.length,
     recall,
@@ -167,9 +206,15 @@ export interface PairedDifference extends Interval {
  * difference between two models on the same questions rather than the
  * spread of each model's own score.
  */
-export function pairedDifference(a: QuestionOutcome[], b: QuestionOutcome[], metric: OutcomeMetric): PairedDifference {
+export function pairedDifference(
+  a: QuestionOutcome[],
+  b: QuestionOutcome[],
+  metric: OutcomeMetric,
+): PairedDifference {
   const byId = new Map(b.map((o) => [o.id, o]));
-  const diffs = a.filter((o) => byId.has(o.id)).map((o) => metric(o) - metric(byId.get(o.id)!));
+  const diffs = a
+    .filter((o) => byId.has(o.id))
+    .map((o) => metric(o) - metric(byId.get(o.id)!));
   const interval = bootstrapMean(diffs);
   return {
     ...interval,

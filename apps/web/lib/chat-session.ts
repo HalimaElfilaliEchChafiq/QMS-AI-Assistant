@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+
 import { z } from 'zod';
 
 import type { Database } from './database.types';
@@ -12,7 +13,11 @@ const SessionId = z.string().uuid();
  * user_id filter must both agree. Returns false for a malformed, unknown or
  * foreign id.
  */
-export async function ownsChatSession(userClient: SupabaseClient<Database>, userId: string, sessionId: unknown): Promise<boolean> {
+export async function ownsChatSession(
+  userClient: SupabaseClient<Database>,
+  userId: string,
+  sessionId: unknown,
+): Promise<boolean> {
   const parsed = SessionId.safeParse(sessionId);
   if (!parsed.success) return false;
   const { data, error } = await userClient

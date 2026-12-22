@@ -1,17 +1,35 @@
 import { describe, expect, it } from 'vitest';
 
-import { groupByDay, linkedRecords, parseRecordLabel } from '~/lib/insight-records';
+import {
+  groupByDay,
+  linkedRecords,
+  parseRecordLabel,
+} from '~/lib/insight-records';
 
 describe('parseRecordLabel', () => {
   it('recognises the three labels buildEvidence writes', () => {
-    expect(parseRecordLabel('8D-2026-017')).toEqual({ kind: '8D', text: '8D-2026-017' });
-    expect(parseRecordLabel('8D CC-2026-014')).toEqual({ kind: '8D', text: 'CC-2026-014' });
-    expect(parseRecordLabel('Action: Train new operators')).toEqual({ kind: 'Action', text: 'Train new operators' });
-    expect(parseRecordLabel('PFMEA HSG-100 housing line, OP 20 Boring')).toEqual({ kind: 'PFMEA', text: 'HSG-100 housing line, OP 20 Boring' });
+    expect(parseRecordLabel('8D-2026-017')).toEqual({
+      kind: '8D',
+      text: '8D-2026-017',
+    });
+    expect(parseRecordLabel('8D CC-2026-014')).toEqual({
+      kind: '8D',
+      text: 'CC-2026-014',
+    });
+    expect(parseRecordLabel('Action: Train new operators')).toEqual({
+      kind: 'Action',
+      text: 'Train new operators',
+    });
+    expect(
+      parseRecordLabel('PFMEA HSG-100 housing line, OP 20 Boring'),
+    ).toEqual({ kind: 'PFMEA', text: 'HSG-100 housing line, OP 20 Boring' });
   });
 
   it('keeps an unknown label whole', () => {
-    expect(parseRecordLabel('Audit finding 3')).toEqual({ kind: null, text: 'Audit finding 3' });
+    expect(parseRecordLabel('Audit finding 3')).toEqual({
+      kind: null,
+      text: 'Audit finding 3',
+    });
   });
 });
 
@@ -26,14 +44,17 @@ describe('linkedRecords', () => {
 
 describe('groupByDay', () => {
   it('starts a new group when the local day changes and keeps undated items apart', () => {
-    const at = (y: number, m: number, d: number, h: number) => new Date(y, m - 1, d, h).toISOString();
+    const at = (y: number, m: number, d: number, h: number) =>
+      new Date(y, m - 1, d, h).toISOString();
     const items = [
       { id: 1, created_at: at(2026, 12, 22, 15) },
       { id: 2, created_at: at(2026, 12, 22, 9) },
       { id: 3, created_at: at(2026, 12, 20, 9) },
       { id: 4, created_at: null },
     ];
-    expect(groupByDay(items).map((g) => [g.day, g.items.map((i) => i.id)])).toEqual([
+    expect(
+      groupByDay(items).map((g) => [g.day, g.items.map((i) => i.id)]),
+    ).toEqual([
       ['2026-12-22', [1, 2]],
       ['2026-12-20', [3]],
       [null, [4]],

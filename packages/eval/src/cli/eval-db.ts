@@ -7,7 +7,14 @@
  * eval schema always matches the app's.
  */
 import { execSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 import { EVAL_PROJECT_ID, evalWorkdir, toEvalConfig } from '../eval-stack';
@@ -21,11 +28,15 @@ function syncProject(): string {
   const workdir = evalWorkdir(REPO_ROOT);
   const target = join(workdir, 'supabase');
   mkdirSync(target, { recursive: true });
-  writeFileSync(join(target, 'config.toml'), toEvalConfig(readFileSync(join(source, 'config.toml'), 'utf8')));
+  writeFileSync(
+    join(target, 'config.toml'),
+    toEvalConfig(readFileSync(join(source, 'config.toml'), 'utf8')),
+  );
   // Replace, never merge: a migration deleted at the root must not survive here.
   for (const dir of ['migrations', 'tests']) {
     rmSync(join(target, dir), { recursive: true, force: true });
-    if (existsSync(join(source, dir))) cpSync(join(source, dir), join(target, dir), { recursive: true });
+    if (existsSync(join(source, dir)))
+      cpSync(join(source, dir), join(target, dir), { recursive: true });
   }
   const seed = join(source, 'seed.sql');
   if (existsSync(seed)) cpSync(seed, join(target, 'seed.sql'));
@@ -33,7 +44,10 @@ function syncProject(): string {
 }
 
 function supabase(workdir: string, args: string[]): void {
-  execSync(supabaseCommand(workdir, args), { cwd: REPO_ROOT, stdio: 'inherit' });
+  execSync(supabaseCommand(workdir, args), {
+    cwd: REPO_ROOT,
+    stdio: 'inherit',
+  });
 }
 
 function main(): void {
@@ -42,10 +56,15 @@ function main(): void {
     process.stderr.write(`Usage: pnpm eval:db <${COMMANDS.join('|')}>\n`);
     process.exit(2);
   }
-  const workdir = command === 'start' || command === 'reset' ? syncProject() : evalWorkdir(REPO_ROOT);
+  const workdir =
+    command === 'start' || command === 'reset'
+      ? syncProject()
+      : evalWorkdir(REPO_ROOT);
   if (command === 'start') {
     supabase(workdir, ['start']);
-    process.stdout.write(`Eval stack "${EVAL_PROJECT_ID}" is up. The evaluation CLIs find it on their own.\n`);
+    process.stdout.write(
+      `Eval stack "${EVAL_PROJECT_ID}" is up. The evaluation CLIs find it on their own.\n`,
+    );
   } else if (command === 'reset') {
     supabase(workdir, ['db', 'reset']);
   } else {

@@ -11,20 +11,33 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { createLLMProvider } from '@kit/llm/client';
-import { ProviderConfigError, ProviderHttpError, ProviderNetworkError } from '@kit/llm/providers';
-import { MIN_EVIDENCE_PER_INSIGHT, buildEvidence, draftInsights } from '@kit/quality/insights';
+import {
+  ProviderConfigError,
+  ProviderHttpError,
+  ProviderNetworkError,
+} from '@kit/llm/providers';
+import {
+  MIN_EVIDENCE_PER_INSIGHT,
+  buildEvidence,
+  draftInsights,
+} from '@kit/quality/insights';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 
 import { recordAudit } from '~/lib/audit-trail';
-import { AdminAuthError, verifyAdminForApi } from '~/lib/server/verify-admin-api';
+import {
+  AdminAuthError,
+  verifyAdminForApi,
+} from '~/lib/server/verify-admin-api';
 
 const RECENT_8D = 25;
 const OPEN_ACTIONS = 25;
 const RECENT_PFMEA = 10;
 
 function authError(error: unknown) {
-  return error instanceof AdminAuthError ? NextResponse.json({ error: error.message }, { status: error.status }) : null;
+  return error instanceof AdminAuthError
+    ? NextResponse.json({ error: error.message }, { status: error.status })
+    : null;
 }
 
 export async function POST() {
@@ -34,21 +47,36 @@ export async function POST() {
     const db = getSupabaseServerAdminClient();
 
     const [eightD, actions, pfmea] = await Promise.all([
-      db.from('eight_d_reports').select('reference, title, part, report').order('received_on', { ascending: false }).limit(RECENT_8D),
+      db
+        .from('eight_d_reports')
+        .select('reference, title, part, report')
+        .order('received_on', { ascending: false })
+        .limit(RECENT_8D),
       db
         .from('quality_actions')
         .select('title, process, source, source_ref, action_priority, due_date')
         .neq('status', 'done')
         .order('due_date', { ascending: true })
         .limit(OPEN_ACTIONS),
-      db.from('pfmea_reports').select('process, product, rows').order('created_at', { ascending: false }).limit(RECENT_PFMEA),
+      db
+        .from('pfmea_reports')
+        .select('process, product, rows')
+        .order('created_at', { ascending: false })
+        .limit(RECENT_PFMEA),
     ]);
     const readError = eightD.error ?? actions.error ?? pfmea.error;
     if (readError) throw readError;
 
     const evidence = buildEvidence({
       eightD: eightD.data ?? [],
-      actions: (actions.data ?? []).map((a) => ({ title: a.title, process: a.process, source: a.source, sourceRef: a.source_ref, actionPriority: a.action_priority, dueDate: a.due_date })),
+      actions: (actions.data ?? []).map((a) => ({
+        title: a.title,
+        process: a.process,
+        source: a.source,
+        sourceRef: a.source_ref,
+        actionPriority: a.action_priority,
+        dueDate: a.due_date,
+      })),
       pfmea: pfmea.data ?? [],
     });
     const scope = {
@@ -57,7 +85,14 @@ export async function POST() {
       pfmeaRows: evidence.filter((e) => e.kind === 'pfmea').length,
     };
     if (evidence.length < MIN_EVIDENCE_PER_INSIGHT) {
-      return NextResponse.json({ error: 'Not enough records yet: add 8D reports, actions or a PFMEA with High-priority rows first.', scope }, { status: 422 });
+      return NextResponse.json(
+        {
+          error:
+            'Not enough records yet: add 8D reports, actions or a PFMEA with High-priority rows first.',
+          scope,
+        },
+        { status: 422 },
+      );
     }
 
     const result = await draftInsights(await createLLMProvider(), evidence);
@@ -65,8 +100,17 @@ export async function POST() {
     if (result.insights.length > 0) {
       const { data, error } = await db
         .from('continuous_improvement_insights')
-        .insert(result.insights.map((i) => ({ theme: i.theme, recurring_finding: i.finding, recommendation: i.recommendation, linked_documents: i.linked })))
-        .select('id, theme, recurring_finding, linked_documents, recommendation, created_at');
+        .insert(
+          result.insights.map((i) => ({
+            theme: i.theme,
+            recurring_finding: i.finding,
+            recommendation: i.recommendation,
+            linked_documents: i.linked,
+          })),
+        )
+        .select(
+          'id, theme, recurring_finding, linked_documents, recommendation, created_at',
+        );
       if (error) throw error;
       saved = data ?? [];
     }
@@ -76,15 +120,29 @@ export async function POST() {
       action: 'insights_generation',
       summary: `Drafted ${result.insights.length} insights from ${evidence.length} records${result.dropped ? `, ${result.dropped} unsupported themes dropped` : ''}`,
     });
-    return NextResponse.json({ insights: saved, scope, dropped: result.dropped });
+    return NextResponse.json({
+      insights: saved,
+      scope,
+      dropped: result.dropped,
+    });
   } catch (error) {
     const denied = authError(error);
     if (denied) return denied;
-    if (error instanceof ProviderConfigError || error instanceof ProviderHttpError || error instanceof ProviderNetworkError) {
-      return NextResponse.json({ error: `The language model could not be reached: ${error.message}` }, { status: 502 });
+    if (
+      error instanceof ProviderConfigError ||
+      error instanceof ProviderHttpError ||
+      error instanceof ProviderNetworkError
+    ) {
+      return NextResponse.json(
+        { error: `The language model could not be reached: ${error.message}` },
+        { status: 502 },
+      );
     }
     logger.error({ err: error }, 'Insight drafting failed');
-    return NextResponse.json({ error: 'Insights could not be drafted' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Insights could not be drafted' },
+      { status: 500 },
+    );
   }
 }
 
@@ -94,7 +152,9 @@ export async function GET() {
     await verifyAdminForApi();
     const { data, error } = await getSupabaseServerAdminClient()
       .from('continuous_improvement_insights')
-      .select('id, theme, recurring_finding, linked_documents, recommendation, created_at')
+      .select(
+        'id, theme, recurring_finding, linked_documents, recommendation, created_at',
+      )
       .order('created_at', { ascending: false });
     if (error) throw error;
     return NextResponse.json({ insights: data });
@@ -102,7 +162,10 @@ export async function GET() {
     const denied = authError(error);
     if (denied) return denied;
     logger.error({ err: error }, 'Could not list insights');
-    return NextResponse.json({ error: 'Insights could not be loaded' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Insights could not be loaded' },
+      { status: 500 },
+    );
   }
 }
 
@@ -110,8 +173,15 @@ export async function DELETE(request: NextRequest) {
   const logger = await getLogger();
   try {
     const user = await verifyAdminForApi();
-    const id = z.string().uuid().safeParse(request.nextUrl.searchParams.get('id'));
-    if (!id.success) return NextResponse.json({ error: 'A valid insight id is required' }, { status: 400 });
+    const id = z
+      .string()
+      .uuid()
+      .safeParse(request.nextUrl.searchParams.get('id'));
+    if (!id.success)
+      return NextResponse.json(
+        { error: 'A valid insight id is required' },
+        { status: 400 },
+      );
 
     const { data, error } = await getSupabaseServerAdminClient()
       .from('continuous_improvement_insights')
@@ -120,14 +190,22 @@ export async function DELETE(request: NextRequest) {
       .select('recurring_finding')
       .maybeSingle();
     if (error) throw error;
-    if (!data) return NextResponse.json({ error: 'Insight not found' }, { status: 404 });
+    if (!data)
+      return NextResponse.json({ error: 'Insight not found' }, { status: 404 });
 
-    await recordAudit({ userId: user.id, action: 'insight_deleted', summary: `Deleted insight: ${data.recurring_finding}` });
+    await recordAudit({
+      userId: user.id,
+      action: 'insight_deleted',
+      summary: `Deleted insight: ${data.recurring_finding}`,
+    });
     return NextResponse.json({ success: true });
   } catch (error) {
     const denied = authError(error);
     if (denied) return denied;
     logger.error({ err: error }, 'Could not delete an insight');
-    return NextResponse.json({ error: 'The insight could not be deleted' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'The insight could not be deleted' },
+      { status: 500 },
+    );
   }
 }

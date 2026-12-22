@@ -3,13 +3,30 @@
  * Month names are fixed three-letter English abbreviations (never the locale's
  * "Sept"), and dates never depend on the browser's locale.
  */
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+const MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** "8 Jan 2027" for an ISO date (the time part, if any, is ignored). */
 export function formatDate(iso: string): string {
-  const [year, month, day] = iso.slice(0, 10).split('-').map(Number) as [number, number, number];
+  const [year, month, day] = iso.slice(0, 10).split('-').map(Number) as [
+    number,
+    number,
+    number,
+  ];
   return `${day} ${MONTHS[month - 1]} ${year}`;
 }
 

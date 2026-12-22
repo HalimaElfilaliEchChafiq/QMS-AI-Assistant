@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useId, useState } from 'react';
 
+import {
+  ALLOWED_LOCAL_LLM_HOSTS,
+  ALLOWED_LOCAL_LLM_PORTS,
+} from '@kit/llm/url-allowlist';
 import { Button } from '@kit/ui/button';
 import { Input } from '@kit/ui/input';
 import { PageBody, PageHeader } from '@kit/ui/page';
 import { Skeleton } from '@kit/ui/skeleton';
 import { cn } from '@kit/ui/utils';
-
-import { ALLOWED_LOCAL_LLM_HOSTS, ALLOWED_LOCAL_LLM_PORTS } from '@kit/llm/url-allowlist';
 
 import { StatusPill, humanise } from '~/components/quality/pills';
 import { type LlmConfigInput, llmConfigSchema } from '~/lib/llm-config.schema';
@@ -22,18 +24,37 @@ const DEFAULT_CONFIG: LlmConfigInput = {
 };
 
 type CloudKeys = Record<LlmConfigInput['cloud_provider'], boolean>;
-const NO_KEYS: CloudKeys = { openai: false, openai_compatible: false, anthropic: false };
+const NO_KEYS: CloudKeys = {
+  openai: false,
+  openai_compatible: false,
+  anthropic: false,
+};
 
 /** The server variables each vendor needs; keys are never entered in the browser. */
 const KEY_HELP: Record<LlmConfigInput['cloud_provider'], string> = {
   openai: 'Set OPENAI_API_KEY in the server environment.',
-  openai_compatible: 'Set LLM_BASE_URL and LLM_API_KEY in the server environment.',
+  openai_compatible:
+    'Set LLM_BASE_URL and LLM_API_KEY in the server environment.',
   anthropic: 'Set ANTHROPIC_API_KEY in the server environment.',
 };
 
-const MODES: { value: LlmConfigInput['deployment_mode']; label: string; description: string }[] = [
-  { value: 'local', label: 'Local', description: 'Ollama on this machine. Documents and questions never leave it.' },
-  { value: 'cloud', label: 'Cloud', description: 'A hosted provider. Passages sent as context leave the machine.' },
+const MODES: {
+  value: LlmConfigInput['deployment_mode'];
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: 'local',
+    label: 'Local',
+    description:
+      'Ollama on this machine. Documents and questions never leave it.',
+  },
+  {
+    value: 'cloud',
+    label: 'Cloud',
+    description:
+      'A hosted provider. Passages sent as context leave the machine.',
+  },
 ];
 
 interface InstalledModel {
@@ -44,18 +65,40 @@ interface InstalledModel {
 }
 
 interface EmbeddingRegistry {
-  models: { id: string; provider: string; model: string; dimension: number; is_active: boolean }[];
-  jobs: { id: number; target_model_id: string; status: string; total_chunks: number | null; done_chunks: number | null; error: string | null; updated_at: string }[];
+  models: {
+    id: string;
+    provider: string;
+    model: string;
+    dimension: number;
+    is_active: boolean;
+  }[];
+  jobs: {
+    id: number;
+    target_model_id: string;
+    status: string;
+    total_chunks: number | null;
+    done_chunks: number | null;
+    error: string | null;
+    updated_at: string;
+  }[];
   chunks: { total: number; onActiveModel: number };
 }
 
-type Connection = { kind: 'idle' } | { kind: 'checking' } | { kind: 'ok'; model: string; latencyMs: number } | { kind: 'error'; message: string };
+type Connection =
+  | { kind: 'idle' }
+  | { kind: 'checking' }
+  | { kind: 'ok'; model: string; latencyMs: number }
+  | { kind: 'error'; message: string };
 
 const GIB = 1024 ** 3;
 
-function pickSettings(row: Partial<Record<keyof LlmConfigInput, unknown>>): Partial<LlmConfigInput> {
+function pickSettings(
+  row: Partial<Record<keyof LlmConfigInput, unknown>>,
+): Partial<LlmConfigInput> {
   const keys = Object.keys(llmConfigSchema.shape) as (keyof LlmConfigInput)[];
-  return Object.fromEntries(keys.filter((k) => row[k] != null).map((k) => [k, row[k]])) as Partial<LlmConfigInput>;
+  return Object.fromEntries(
+    keys.filter((k) => row[k] != null).map((k) => [k, row[k]]),
+  ) as Partial<LlmConfigInput>;
 }
 
 async function readError(res: Response): Promise<string> {
@@ -64,7 +107,11 @@ async function readError(res: Response): Promise<string> {
 }
 
 function modelLabel(m: InstalledModel): string {
-  const facts = [m.parameters, m.quantization, m.sizeBytes ? `${(m.sizeBytes / GIB).toFixed(1)} GB` : null].filter(Boolean);
+  const facts = [
+    m.parameters,
+    m.quantization,
+    m.sizeBytes ? `${(m.sizeBytes / GIB).toFixed(1)} GB` : null,
+  ].filter(Boolean);
   return facts.length ? `${m.name} (${facts.join(', ')})` : m.name;
 }
 
@@ -73,7 +120,10 @@ function EmbeddingPanel() {
   const [error, setError] = useState<string | null>(null);
   const [target, setTarget] = useState('');
   const [running, setRunning] = useState(false);
-  const [runStatus, setRunStatus] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
+  const [runStatus, setRunStatus] = useState<{
+    kind: 'success' | 'error';
+    message: string;
+  } | null>(null);
   const targetId = useId();
 
   const refresh = useCallback(async () => {
@@ -83,7 +133,11 @@ function EmbeddingPanel() {
       setRegistry((await res.json()) as EmbeddingRegistry);
       setError(null);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'The embedding registry could not be read.');
+      setError(
+        e instanceof Error
+          ? e.message
+          : 'The embedding registry could not be read.',
+      );
     }
   }, []);
 
@@ -100,9 +154,16 @@ function EmbeddingPanel() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(targetModelId ? { targetModelId } : {}),
       });
-      setRunStatus(res.ok ? { kind: 'success', message: 'Re-index finished.' } : { kind: 'error', message: await readError(res) });
+      setRunStatus(
+        res.ok
+          ? { kind: 'success', message: 'Re-index finished.' }
+          : { kind: 'error', message: await readError(res) },
+      );
     } catch {
-      setRunStatus({ kind: 'error', message: 'The server could not be reached.' });
+      setRunStatus({
+        kind: 'error',
+        message: 'The server could not be reached.',
+      });
     } finally {
       setRunning(false);
       setTarget('');
@@ -112,24 +173,42 @@ function EmbeddingPanel() {
 
   const active = registry?.models.find((m) => m.is_active);
   const others = registry?.models.filter((m) => !m.is_active) ?? [];
-  const openJob = registry?.jobs.find((j) => j.status !== 'done' && j.status !== 'failed');
-  const consistent = registry ? registry.chunks.total === registry.chunks.onActiveModel : false;
+  const openJob = registry?.jobs.find(
+    (j) => j.status !== 'done' && j.status !== 'failed',
+  );
+  const consistent = registry
+    ? registry.chunks.total === registry.chunks.onActiveModel
+    : false;
 
   return (
-    <aside className="bg-surface self-start rounded-md border" aria-labelledby="embedding-title">
+    <aside
+      className="bg-surface self-start rounded-md border"
+      aria-labelledby="embedding-title"
+    >
       <header className="flex items-start justify-between gap-3 border-b px-4 py-3">
         <div>
           <h2 id="embedding-title" className="text-sm font-semibold">
             Embedding model
           </h2>
-          <p className="text-muted-foreground text-xs">Questions are always embedded with the model that built the index.</p>
+          <p className="text-muted-foreground text-xs">
+            Questions are always embedded with the model that built the index.
+          </p>
         </div>
-        {registry ? <StatusPill tone={consistent ? 'success' : 'warning'}>{consistent ? 'Index consistent' : 'Re-index needed'}</StatusPill> : null}
+        {registry ? (
+          <StatusPill tone={consistent ? 'success' : 'warning'}>
+            {consistent ? 'Index consistent' : 'Re-index needed'}
+          </StatusPill>
+        ) : null}
       </header>
       {error ? (
         <div role="alert" className="grid gap-2 px-4 py-3">
           <p className="text-danger text-sm">{error}</p>
-          <Button variant="outline" size="sm" className="justify-self-start" onClick={() => void refresh()}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="justify-self-start"
+            onClick={() => void refresh()}
+          >
             Retry
           </Button>
         </div>
@@ -147,7 +226,8 @@ function EmbeddingPanel() {
             <dd className="tabular-nums">{active?.dimension ?? 'Not set'}</dd>
             <dt className="text-muted-foreground">Passages</dt>
             <dd className="tabular-nums">
-              {registry.chunks.onActiveModel} of {registry.chunks.total} on the active model
+              {registry.chunks.onActiveModel} of {registry.chunks.total} on the
+              active model
             </dd>
             <dt className="text-muted-foreground">Last job</dt>
             <dd>
@@ -176,7 +256,12 @@ function EmbeddingPanel() {
                       </option>
                     ))}
                   </select>
-                  <Button size="sm" variant="outline" disabled={!target || running} onClick={() => void reindex(target)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!target || running}
+                    onClick={() => void reindex(target)}
+                  >
                     Switch and re-index
                   </Button>
                 </span>
@@ -184,13 +269,29 @@ function EmbeddingPanel() {
             ) : null}
             <div className="flex flex-wrap items-center gap-3">
               {!consistent || openJob ? (
-                <Button size="sm" variant="outline" disabled={running} onClick={() => void reindex()}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={running}
+                  onClick={() => void reindex()}
+                >
                   {running ? 'Re-indexing...' : 'Resume re-index'}
                 </Button>
               ) : null}
-              {running ? <span className="text-muted-foreground text-xs">Large corpora take several minutes.</span> : null}
+              {running ? (
+                <span className="text-muted-foreground text-xs">
+                  Large corpora take several minutes.
+                </span>
+              ) : null}
               {runStatus ? (
-                <span role="status" className={runStatus.kind === 'success' ? 'text-success text-sm' : 'text-danger text-sm'}>
+                <span
+                  role="status"
+                  className={
+                    runStatus.kind === 'success'
+                      ? 'text-success text-sm'
+                      : 'text-danger text-sm'
+                  }
+                >
                   {runStatus.message}
                 </span>
               ) : null}
@@ -206,29 +307,48 @@ export default function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
+  const [saveStatus, setSaveStatus] = useState<{
+    kind: 'success' | 'error';
+    message: string;
+  } | null>(null);
   const [connection, setConnection] = useState<Connection>({ kind: 'idle' });
   const [cloudKeys, setCloudKeys] = useState<CloudKeys>(NO_KEYS);
   const [config, setConfig] = useState<LlmConfigInput>(DEFAULT_CONFIG);
   const [installed, setInstalled] = useState<InstalledModel[] | null>(null);
   const [installedError, setInstalledError] = useState<string | null>(null);
-  const ids = { url: useId(), model: useId(), provider: useId(), cloudModel: useId() };
+  const ids = {
+    url: useId(),
+    model: useId(),
+    provider: useId(),
+    cloudModel: useId(),
+  };
 
   useEffect(() => {
     let cancelled = false;
     fetch('/api/admin/llm-config')
       .then(async (res) => {
         if (!res.ok) throw new Error(await readError(res));
-        return res.json() as Promise<LlmConfigInput & { cloud_keys: CloudKeys }>;
+        return res.json() as Promise<
+          LlmConfigInput & { cloud_keys: CloudKeys }
+        >;
       })
       .then(({ cloud_keys, ...rest }) => {
         if (cancelled) return;
         // The row also carries id and updated_at; the strict schema accepts only the settings.
-        const parsed = llmConfigSchema.safeParse({ ...DEFAULT_CONFIG, ...pickSettings(rest) });
+        const parsed = llmConfigSchema.safeParse({
+          ...DEFAULT_CONFIG,
+          ...pickSettings(rest),
+        });
         setConfig(parsed.success ? parsed.data : DEFAULT_CONFIG);
         setCloudKeys(cloud_keys ?? NO_KEYS);
       })
-      .catch((e: unknown) => !cancelled && setLoadError(e instanceof Error ? e.message : 'Could not load settings'))
+      .catch(
+        (e: unknown) =>
+          !cancelled &&
+          setLoadError(
+            e instanceof Error ? e.message : 'Could not load settings',
+          ),
+      )
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
@@ -238,7 +358,9 @@ export default function AdminSettingsPage() {
   const loadInstalled = useCallback(async (url: string) => {
     setInstalledError(null);
     try {
-      const res = await fetch(`/api/admin/llm-config/models?url=${encodeURIComponent(url)}`);
+      const res = await fetch(
+        `/api/admin/llm-config/models?url=${encodeURIComponent(url)}`,
+      );
       if (!res.ok) {
         setInstalled(null);
         return setInstalledError(await readError(res));
@@ -258,18 +380,27 @@ export default function AdminSettingsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(current),
       });
-      if (!res.ok) return setConnection({ kind: 'error', message: await readError(res) });
+      if (!res.ok)
+        return setConnection({ kind: 'error', message: await readError(res) });
       const data = (await res.json()) as { model?: string; latencyMs?: number };
-      setConnection({ kind: 'ok', model: data.model ?? current.local_model, latencyMs: data.latencyMs ?? 0 });
+      setConnection({
+        kind: 'ok',
+        model: data.model ?? current.local_model,
+        latencyMs: data.latencyMs ?? 0,
+      });
     } catch {
-      setConnection({ kind: 'error', message: 'The server could not be reached.' });
+      setConnection({
+        kind: 'error',
+        message: 'The server could not be reached.',
+      });
     }
   }, []);
 
   // Once the saved settings are loaded, read the installed models and check the connection.
   useEffect(() => {
     if (loading || loadError) return;
-    if (config.deployment_mode === 'local') void loadInstalled(config.local_url);
+    if (config.deployment_mode === 'local')
+      void loadInstalled(config.local_url);
     void testConnection(config);
     // Only on load: later checks are explicit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -284,46 +415,80 @@ export default function AdminSettingsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(config),
       });
-      setSaveStatus(res.ok ? { kind: 'success', message: 'Saved. New questions use these settings.' } : { kind: 'error', message: await readError(res) });
+      setSaveStatus(
+        res.ok
+          ? {
+              kind: 'success',
+              message: 'Saved. New questions use these settings.',
+            }
+          : { kind: 'error', message: await readError(res) },
+      );
     } catch {
-      setSaveStatus({ kind: 'error', message: 'The server could not be reached.' });
+      setSaveStatus({
+        kind: 'error',
+        message: 'The server could not be reached.',
+      });
     } finally {
       setSaving(false);
     }
   }
 
-  const modelInList = installed?.some((m) => m.name === config.local_model) ?? false;
+  const modelInList =
+    installed?.some((m) => m.name === config.local_model) ?? false;
 
   return (
     <>
-      <PageHeader title="Model settings" description="Which language model answers questions and drafts deliverables. API keys stay in the server environment, never in the database." />
+      <PageHeader
+        title="Model settings"
+        description="Which language model answers questions and drafts deliverables. API keys stay in the server environment, never in the database."
+      />
       <PageBody>
         {loading ? (
-          <div className="grid max-w-5xl gap-3" aria-busy="true" aria-label="Loading settings">
+          <div
+            className="grid max-w-5xl gap-3"
+            aria-busy="true"
+            aria-label="Loading settings"
+          >
             <Skeleton className="h-16 w-full max-w-2xl" />
             <Skeleton className="h-40 w-full max-w-2xl" />
           </div>
         ) : loadError ? (
           <div role="alert" className="grid max-w-2xl gap-3">
-            <p className="text-danger text-sm">Settings could not be loaded: {loadError}</p>
-            <Button variant="outline" size="sm" className="justify-self-start" onClick={() => window.location.reload()}>
+            <p className="text-danger text-sm">
+              Settings could not be loaded: {loadError}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="justify-self-start"
+              onClick={() => window.location.reload()}
+            >
               Retry
             </Button>
           </div>
         ) : (
           <div className="grid items-start gap-4 pb-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <section className="bg-surface rounded-md border" aria-labelledby="llm-title">
+            <section
+              className="bg-surface rounded-md border"
+              aria-labelledby="llm-title"
+            >
               <header className="flex items-start justify-between gap-3 border-b px-4 py-3">
                 <div>
                   <h2 id="llm-title" className="text-sm font-semibold">
                     Language model
                   </h2>
-                  <p className="text-muted-foreground text-xs" aria-live="polite">
+                  <p
+                    className="text-muted-foreground text-xs"
+                    aria-live="polite"
+                  >
                     {connection.kind === 'checking'
                       ? 'Checking the connection...'
                       : connection.kind === 'ok'
                         ? `First reply in ${connection.latencyMs} ms.${
-                            connection.model !== (config.deployment_mode === 'local' ? config.local_model : config.cloud_model)
+                            connection.model !==
+                            (config.deployment_mode === 'local'
+                              ? config.local_model
+                              : config.cloud_model)
                               ? ` Still answering with ${connection.model} until you save.`
                               : ''
                           }`
@@ -332,14 +497,28 @@ export default function AdminSettingsPage() {
                           : 'Not checked yet.'}
                   </p>
                 </div>
-                <StatusPill tone={connection.kind === 'ok' ? 'success' : connection.kind === 'error' ? 'danger' : 'neutral'}>
-                  {connection.kind === 'ok' ? 'Connected' : connection.kind === 'error' ? 'Unreachable' : 'Checking'}
+                <StatusPill
+                  tone={
+                    connection.kind === 'ok'
+                      ? 'success'
+                      : connection.kind === 'error'
+                        ? 'danger'
+                        : 'neutral'
+                  }
+                >
+                  {connection.kind === 'ok'
+                    ? 'Connected'
+                    : connection.kind === 'error'
+                      ? 'Unreachable'
+                      : 'Checking'}
                 </StatusPill>
               </header>
 
               <div className="grid gap-4 px-4 py-4">
                 <fieldset className="grid gap-2 sm:grid-cols-2">
-                  <legend className="mb-2 text-sm font-medium">Where the model runs</legend>
+                  <legend className="mb-2 text-sm font-medium">
+                    Where the model runs
+                  </legend>
                   {MODES.map((mode) => (
                     <label
                       key={mode.value}
@@ -350,12 +529,18 @@ export default function AdminSettingsPage() {
                         name="deployment_mode"
                         value={mode.value}
                         checked={config.deployment_mode === mode.value}
-                        onChange={() => setConfig({ ...config, deployment_mode: mode.value })}
+                        onChange={() =>
+                          setConfig({ ...config, deployment_mode: mode.value })
+                        }
                         className="accent-primary mt-1"
                       />
                       <span className="grid gap-0.5">
-                        <span className="text-sm font-medium">{mode.label}</span>
-                        <span className="text-muted-foreground text-xs">{mode.description}</span>
+                        <span className="text-sm font-medium">
+                          {mode.label}
+                        </span>
+                        <span className="text-muted-foreground text-xs">
+                          {mode.description}
+                        </span>
                       </span>
                     </label>
                   ))}
@@ -366,12 +551,27 @@ export default function AdminSettingsPage() {
                     <label className="grid gap-1 text-sm" htmlFor={ids.url}>
                       <span className="font-medium">Ollama URL</span>
                       <span className="flex gap-2">
-                        <Input id={ids.url} value={config.local_url} onChange={(e) => setConfig({ ...config, local_url: e.target.value })} className="h-8" />
-                        <Button type="button" variant="outline" size="sm" onClick={() => void loadInstalled(config.local_url)}>
+                        <Input
+                          id={ids.url}
+                          value={config.local_url}
+                          onChange={(e) =>
+                            setConfig({ ...config, local_url: e.target.value })
+                          }
+                          className="h-8"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void loadInstalled(config.local_url)}
+                        >
                           List models
                         </Button>
                       </span>
-                      <span className="text-muted-foreground text-xs">Allowed hosts: {ALLOWED_LOCAL_LLM_HOSTS.join(', ')}, on port {ALLOWED_LOCAL_LLM_PORTS.join(', ')}.</span>
+                      <span className="text-muted-foreground text-xs">
+                        Allowed hosts: {ALLOWED_LOCAL_LLM_HOSTS.join(', ')}, on
+                        port {ALLOWED_LOCAL_LLM_PORTS.join(', ')}.
+                      </span>
                     </label>
                     <label className="grid gap-1 text-sm" htmlFor={ids.model}>
                       <span className="font-medium">Model</span>
@@ -379,10 +579,19 @@ export default function AdminSettingsPage() {
                         <select
                           id={ids.model}
                           value={config.local_model}
-                          onChange={(e) => setConfig({ ...config, local_model: e.target.value })}
+                          onChange={(e) =>
+                            setConfig({
+                              ...config,
+                              local_model: e.target.value,
+                            })
+                          }
                           className="bg-background focus-visible:ring-ring h-8 rounded-md border px-2 text-sm focus-visible:ring-1 focus-visible:outline-hidden"
                         >
-                          {!modelInList ? <option value={config.local_model}>{config.local_model} (not installed)</option> : null}
+                          {!modelInList ? (
+                            <option value={config.local_model}>
+                              {config.local_model} (not installed)
+                            </option>
+                          ) : null}
                           {installed.map((m) => (
                             <option key={m.name} value={m.name}>
                               {modelLabel(m)}
@@ -390,9 +599,26 @@ export default function AdminSettingsPage() {
                           ))}
                         </select>
                       ) : (
-                        <Input id={ids.model} value={config.local_model} onChange={(e) => setConfig({ ...config, local_model: e.target.value })} className="h-8" />
+                        <Input
+                          id={ids.model}
+                          value={config.local_model}
+                          onChange={(e) =>
+                            setConfig({
+                              ...config,
+                              local_model: e.target.value,
+                            })
+                          }
+                          className="h-8"
+                        />
                       )}
-                      <span className={cn('text-xs', installedError ? 'text-danger' : 'text-muted-foreground')}>
+                      <span
+                        className={cn(
+                          'text-xs',
+                          installedError
+                            ? 'text-danger'
+                            : 'text-muted-foreground',
+                        )}
+                      >
                         {installedError
                           ? `Installed models could not be listed: ${installedError}`
                           : 'Chosen by measurement: reports/model_selection.md compares the candidates on the gold set.'}
@@ -401,43 +627,90 @@ export default function AdminSettingsPage() {
                   </div>
                 ) : (
                   <div className="grid gap-3">
-                    <label className="grid gap-1 text-sm" htmlFor={ids.provider}>
+                    <label
+                      className="grid gap-1 text-sm"
+                      htmlFor={ids.provider}
+                    >
                       <span className="font-medium">Provider</span>
                       <select
                         id={ids.provider}
                         value={config.cloud_provider}
-                        onChange={(e) => setConfig({ ...config, cloud_provider: e.target.value as LlmConfigInput['cloud_provider'] })}
+                        onChange={(e) =>
+                          setConfig({
+                            ...config,
+                            cloud_provider: e.target
+                              .value as LlmConfigInput['cloud_provider'],
+                          })
+                        }
                         className="bg-background focus-visible:ring-ring h-8 rounded-md border px-2 text-sm focus-visible:ring-1 focus-visible:outline-hidden"
                       >
                         <option value="openai">OpenAI</option>
-                        <option value="openai_compatible">OpenAI-compatible endpoint</option>
+                        <option value="openai_compatible">
+                          OpenAI-compatible endpoint
+                        </option>
                         <option value="anthropic">Anthropic</option>
                       </select>
                     </label>
-                    <label className="grid gap-1 text-sm" htmlFor={ids.cloudModel}>
+                    <label
+                      className="grid gap-1 text-sm"
+                      htmlFor={ids.cloudModel}
+                    >
                       <span className="font-medium">Model</span>
-                      <Input id={ids.cloudModel} value={config.cloud_model} onChange={(e) => setConfig({ ...config, cloud_model: e.target.value })} className="h-8" />
+                      <Input
+                        id={ids.cloudModel}
+                        value={config.cloud_model}
+                        onChange={(e) =>
+                          setConfig({ ...config, cloud_model: e.target.value })
+                        }
+                        className="h-8"
+                      />
                     </label>
                     <p className="flex flex-wrap items-center gap-2 text-sm">
                       API key
-                      <StatusPill tone={cloudKeys[config.cloud_provider] ? 'success' : 'neutral'}>
-                        {cloudKeys[config.cloud_provider] ? 'Set on the server' : 'Not set'}
+                      <StatusPill
+                        tone={
+                          cloudKeys[config.cloud_provider]
+                            ? 'success'
+                            : 'neutral'
+                        }
+                      >
+                        {cloudKeys[config.cloud_provider]
+                          ? 'Set on the server'
+                          : 'Not set'}
                       </StatusPill>
-                      {!cloudKeys[config.cloud_provider] ? <span className="text-muted-foreground text-xs">{KEY_HELP[config.cloud_provider]}</span> : null}
+                      {!cloudKeys[config.cloud_provider] ? (
+                        <span className="text-muted-foreground text-xs">
+                          {KEY_HELP[config.cloud_provider]}
+                        </span>
+                      ) : null}
                     </p>
                   </div>
                 )}
               </div>
 
               <footer className="flex flex-wrap items-center gap-3 border-t px-4 py-3">
-                <Button size="sm" variant="outline" onClick={() => void testConnection(config)} disabled={connection.kind === 'checking'}>
-                  {connection.kind === 'checking' ? 'Testing...' : 'Test connection'}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void testConnection(config)}
+                  disabled={connection.kind === 'checking'}
+                >
+                  {connection.kind === 'checking'
+                    ? 'Testing...'
+                    : 'Test connection'}
                 </Button>
                 <Button size="sm" onClick={() => void save()} disabled={saving}>
                   {saving ? 'Saving...' : 'Save'}
                 </Button>
                 {saveStatus ? (
-                  <span role="status" className={saveStatus.kind === 'success' ? 'text-success text-sm' : 'text-danger text-sm'}>
+                  <span
+                    role="status"
+                    className={
+                      saveStatus.kind === 'success'
+                        ? 'text-success text-sm'
+                        : 'text-danger text-sm'
+                    }
+                  >
                     {saveStatus.message}
                   </span>
                 ) : null}

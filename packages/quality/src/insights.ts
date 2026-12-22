@@ -9,13 +9,19 @@
  */
 import { z } from 'zod';
 
-import { type ChatMessage, type LLMProvider, parseJsonAnswer } from '@kit/llm/providers';
+import {
+  type ChatMessage,
+  type LLMProvider,
+  parseJsonAnswer,
+} from '@kit/llm/providers';
 
 import { type EightDReport, EightDReportSchema } from './eight-d';
 import { pfmeaDraftRowSchema } from './pfmea';
 
 /** A stored PFMEA row: the AP was computed by computeActionPriority when it was saved. */
-const StoredPfmeaRowSchema = pfmeaDraftRowSchema.extend({ actionPriority: z.enum(['H', 'M', 'L']) });
+const StoredPfmeaRowSchema = pfmeaDraftRowSchema.extend({
+  actionPriority: z.enum(['H', 'M', 'L']),
+});
 
 export const MIN_EVIDENCE_PER_INSIGHT = 2;
 export const MAX_INSIGHTS = 6;
@@ -67,7 +73,9 @@ export interface PfmeaSource {
 
 function clip(value: string): string {
   const flat = value.replace(/\s+/g, ' ').trim();
-  return flat.length > MAX_FIELD_CHARS ? `${flat.slice(0, MAX_FIELD_CHARS - 3)}...` : flat;
+  return flat.length > MAX_FIELD_CHARS
+    ? `${flat.slice(0, MAX_FIELD_CHARS - 3)}...`
+    : flat;
 }
 
 /** "8D-2026-019" already names the method; "CC-2026-017" (a customer complaint number) does not. */
@@ -75,26 +83,41 @@ export function eightDLabel(reference: string): string {
   return /^8d\b/i.test(reference) ? reference : `8D ${reference}`;
 }
 
-function lastBecause(report: EightDReport, chain: 'occurrence' | 'escape'): string | null {
+function lastBecause(
+  report: EightDReport,
+  chain: 'occurrence' | 'escape',
+): string | null {
   const steps = report.d4RootCause?.[chain].steps;
   return steps && steps.length > 0 ? steps[steps.length - 1]!.because : null;
 }
 
 /** Numbers the records from all sources; unreadable stored JSON is skipped rather than guessed. */
-export function buildEvidence(sources: { eightD: EightDSource[]; actions: ActionSource[]; pfmea: PfmeaSource[] }): Evidence[] {
+export function buildEvidence(sources: {
+  eightD: EightDSource[];
+  actions: ActionSource[];
+  pfmea: PfmeaSource[];
+}): Evidence[] {
   const items: Omit<Evidence, 'id'>[] = [];
 
   for (const r of sources.eightD.slice(0, MAX_EVIDENCE_PER_SOURCE)) {
     const parsed = EightDReportSchema.safeParse(r.report);
-    const facts = [`${eightDLabel(r.reference)}: ${clip(r.title)}`, `part ${clip(r.part)}`];
+    const facts = [
+      `${eightDLabel(r.reference)}: ${clip(r.title)}`,
+      `part ${clip(r.part)}`,
+    ];
     if (parsed.success) {
-      if (parsed.data.d2Problem.what) facts.push(`problem: ${clip(parsed.data.d2Problem.what)}`);
+      if (parsed.data.d2Problem.what)
+        facts.push(`problem: ${clip(parsed.data.d2Problem.what)}`);
       const occurrence = lastBecause(parsed.data, 'occurrence');
       const escape = lastBecause(parsed.data, 'escape');
       if (occurrence) facts.push(`root cause: ${clip(occurrence)}`);
       if (escape) facts.push(`escape cause: ${clip(escape)}`);
     }
-    items.push({ kind: '8d', label: eightDLabel(r.reference), text: facts.join('; ') });
+    items.push({
+      kind: '8d',
+      label: eightDLabel(r.reference),
+      text: facts.join('; '),
+    });
   }
 
   for (const a of sources.actions.slice(0, MAX_EVIDENCE_PER_SOURCE)) {
@@ -134,14 +157,19 @@ export const InsightDraftSchema = z.object({
     .trim()
     .min(1)
     .max(MAX_THEME)
-    .refine((t) => t.split(/\s+/).length <= MAX_THEME_WORDS, `use at most ${MAX_THEME_WORDS} words`),
+    .refine(
+      (t) => t.split(/\s+/).length <= MAX_THEME_WORDS,
+      `use at most ${MAX_THEME_WORDS} words`,
+    ),
   finding: z.string().trim().min(1).max(MAX_FINDING),
   evidence: z.array(z.string().trim()).min(MIN_EVIDENCE_PER_INSIGHT),
   recommendation: z.string().trim().min(1).max(MAX_RECOMMENDATION),
 });
 export type InsightDraft = z.infer<typeof InsightDraftSchema>;
 
-const InsightAnswerSchema = z.object({ insights: z.array(z.unknown()).max(MAX_INSIGHTS) });
+const InsightAnswerSchema = z.object({
+  insights: z.array(z.unknown()).max(MAX_INSIGHTS),
+});
 
 export const INSIGHTS_JSON_SCHEMA = {
   type: 'object',
@@ -156,7 +184,11 @@ export const INSIGHTS_JSON_SCHEMA = {
         properties: {
           theme: { type: 'string' },
           finding: { type: 'string' },
-          evidence: { type: 'array', minItems: MIN_EVIDENCE_PER_INSIGHT, items: { type: 'string' } },
+          evidence: {
+            type: 'array',
+            minItems: MIN_EVIDENCE_PER_INSIGHT,
+            items: { type: 'string' },
+          },
           recommendation: { type: 'string' },
         },
         required: ['theme', 'finding', 'evidence', 'recommendation'],
@@ -177,7 +209,9 @@ For each theme give:
 Report at most ${MAX_INSIGHTS} themes, strongest first. Report no theme that fewer than ${MIN_EVIDENCE_PER_INSIGHT} records support; an empty list is a valid answer. Answer with a JSON object only.`;
 
 export function insightMessages(evidence: Evidence[]): ChatMessage[] {
-  const records = evidence.map((e) => `${e.id}: ${e.text.replace(/<\/?records>/gi, '')}`).join('\n');
+  const records = evidence
+    .map((e) => `${e.id}: ${e.text.replace(/<\/?records>/gi, '')}`)
+    .join('\n');
   return [
     { role: 'system', content: INSIGHTS_SYSTEM_PROMPT },
     { role: 'user', content: `<records>\n${records}\n</records>` },
@@ -190,15 +224,29 @@ export interface ValidatedInsights {
 }
 
 /** Keeps the themes whose citations are well formed and point at records that were sent. */
-export function validateInsights(content: string, evidence: Evidence[]): ValidatedInsights {
+export function validateInsights(
+  content: string,
+  evidence: Evidence[],
+): ValidatedInsights {
   let json: unknown;
   try {
     json = parseJsonAnswer(content);
   } catch (error) {
-    return { insights: [], issues: [`Your answer was not valid JSON (${error instanceof Error ? error.message : 'parse error'}).`] };
+    return {
+      insights: [],
+      issues: [
+        `Your answer was not valid JSON (${error instanceof Error ? error.message : 'parse error'}).`,
+      ],
+    };
   }
   const answer = InsightAnswerSchema.safeParse(json);
-  if (!answer.success) return { insights: [], issues: answer.error.issues.slice(0, MAX_REPAIR_ISSUES).map((i) => `${i.path.join('.') || 'answer'}: ${i.message}`) };
+  if (!answer.success)
+    return {
+      insights: [],
+      issues: answer.error.issues
+        .slice(0, MAX_REPAIR_ISSUES)
+        .map((i) => `${i.path.join('.') || 'answer'}: ${i.message}`),
+    };
 
   const known = new Set(evidence.map((e) => e.id));
   const insights: InsightDraft[] = [];
@@ -206,17 +254,27 @@ export function validateInsights(content: string, evidence: Evidence[]): Validat
   answer.data.insights.forEach((raw, index) => {
     const parsed = InsightDraftSchema.safeParse(raw);
     if (!parsed.success) {
-      issues.push(...parsed.error.issues.map((i) => `insights.${index}.${i.path.join('.')}: ${i.message}`));
+      issues.push(
+        ...parsed.error.issues.map(
+          (i) => `insights.${index}.${i.path.join('.')}: ${i.message}`,
+        ),
+      );
       return;
     }
-    const cited = [...new Set(parsed.data.evidence.map((id) => id.toUpperCase()))];
+    const cited = [
+      ...new Set(parsed.data.evidence.map((id) => id.toUpperCase())),
+    ];
     const unknown = cited.filter((id) => !known.has(id));
     if (unknown.length > 0) {
-      issues.push(`insights.${index}.evidence: ${unknown.join(', ')} ${unknown.length === 1 ? 'is' : 'are'} not in the records.`);
+      issues.push(
+        `insights.${index}.evidence: ${unknown.join(', ')} ${unknown.length === 1 ? 'is' : 'are'} not in the records.`,
+      );
       return;
     }
     if (cited.length < MIN_EVIDENCE_PER_INSIGHT) {
-      issues.push(`insights.${index}.evidence: cite at least ${MIN_EVIDENCE_PER_INSIGHT} different records, or drop the theme.`);
+      issues.push(
+        `insights.${index}.evidence: cite at least ${MIN_EVIDENCE_PER_INSIGHT} different records, or drop the theme.`,
+      );
       return;
     }
     insights.push({ ...parsed.data, evidence: cited });
@@ -225,29 +283,68 @@ export function validateInsights(content: string, evidence: Evidence[]): Validat
 }
 
 export interface InsightResult {
-  insights: { theme: string; finding: string; recommendation: string; linked: string[] }[];
+  insights: {
+    theme: string;
+    finding: string;
+    recommendation: string;
+    linked: string[];
+  }[];
   dropped: number;
   repairRequested: boolean;
 }
 
-function withLabels(drafts: InsightDraft[], evidence: Evidence[]): InsightResult['insights'] {
+function withLabels(
+  drafts: InsightDraft[],
+  evidence: Evidence[],
+): InsightResult['insights'] {
   const byId = new Map(evidence.map((e) => [e.id, e.label]));
-  return drafts.map((d) => ({ theme: d.theme, finding: d.finding, recommendation: d.recommendation, linked: d.evidence.map((id) => byId.get(id)!) }));
+  return drafts.map((d) => ({
+    theme: d.theme,
+    finding: d.finding,
+    recommendation: d.recommendation,
+    linked: d.evidence.map((id) => byId.get(id)!),
+  }));
 }
 
 /** Drafts grounded themes; asks once for a repair, then keeps only the valid themes. */
-export async function draftInsights(llm: LLMProvider, evidence: Evidence[], signal?: AbortSignal): Promise<InsightResult> {
-  if (evidence.length < MIN_EVIDENCE_PER_INSIGHT) return { insights: [], dropped: 0, repairRequested: false };
+export async function draftInsights(
+  llm: LLMProvider,
+  evidence: Evidence[],
+  signal?: AbortSignal,
+): Promise<InsightResult> {
+  if (evidence.length < MIN_EVIDENCE_PER_INSIGHT)
+    return { insights: [], dropped: 0, repairRequested: false };
   const messages = insightMessages(evidence);
-  const options = { jsonSchema: INSIGHTS_JSON_SCHEMA, maxTokens: MAX_OUTPUT_TOKENS, temperature: 0, signal };
+  const options = {
+    jsonSchema: INSIGHTS_JSON_SCHEMA,
+    maxTokens: MAX_OUTPUT_TOKENS,
+    temperature: 0,
+    signal,
+  };
   const first = await llm.chat(messages, options);
   const firstResult = validateInsights(first.content, evidence);
-  if (firstResult.issues.length === 0) return { insights: withLabels(firstResult.insights, evidence), dropped: 0, repairRequested: false };
+  if (firstResult.issues.length === 0)
+    return {
+      insights: withLabels(firstResult.insights, evidence),
+      dropped: 0,
+      repairRequested: false,
+    };
 
   const second = await llm.chat(
-    [...messages, { role: 'assistant', content: first.content.slice(0, MAX_ECHOED_ANSWER) }, { role: 'user', content: `Fix these problems and answer again with the complete JSON object:\n${firstResult.issues.join('\n')}` }],
+    [
+      ...messages,
+      { role: 'assistant', content: first.content.slice(0, MAX_ECHOED_ANSWER) },
+      {
+        role: 'user',
+        content: `Fix these problems and answer again with the complete JSON object:\n${firstResult.issues.join('\n')}`,
+      },
+    ],
     options,
   );
   const secondResult = validateInsights(second.content, evidence);
-  return { insights: withLabels(secondResult.insights, evidence), dropped: secondResult.issues.length, repairRequested: true };
+  return {
+    insights: withLabels(secondResult.insights, evidence),
+    dropped: secondResult.issues.length,
+    repairRequested: true,
+  };
 }

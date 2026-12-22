@@ -17,13 +17,16 @@ import {
 import { Button } from '@kit/ui/button';
 import { cn } from '@kit/ui/utils';
 
-import { IshikawaDiagram } from './ishikawa-diagram';
 import { InlineTextField, RowList, TextField } from './form-bits';
+import { IshikawaDiagram } from './ishikawa-diagram';
 
 type D4 = NonNullable<EightDReport['d4RootCause']>;
 
 function emptyChain(problem: string): FiveWhy {
-  return { problem, steps: Array.from({ length: MIN_WHYS }, () => ({ why: '', because: '' })) };
+  return {
+    problem,
+    steps: Array.from({ length: MIN_WHYS }, () => ({ why: '', because: '' })),
+  };
 }
 
 function emptyAnalysis(report: EightDReport): D4 {
@@ -31,36 +34,79 @@ function emptyAnalysis(report: EightDReport): D4 {
   return {
     occurrence: emptyChain(problem),
     escape: emptyChain(`Why was "${problem}" not detected?`),
-    ishikawa: { effect: problem, causes: Object.fromEntries(ISHIKAWA_CATEGORIES.map((c) => [c, []])) as unknown as Ishikawa['causes'] },
+    ishikawa: {
+      effect: problem,
+      causes: Object.fromEntries(
+        ISHIKAWA_CATEGORIES.map((c) => [c, []]),
+      ) as unknown as Ishikawa['causes'],
+    },
     verifiedBy: '',
   };
 }
 
-function WhyChain({ title, chain, onChange, disabled }: { title: string; chain: FiveWhy; onChange: (c: FiveWhy) => void; disabled: boolean }) {
+function WhyChain({
+  title,
+  chain,
+  onChange,
+  disabled,
+}: {
+  title: string;
+  chain: FiveWhy;
+  onChange: (c: FiveWhy) => void;
+  disabled: boolean;
+}) {
   const last = chain.steps.length - 1;
   return (
     <div className="min-w-0">
       <h4 className="mb-2 text-sm font-semibold">{title}</h4>
-      <TextField label="Starting point" value={chain.problem} onChange={(problem) => onChange({ ...chain, problem })} disabled={disabled} />
+      <TextField
+        label="Starting point"
+        value={chain.problem}
+        onChange={(problem) => onChange({ ...chain, problem })}
+        disabled={disabled}
+      />
       <ol className="mt-1 grid">
         {chain.steps.map((step, i) => (
           // Steps are positional (Why 1, Why 2...): the index is their identity.
           <li key={i}>
-            <ArrowDown className="text-muted-foreground mx-auto my-0.5 h-3.5 w-3.5" aria-hidden />
-            <div className={cn('rounded-md border px-3 py-2.5', i === last && 'border-l-foreground bg-surface-sunken border-l-4')}>
+            <ArrowDown
+              className="text-muted-foreground mx-auto my-0.5 h-3.5 w-3.5"
+              aria-hidden
+            />
+            <div
+              className={cn(
+                'rounded-md border px-3 py-2.5',
+                i === last &&
+                  'border-l-foreground bg-surface-sunken border-l-4',
+              )}
+            >
               <div className="grid grid-cols-[4rem_1fr] items-center gap-x-3 gap-y-1.5">
                 <InlineTextField
                   label={`Why ${i + 1}`}
                   value={step.why}
                   placeholder="Why...?"
-                  onChange={(why) => onChange({ ...chain, steps: chain.steps.map((s, k) => (k === i ? { ...s, why } : s)) })}
+                  onChange={(why) =>
+                    onChange({
+                      ...chain,
+                      steps: chain.steps.map((s, k) =>
+                        k === i ? { ...s, why } : s,
+                      ),
+                    })
+                  }
                   disabled={disabled}
                 />
                 <InlineTextField
                   label="Because"
                   srSuffix={`(why ${i + 1})`}
                   value={step.because}
-                  onChange={(because) => onChange({ ...chain, steps: chain.steps.map((s, k) => (k === i ? { ...s, because } : s)) })}
+                  onChange={(because) =>
+                    onChange({
+                      ...chain,
+                      steps: chain.steps.map((s, k) =>
+                        k === i ? { ...s, because } : s,
+                      ),
+                    })
+                  }
                   disabled={disabled}
                 />
               </div>
@@ -76,10 +122,29 @@ function WhyChain({ title, chain, onChange, disabled }: { title: string; chain: 
       </ol>
       {!disabled ? (
         <div className="mt-2 flex gap-2">
-          <Button type="button" variant="outline" size="sm" disabled={chain.steps.length >= MAX_WHYS} onClick={() => onChange({ ...chain, steps: [...chain.steps, { why: '', because: '' }] })}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={chain.steps.length >= MAX_WHYS}
+            onClick={() =>
+              onChange({
+                ...chain,
+                steps: [...chain.steps, { why: '', because: '' }],
+              })
+            }
+          >
             Add a why
           </Button>
-          <Button type="button" variant="ghost" size="sm" disabled={chain.steps.length <= MIN_WHYS} onClick={() => onChange({ ...chain, steps: chain.steps.slice(0, -1) })}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={chain.steps.length <= MIN_WHYS}
+            onClick={() =>
+              onChange({ ...chain, steps: chain.steps.slice(0, -1) })
+            }
+          >
             Remove the last why
           </Button>
         </div>
@@ -94,7 +159,15 @@ interface DraftResponse {
   error?: string;
 }
 
-export function RootCauseEditor({ report, onChange, disabled }: { report: EightDReport; onChange: (d4: D4 | null) => void; disabled: boolean }) {
+export function RootCauseEditor({
+  report,
+  onChange,
+  disabled,
+}: {
+  report: EightDReport;
+  onChange: (d4: D4 | null) => void;
+  disabled: boolean;
+}) {
   const [drafting, setDrafting] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [references, setReferences] = useState<string[]>([]);
@@ -122,16 +195,28 @@ export function RootCauseEditor({ report, onChange, disabled }: { report: EightD
       onChange({ ...body.analysis, verifiedBy: d4?.verifiedBy ?? '' });
       setReferences((body.references ?? []).map((r) => r.title));
     } catch {
-      setDraftError('The server could not be reached. Check your connection and try again.');
+      setDraftError(
+        'The server could not be reached. Check your connection and try again.',
+      );
     } finally {
       setDrafting(false);
     }
   }
 
   const draftButton = !disabled ? (
-    <Button type="button" variant={d4 ? 'outline' : 'default'} size="sm" onClick={draft} disabled={drafting}>
+    <Button
+      type="button"
+      variant={d4 ? 'outline' : 'default'}
+      size="sm"
+      onClick={draft}
+      disabled={drafting}
+    >
       <Sparkles className="mr-1.5 h-4 w-4" aria-hidden />
-      {drafting ? 'Drafting from your documents...' : d4 ? 'Redraft with the model' : 'Draft with the model'}
+      {drafting
+        ? 'Drafting from your documents...'
+        : d4
+          ? 'Redraft with the model'
+          : 'Draft with the model'}
     </Button>
   ) : null;
 
@@ -139,13 +224,20 @@ export function RootCauseEditor({ report, onChange, disabled }: { report: EightD
     return (
       <div className="grid justify-items-start gap-3">
         <p className="text-muted-foreground max-w-prose text-sm">
-          Analyse why the defect occurred and why it escaped detection, with a 5-Why chain for each and an Ishikawa diagram of candidate causes. The model can draft a
-          first version from your procedures; you review and edit every line.
+          Analyse why the defect occurred and why it escaped detection, with a
+          5-Why chain for each and an Ishikawa diagram of candidate causes. The
+          model can draft a first version from your procedures; you review and
+          edit every line.
         </p>
         <div className="flex gap-2">
           {draftButton}
           {!disabled ? (
-            <Button type="button" variant="outline" size="sm" onClick={() => onChange(emptyAnalysis(report))}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onChange(emptyAnalysis(report))}
+            >
               Start without a draft
             </Button>
           ) : null}
@@ -165,7 +257,12 @@ export function RootCauseEditor({ report, onChange, disabled }: { report: EightD
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center gap-3">
         {draftButton}
-        {references.length ? <p className="text-muted-foreground text-xs">Draft based on: {references.join('; ')}. Review every line before saving.</p> : null}
+        {references.length ? (
+          <p className="text-muted-foreground text-xs">
+            Draft based on: {references.join('; ')}. Review every line before
+            saving.
+          </p>
+        ) : null}
         {draftError ? (
           <p role="alert" className="text-danger text-sm">
             {draftError}
@@ -174,8 +271,18 @@ export function RootCauseEditor({ report, onChange, disabled }: { report: EightD
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <WhyChain title="Occurrence: why did it happen?" chain={d4.occurrence} onChange={(occurrence) => onChange({ ...d4, occurrence })} disabled={disabled} />
-        <WhyChain title="Escape: why was it not detected?" chain={d4.escape} onChange={(escape) => onChange({ ...d4, escape })} disabled={disabled} />
+        <WhyChain
+          title="Occurrence: why did it happen?"
+          chain={d4.occurrence}
+          onChange={(occurrence) => onChange({ ...d4, occurrence })}
+          disabled={disabled}
+        />
+        <WhyChain
+          title="Escape: why was it not detected?"
+          chain={d4.escape}
+          onChange={(escape) => onChange({ ...d4, escape })}
+          disabled={disabled}
+        />
       </div>
 
       <div>
@@ -183,14 +290,27 @@ export function RootCauseEditor({ report, onChange, disabled }: { report: EightD
         <div className="bg-surface rounded-md border p-3">
           <IshikawaDiagram data={d4.ishikawa} />
         </div>
-        <TextField label="Effect" className="mt-3 max-w-xl" value={d4.ishikawa.effect} onChange={(effect) => setIshikawa({ ...d4.ishikawa, effect })} disabled={disabled} />
+        <TextField
+          label="Effect"
+          className="mt-3 max-w-xl"
+          value={d4.ishikawa.effect}
+          onChange={(effect) => setIshikawa({ ...d4.ishikawa, effect })}
+          disabled={disabled}
+        />
         <div className="mt-4 grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
           {ISHIKAWA_CATEGORIES.map((category) => (
             <fieldset key={category} className="min-w-0">
-              <legend className="mb-1.5 text-xs font-semibold">{ISHIKAWA_LABELS[category]}</legend>
+              <legend className="mb-1.5 text-xs font-semibold">
+                {ISHIKAWA_LABELS[category]}
+              </legend>
               <RowList
                 items={d4.ishikawa.causes[category]}
-                onChange={(causes) => setIshikawa({ ...d4.ishikawa, causes: { ...d4.ishikawa.causes, [category]: causes } })}
+                onChange={(causes) =>
+                  setIshikawa({
+                    ...d4.ishikawa,
+                    causes: { ...d4.ishikawa.causes, [category]: causes },
+                  })
+                }
                 makeItem={() => ''}
                 max={6}
                 disabled={disabled}
@@ -198,7 +318,13 @@ export function RootCauseEditor({ report, onChange, disabled }: { report: EightD
                 emptyLabel="No cause listed."
                 layout="plain"
                 renderItem={(cause, update, i) => (
-                  <TextField label={`${ISHIKAWA_LABELS[category]} cause ${i + 1}`} hideLabel value={cause} onChange={update} disabled={disabled} />
+                  <TextField
+                    label={`${ISHIKAWA_LABELS[category]} cause ${i + 1}`}
+                    hideLabel
+                    value={cause}
+                    onChange={update}
+                    disabled={disabled}
+                  />
                 )}
               />
             </fieldset>

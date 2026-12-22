@@ -18,16 +18,24 @@ import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
-import { AdminAuthError, verifyAdminForApi } from '~/lib/server/verify-admin-api';
+import {
+  AdminAuthError,
+  verifyAdminForApi,
+} from '~/lib/server/verify-admin-api';
 
 export const maxDuration = 300;
 
-const bodySchema = z.object({ targetModelId: z.string().trim().min(1).max(200).optional() }).strict();
+const bodySchema = z
+  .object({ targetModelId: z.string().trim().min(1).max(200).optional() })
+  .strict();
 
 const SWITCH_ERRORS: Record<string, { status: number; message: string }> = {
   '42501': { status: 403, message: 'Admin access required' },
   P0002: { status: 404, message: 'Unknown embedding model' },
-  '55006': { status: 409, message: 'A re-index job is already open; run it to completion first.' },
+  '55006': {
+    status: 409,
+    message: 'A re-index job is already open; run it to completion first.',
+  },
 };
 
 export async function GET() {
@@ -35,8 +43,17 @@ export async function GET() {
     await verifyAdminForApi();
     const db = getSupabaseServerAdminClient();
     const [models, jobs] = await Promise.all([
-      db.from('embedding_models').select('id, provider, model, dimension, is_active').order('id'),
-      db.from('reindex_jobs').select('id, target_model_id, status, total_chunks, done_chunks, error, created_at, updated_at').order('id', { ascending: false }).limit(10),
+      db
+        .from('embedding_models')
+        .select('id, provider, model, dimension, is_active')
+        .order('id'),
+      db
+        .from('reindex_jobs')
+        .select(
+          'id, target_model_id, status, total_chunks, done_chunks, error, created_at, updated_at',
+        )
+        .order('id', { ascending: false })
+        .limit(10),
     ]);
     if (models.error) throw models.error;
     if (jobs.error) throw jobs.error;
@@ -44,15 +61,29 @@ export async function GET() {
     const [all, onActive] = await Promise.all([
       db.from('document_chunks').select('id', { count: 'exact', head: true }),
       active
-        ? db.from('document_chunks').select('id', { count: 'exact', head: true }).eq('embedding_model_id', active.id)
+        ? db
+            .from('document_chunks')
+            .select('id', { count: 'exact', head: true })
+            .eq('embedding_model_id', active.id)
         : Promise.resolve({ count: 0, error: null }),
     ]);
     if (all.error) throw all.error;
     if (onActive.error) throw onActive.error;
-    return NextResponse.json({ models: models.data, jobs: jobs.data, chunks: { total: all.count ?? 0, onActiveModel: onActive.count ?? 0 } });
+    return NextResponse.json({
+      models: models.data,
+      jobs: jobs.data,
+      chunks: { total: all.count ?? 0, onActiveModel: onActive.count ?? 0 },
+    });
   } catch (error) {
-    if (error instanceof AdminAuthError) return NextResponse.json({ error: error.message }, { status: error.status });
-    return NextResponse.json({ error: 'Could not read the embedding registry' }, { status: 500 });
+    if (error instanceof AdminAuthError)
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
+    return NextResponse.json(
+      { error: 'Could not read the embedding registry' },
+      { status: 500 },
+    );
   }
 }
 
@@ -61,16 +92,24 @@ export async function POST(request: NextRequest) {
   try {
     await verifyAdminForApi();
     const parsed = bodySchema.safeParse(await request.json().catch(() => ({})));
-    if (!parsed.success) return NextResponse.json({ error: 'Invalid body' }, { status: 400 });
+    if (!parsed.success)
+      return NextResponse.json({ error: 'Invalid body' }, { status: 400 });
 
     if (parsed.data.targetModelId) {
       // Queued with the admin's own session: the function re-checks the role.
-      const { error } = await getSupabaseServerClient().rpc('request_embedding_model_switch', {
-        target_model_id: parsed.data.targetModelId,
-      });
+      const { error } = await getSupabaseServerClient().rpc(
+        'request_embedding_model_switch',
+        {
+          target_model_id: parsed.data.targetModelId,
+        },
+      );
       if (error) {
         const mapped = error.code ? SWITCH_ERRORS[error.code] : undefined;
-        if (mapped) return NextResponse.json({ error: mapped.message }, { status: mapped.status });
+        if (mapped)
+          return NextResponse.json(
+            { error: mapped.message },
+            { status: mapped.status },
+          );
         throw error;
       }
     }
@@ -80,11 +119,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, job: progress });
     } catch (workerError) {
       logger.error({ err: workerError }, 'Re-index worker failed');
-      return NextResponse.json({ success: false, error: `Re-index failed: ${safeIngestionMessage(workerError)}` }, { status: 502 });
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Re-index failed: ${safeIngestionMessage(workerError)}`,
+        },
+        { status: 502 },
+      );
     }
   } catch (error) {
-    if (error instanceof AdminAuthError) return NextResponse.json({ error: error.message }, { status: error.status });
+    if (error instanceof AdminAuthError)
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
     logger.error({ err: error }, 'Re-index request failed');
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 },
+    );
   }
 }

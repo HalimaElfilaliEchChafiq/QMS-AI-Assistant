@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatDate, formatDateTime, formatMonth, formatMonthShort, formatTime, relativeDue } from '../../components/quality/format';
+import {
+  formatDate,
+  formatDateTime,
+  formatMonth,
+  formatMonthShort,
+  formatTime,
+  relativeDue,
+} from '../../components/quality/format';
 
 describe('date formatting', () => {
   it('uses three-letter months, never the locale\'s "Sept"', () => {

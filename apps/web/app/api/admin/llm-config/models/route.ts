@@ -9,9 +9,15 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { z } from 'zod';
 
-import { DisallowedUrlError, assertAllowedLocalLlmUrl } from '@kit/llm/url-allowlist';
+import {
+  DisallowedUrlError,
+  assertAllowedLocalLlmUrl,
+} from '@kit/llm/url-allowlist';
 
-import { AdminAuthError, verifyAdminForApi } from '~/lib/server/verify-admin-api';
+import {
+  AdminAuthError,
+  verifyAdminForApi,
+} from '~/lib/server/verify-admin-api';
 
 const TAGS_TIMEOUT_MS = 3000;
 
@@ -20,7 +26,13 @@ const tagsSchema = z.object({
     z.object({
       name: z.string(),
       size: z.number().optional(),
-      details: z.object({ parameter_size: z.string().optional(), quantization_level: z.string().optional() }).partial().optional(),
+      details: z
+        .object({
+          parameter_size: z.string().optional(),
+          quantization_level: z.string().optional(),
+        })
+        .partial()
+        .optional(),
     }),
   ),
 });
@@ -28,11 +40,24 @@ const tagsSchema = z.object({
 export async function GET(request: NextRequest) {
   try {
     await verifyAdminForApi();
-    const origin = assertAllowedLocalLlmUrl(request.nextUrl.searchParams.get('url') ?? '');
-    const response = await fetch(new URL('/api/tags', origin), { signal: AbortSignal.timeout(TAGS_TIMEOUT_MS), cache: 'no-store' });
-    if (!response.ok) return NextResponse.json({ error: `Ollama answered HTTP ${response.status}.` }, { status: 502 });
+    const origin = assertAllowedLocalLlmUrl(
+      request.nextUrl.searchParams.get('url') ?? '',
+    );
+    const response = await fetch(new URL('/api/tags', origin), {
+      signal: AbortSignal.timeout(TAGS_TIMEOUT_MS),
+      cache: 'no-store',
+    });
+    if (!response.ok)
+      return NextResponse.json(
+        { error: `Ollama answered HTTP ${response.status}.` },
+        { status: 502 },
+      );
     const parsed = tagsSchema.safeParse(await response.json());
-    if (!parsed.success) return NextResponse.json({ error: 'Ollama returned an unexpected model list.' }, { status: 502 });
+    if (!parsed.success)
+      return NextResponse.json(
+        { error: 'Ollama returned an unexpected model list.' },
+        { status: 502 },
+      );
     const models = parsed.data.models
       .map((m) => ({
         name: m.name.replace(/:latest$/, ''),
@@ -43,8 +68,16 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => a.name.localeCompare(b.name));
     return NextResponse.json({ models });
   } catch (error) {
-    if (error instanceof AdminAuthError) return NextResponse.json({ error: error.message }, { status: error.status });
-    if (error instanceof DisallowedUrlError) return NextResponse.json({ error: error.message }, { status: 400 });
-    return NextResponse.json({ error: 'Ollama could not be reached at this URL.' }, { status: 502 });
+    if (error instanceof AdminAuthError)
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
+    if (error instanceof DisallowedUrlError)
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json(
+      { error: 'Ollama could not be reached at this URL.' },
+      { status: 502 },
+    );
   }
 }

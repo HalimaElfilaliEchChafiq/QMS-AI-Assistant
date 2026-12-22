@@ -50,7 +50,10 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
   // Stable row keys: removing a middle row must not move focus or DOM state to its neighbour.
   const keyCounter = useRef(0);
   const newKey = () => `row-${keyCounter.current++}`;
-  const keysFor = (f: ProgramForm) => ({ processes: f.processes.map(newKey), auditors: f.auditors.map(newKey) });
+  const keysFor = (f: ProgramForm) => ({
+    processes: f.processes.map(newKey),
+    auditors: f.auditors.map(newKey),
+  });
   const [rowKeys, setRowKeys] = useState(() => keysFor(initial));
 
   const setProcess = (i: number, patch: Partial<ProcessRow>) =>
@@ -263,7 +266,10 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
                             ...f,
                             processes: f.processes.filter((_, j) => j !== i),
                           }));
-                          setRowKeys((k) => ({ ...k, processes: k.processes.filter((_, j) => j !== i) }));
+                          setRowKeys((k) => ({
+                            ...k,
+                            processes: k.processes.filter((_, j) => j !== i),
+                          }));
                         }}
                         aria-label={`Remove process ${i + 1}`}
                         className="text-muted-foreground hover:text-danger focus-visible:text-danger flex h-8 w-8 items-center justify-center rounded-sm focus-visible:outline-none"
@@ -282,7 +288,10 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
             size="sm"
             className="mt-1"
             onClick={() => {
-              setRowKeys((k) => ({ ...k, processes: [...k.processes, newKey()] }));
+              setRowKeys((k) => ({
+                ...k,
+                processes: [...k.processes, newKey()],
+              }));
               setForm((f) => ({
                 ...f,
                 processes: [
@@ -396,7 +405,10 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
                             ...f,
                             auditors: f.auditors.filter((_, j) => j !== i),
                           }));
-                          setRowKeys((k) => ({ ...k, auditors: k.auditors.filter((_, j) => j !== i) }));
+                          setRowKeys((k) => ({
+                            ...k,
+                            auditors: k.auditors.filter((_, j) => j !== i),
+                          }));
                         }}
                         aria-label={`Remove auditor ${i + 1}`}
                         className="text-muted-foreground hover:text-danger focus-visible:text-danger flex h-8 w-8 items-center justify-center rounded-sm focus-visible:outline-none"
@@ -415,7 +427,10 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
             size="sm"
             className="mt-1"
             onClick={() => {
-              setRowKeys((k) => ({ ...k, auditors: [...k.auditors, newKey()] }));
+              setRowKeys((k) => ({
+                ...k,
+                auditors: [...k.auditors, newKey()],
+              }));
               setForm((f) => ({
                 ...f,
                 auditors: [

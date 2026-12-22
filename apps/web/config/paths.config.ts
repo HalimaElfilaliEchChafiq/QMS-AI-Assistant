@@ -51,4 +51,3 @@ const pathsConfig = PathsSchema.parse({
 } satisfies z.infer<typeof PathsSchema>);
 
 export default pathsConfig;
-

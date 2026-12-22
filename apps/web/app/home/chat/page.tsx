@@ -112,7 +112,14 @@ export default function ChatPage() {
   const appendError = useCallback((content: string) => {
     setMessages((prev) => [
       ...prev,
-      { id: `err-${Date.now()}`, role: 'assistant', content, sources: [], confidenceLevel: null, createdAt: new Date().toISOString() },
+      {
+        id: `err-${Date.now()}`,
+        role: 'assistant',
+        content,
+        sources: [],
+        confidenceLevel: null,
+        createdAt: new Date().toISOString(),
+      },
     ]);
   }, []);
 
@@ -134,7 +141,10 @@ export default function ChatPage() {
         sources: [],
         confidenceLevel: null,
         createdAt: new Date().toISOString(),
-        attachmentName: currentAttachments.length > 0 ? currentAttachments.map((a) => a.name).join(', ') : undefined,
+        attachmentName:
+          currentAttachments.length > 0
+            ? currentAttachments.map((a) => a.name).join(', ')
+            : undefined,
       },
     ]);
 
@@ -149,8 +159,12 @@ export default function ChatPage() {
           sessionId: activeSessionId,
           ...(readable.length > 0
             ? {
-                attachmentContext: readable.map((a) => `[Document: ${a.name}]\n${a.extractedText}`).join('\n\n'),
-                attachmentName: currentAttachments.map((a) => a.name).join(', '),
+                attachmentContext: readable
+                  .map((a) => `[Document: ${a.name}]\n${a.extractedText}`)
+                  .join('\n\n'),
+                attachmentName: currentAttachments
+                  .map((a) => a.name)
+                  .join(', '),
               }
             : {}),
         }),
@@ -158,7 +172,9 @@ export default function ChatPage() {
 
       if (!res.ok || !res.body) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        appendError(`The question could not be answered: ${data.error || `HTTP ${res.status}`}. Try again.`);
+        appendError(
+          `The question could not be answered: ${data.error || `HTTP ${res.status}`}. Try again.`,
+        );
         return;
       }
 
@@ -184,10 +200,22 @@ export default function ChatPage() {
           ]);
         } else if (e.event === 'delta') {
           const { text: fragment } = e.data;
-          setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, content: m.content + fragment } : m)));
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? { ...m, content: m.content + fragment }
+                : m,
+            ),
+          );
         } else if (e.event === 'done') {
           const { id, createdAt } = e.data;
-          setMessages((prev) => prev.map((m) => (m.id === assistantId ? { ...m, id: id ?? m.id, createdAt: createdAt ?? m.createdAt } : m)));
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? { ...m, id: id ?? m.id, createdAt: createdAt ?? m.createdAt }
+                : m,
+            ),
+          );
         } else {
           appendError(e.data.message);
         }
@@ -201,14 +229,28 @@ export default function ChatPage() {
         if (att.previewUrl) URL.revokeObjectURL(att.previewUrl);
       });
     }
-  }, [inputValue, sending, activeSessionId, fetchSessions, attachments, appendError]);
+  }, [
+    inputValue,
+    sending,
+    activeSessionId,
+    fetchSessions,
+    attachments,
+    appendError,
+  ]);
 
   useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    messagesEndRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'end' });
+    const reduce = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    messagesEndRef.current?.scrollIntoView({
+      behavior: reduce ? 'auto' : 'smooth',
+      block: 'end',
+    });
   }, [messages]);
 
-  const title = activeSessionId ? (sessions.find((x) => x.id === activeSessionId)?.title ?? 'Conversation') : 'New conversation';
+  const title = activeSessionId
+    ? (sessions.find((x) => x.id === activeSessionId)?.title ?? 'Conversation')
+    : 'New conversation';
 
   return (
     <div className="flex h-[calc(100vh-4rem)] flex-1">
@@ -228,7 +270,9 @@ export default function ChatPage() {
           <button
             type="button"
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            aria-label={sidebarOpen ? 'Hide conversations' : 'Show conversations'}
+            aria-label={
+              sidebarOpen ? 'Hide conversations' : 'Show conversations'
+            }
             aria-expanded={sidebarOpen}
             className="text-muted-foreground hover:bg-surface-sunken hover:text-foreground focus-visible:ring-ring flex h-7 w-7 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none"
           >
@@ -239,7 +283,10 @@ export default function ChatPage() {
 
         <div className="flex-1 overflow-y-auto px-4 py-6">
           {loadingMessages ? (
-            <div className="mx-auto flex max-w-3xl flex-col gap-6" aria-label="Loading conversation">
+            <div
+              className="mx-auto flex max-w-3xl flex-col gap-6"
+              aria-label="Loading conversation"
+            >
               {Array.from({ length: MESSAGE_SKELETONS }, (_, i) => (
                 <div key={i} className="flex flex-col gap-2">
                   <Skeleton className="ml-auto h-9 w-2/5" />
@@ -253,11 +300,21 @@ export default function ChatPage() {
           ) : (
             <div className="mx-auto flex max-w-3xl flex-col gap-6">
               {messages.map((msg) => (
-                <MessageBubble key={msg.id} msg={msg} streaming={msg.id === streamingId} />
+                <MessageBubble
+                  key={msg.id}
+                  msg={msg}
+                  streaming={msg.id === streamingId}
+                />
               ))}
               {sending && !streamingId ? (
-                <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
-                  <span className="bg-primary h-1.5 w-1.5 animate-pulse rounded-full motion-reduce:animate-none" aria-hidden />
+                <p
+                  role="status"
+                  className="text-muted-foreground flex items-center gap-2 text-sm"
+                >
+                  <span
+                    className="bg-primary h-1.5 w-1.5 animate-pulse rounded-full motion-reduce:animate-none"
+                    aria-hidden
+                  />
                   Searching the documents you can read
                 </p>
               ) : null}

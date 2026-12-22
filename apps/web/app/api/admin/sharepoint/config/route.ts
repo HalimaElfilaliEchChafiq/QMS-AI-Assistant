@@ -8,7 +8,6 @@
  * Admin-only routes.
  * -------------------------------------------------------
  */
-
 import { NextResponse } from 'next/server';
 
 import {
@@ -16,10 +15,13 @@ import {
   loadSharePointConfig,
   testConnection,
 } from '@kit/ingestion/sharepoint-connector';
-import { InvalidAudiencePolicyError, describeAudiencePolicy } from '@kit/ingestion/sharepoint-permissions';
+import {
+  InvalidAudiencePolicyError,
+  describeAudiencePolicy,
+} from '@kit/ingestion/sharepoint-permissions';
+import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
-import { getLogger } from '@kit/shared/logger';
 
 // ---------------------------------------------------------------------------
 // Admin check (same pattern as other admin routes)
@@ -85,7 +87,10 @@ export async function GET() {
       // Administrators only reach this point; the message names the faulty setting, not its value.
       return NextResponse.json({ error: err.message }, { status: 500 });
     }
-    (await getLogger()).error({ err }, 'Reading the SharePoint configuration failed');
+    (await getLogger()).error(
+      { err },
+      'Reading the SharePoint configuration failed',
+    );
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 },
@@ -123,8 +128,12 @@ export async function POST() {
 
     return NextResponse.json(result);
   } catch (err) {
-    (await getLogger()).error({ err }, 'Saving the SharePoint configuration failed');
-    const message = err instanceof Error ? err.message : 'Connection test failed';
+    (await getLogger()).error(
+      { err },
+      'Saving the SharePoint configuration failed',
+    );
+    const message =
+      err instanceof Error ? err.message : 'Connection test failed';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

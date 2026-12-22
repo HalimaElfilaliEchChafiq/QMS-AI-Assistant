@@ -33,7 +33,10 @@ async function getGitHash() {
   try {
     return await getHashFromProcess();
   } catch (error) {
-    (await getLogger()).warn({ error }, 'Could not find the git hash. Set one of the known git hash environment variables.');
+    (await getLogger()).warn(
+      { error },
+      'Could not find the git hash. Set one of the known git hash environment variables.',
+    );
 
     return '';
   }
@@ -43,7 +46,9 @@ async function getHashFromProcess() {
   // avoid calling a Node.js command in the edge runtime
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     if (process.env.NODE_ENV !== 'development') {
-      (await getLogger()).warn('No git hash in the environment; falling back to the git command.');
+      (await getLogger()).warn(
+        'No git hash in the environment; falling back to the git command.',
+      );
     }
 
     const { execSync } = await import('child_process');
@@ -51,5 +56,7 @@ async function getHashFromProcess() {
     return execSync('git log --pretty=format:"%h" -n1').toString().trim();
   }
 
-  (await getLogger()).info('No git hash in the environment and no Node.js runtime to run git.');
+  (await getLogger()).info(
+    'No git hash in the environment and no Node.js runtime to run git.',
+  );
 }

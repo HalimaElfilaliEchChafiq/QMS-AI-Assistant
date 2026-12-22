@@ -22,8 +22,13 @@ export default async function PfmeaListPage() {
   const apTable = getConfiguredApTable();
   const reports = (data ?? []).map((r) => {
     // AP is recomputed from the stored ratings so the list always agrees with the grid.
-    const validation = validatePfmeaRows(Array.isArray(r.rows) ? r.rows : [], apTable);
-    const review = validation.invalid.length + (Array.isArray(r.invalid_rows) ? r.invalid_rows.length : 0);
+    const validation = validatePfmeaRows(
+      Array.isArray(r.rows) ? r.rows : [],
+      apTable,
+    );
+    const review =
+      validation.invalid.length +
+      (Array.isArray(r.invalid_rows) ? r.invalid_rows.length : 0);
     const counts = apCounts(validation.rows.map((row) => row.actionPriority));
     return {
       id: r.id,
@@ -38,14 +43,20 @@ export default async function PfmeaListPage() {
 
   return (
     <>
-      <PageHeader title="PFMEA" description="Process FMEAs per AIAG-VDA: failure chains, S/O/D ratings and the Action Priority computed from the table.">
+      <PageHeader
+        title="PFMEA"
+        description="Process FMEAs per AIAG-VDA: failure chains, S/O/D ratings and the Action Priority computed from the table."
+      >
         <NewPfmeaDialog />
       </PageHeader>
       <PageBody>
         <div className="mb-8">
           {reports.length === 0 ? (
             <Panel title="PFMEAs">
-              <PanelEmpty>No PFMEA yet. Start one from a process and its known failure concerns.</PanelEmpty>
+              <PanelEmpty>
+                No PFMEA yet. Start one from a process and its known failure
+                concerns.
+              </PanelEmpty>
             </Panel>
           ) : (
             <PfmeaTable reports={reports} />

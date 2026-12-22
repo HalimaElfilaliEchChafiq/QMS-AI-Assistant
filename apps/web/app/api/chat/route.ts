@@ -18,14 +18,18 @@
  *  10. Log to audit_trail
  * -------------------------------------------------------
  */
-
 import { NextRequest, NextResponse } from 'next/server';
 
+import { createHybridSearch } from '@kit/ingestion/hybrid-search';
 import { decideAbstention } from '@kit/llm/abstention';
-import { CHAT_STREAM_CONTENT_TYPE, type ChatStreamEvent, encodeChatEvent } from '@kit/llm/chat-stream';
 import { getAbstentionModel } from '@kit/llm/abstention-loader';
-import { confidenceFromDecision } from '@kit/llm/confidence';
+import {
+  CHAT_STREAM_CONTENT_TYPE,
+  type ChatStreamEvent,
+  encodeChatEvent,
+} from '@kit/llm/chat-stream';
 import { createLLMProvider } from '@kit/llm/client';
+import { confidenceFromDecision } from '@kit/llm/confidence';
 import {
   extractAndStoreSemanticFacts,
   getEpisodicMemory,
@@ -36,12 +40,9 @@ import {
   buildSystemPrompt,
   selectContext,
 } from '@kit/llm/prompts';
-
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
-
-import { createHybridSearch } from '@kit/ingestion/hybrid-search';
 
 import { ownsChatSession } from '~/lib/chat-session';
 
@@ -59,7 +60,10 @@ export async function POST(request: NextRequest) {
 
     if (authError || !user) {
       return NextResponse.json(
-        { error: 'Unauthorized', details: authError?.message || 'No user found' },
+        {
+          error: 'Unauthorized',
+          details: authError?.message || 'No user found',
+        },
         { status: 401 },
       );
     }
@@ -116,7 +120,10 @@ export async function POST(request: NextRequest) {
     } else {
       // The service-role client below bypasses RLS: confirm ownership first.
       if (!(await ownsChatSession(supabase, user.id, sessionId))) {
-        return NextResponse.json({ error: 'Session not found' }, { status: 404 });
+        return NextResponse.json(
+          { error: 'Session not found' },
+          { status: 404 },
+        );
       }
       await adminClient
         .from('chat_sessions')
@@ -154,16 +161,23 @@ export async function POST(request: NextRequest) {
     if (abstention.fallback) {
       // The calibrated guard did not apply: answers rely on the uncalibrated similarity rule.
       (await getLogger()).warn(
-        { fallback: abstention.fallback, embeddingModelId: search.lastEmbeddingModelId },
+        {
+          fallback: abstention.fallback,
+          embeddingModelId: search.lastEmbeddingModelId,
+        },
         'Abstention used the uncalibrated similarity rule',
       );
     }
     const guardPassed = abstention.answer;
-    const confidenceResult = { level: confidenceFromDecision(abstention), score: abstention.probability };
+    const confidenceResult = {
+      level: confidenceFromDecision(abstention),
+      score: abstention.probability,
+    };
 
     // 8. Gather memory (best effort: failures are logged, the answer goes on without it)
     const logger = await getLogger();
-    const memoryWarn = (msg: string, err: unknown) => logger.warn({ err, sessionId }, msg);
+    const memoryWarn = (msg: string, err: unknown) =>
+      logger.warn({ err, sessionId }, msg);
     const [episodicMemory, semanticFacts] = await Promise.all([
       getEpisodicMemory(adminClient, sessionId, undefined, memoryWarn),
       getSemanticMemory(adminClient, user.id, undefined, memoryWarn),
@@ -216,9 +230,15 @@ export async function POST(request: NextRequest) {
           action: 'chat_query',
           query: message.slice(0, 500),
         })
-        .then(() => { });
+        .then(() => {});
 
-      void extractAndStoreSemanticFacts(adminClient, user.id, message, content, memoryWarn);
+      void extractAndStoreSemanticFacts(
+        adminClient,
+        user.id,
+        message,
+        content,
+        memoryWarn,
+      );
       return assistantMsg;
     };
 
@@ -233,7 +253,8 @@ export async function POST(request: NextRequest) {
         },
         async start(controller) {
           const send = (e: ChatStreamEvent) => {
-            if (!cancelled) controller.enqueue(encoder.encode(encodeChatEvent(e)));
+            if (!cancelled)
+              controller.enqueue(encoder.encode(encodeChatEvent(e)));
           };
           send({
             event: 'meta',
@@ -251,7 +272,9 @@ export async function POST(request: NextRequest) {
               content = ABSTENTION_MESSAGE;
               send({ event: 'delta', data: { text: content } });
             } else {
-              for await (const e of llm.chatStream(llmMessages, { signal: request.signal })) {
+              for await (const e of llm.chatStream(llmMessages, {
+                signal: request.signal,
+              })) {
                 if (e.type === 'delta') {
                   content += e.text;
                   send({ event: 'delta', data: { text: e.text } });
@@ -261,11 +284,25 @@ export async function POST(request: NextRequest) {
               }
             }
             const stored = await finish(content);
-            send({ event: 'done', data: { id: stored?.id ?? null, createdAt: stored?.created_at ?? null } });
+            send({
+              event: 'done',
+              data: {
+                id: stored?.id ?? null,
+                createdAt: stored?.created_at ?? null,
+              },
+            });
           } catch (err) {
             if (!request.signal.aborted && !cancelled) {
-              (await getLogger()).error({ err }, 'Streaming the chat answer failed');
-              send({ event: 'error', data: { message: 'The answer could not be completed. Try again.' } });
+              (await getLogger()).error(
+                { err },
+                'Streaming the chat answer failed',
+              );
+              send({
+                event: 'error',
+                data: {
+                  message: 'The answer could not be completed. Try again.',
+                },
+              });
             }
           } finally {
             if (!cancelled) controller.close();
@@ -273,11 +310,16 @@ export async function POST(request: NextRequest) {
         },
       });
       return new Response(body, {
-        headers: { 'Content-Type': CHAT_STREAM_CONTENT_TYPE, 'Cache-Control': 'no-cache, no-transform' },
+        headers: {
+          'Content-Type': CHAT_STREAM_CONTENT_TYPE,
+          'Cache-Control': 'no-cache, no-transform',
+        },
       });
     }
 
-    const answer = guardPassed ? (await llm.chat(llmMessages)).content : ABSTENTION_MESSAGE;
+    const answer = guardPassed
+      ? (await llm.chat(llmMessages)).content
+      : ABSTENTION_MESSAGE;
     const assistantMsg = await finish(answer);
 
     // 14. Return response

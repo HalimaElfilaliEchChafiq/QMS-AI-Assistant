@@ -63,7 +63,11 @@ const STANDARDS = [
   { value: 'ISO9001', label: 'ISO 9001' },
   { value: 'IATF16949', label: 'IATF 16949' },
 ] as const;
-const PRIORITY_STYLE: Record<string, string> = { high: 'text-ap-high', medium: 'text-ap-medium', low: 'text-muted-foreground' };
+const PRIORITY_STYLE: Record<string, string> = {
+  high: 'text-ap-high',
+  medium: 'text-ap-medium',
+  low: 'text-muted-foreground',
+};
 const LIST_SKELETONS = 3;
 
 function parseJson<T>(value: T | string): T | string {
@@ -75,7 +79,8 @@ function parseJson<T>(value: T | string): T | string {
   }
 }
 
-const standardLabel = (code: string) => STANDARDS.find((s) => s.value === code)?.label ?? code;
+const standardLabel = (code: string) =>
+  STANDARDS.find((s) => s.value === code)?.label ?? code;
 
 function ChecklistForm({ onCreated }: { onCreated: () => void }) {
   const [pending, startTransition] = useTransition();
@@ -95,7 +100,10 @@ function ChecklistForm({ onCreated }: { onCreated: () => void }) {
           body: JSON.stringify({ standard, processScope: scope.trim() }),
         });
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        if (!res.ok) return setError(data.error ?? 'The checklist could not be generated. Try again.');
+        if (!res.ok)
+          return setError(
+            data.error ?? 'The checklist could not be generated. Try again.',
+          );
         setScope('');
         onCreated();
       } catch {
@@ -105,8 +113,14 @@ function ChecklistForm({ onCreated }: { onCreated: () => void }) {
   }
 
   return (
-    <Panel title="New checklist" description="The local model drafts questions from the procedures you can read. Review them before the audit.">
-      <form onSubmit={submit} className="grid gap-3 p-4 md:grid-cols-[12rem_1fr_auto] md:items-end">
+    <Panel
+      title="New checklist"
+      description="The local model drafts questions from the procedures you can read. Review them before the audit."
+    >
+      <form
+        onSubmit={submit}
+        className="grid gap-3 p-4 md:grid-cols-[12rem_1fr_auto] md:items-end"
+      >
         <div className="grid gap-1.5">
           <Label htmlFor="checklist-standard">Standard</Label>
           <select
@@ -143,8 +157,12 @@ function ChecklistForm({ onCreated }: { onCreated: () => void }) {
           </p>
         ) : null}
         {pending ? (
-          <p role="status" className="text-muted-foreground text-sm md:col-span-3">
-            Searching the procedures and drafting questions with the local model.
+          <p
+            role="status"
+            className="text-muted-foreground text-sm md:col-span-3"
+          >
+            Searching the procedures and drafting questions with the local
+            model.
           </p>
         ) : null}
       </form>
@@ -153,7 +171,11 @@ function ChecklistForm({ onCreated }: { onCreated: () => void }) {
 }
 
 async function download(body: object, filename: string): Promise<boolean> {
-  const res = await fetch('/api/qms/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const res = await fetch('/api/qms/export', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
   if (!res.ok) return false;
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement('a');
@@ -164,27 +186,45 @@ async function download(body: object, filename: string): Promise<boolean> {
   return true;
 }
 
-function ChecklistRow({ checklist, onPlanned }: { checklist: AuditChecklist; onPlanned: () => void }) {
+function ChecklistRow({
+  checklist,
+  onPlanned,
+}: {
+  checklist: AuditChecklist;
+  onPlanned: () => void;
+}) {
   const [planning, startPlanning] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
   const parsed = parseJson<ChecklistItem[]>(checklist.content);
   const items = Array.isArray(parsed) ? parsed : [];
   const raw = typeof parsed === 'string' ? parsed : items[0]?.rawContent;
-  const sources = parseJson<Array<{ title: string }>>(checklist.source_document_ids);
+  const sources = parseJson<Array<{ title: string }>>(
+    checklist.source_document_ids,
+  );
 
   function plan() {
     setMessage(null);
     startPlanning(async () => {
-      const res = await fetch('/api/qms/audit/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ checklistId: checklist.id }) });
+      const res = await fetch('/api/qms/audit/plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ checklistId: checklist.id }),
+      });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) return setMessage(data.error ?? 'The interview plan could not be drafted.');
+      if (!res.ok)
+        return setMessage(
+          data.error ?? 'The interview plan could not be drafted.',
+        );
       onPlanned();
     });
   }
 
   async function exportAs(format: 'docx' | 'pdf') {
     setMessage(null);
-    const ok = await download({ type: 'checklist', id: checklist.id, format }, `Checklist_${checklist.standard}_${checklist.process_scope.slice(0, 30)}.${format}`);
+    const ok = await download(
+      { type: 'checklist', id: checklist.id, format },
+      `Checklist_${checklist.standard}_${checklist.process_scope.slice(0, 30)}.${format}`,
+    );
     if (!ok) setMessage('The export failed. Try again.');
   }
 
@@ -192,15 +232,28 @@ function ChecklistRow({ checklist, onPlanned }: { checklist: AuditChecklist; onP
     <li>
       <details className="group">
         <summary className="hover:bg-surface-sunken focus-visible:bg-surface-sunken flex cursor-pointer items-center gap-3 px-4 py-2.5 text-sm focus-visible:outline-none">
-          <ChevronRight className="text-muted-foreground h-4 w-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden />
-          <span className="text-muted-foreground w-20 shrink-0 text-xs">{standardLabel(checklist.standard)}</span>
-          <span className="min-w-0 flex-1 truncate font-medium">{checklist.process_scope}</span>
-          <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{raw ? 'Unstructured' : `${items.length} questions`}</span>
-          <span className="text-muted-foreground w-24 shrink-0 text-right text-xs tabular-nums">{formatDate(checklist.created_at.slice(0, 10))}</span>
+          <ChevronRight
+            className="text-muted-foreground h-4 w-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+            aria-hidden
+          />
+          <span className="text-muted-foreground w-20 shrink-0 text-xs">
+            {standardLabel(checklist.standard)}
+          </span>
+          <span className="min-w-0 flex-1 truncate font-medium">
+            {checklist.process_scope}
+          </span>
+          <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+            {raw ? 'Unstructured' : `${items.length} questions`}
+          </span>
+          <span className="text-muted-foreground w-24 shrink-0 text-right text-xs tabular-nums">
+            {formatDate(checklist.created_at.slice(0, 10))}
+          </span>
         </summary>
         <div className="border-t px-4 py-3">
           {Array.isArray(sources) && sources.length > 0 ? (
-            <p className="text-muted-foreground mb-3 text-xs">Drafted from: {sources.map((s) => s.title).join(', ')}</p>
+            <p className="text-muted-foreground mb-3 text-xs">
+              Drafted from: {sources.map((s) => s.title).join(', ')}
+            </p>
           ) : null}
           {raw ? (
             <p className="text-sm whitespace-pre-wrap">{raw}</p>
@@ -208,26 +261,46 @@ function ChecklistRow({ checklist, onPlanned }: { checklist: AuditChecklist; onP
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-muted-foreground border-b text-left text-xs">
-                  <th scope="col" className="w-24 py-1.5 pr-4 font-medium">Clause</th>
-                  <th scope="col" className="py-1.5 pr-4 font-medium">Requirement</th>
-                  <th scope="col" className="py-1.5 pr-4 font-medium">Question</th>
-                  <th scope="col" className="hidden py-1.5 font-medium md:table-cell">Expected evidence</th>
+                  <th scope="col" className="w-24 py-1.5 pr-4 font-medium">
+                    Clause
+                  </th>
+                  <th scope="col" className="py-1.5 pr-4 font-medium">
+                    Requirement
+                  </th>
+                  <th scope="col" className="py-1.5 pr-4 font-medium">
+                    Question
+                  </th>
+                  <th
+                    scope="col"
+                    className="hidden py-1.5 font-medium md:table-cell"
+                  >
+                    Expected evidence
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((item, i) => (
                   <tr key={i} className="border-b align-top last:border-b-0">
-                    <td className="py-1.5 pr-4 font-mono text-xs">{item.clause ?? '-'}</td>
+                    <td className="py-1.5 pr-4 font-mono text-xs">
+                      {item.clause ?? '-'}
+                    </td>
                     <td className="py-1.5 pr-4">{item.requirement ?? '-'}</td>
                     <td className="py-1.5 pr-4">{item.question ?? '-'}</td>
-                    <td className="text-muted-foreground hidden py-1.5 md:table-cell">{item.expectedEvidence ?? '-'}</td>
+                    <td className="text-muted-foreground hidden py-1.5 md:table-cell">
+                      {item.expectedEvidence ?? '-'}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="outline" onClick={plan} disabled={planning}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={plan}
+              disabled={planning}
+            >
               {planning ? 'Drafting plan...' : 'Draft interview plan'}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => exportAs('docx')}>
@@ -258,10 +331,19 @@ function PlanRow({ plan }: { plan: AuditPlan }) {
     <li>
       <details className="group">
         <summary className="hover:bg-surface-sunken focus-visible:bg-surface-sunken flex cursor-pointer items-center gap-3 px-4 py-2.5 text-sm focus-visible:outline-none">
-          <ChevronRight className="text-muted-foreground h-4 w-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden />
-          <span className="min-w-0 flex-1 truncate font-medium">{plan.sampling_strategy}</span>
-          <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{raw ? 'Unstructured' : `${items.length} areas`}</span>
-          <span className="text-muted-foreground w-24 shrink-0 text-right text-xs tabular-nums">{formatDate(plan.created_at.slice(0, 10))}</span>
+          <ChevronRight
+            className="text-muted-foreground h-4 w-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+            aria-hidden
+          />
+          <span className="min-w-0 flex-1 truncate font-medium">
+            {plan.sampling_strategy}
+          </span>
+          <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+            {raw ? 'Unstructured' : `${items.length} areas`}
+          </span>
+          <span className="text-muted-foreground w-24 shrink-0 text-right text-xs tabular-nums">
+            {formatDate(plan.created_at.slice(0, 10))}
+          </span>
         </summary>
         <div className="border-t px-4 py-3">
           {raw ? (
@@ -271,9 +353,20 @@ function PlanRow({ plan }: { plan: AuditPlan }) {
               {items.map((item, i) => (
                 <li key={i} className="py-2 text-sm">
                   <p className="flex items-baseline gap-2">
-                    {item.clause ? <span className="font-mono text-xs">{item.clause}</span> : null}
+                    {item.clause ? (
+                      <span className="font-mono text-xs">{item.clause}</span>
+                    ) : null}
                     <span className="font-medium">{item.area ?? '-'}</span>
-                    {item.priority ? <span className={cn('ml-auto text-xs font-medium', PRIORITY_STYLE[item.priority])}>{item.priority} priority</span> : null}
+                    {item.priority ? (
+                      <span
+                        className={cn(
+                          'ml-auto text-xs font-medium',
+                          PRIORITY_STYLE[item.priority],
+                        )}
+                      >
+                        {item.priority} priority
+                      </span>
+                    ) : null}
                   </p>
                   {item.questions?.length ? (
                     <ul className="text-muted-foreground mt-1 ml-4 list-disc">
@@ -282,8 +375,16 @@ function PlanRow({ plan }: { plan: AuditPlan }) {
                       ))}
                     </ul>
                   ) : null}
-                  {item.auditee ? <p className="text-muted-foreground mt-1 text-xs">Auditee: {item.auditee}</p> : null}
-                  {item.samplingNote ? <p className="text-muted-foreground mt-0.5 text-xs">{item.samplingNote}</p> : null}
+                  {item.auditee ? (
+                    <p className="text-muted-foreground mt-1 text-xs">
+                      Auditee: {item.auditee}
+                    </p>
+                  ) : null}
+                  {item.samplingNote ? (
+                    <p className="text-muted-foreground mt-0.5 text-xs">
+                      {item.samplingNote}
+                    </p>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -303,9 +404,15 @@ export default function ProcedureChecklistsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [cl, pl] = await Promise.all([fetch('/api/qms/audit/checklist'), fetch('/api/qms/audit/plan')]);
+      const [cl, pl] = await Promise.all([
+        fetch('/api/qms/audit/checklist'),
+        fetch('/api/qms/audit/plan'),
+      ]);
       if (!cl.ok || !pl.ok) throw new Error('load failed');
-      setChecklists(((await cl.json()) as { checklists?: AuditChecklist[] }).checklists ?? []);
+      setChecklists(
+        ((await cl.json()) as { checklists?: AuditChecklist[] }).checklists ??
+          [],
+      );
       setPlans(((await pl.json()) as { plans?: AuditPlan[] }).plans ?? []);
       setLoadError(false);
     } catch {
@@ -325,7 +432,10 @@ export default function ProcedureChecklistsPage() {
         title="Procedure checklists"
         description={
           <>
-            <Link href={pathsConfig.app.audit} className="hover:text-foreground hover:underline">
+            <Link
+              href={pathsConfig.app.audit}
+              className="hover:text-foreground hover:underline"
+            >
               Audit programme
             </Link>
             <span aria-hidden> / </span>
@@ -336,22 +446,35 @@ export default function ProcedureChecklistsPage() {
       <PageBody>
         <div className="mb-8 flex flex-col gap-4">
           <ChecklistForm onCreated={load} />
-          <Panel title={loading ? 'Checklists' : `${checklists.length} checklist${checklists.length === 1 ? '' : 's'}`}>
+          <Panel
+            title={
+              loading
+                ? 'Checklists'
+                : `${checklists.length} checklist${checklists.length === 1 ? '' : 's'}`
+            }
+          >
             {loading ? (
-              <div className="flex flex-col gap-2 p-4" aria-label="Loading checklists">
+              <div
+                className="flex flex-col gap-2 p-4"
+                aria-label="Loading checklists"
+              >
                 {Array.from({ length: LIST_SKELETONS }, (_, i) => (
                   <Skeleton key={i} className="h-8 w-full" />
                 ))}
               </div>
             ) : loadError ? (
               <div className="flex items-center justify-center gap-3 px-4 py-8 text-sm">
-                <span className="text-danger">The checklists could not be loaded.</span>
+                <span className="text-danger">
+                  The checklists could not be loaded.
+                </span>
                 <Button size="sm" variant="outline" onClick={load}>
                   Retry
                 </Button>
               </div>
             ) : checklists.length === 0 ? (
-              <PanelEmpty>No checklist yet. Draft one for the process you audit next.</PanelEmpty>
+              <PanelEmpty>
+                No checklist yet. Draft one for the process you audit next.
+              </PanelEmpty>
             ) : (
               <ul className="divide-y">
                 {checklists.map((c) => (
@@ -361,7 +484,9 @@ export default function ProcedureChecklistsPage() {
             )}
           </Panel>
           {plans.length > 0 ? (
-            <Panel title={`${plans.length} interview plan${plans.length === 1 ? '' : 's'}`}>
+            <Panel
+              title={`${plans.length} interview plan${plans.length === 1 ? '' : 's'}`}
+            >
               <ul className="divide-y">
                 {plans.map((p) => (
                   <PlanRow key={p.id} plan={p} />

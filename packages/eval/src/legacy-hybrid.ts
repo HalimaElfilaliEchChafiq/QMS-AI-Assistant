@@ -29,7 +29,11 @@ export interface LegacyFused extends LegacyRow {
  * the order of first appearance, dense before full-text, so the result is
  * deterministic.
  */
-export function legacyHybridFuse(dense: LegacyRow[], fulltext: LegacyRow[], matchCount: number): LegacyFused[] {
+export function legacyHybridFuse(
+  dense: LegacyRow[],
+  fulltext: LegacyRow[],
+  matchCount: number,
+): LegacyFused[] {
   const merged = new Map<string, LegacyFused>();
   const add = (rows: LegacyRow[], weight: number) => {
     rows.forEach((row, index) => {
@@ -41,5 +45,7 @@ export function legacyHybridFuse(dense: LegacyRow[], fulltext: LegacyRow[], matc
   };
   add(dense, LEGACY_VECTOR_WEIGHT);
   add(fulltext, LEGACY_FULLTEXT_WEIGHT);
-  return [...merged.values()].sort((a, b) => b.score - a.score).slice(0, matchCount);
+  return [...merged.values()]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, matchCount);
 }

@@ -10,7 +10,6 @@
  * PFMEA reports, audit checklists, or audit plans.
  * -------------------------------------------------------
  */
-
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
@@ -29,14 +28,20 @@ import { jsPDF } from 'jspdf';
 import { getConfiguredApTable } from '@kit/quality/ap-table-loader';
 import { validatePfmeaRows } from '@kit/quality/pfmea';
 import { pfmeaWorkbook } from '@kit/quality/pfmea-export';
+import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
-import { getLogger } from '@kit/shared/logger';
+
 import { formatDateTime } from '~/components/quality/format';
 
-const EXPORT_FORMAT_LABEL = { xlsx: 'Excel', docx: 'Word', pdf: 'PDF' } as const;
+const EXPORT_FORMAT_LABEL = {
+  xlsx: 'Excel',
+  docx: 'Word',
+  pdf: 'PDF',
+} as const;
 
-const standardName = (code: unknown) => (code === 'ISO9001' ? 'ISO 9001' : 'IATF 16949');
+const standardName = (code: unknown) =>
+  code === 'ISO9001' ? 'ISO 9001' : 'IATF 16949';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -88,11 +93,14 @@ function sanitizeText(text: unknown): string {
 // ---------------------------------------------------------------------------
 // DOCX generators
 // ---------------------------------------------------------------------------
-function createDocxParagraph(text: string, options?: {
-  heading?: (typeof HeadingLevel)[keyof typeof HeadingLevel];
-  bold?: boolean;
-  spacing?: { before?: number; after?: number };
-}): Paragraph {
+function createDocxParagraph(
+  text: string,
+  options?: {
+    heading?: (typeof HeadingLevel)[keyof typeof HeadingLevel];
+    bold?: boolean;
+    spacing?: { before?: number; after?: number };
+  },
+): Paragraph {
   return new Paragraph({
     heading: options?.heading,
     spacing: options?.spacing ?? { after: 100 },
@@ -107,20 +115,28 @@ function createDocxParagraph(text: string, options?: {
 }
 
 function generatePFMEADocx(report: Record<string, unknown>): Document {
-  const templates = parseJsonSafe<Array<{ title: string }>>(report.template_ids);
-  const defects = parseJsonSafe<Array<{ description: string; severity?: string }>>(report.defects);
+  const templates = parseJsonSafe<Array<{ title: string }>>(
+    report.template_ids,
+  );
+  const defects = parseJsonSafe<
+    Array<{ description: string; severity?: string }>
+  >(report.defects);
 
   const children: Paragraph[] = [
     createDocxParagraph('PFMEA Report', { heading: HeadingLevel.HEADING_1 }),
     createDocxParagraph(`Process: ${sanitizeText(report.process)}`),
     createDocxParagraph(`Product: ${sanitizeText(report.product)}`),
-    createDocxParagraph(`Generated: ${formatDateTime(report.created_at as string)}`),
+    createDocxParagraph(
+      `Generated: ${formatDateTime(report.created_at as string)}`,
+    ),
     createDocxParagraph(''),
   ];
 
   // Defects list
   if (Array.isArray(defects) && defects.length > 0) {
-    children.push(createDocxParagraph('Known Defects', { heading: HeadingLevel.HEADING_2 }));
+    children.push(
+      createDocxParagraph('Known Defects', { heading: HeadingLevel.HEADING_2 }),
+    );
     defects.forEach((d, i) => {
       children.push(
         createDocxParagraph(
@@ -132,7 +148,9 @@ function generatePFMEADocx(report: Record<string, unknown>): Document {
   }
 
   // Generated content
-  children.push(createDocxParagraph('Analysis', { heading: HeadingLevel.HEADING_2 }));
+  children.push(
+    createDocxParagraph('Analysis', { heading: HeadingLevel.HEADING_2 }),
+  );
   const contentLines = sanitizeText(report.generated_content).split('\n');
   contentLines.forEach((line) => {
     children.push(createDocxParagraph(line));
@@ -141,7 +159,11 @@ function generatePFMEADocx(report: Record<string, unknown>): Document {
   // Template references
   if (Array.isArray(templates) && templates.length > 0) {
     children.push(createDocxParagraph(''));
-    children.push(createDocxParagraph('Referenced Templates', { heading: HeadingLevel.HEADING_2 }));
+    children.push(
+      createDocxParagraph('Referenced Templates', {
+        heading: HeadingLevel.HEADING_2,
+      }),
+    );
     templates.forEach((t) => {
       children.push(createDocxParagraph(`• ${t.title}`));
     });
@@ -154,13 +176,21 @@ function generatePFMEADocx(report: Record<string, unknown>): Document {
 
 function generateChecklistDocx(checklist: Record<string, unknown>): Document {
   const items = parseJsonSafe<ChecklistItem[]>(checklist.content);
-  const sources = parseJsonSafe<Array<{ title: string }>>(checklist.source_document_ids);
+  const sources = parseJsonSafe<Array<{ title: string }>>(
+    checklist.source_document_ids,
+  );
   const standardLabel = standardName(checklist.standard);
 
   const children: Paragraph[] = [
-    createDocxParagraph(`Audit Checklist — ${standardLabel}`, { heading: HeadingLevel.HEADING_1 }),
-    createDocxParagraph(`Process Scope: ${sanitizeText(checklist.process_scope)}`),
-    createDocxParagraph(`Generated: ${formatDateTime(checklist.created_at as string)}`),
+    createDocxParagraph(`Audit Checklist — ${standardLabel}`, {
+      heading: HeadingLevel.HEADING_1,
+    }),
+    createDocxParagraph(
+      `Process Scope: ${sanitizeText(checklist.process_scope)}`,
+    ),
+    createDocxParagraph(
+      `Generated: ${formatDateTime(checklist.created_at as string)}`,
+    ),
     createDocxParagraph(''),
   ];
 
@@ -168,10 +198,20 @@ function generateChecklistDocx(checklist: Record<string, unknown>): Document {
   if (Array.isArray(items) && items.length > 0 && !items[0]?.rawContent) {
     const headerRow = new TableRow({
       tableHeader: true,
-      children: ['Clause', 'Requirement', 'Question', 'Expected Evidence', 'Status'].map(
+      children: [
+        'Clause',
+        'Requirement',
+        'Question',
+        'Expected Evidence',
+        'Status',
+      ].map(
         (h) =>
           new TableCell({
-            children: [new Paragraph({ children: [new TextRun({ text: h, bold: true, size: 20 })] })],
+            children: [
+              new Paragraph({
+                children: [new TextRun({ text: h, bold: true, size: 20 })],
+              }),
+            ],
             width: { size: 20, type: WidthType.PERCENTAGE },
           }),
       ),
@@ -189,42 +229,56 @@ function generateChecklistDocx(checklist: Record<string, unknown>): Document {
           ].map(
             (val) =>
               new TableCell({
-                children: [new Paragraph({ children: [new TextRun({ text: val, size: 18 })] })],
+                children: [
+                  new Paragraph({
+                    children: [new TextRun({ text: val, size: 18 })],
+                  }),
+                ],
                 width: { size: 20, type: WidthType.PERCENTAGE },
               }),
           ),
         }),
     );
 
-    children.push(
-      new Paragraph({ text: '' }),
-    );
+    children.push(new Paragraph({ text: '' }));
 
     const table = new Table({
       rows: [headerRow, ...dataRows],
       width: { size: 100, type: WidthType.PERCENTAGE },
     });
 
-    children.push(createDocxParagraph('Checklist Items', { heading: HeadingLevel.HEADING_2 }));
+    children.push(
+      createDocxParagraph('Checklist Items', {
+        heading: HeadingLevel.HEADING_2,
+      }),
+    );
 
     return new Document({
-      sections: [{
-        children: [
-          ...children,
-          table,
-          ...(Array.isArray(sources) && sources.length > 0
-            ? [
-                createDocxParagraph(''),
-                createDocxParagraph('Source Documents', { heading: HeadingLevel.HEADING_2 }),
-                ...sources.map((s) => createDocxParagraph(`• ${s.title}`)),
-              ]
-            : []),
-        ],
-      }],
+      sections: [
+        {
+          children: [
+            ...children,
+            table,
+            ...(Array.isArray(sources) && sources.length > 0
+              ? [
+                  createDocxParagraph(''),
+                  createDocxParagraph('Source Documents', {
+                    heading: HeadingLevel.HEADING_2,
+                  }),
+                  ...sources.map((s) => createDocxParagraph(`• ${s.title}`)),
+                ]
+              : []),
+          ],
+        },
+      ],
     });
   } else {
     // Fallback: raw content
-    const rawContent = items?.[0]?.rawContent || (typeof checklist.content === 'string' ? checklist.content as string : JSON.stringify(checklist.content, null, 2));
+    const rawContent =
+      items?.[0]?.rawContent ||
+      (typeof checklist.content === 'string'
+        ? (checklist.content as string)
+        : JSON.stringify(checklist.content, null, 2));
     rawContent.split('\n').forEach((line: string) => {
       children.push(createDocxParagraph(line));
     });
@@ -240,8 +294,12 @@ function generatePlanDocx(plan: Record<string, unknown>): Document {
 
   const children: Paragraph[] = [
     createDocxParagraph('Audit Plan', { heading: HeadingLevel.HEADING_1 }),
-    createDocxParagraph(`Sampling Strategy: ${sanitizeText(plan.sampling_strategy)}`),
-    createDocxParagraph(`Generated: ${formatDateTime(plan.created_at as string)}`),
+    createDocxParagraph(
+      `Sampling Strategy: ${sanitizeText(plan.sampling_strategy)}`,
+    ),
+    createDocxParagraph(
+      `Generated: ${formatDateTime(plan.created_at as string)}`,
+    ),
     createDocxParagraph(''),
   ];
 
@@ -266,7 +324,11 @@ function generatePlanDocx(plan: Record<string, unknown>): Document {
       }
 
       if (item.documentsToReview && item.documentsToReview.length > 0) {
-        children.push(createDocxParagraph(`Documents to review: ${item.documentsToReview.join(', ')}`));
+        children.push(
+          createDocxParagraph(
+            `Documents to review: ${item.documentsToReview.join(', ')}`,
+          ),
+        );
       }
 
       if (item.samplingNote) {
@@ -276,7 +338,8 @@ function generatePlanDocx(plan: Record<string, unknown>): Document {
       children.push(createDocxParagraph(''));
     });
   } else {
-    const rawContent = items?.[0]?.rawContent || JSON.stringify(plan.questions, null, 2);
+    const rawContent =
+      items?.[0]?.rawContent || JSON.stringify(plan.questions, null, 2);
     rawContent.split('\n').forEach((line: string) => {
       children.push(createDocxParagraph(line));
     });
@@ -304,7 +367,12 @@ function addPdfSubtitle(doc: jsPDF, text: string, y: number): number {
   return y + 8;
 }
 
-function addPdfText(doc: jsPDF, text: string, y: number, options?: { indent?: number }): number {
+function addPdfText(
+  doc: jsPDF,
+  text: string,
+  y: number,
+  options?: { indent?: number },
+): number {
   doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');
   const indent = options?.indent ?? 14;
@@ -333,14 +401,22 @@ function checkPageBreak(doc: jsPDF, y: number, needed: number = 30): number {
 
 function generatePFMEAPdf(report: Record<string, unknown>): jsPDF {
   const doc = new jsPDF();
-  const templates = parseJsonSafe<Array<{ title: string }>>(report.template_ids);
-  const defects = parseJsonSafe<Array<{ description: string; severity?: string }>>(report.defects);
+  const templates = parseJsonSafe<Array<{ title: string }>>(
+    report.template_ids,
+  );
+  const defects = parseJsonSafe<
+    Array<{ description: string; severity?: string }>
+  >(report.defects);
 
   let y = 20;
   y = addPdfTitle(doc, 'PFMEA Report', y);
   y = addPdfText(doc, `Process: ${sanitizeText(report.process)}`, y);
   y = addPdfText(doc, `Product: ${sanitizeText(report.product)}`, y);
-  y = addPdfText(doc, `Generated: ${formatDateTime(report.created_at as string)}`, y);
+  y = addPdfText(
+    doc,
+    `Generated: ${formatDateTime(report.created_at as string)}`,
+    y,
+  );
   y += 5;
 
   if (Array.isArray(defects) && defects.length > 0) {
@@ -379,13 +455,23 @@ function generatePFMEAPdf(report: Record<string, unknown>): jsPDF {
 function generateChecklistPdf(checklist: Record<string, unknown>): jsPDF {
   const doc = new jsPDF();
   const items = parseJsonSafe<ChecklistItem[]>(checklist.content);
-  const sources = parseJsonSafe<Array<{ title: string }>>(checklist.source_document_ids);
+  const sources = parseJsonSafe<Array<{ title: string }>>(
+    checklist.source_document_ids,
+  );
   const standardLabel = standardName(checklist.standard);
 
   let y = 20;
   y = addPdfTitle(doc, `Audit Checklist — ${standardLabel}`, y);
-  y = addPdfText(doc, `Process Scope: ${sanitizeText(checklist.process_scope)}`, y);
-  y = addPdfText(doc, `Generated: ${formatDateTime(checklist.created_at as string)}`, y);
+  y = addPdfText(
+    doc,
+    `Process Scope: ${sanitizeText(checklist.process_scope)}`,
+    y,
+  );
+  y = addPdfText(
+    doc,
+    `Generated: ${formatDateTime(checklist.created_at as string)}`,
+    y,
+  );
   y += 5;
 
   if (Array.isArray(items) && items.length > 0) {
@@ -396,21 +482,33 @@ function generateChecklistPdf(checklist: Record<string, unknown>): jsPDF {
         y = checkPageBreak(doc, y);
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(10);
-        doc.text(`${i + 1}. [${item.clause || '—'}] ${item.requirement || ''}`, 14, y);
+        doc.text(
+          `${i + 1}. [${item.clause || '—'}] ${item.requirement || ''}`,
+          14,
+          y,
+        );
         y += 5;
         doc.setFont('helvetica', 'normal');
         if (item.question) {
           y = addPdfText(doc, `Q: ${item.question}`, y, { indent: 18 });
         }
         if (item.expectedEvidence) {
-          y = addPdfText(doc, `Evidence: ${item.expectedEvidence}`, y, { indent: 18 });
+          y = addPdfText(doc, `Evidence: ${item.expectedEvidence}`, y, {
+            indent: 18,
+          });
         }
-        y = addPdfText(doc, 'Status: [ ] Conforming  [ ] Non-conforming  [ ] N/A', y, { indent: 18 });
+        y = addPdfText(
+          doc,
+          'Status: [ ] Conforming  [ ] Non-conforming  [ ] N/A',
+          y,
+          { indent: 18 },
+        );
         y += 3;
       });
     } else {
       // Raw content fallback
-      const rawContent = items[0].rawContent || JSON.stringify(checklist.content, null, 2);
+      const rawContent =
+        items[0].rawContent || JSON.stringify(checklist.content, null, 2);
       y = addPdfText(doc, rawContent, y);
     }
   }
@@ -433,8 +531,16 @@ function generatePlanPdf(plan: Record<string, unknown>): jsPDF {
 
   let y = 20;
   y = addPdfTitle(doc, 'Audit Plan', y);
-  y = addPdfText(doc, `Sampling Strategy: ${sanitizeText(plan.sampling_strategy)}`, y);
-  y = addPdfText(doc, `Generated: ${formatDateTime(plan.created_at as string)}`, y);
+  y = addPdfText(
+    doc,
+    `Sampling Strategy: ${sanitizeText(plan.sampling_strategy)}`,
+    y,
+  );
+  y = addPdfText(
+    doc,
+    `Generated: ${formatDateTime(plan.created_at as string)}`,
+    y,
+  );
   y += 5;
 
   if (Array.isArray(items) && !items[0]?.rawContent) {
@@ -458,17 +564,25 @@ function generatePlanPdf(plan: Record<string, unknown>): jsPDF {
       }
 
       if (item.documentsToReview && item.documentsToReview.length > 0) {
-        y = addPdfText(doc, `Documents: ${item.documentsToReview.join(', ')}`, y, { indent: 18 });
+        y = addPdfText(
+          doc,
+          `Documents: ${item.documentsToReview.join(', ')}`,
+          y,
+          { indent: 18 },
+        );
       }
 
       if (item.samplingNote) {
-        y = addPdfText(doc, `Sampling: ${item.samplingNote}`, y, { indent: 18 });
+        y = addPdfText(doc, `Sampling: ${item.samplingNote}`, y, {
+          indent: 18,
+        });
       }
 
       y += 3;
     });
   } else {
-    const rawContent = items?.[0]?.rawContent || JSON.stringify(plan.questions, null, 2);
+    const rawContent =
+      items?.[0]?.rawContent || JSON.stringify(plan.questions, null, 2);
     y = addPdfText(doc, rawContent, y);
   }
 
@@ -494,10 +608,16 @@ export async function POST(request: NextRequest) {
     try {
       body = await request.json();
     } catch {
-      return NextResponse.json({ error: 'The request body must be JSON.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'The request body must be JSON.' },
+        { status: 400 },
+      );
     }
     if (body === null || typeof body !== 'object') {
-      return NextResponse.json({ error: 'The request body must be a JSON object.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'The request body must be a JSON object.' },
+        { status: 400 },
+      );
     }
     const { type, id, format, header } = body as {
       type: ExportType;
@@ -507,7 +627,9 @@ export async function POST(request: NextRequest) {
     };
     // Optional planning-header fields the report itself does not store; blank when absent.
     const headerField = (value: unknown): string | undefined =>
-      typeof value === 'string' && value.trim() ? sanitizeText(value.trim().slice(0, MAX_HEADER_FIELD)) : undefined;
+      typeof value === 'string' && value.trim()
+        ? sanitizeText(value.trim().slice(0, MAX_HEADER_FIELD))
+        : undefined;
 
     // Validate inputs
     if (!type || !['pfmea', 'checklist', 'plan'].includes(type)) {
@@ -517,10 +639,7 @@ export async function POST(request: NextRequest) {
       );
     }
     if (typeof id !== 'string' || !id.trim()) {
-      return NextResponse.json(
-        { error: 'ID is required' },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: 'ID is required' }, { status: 400 });
     }
     if (!format || !['docx', 'pdf', 'xlsx'].includes(format)) {
       return NextResponse.json(
@@ -529,7 +648,10 @@ export async function POST(request: NextRequest) {
       );
     }
     if (format === 'xlsx' && type !== 'pfmea') {
-      return NextResponse.json({ error: 'Excel export is available for PFMEA reports only' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Excel export is available for PFMEA reports only' },
+        { status: 400 },
+      );
     }
 
     const adminClient = getSupabaseServerAdminClient();
@@ -557,14 +679,20 @@ export async function POST(request: NextRequest) {
         .single();
 
       if (error || !data) {
-        return NextResponse.json({ error: 'PFMEA report not found' }, { status: 404 });
+        return NextResponse.json(
+          { error: 'PFMEA report not found' },
+          { status: 404 },
+        );
       }
       if (!isAdmin && data.user_id !== user.id) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
       record = data;
       subject = `PFMEA ${sanitizeText(data.process)} / ${sanitizeText(data.product)}`;
-      filename = `PFMEA_${sanitizeText(data.process)}_${sanitizeText(data.product)}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60);
+      filename =
+        `PFMEA_${sanitizeText(data.process)}_${sanitizeText(data.product)}`
+          .replace(/[^a-zA-Z0-9_-]/g, '_')
+          .slice(0, 60);
     } else if (type === 'checklist') {
       const { data, error } = await adminClient
         .from('audit_checklists')
@@ -573,14 +701,20 @@ export async function POST(request: NextRequest) {
         .single();
 
       if (error || !data) {
-        return NextResponse.json({ error: 'Checklist not found' }, { status: 404 });
+        return NextResponse.json(
+          { error: 'Checklist not found' },
+          { status: 404 },
+        );
       }
       if (!isAdmin && data.user_id !== user.id) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
       record = data;
       subject = `${standardName(data.standard)} checklist, ${sanitizeText(data.process_scope)}`;
-      filename = `Checklist_${data.standard}_${sanitizeText(data.process_scope)}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60);
+      filename =
+        `Checklist_${data.standard}_${sanitizeText(data.process_scope)}`
+          .replace(/[^a-zA-Z0-9_-]/g, '_')
+          .slice(0, 60);
     } else if (type === 'plan') {
       const { data, error } = await adminClient
         .from('audit_plans')
@@ -589,15 +723,21 @@ export async function POST(request: NextRequest) {
         .single();
 
       if (error || !data) {
-        return NextResponse.json({ error: 'Audit plan not found' }, { status: 404 });
+        return NextResponse.json(
+          { error: 'Audit plan not found' },
+          { status: 404 },
+        );
       }
-      const checklistOwner = (data.audit_checklists as Record<string, unknown>)?.user_id;
+      const checklistOwner = (data.audit_checklists as Record<string, unknown>)
+        ?.user_id;
       if (!isAdmin && checklistOwner !== user.id) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
       record = data;
       subject = `audit plan (${sanitizeText(data.sampling_strategy)})`;
-      filename = `AuditPlan_${sanitizeText(data.sampling_strategy)}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60);
+      filename = `AuditPlan_${sanitizeText(data.sampling_strategy)}`
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .slice(0, 60);
     }
 
     if (!record) {
@@ -612,13 +752,24 @@ export async function POST(request: NextRequest) {
       // Stored rows are validated again and AP recomputed with the configured table:
       // the file never shows an Action Priority this code did not compute.
       const apTable = getConfiguredApTable();
-      const validation = validatePfmeaRows(Array.isArray(record.rows) ? record.rows : [], apTable);
+      const validation = validatePfmeaRows(
+        Array.isArray(record.rows) ? record.rows : [],
+        apTable,
+      );
       if (validation.rows.length === 0 && validation.invalid.length === 0) {
-        return NextResponse.json({ error: 'This report has no structured PFMEA rows (it was generated before structured output); regenerate it to export to Excel.' }, { status: 409 });
+        return NextResponse.json(
+          {
+            error:
+              'This report has no structured PFMEA rows (it was generated before structured output); regenerate it to export to Excel.',
+          },
+          { status: 409 },
+        );
       }
       if (validation.invalid.length > 0) {
         return NextResponse.json(
-          { error: `${validation.invalid.length} of ${validation.invalid.length + validation.rows.length} rows of this report fail validation; regenerate or correct the report before exporting it to Excel.` },
+          {
+            error: `${validation.invalid.length} of ${validation.invalid.length + validation.rows.length} rows of this report fail validation; regenerate or correct the report before exporting it to Excel.`,
+          },
           { status: 409 },
         );
       }
@@ -638,7 +789,8 @@ export async function POST(request: NextRequest) {
         },
         rows,
       );
-      contentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      contentType =
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     } else if (format === 'docx') {
       let docxDoc: Document;
 
@@ -651,7 +803,8 @@ export async function POST(request: NextRequest) {
       }
 
       fileBuffer = Buffer.from(await Packer.toBuffer(docxDoc));
-      contentType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      contentType =
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     } else {
       // PDF
       let pdfDoc: jsPDF;

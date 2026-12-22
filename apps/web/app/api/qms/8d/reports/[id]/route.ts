@@ -21,29 +21,45 @@ import { recordAudit } from '~/lib/audit-trail';
 const NOT_EDITABLE = 'Report not found, or you cannot edit it.';
 
 const bodySchema = z.object({
-  title: z.string().trim().min(3, 'Give the report a title of at least 3 characters.').max(200),
+  title: z
+    .string()
+    .trim()
+    .min(3, 'Give the report a title of at least 3 characters.')
+    .max(200),
   report: EightDReportSchema,
 });
 
 function storedComplaintRef(report: unknown): string | null {
-  const ref = (report as { complaint?: { reference?: unknown } } | null)?.complaint?.reference;
+  const ref = (report as { complaint?: { reference?: unknown } } | null)
+    ?.complaint?.reference;
   return typeof ref === 'string' && ref.trim() ? ref : null;
 }
 
-export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
   const { id } = await params;
-  if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: 'Unknown report.' }, { status: 404 });
+  if (!z.string().uuid().safeParse(id).success)
+    return NextResponse.json({ error: 'Unknown report.' }, { status: 404 });
 
   const supabase = getSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!user)
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
-      { error: 'The report has invalid fields.', issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) },
+      {
+        error: 'The report has invalid fields.',
+        issues: parsed.error.issues.map((i) => ({
+          path: i.path.join('.'),
+          message: i.message,
+        })),
+      },
       { status: 400 },
     );
   }
@@ -54,10 +70,16 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     .select('created_by, reference, customer, part, received_on, report')
     .eq('id', id)
     .maybeSingle();
-  if (!stored) return NextResponse.json({ error: NOT_EDITABLE }, { status: 404 });
+  if (!stored)
+    return NextResponse.json({ error: NOT_EDITABLE }, { status: 404 });
   if (stored.created_by !== user.id) {
-    const { data: account } = await supabase.from('accounts').select('role').eq('id', user.id).maybeSingle();
-    if (account?.role !== 'admin') return NextResponse.json({ error: NOT_EDITABLE }, { status: 404 });
+    const { data: account } = await supabase
+      .from('accounts')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (account?.role !== 'admin')
+      return NextResponse.json({ error: NOT_EDITABLE }, { status: 404 });
   }
 
   const report = {
@@ -72,15 +94,31 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   };
   const checks = checkEightD(report);
   // A report is closed only when every discipline, D8 included, is complete.
-  const closedOn = checks.every((c) => c.complete) ? report.d8Closure.closedOn : null;
+  const closedOn = checks.every((c) => c.complete)
+    ? report.d8Closure.closedOn
+    : null;
 
   const { data, error } = await getSupabaseServerAdminClient()
     .from('eight_d_reports')
     .update({ title, report, closed_on: closedOn })
     .eq('id', id)
     .select('id, updated_at');
-  if (error) return NextResponse.json({ error: 'The report could not be saved.' }, { status: 500 });
-  if (!data?.length) return NextResponse.json({ error: NOT_EDITABLE }, { status: 404 });
-  await recordAudit({ userId: user.id, action: 'eight_d_edit', summary: `Saved 8D ${stored.reference}${closedOn ? ' (closed)' : ''}` });
-  return NextResponse.json({ id, updatedAt: data[0]!.updated_at, checks, closedOn });
+  if (error)
+    return NextResponse.json(
+      { error: 'The report could not be saved.' },
+      { status: 500 },
+    );
+  if (!data?.length)
+    return NextResponse.json({ error: NOT_EDITABLE }, { status: 404 });
+  await recordAudit({
+    userId: user.id,
+    action: 'eight_d_edit',
+    summary: `Saved 8D ${stored.reference}${closedOn ? ' (closed)' : ''}`,
+  });
+  return NextResponse.json({
+    id,
+    updatedAt: data[0]!.updated_at,
+    checks,
+    closedOn,
+  });
 }

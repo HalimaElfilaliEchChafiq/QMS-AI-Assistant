@@ -1,4 +1,7 @@
-import type { AuditProgram, AuditProgramRequest } from '@kit/quality/audit-program';
+import type {
+  AuditProgram,
+  AuditProgramRequest,
+} from '@kit/quality/audit-program';
 import { EightDReportSchema } from '@kit/quality/eight-d';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import { PageBody, PageHeader } from '@kit/ui/page';
@@ -47,30 +50,68 @@ const COMPLAINT_ROWS = 5;
 
 async function loadCockpit() {
   const client = getSupabaseServerClient();
-  const [actions, complaints, openReports, programs, documents, auth] = await Promise.all([
-    client
-      .from('quality_actions')
-      .select('id, title, process, source, source_ref, action_priority, owner_name, due_date, status')
-      .neq('status', 'done'),
-    client.from('eight_d_reports').select('id, reference, title, customer, received_on, closed_on, report').order('received_on', { ascending: false }).limit(COMPLAINT_ROWS * 4),
-    // Counted on their own: the list above is capped, the KPI must not be.
-    client.from('eight_d_reports').select('received_on').is('closed_on', null).order('received_on', { ascending: true }),
-    client.from('audit_programs').select('title, request, program, created_at').order('created_at', { ascending: false }).limit(1),
-    client.from('documents').select('id, title, review_due, owner').not('review_due', 'is', null),
-    client.auth.getUser(),
-  ]);
-  for (const result of [actions, complaints, openReports, programs, documents]) {
-    if (result.error) throw new Error(`Could not load the cockpit: ${result.error.message}`);
+  const [actions, complaints, openReports, programs, documents, auth] =
+    await Promise.all([
+      client
+        .from('quality_actions')
+        .select(
+          'id, title, process, source, source_ref, action_priority, owner_name, due_date, status',
+        )
+        .neq('status', 'done'),
+      client
+        .from('eight_d_reports')
+        .select(
+          'id, reference, title, customer, received_on, closed_on, report',
+        )
+        .order('received_on', { ascending: false })
+        .limit(COMPLAINT_ROWS * 4),
+      // Counted on their own: the list above is capped, the KPI must not be.
+      client
+        .from('eight_d_reports')
+        .select('received_on')
+        .is('closed_on', null)
+        .order('received_on', { ascending: true }),
+      client
+        .from('audit_programs')
+        .select('title, request, program, created_at')
+        .order('created_at', { ascending: false })
+        .limit(1),
+      client
+        .from('documents')
+        .select('id, title, review_due, owner')
+        .not('review_due', 'is', null),
+      client.auth.getUser(),
+    ]);
+  for (const result of [
+    actions,
+    complaints,
+    openReports,
+    programs,
+    documents,
+  ]) {
+    if (result.error)
+      throw new Error(`Could not load the cockpit: ${result.error.message}`);
   }
   const { data: account } = auth.data.user
-    ? await client.from('accounts').select('role').eq('id', auth.data.user.id).maybeSingle()
+    ? await client
+        .from('accounts')
+        .select('role')
+        .eq('id', auth.data.user.id)
+        .maybeSingle()
     : { data: null };
   return {
     isAdmin: account?.role === 'admin',
     openReports: openReports.data ?? [],
     actions: (actions.data ?? []) as ActionRecord[],
     complaints: complaints.data ?? [],
-    program: programs.data?.[0] as { title: string; request: AuditProgramRequest; program: AuditProgram; created_at: string } | undefined,
+    program: programs.data?.[0] as
+      | {
+          title: string;
+          request: AuditProgramRequest;
+          program: AuditProgram;
+          created_at: string;
+        }
+      | undefined,
     documents: (documents.data ?? []) as ReviewRecord[],
   };
 }
@@ -85,23 +126,44 @@ export default async function CockpitPage() {
     .flatMap((c) => {
       // A report that no longer matches the schema is skipped here and flagged on the 8D screen.
       const report = EightDReportSchema.safeParse(c.report);
-      return report.success ? [complaintStatus({ ...c, report: report.data }, today)] : [];
+      return report.success
+        ? [complaintStatus({ ...c, report: report.data }, today)]
+        : [];
     })
-    .sort((a, b) => Number(a.closed) - Number(b.closed) || b.receivedOn.localeCompare(a.receivedOn))
+    .sort(
+      (a, b) =>
+        Number(a.closed) - Number(b.closed) ||
+        b.receivedOn.localeCompare(a.receivedOn),
+    )
     .slice(0, COMPLAINT_ROWS);
   const oldestOpen = data.openReports[0];
-  const processNames = Object.fromEntries((data.program?.request.processes ?? []).map((p) => [p.id, p.name]));
-  const heatmap = data.program ? heatmapByChapter(coverageHeatmap(data.program.program, processNames)) : null;
+  const processNames = Object.fromEntries(
+    (data.program?.request.processes ?? []).map((p) => [p.id, p.name]),
+  );
+  const heatmap = data.program
+    ? heatmapByChapter(coverageHeatmap(data.program.program, processNames))
+    : null;
   const overdueReviews = reviews.filter((r) => r.daysLeft < 0).length;
 
   return (
     <>
-      <PageHeader title="Quality cockpit" description={[process.env.QMS_COMPANY_NAME, formatDate(today)].filter(Boolean).join(', ')} />
+      <PageHeader
+        title="Quality cockpit"
+        description={[process.env.QMS_COMPANY_NAME, formatDate(today)]
+          .filter(Boolean)
+          .join(', ')}
+      />
       <PageBody>
         <div className="flex flex-col gap-4 pb-8">
           <KpiStrip
             items={[
-              { label: 'Open actions', value: actions.open, detail: `${actions.overdue} overdue`, alert: actions.overdue > 0, href: '#open-actions' },
+              {
+                label: 'Open actions',
+                value: actions.open,
+                detail: `${actions.overdue} overdue`,
+                alert: actions.overdue > 0,
+                href: '#open-actions',
+              },
               {
                 label: 'AP High open',
                 value: actions.byPriority.H.open,
@@ -112,7 +174,9 @@ export default async function CockpitPage() {
               {
                 label: 'Open 8D reports',
                 value: data.openReports.length,
-                detail: oldestOpen ? `oldest ${daysBetween(oldestOpen.received_on, today)} d` : 'none open',
+                detail: oldestOpen
+                  ? `oldest ${daysBetween(oldestOpen.received_on, today)} d`
+                  : 'none open',
                 href: pathsConfig.app.eightD,
               },
               {
@@ -127,16 +191,30 @@ export default async function CockpitPage() {
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
             <div id="open-actions" className="xl:col-span-8">
-              <Panel title="Open actions" description="Highest Action Priority first, then by due date. AP is computed from S, O and D, never by the model.">
-                <OpenActionsTable actions={actions.list} today={today} limit={ACTION_ROWS} />
+              <Panel
+                title="Open actions"
+                description="Highest Action Priority first, then by due date. AP is computed from S, O and D, never by the model."
+              >
+                <OpenActionsTable
+                  actions={actions.list}
+                  today={today}
+                  limit={ACTION_ROWS}
+                />
               </Panel>
             </div>
             <div className="flex flex-col gap-4 xl:col-span-4">
               <Panel title="Open actions by Action Priority">
                 <ActionsByPriority summary={actions} />
               </Panel>
-              <Panel title="Customer complaints" href={pathsConfig.app.eightD} hrefLabel="All 8D reports">
-                <ComplaintList items={complaints} href={(id) => `${pathsConfig.app.eightD}/${id}`} />
+              <Panel
+                title="Customer complaints"
+                href={pathsConfig.app.eightD}
+                hrefLabel="All 8D reports"
+              >
+                <ComplaintList
+                  items={complaints}
+                  href={(id) => `${pathsConfig.app.eightD}/${id}`}
+                />
               </Panel>
             </div>
           </div>
@@ -145,7 +223,11 @@ export default async function CockpitPage() {
             <div className="xl:col-span-8">
               <Panel
                 title="Audit coverage"
-                description={data.program ? `${data.program.title}: planned audits per chapter and process. The programme shows each clause.` : undefined}
+                description={
+                  data.program
+                    ? `${data.program.title}: planned audits per chapter and process. The programme shows each clause.`
+                    : undefined
+                }
                 href={pathsConfig.app.audit}
                 hrefLabel="Audit programme"
               >
@@ -156,12 +238,22 @@ export default async function CockpitPage() {
                     rows={{
                       header: 'Chapter',
                       label: (c) => `${c} ${CHAPTER_TITLE[c] ?? ''}`.trim(),
-                      uncoveredNote: (c) => `${heatmap.uncoveredCount[c]} of ${heatmap.clauseCount[c]} clauses not covered`,
+                      uncoveredNote: (c) =>
+                        `${heatmap.uncoveredCount[c]} of ${heatmap.clauseCount[c]} clauses not covered`,
                       mono: false,
                     }}
                   />
                 ) : (
-                  <CoverageHeatmapView map={{ clauses: [], processes: [], cells: {}, uncovered: [], maxAudits: 0 }} programTitle="" />
+                  <CoverageHeatmapView
+                    map={{
+                      clauses: [],
+                      processes: [],
+                      cells: {},
+                      uncovered: [],
+                      maxAudits: 0,
+                    }}
+                    programTitle=""
+                  />
                 )}
               </Panel>
             </div>
@@ -169,7 +261,12 @@ export default async function CockpitPage() {
               <Panel
                 title="Document reviews due"
                 description="Overdue and due within 30 days"
-                {...(data.isAdmin ? { href: pathsConfig.app.adminDocuments, hrefLabel: 'Documents' } : {})}
+                {...(data.isAdmin
+                  ? {
+                      href: pathsConfig.app.adminDocuments,
+                      hrefLabel: 'Documents',
+                    }
+                  : {})}
               >
                 <ReviewsDueList items={reviews} />
               </Panel>

@@ -8,7 +8,10 @@
  * The sheet is built as plain data (`pfmeaSheet`), which the tests read
  * back, and written with write-excel-file (MIT).
  */
-import writeXlsxFile, { type Row, type CellObject } from 'write-excel-file/node';
+import writeXlsxFile, {
+  type CellObject,
+  type Row,
+} from 'write-excel-file/node';
 
 import { type ActionPriority } from './action-priority';
 import { PFMEA_ACTION_STATUS_LABEL, type PfmeaRow } from './pfmea';
@@ -40,7 +43,11 @@ export const PFMEA_STEPS: Array<{ title: string; columns: Column[] }> = [
   {
     title: 'Structure analysis (step 2)',
     columns: [
-      { header: 'Process item', width: 18, value: (_row, meta) => meta.product },
+      {
+        header: 'Process item',
+        width: 18,
+        value: (_row, meta) => meta.product,
+      },
       { header: 'Process step', width: 22, value: (row) => row.processStep },
       { header: 'Process work element', width: 16, value: blank },
     ],
@@ -48,25 +55,53 @@ export const PFMEA_STEPS: Array<{ title: string; columns: Column[] }> = [
   {
     title: 'Function analysis (step 3)',
     columns: [
-      { header: 'Function of the process step and product characteristic', width: 30, value: (row) => row.processFunction },
-      { header: 'Function of the work element and process characteristic', width: 22, value: blank },
+      {
+        header: 'Function of the process step and product characteristic',
+        width: 30,
+        value: (row) => row.processFunction,
+      },
+      {
+        header: 'Function of the work element and process characteristic',
+        width: 22,
+        value: blank,
+      },
     ],
   },
   {
     title: 'Failure analysis (step 4)',
     columns: [
-      { header: 'Failure effect (FE)', width: 28, value: (row) => row.failureEffect },
+      {
+        header: 'Failure effect (FE)',
+        width: 28,
+        value: (row) => row.failureEffect,
+      },
       { header: 'S', width: 5, value: (row) => row.severity },
-      { header: 'Failure mode (FM)', width: 26, value: (row) => row.failureMode },
-      { header: 'Failure cause (FC)', width: 26, value: (row) => row.failureCause },
+      {
+        header: 'Failure mode (FM)',
+        width: 26,
+        value: (row) => row.failureMode,
+      },
+      {
+        header: 'Failure cause (FC)',
+        width: 26,
+        value: (row) => row.failureCause,
+      },
     ],
   },
   {
     title: 'Risk analysis (step 5)',
     columns: [
-      { header: 'Current prevention control (PC)', width: 26, value: (row) => row.preventionControl },
+      {
+        header: 'Current prevention control (PC)',
+        width: 26,
+        value: (row) => row.preventionControl,
+      },
       { header: 'O', width: 5, value: (row) => row.occurrence },
-      { header: 'Current detection control (DC)', width: 26, value: (row) => row.detectionControl },
+      {
+        header: 'Current detection control (DC)',
+        width: 26,
+        value: (row) => row.detectionControl,
+      },
       { header: 'D', width: 5, value: (row) => row.detection },
       { header: 'AP', width: 8, value: (row) => row.actionPriority },
     ],
@@ -74,12 +109,45 @@ export const PFMEA_STEPS: Array<{ title: string; columns: Column[] }> = [
   {
     title: 'Optimization (step 6)',
     columns: [
-      { header: 'Prevention action', width: 24, value: (row) => row.preventionAction ?? '' },
-      { header: 'Detection action', width: 24, value: (row) => row.detectionAction ?? '' },
-      { header: 'Responsible person', width: 18, value: (row) => row.responsible ?? '' },
-      { header: 'Target completion date', width: 14, value: (row) => row.targetDate ?? '' },
-      { header: 'Status', width: 16, value: (row) => (row.actionStatus ? PFMEA_ACTION_STATUS_LABEL[row.actionStatus] : '') },
-      ...['Action taken with evidence', 'Completion date', 'S', 'O', 'D', 'AP', 'Remarks'].map((header) => ({ header, width: header.length <= 2 ? 5 : 18, value: blank })),
+      {
+        header: 'Prevention action',
+        width: 24,
+        value: (row) => row.preventionAction ?? '',
+      },
+      {
+        header: 'Detection action',
+        width: 24,
+        value: (row) => row.detectionAction ?? '',
+      },
+      {
+        header: 'Responsible person',
+        width: 18,
+        value: (row) => row.responsible ?? '',
+      },
+      {
+        header: 'Target completion date',
+        width: 14,
+        value: (row) => row.targetDate ?? '',
+      },
+      {
+        header: 'Status',
+        width: 16,
+        value: (row) =>
+          row.actionStatus ? PFMEA_ACTION_STATUS_LABEL[row.actionStatus] : '',
+      },
+      ...[
+        'Action taken with evidence',
+        'Completion date',
+        'S',
+        'O',
+        'D',
+        'AP',
+        'Remarks',
+      ].map((header) => ({
+        header,
+        width: header.length <= 2 ? 5 : 18,
+        value: blank,
+      })),
     ],
   },
 ];
@@ -88,26 +156,63 @@ const COLUMNS = PFMEA_STEPS.flatMap((s) => s.columns);
 export const PFMEA_COLUMN_COUNT = COLUMNS.length;
 
 /** Print colours of the exported file (Excel needs literal colours; these are not UI tokens). */
-const AP_FILL: Record<ActionPriority, string> = { H: '#F4C7C3', M: '#FCE8B2', L: '#D9EAD3' };
+const AP_FILL: Record<ActionPriority, string> = {
+  H: '#F4C7C3',
+  M: '#FCE8B2',
+  L: '#D9EAD3',
+};
 const HEADER_FILL = '#E8EAED';
 const BORDER = '#9AA0A6';
 
-const header = (value: string, extra: Partial<CellObject> = {}): CellObject => ({ value, fontWeight: 'bold', backgroundColor: HEADER_FILL, borderColor: BORDER, wrap: true, alignVertical: 'center', ...extra }) as CellObject;
+const header = (value: string, extra: Partial<CellObject> = {}): CellObject =>
+  ({
+    value,
+    fontWeight: 'bold',
+    backgroundColor: HEADER_FILL,
+    borderColor: BORDER,
+    wrap: true,
+    alignVertical: 'center',
+    ...extra,
+  }) as CellObject;
 
 /** The form as rows of cells, ready for write-excel-file. */
-export function pfmeaSheet(meta: PfmeaExportMeta, rows: readonly PfmeaRow[]): Row[] {
-  const span = (label: string, value: string | undefined, labelSpan: number, valueSpan: number): Array<CellObject | null> => [
+export function pfmeaSheet(
+  meta: PfmeaExportMeta,
+  rows: readonly PfmeaRow[],
+): Row[] {
+  const span = (
+    label: string,
+    value: string | undefined,
+    labelSpan: number,
+    valueSpan: number,
+  ): Array<CellObject | null> => [
     header(label, { columnSpan: labelSpan }),
     ...Array<null>(labelSpan - 1).fill(null),
-    { value: value ?? '', columnSpan: valueSpan, borderColor: BORDER, wrap: true } as CellObject,
+    {
+      value: value ?? '',
+      columnSpan: valueSpan,
+      borderColor: BORDER,
+      wrap: true,
+    } as CellObject,
     ...Array<null>(valueSpan - 1).fill(null),
   ];
   const planningRow = (cells: Array<[string, string | undefined]>): Row => {
     const row = cells.flatMap(([label, value]) => span(label, value, 2, 4));
-    return [...row, ...Array<null>(PFMEA_COLUMN_COUNT - row.length).fill(null)] as Row;
+    return [
+      ...row,
+      ...Array<null>(PFMEA_COLUMN_COUNT - row.length).fill(null),
+    ] as Row;
   };
 
-  const title: Row = [{ value: 'Process FMEA (PFMEA)', fontWeight: 'bold', fontSize: 14, columnSpan: PFMEA_COLUMN_COUNT } as CellObject, ...Array<null>(PFMEA_COLUMN_COUNT - 1).fill(null)];
+  const title: Row = [
+    {
+      value: 'Process FMEA (PFMEA)',
+      fontWeight: 'bold',
+      fontSize: 14,
+      columnSpan: PFMEA_COLUMN_COUNT,
+    } as CellObject,
+    ...Array<null>(PFMEA_COLUMN_COUNT - 1).fill(null),
+  ];
   const planning: Row[] = [
     planningRow([
       ['Company', meta.company],
@@ -125,13 +230,31 @@ export function pfmeaSheet(meta: PfmeaExportMeta, rows: readonly PfmeaRow[]): Ro
       ['Action Priority', meta.apStatement],
     ]),
   ];
-  const steps: Row = PFMEA_STEPS.flatMap((step) => [header(step.title, { columnSpan: step.columns.length, align: 'center' }), ...Array<null>(step.columns.length - 1).fill(null)]) as Row;
-  const columns: Row = COLUMNS.map((c) => header(c.header, { align: 'center', height: 48 }));
+  const steps: Row = PFMEA_STEPS.flatMap((step) => [
+    header(step.title, { columnSpan: step.columns.length, align: 'center' }),
+    ...Array<null>(step.columns.length - 1).fill(null),
+  ]) as Row;
+  const columns: Row = COLUMNS.map((c) =>
+    header(c.header, { align: 'center', height: 48 }),
+  );
   const body: Row[] = rows.map((row) =>
     COLUMNS.map((c) => {
       const value = c.value(row, meta);
-      const cell = { value, borderColor: BORDER, wrap: true, alignVertical: 'top', ...(typeof value === 'number' ? { align: 'center' } : {}) } as CellObject;
-      return c.header === 'AP' && value !== '' ? ({ ...cell, fontWeight: 'bold', align: 'center', backgroundColor: AP_FILL[value as ActionPriority] } as CellObject) : cell;
+      const cell = {
+        value,
+        borderColor: BORDER,
+        wrap: true,
+        alignVertical: 'top',
+        ...(typeof value === 'number' ? { align: 'center' } : {}),
+      } as CellObject;
+      return c.header === 'AP' && value !== ''
+        ? ({
+            ...cell,
+            fontWeight: 'bold',
+            align: 'center',
+            backgroundColor: AP_FILL[value as ActionPriority],
+          } as CellObject)
+        : cell;
     }),
   );
   return [title, ...planning, [], steps, columns, ...body];
@@ -140,7 +263,10 @@ export function pfmeaSheet(meta: PfmeaExportMeta, rows: readonly PfmeaRow[]): Ro
 /** Index of the column header row in `pfmeaSheet` (0-based), for readers and frozen panes. */
 export const PFMEA_HEADER_ROW = 6;
 
-export async function pfmeaWorkbook(meta: PfmeaExportMeta, rows: readonly PfmeaRow[]): Promise<Buffer> {
+export async function pfmeaWorkbook(
+  meta: PfmeaExportMeta,
+  rows: readonly PfmeaRow[],
+): Promise<Buffer> {
   return writeXlsxFile(pfmeaSheet(meta, rows), {
     sheet: 'PFMEA',
     columns: COLUMNS.map((c) => ({ width: c.width })),

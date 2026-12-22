@@ -4,9 +4,9 @@ import { cache } from 'react';
 
 import { redirect } from 'next/navigation';
 
+import { requireUser } from '@kit/supabase/require-user';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
-import { requireUser } from '@kit/supabase/require-user';
 
 /**
  * @name requireAdmin

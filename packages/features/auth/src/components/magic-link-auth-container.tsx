@@ -110,7 +110,6 @@ export function MagicLinkAuthContainer({
             name={'email'}
           />
 
-
           <Button disabled={signInWithOtpMutation.isPending}>
             <If
               condition={signInWithOtpMutation.isPending}

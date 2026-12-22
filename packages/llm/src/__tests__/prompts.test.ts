@@ -4,16 +4,20 @@ import type { SearchResult } from '@kit/ingestion/hybrid-search';
 
 import {
   ABSTENTION_MESSAGE,
+  LANGUAGE_RULE,
   buildSystemPrompt,
   extractCitations,
   formatContextBlock,
   isAbstention,
   passageHeading,
   selectContext,
-  LANGUAGE_RULE,
 } from '../prompts';
 
-function result(overrides: Partial<SearchResult> & { metadata?: Record<string, unknown> } = {}): SearchResult {
+function result(
+  overrides: Partial<SearchResult> & {
+    metadata?: Record<string, unknown>;
+  } = {},
+): SearchResult {
   return {
     chunkId: 'c1',
     documentId: 'd1',
@@ -23,7 +27,14 @@ function result(overrides: Partial<SearchResult> & { metadata?: Record<string, u
     similarity: 0.71,
     fulltextRank: 0.2,
     combinedScore: 0.03,
-    document: { title: 'PR-QA-07 Measurement System Analysis', criticality: 'low', docType: 'procedure', language: 'en', site: null, version: 'C' },
+    document: {
+      title: 'PR-QA-07 Measurement System Analysis',
+      criticality: 'low',
+      docType: 'procedure',
+      language: 'en',
+      site: null,
+      version: 'C',
+    },
     ...overrides,
   };
 }
@@ -32,17 +43,34 @@ describe('formatContextBlock', () => {
   it('labels passages S1..Sn with document, clause and version', () => {
     const { contextBlock, sources } = formatContextBlock([
       result(),
-      result({ documentId: 'd2', metadata: {}, document: { ...result().document, title: 'WI-12 Torque check', version: null } }),
+      result({
+        documentId: 'd2',
+        metadata: {},
+        document: {
+          ...result().document,
+          title: 'WI-12 Torque check',
+          version: null,
+        },
+      }),
     ]);
     expect(sources.map((s) => s.label)).toEqual(['S1', 'S2']);
-    expect(sources[0]).toMatchObject({ clause: '4.2', clauseTitle: 'Acceptance criteria', documentId: 'd1', chunkIndex: 4 });
+    expect(sources[0]).toMatchObject({
+      clause: '4.2',
+      clauseTitle: 'Acceptance criteria',
+      documentId: 'd1',
+      chunkIndex: 4,
+    });
     expect(sources[1]).toMatchObject({ clause: null, clauseTitle: null });
-    expect(contextBlock).toContain('[S1] PR-QA-07 Measurement System Analysis, clause 4.2 Acceptance criteria, version C\nGauge R&R');
+    expect(contextBlock).toContain(
+      '[S1] PR-QA-07 Measurement System Analysis, clause 4.2 Acceptance criteria, version C\nGauge R&R',
+    );
     expect(contextBlock).toContain('[S2] WI-12 Torque check\n');
   });
 
   it('ignores non-string or blank clause metadata', () => {
-    const { sources } = formatContextBlock([result({ metadata: { clause: 7, clauseTitle: '  ' } })]);
+    const { sources } = formatContextBlock([
+      result({ metadata: { clause: 7, clauseTitle: '  ' } }),
+    ]);
     expect(sources[0]).toMatchObject({ clause: null, clauseTitle: null });
   });
 
@@ -55,29 +83,53 @@ describe('formatContextBlock', () => {
 
 describe('passageHeading', () => {
   it('omits the clause title when only the number is known', () => {
-    expect(passageHeading({ documentTitle: 'QM', clause: '8.5.1.1', clauseTitle: null, version: null })).toBe('QM, clause 8.5.1.1');
+    expect(
+      passageHeading({
+        documentTitle: 'QM',
+        clause: '8.5.1.1',
+        clauseTitle: null,
+        version: null,
+      }),
+    ).toBe('QM, clause 8.5.1.1');
   });
 });
 
 describe('extractCitations', () => {
   it('returns cited sources in first-citation order without duplicates', () => {
-    expect(extractCitations('A [S2]. B [S1][S2]. C [S3]', 3)).toEqual({ cited: [1, 0, 2], invalid: [] });
+    expect(extractCitations('A [S2]. B [S1][S2]. C [S3]', 3)).toEqual({
+      cited: [1, 0, 2],
+      invalid: [],
+    });
   });
 
   it('reports labels outside the provided sources', () => {
-    expect(extractCitations('A [S0]. B [S4]. C [S4] [S1]', 3)).toEqual({ cited: [0], invalid: ['[S0]', '[S4]'] });
+    expect(extractCitations('A [S0]. B [S4]. C [S4] [S1]', 3)).toEqual({
+      cited: [0],
+      invalid: ['[S0]', '[S4]'],
+    });
   });
 
   it('ignores other bracketed text', () => {
-    expect(extractCitations('See [Source 1] and [s1] and [S]', 2)).toEqual({ cited: [], invalid: [] });
+    expect(extractCitations('See [Source 1] and [s1] and [S]', 2)).toEqual({
+      cited: [],
+      invalid: [],
+    });
   });
 });
 
 describe('isAbstention', () => {
   it('accepts the exact message with spacing and final period differences only', () => {
     expect(isAbstention(ABSTENTION_MESSAGE)).toBe(true);
-    expect(isAbstention(`  ${ABSTENTION_MESSAGE.replace(/\.$/, '').replace(/ /g, '  ')}\n`)).toBe(true);
-    expect(isAbstention(`${ABSTENTION_MESSAGE} But clause 4.2 says three appraisers.`)).toBe(false);
+    expect(
+      isAbstention(
+        `  ${ABSTENTION_MESSAGE.replace(/\.$/, '').replace(/ /g, '  ')}\n`,
+      ),
+    ).toBe(true);
+    expect(
+      isAbstention(
+        `${ABSTENTION_MESSAGE} But clause 4.2 says three appraisers.`,
+      ),
+    ).toBe(false);
   });
 });
 
@@ -90,7 +142,10 @@ describe('buildSystemPrompt', () => {
   };
 
   it('always includes the citation rules, the abstention sentence and the labelled passages', () => {
-    const { systemPrompt, sources } = buildSystemPrompt({ ...base, passedGuard: true });
+    const { systemPrompt, sources } = buildSystemPrompt({
+      ...base,
+      passedGuard: true,
+    });
     expect(systemPrompt).toContain('[S2] or [S1][S3]');
     expect(systemPrompt).toContain(ABSTENTION_MESSAGE);
     expect(systemPrompt).toContain('[S1] PR-QA-07');
@@ -99,19 +154,28 @@ describe('buildSystemPrompt', () => {
   });
 
   it('always tells the model to answer in English', () => {
-    expect(buildSystemPrompt({ ...base, passedGuard: true }).systemPrompt).toContain(LANGUAGE_RULE);
+    expect(
+      buildSystemPrompt({ ...base, passedGuard: true }).systemPrompt,
+    ).toContain(LANGUAGE_RULE);
   });
 
   it('instructs abstention when calibrated abstention refused', () => {
-    expect(buildSystemPrompt({ ...base, passedGuard: false }).systemPrompt).toMatch(/judged insufficient[\s\S]*Not found in your QMS documents/);
+    expect(
+      buildSystemPrompt({ ...base, passedGuard: false }).systemPrompt,
+    ).toMatch(/judged insufficient[\s\S]*Not found in your QMS documents/);
   });
 });
 
 describe('selectContext', () => {
-  const ranked = ['a', 'a', 'b', 'a', 'a', 'c', 'b'].map((documentId, i) => ({ documentId, i }));
+  const ranked = ['a', 'a', 'b', 'a', 'a', 'c', 'b'].map((documentId, i) => ({
+    documentId,
+    i,
+  }));
 
   it('keeps ranking order and caps passages per document', () => {
-    expect(selectContext(ranked, 2, 10).map((r) => r.i)).toEqual([0, 1, 2, 5, 6]);
+    expect(selectContext(ranked, 2, 10).map((r) => r.i)).toEqual([
+      0, 1, 2, 5, 6,
+    ]);
   });
 
   it('stops at the total cap', () => {
@@ -119,9 +183,17 @@ describe('selectContext', () => {
   });
 
   it('defaults to three per document and twelve in total', () => {
-    const many = Array.from({ length: 30 }, (_, i) => ({ documentId: `d${i % 5}` }));
+    const many = Array.from({ length: 30 }, (_, i) => ({
+      documentId: `d${i % 5}`,
+    }));
     const picked = selectContext(many);
     expect(picked).toHaveLength(12);
-    expect(Math.max(...['d0', 'd1', 'd2', 'd3', 'd4'].map((d) => picked.filter((p) => p.documentId === d).length))).toBe(3);
+    expect(
+      Math.max(
+        ...['d0', 'd1', 'd2', 'd3', 'd4'].map(
+          (d) => picked.filter((p) => p.documentId === d).length,
+        ),
+      ),
+    ).toBe(3);
   });
 });

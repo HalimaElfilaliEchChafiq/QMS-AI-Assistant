@@ -4,7 +4,6 @@
  * Extracts text from PDF, DOCX, and plain text files.
  * -------------------------------------------------------
  */
-
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 
@@ -20,14 +19,17 @@ type SupportedExtension = (typeof SUPPORTED)[number];
 
 export class UnsupportedFormatError extends Error {
   constructor(readonly extension: string) {
-    super(`Unsupported file format: ${extension || '(none)'}. Supported: ${SUPPORTED.join(', ')}`);
+    super(
+      `Unsupported file format: ${extension || '(none)'}. Supported: ${SUPPORTED.join(', ')}`,
+    );
     this.name = 'UnsupportedFormatError';
   }
 }
 
 function supportedExtension(filename: string): SupportedExtension {
   const ext = extname(filename).toLowerCase();
-  if (!(SUPPORTED as readonly string[]).includes(ext)) throw new UnsupportedFormatError(ext);
+  if (!(SUPPORTED as readonly string[]).includes(ext))
+    throw new UnsupportedFormatError(ext);
   return ext as SupportedExtension;
 }
 
@@ -46,7 +48,10 @@ export async function extractText(filePath: string): Promise<ExtractedText> {
  * format. Used for uploads that are not persisted (Verify mode) and for files
  * downloaded from SharePoint.
  */
-export async function extractTextFromBuffer(buffer: Buffer, filename: string): Promise<ExtractedText> {
+export async function extractTextFromBuffer(
+  buffer: Buffer,
+  filename: string,
+): Promise<ExtractedText> {
   const ext = supportedExtension(filename);
   switch (ext) {
     case '.pdf': {
@@ -61,7 +66,10 @@ export async function extractTextFromBuffer(buffer: Buffer, filename: string): P
     }
     case '.txt':
     case '.md':
-      return { text: buffer.toString('utf-8').trim(), format: ext === '.md' ? 'md' : 'txt' };
+      return {
+        text: buffer.toString('utf-8').trim(),
+        format: ext === '.md' ? 'md' : 'txt',
+      };
   }
 }
 
@@ -73,18 +81,58 @@ export function detectLanguage(text: string): string {
   const sample = text.slice(0, 2000).toLowerCase();
 
   const frenchMarkers = [
-    'le ', 'la ', 'les ', 'des ', 'un ', 'une ',
-    'est ', 'sont ', 'dans ', 'pour ', 'avec ',
-    'que ', 'qui ', 'ce ', 'cette ', 'sur ',
-    'du ', 'au ', 'aux ', "l'", "d'", "n'",
-    'é', 'è', 'ê', 'à', 'ù', 'ç', 'î', 'ô',
+    'le ',
+    'la ',
+    'les ',
+    'des ',
+    'un ',
+    'une ',
+    'est ',
+    'sont ',
+    'dans ',
+    'pour ',
+    'avec ',
+    'que ',
+    'qui ',
+    'ce ',
+    'cette ',
+    'sur ',
+    'du ',
+    'au ',
+    'aux ',
+    "l'",
+    "d'",
+    "n'",
+    'é',
+    'è',
+    'ê',
+    'à',
+    'ù',
+    'ç',
+    'î',
+    'ô',
   ];
 
   const englishMarkers = [
-    'the ', 'is ', 'are ', 'was ', 'were ',
-    'have ', 'has ', 'had ', 'been ', 'with ',
-    'this ', 'that ', 'from ', 'they ', 'which ',
-    'will ', 'would ', 'could ', 'should ',
+    'the ',
+    'is ',
+    'are ',
+    'was ',
+    'were ',
+    'have ',
+    'has ',
+    'had ',
+    'been ',
+    'with ',
+    'this ',
+    'that ',
+    'from ',
+    'they ',
+    'which ',
+    'will ',
+    'would ',
+    'could ',
+    'should ',
   ];
 
   let frScore = 0;

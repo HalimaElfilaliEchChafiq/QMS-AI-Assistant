@@ -12,14 +12,13 @@
  *     a fixed abstention message
  * -------------------------------------------------------
  */
-
 import type { SearchResult } from '@kit/ingestion/hybrid-search';
 
 import {
   type EpisodicMemory,
+  type SemanticFact,
   formatEpisodicBlock,
   formatSemanticBlock,
-  type SemanticFact,
 } from './memory';
 import { buildProceduralRulesBlock } from './procedural-rules';
 
@@ -71,15 +70,26 @@ export interface SourceForMessage {
   clauseTitle: string | null;
 }
 
-function metadataString(metadata: Record<string, unknown>, key: string): string | null {
+function metadataString(
+  metadata: Record<string, unknown>,
+  key: string,
+): string | null {
   const value = metadata[key];
   return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
 
 /** `Document title, clause 7.1.5 Monitoring resources, version C`, omitting what is unknown. */
-export function passageHeading(source: Pick<SourceForMessage, 'documentTitle' | 'clause' | 'clauseTitle' | 'version'>): string {
+export function passageHeading(
+  source: Pick<
+    SourceForMessage,
+    'documentTitle' | 'clause' | 'clauseTitle' | 'version'
+  >,
+): string {
   const parts = [source.documentTitle];
-  if (source.clause) parts.push(`clause ${source.clause}${source.clauseTitle ? ` ${source.clauseTitle}` : ''}`);
+  if (source.clause)
+    parts.push(
+      `clause ${source.clause}${source.clauseTitle ? ` ${source.clauseTitle}` : ''}`,
+    );
   if (source.version) parts.push(`version ${source.version}`);
   return parts.join(', ');
 }
@@ -93,7 +103,8 @@ export function formatContextBlock(results: SearchResult[]): {
 } {
   if (results.length === 0) {
     return {
-      contextBlock: '## Passages\nNo passages were found in the documents this user may read.',
+      contextBlock:
+        '## Passages\nNo passages were found in the documents this user may read.',
       sources: [],
     };
   }
@@ -112,7 +123,9 @@ export function formatContextBlock(results: SearchResult[]): {
     clauseTitle: metadataString(r.metadata, 'clauseTitle'),
   }));
 
-  const passages = sources.map((src) => `[${src.label}] ${passageHeading(src)}\n${src.excerpt}\n`);
+  const passages = sources.map(
+    (src) => `[${src.label}] ${passageHeading(src)}\n${src.excerpt}\n`,
+  );
 
   return {
     contextBlock: ['## Passages', ...passages].join('\n'),
@@ -162,7 +175,10 @@ export interface Citations {
 const CITATION_PATTERN = /\[S(\d{1,3})\]/g;
 
 /** Reads `[S1]`-style citation labels from an answer. */
-export function extractCitations(answer: string, sourceCount: number): Citations {
+export function extractCitations(
+  answer: string,
+  sourceCount: number,
+): Citations {
   const cited: number[] = [];
   const invalid: string[] = [];
   for (const match of answer.matchAll(CITATION_PATTERN)) {
@@ -178,7 +194,8 @@ export function extractCitations(answer: string, sourceCount: number): Citations
 
 /** True when the answer is the abstention message (whitespace and a trailing period aside). */
 export function isAbstention(answer: string): boolean {
-  const norm = (t: string) => t.trim().replace(/\s+/g, ' ').replace(/\.$/, '').toLowerCase();
+  const norm = (t: string) =>
+    t.trim().replace(/\s+/g, ' ').replace(/\.$/, '').toLowerCase();
   return norm(answer) === norm(ABSTENTION_MESSAGE);
 }
 
@@ -208,12 +225,7 @@ export interface BuiltPrompt {
  * Build the complete system prompt for the LLM.
  */
 export function buildSystemPrompt(input: PromptBuilderInput): BuiltPrompt {
-  const {
-    searchResults,
-    episodicMemory,
-    semanticFacts,
-    passedGuard,
-  } = input;
+  const { searchResults, episodicMemory, semanticFacts, passedGuard } = input;
 
   const blocks: string[] = [];
 
@@ -245,7 +257,9 @@ export function buildSystemPrompt(input: PromptBuilderInput): BuiltPrompt {
   // 7. Calibrated abstention refused: the route answers ABSTENTION_MESSAGE
   // itself; this block keeps the prompt safe if it is used anyway.
   if (!passedGuard) {
-    blocks.push(`## The passages were judged insufficient for this question\nReply with exactly: ${ABSTENTION_MESSAGE}`);
+    blocks.push(
+      `## The passages were judged insufficient for this question\nReply with exactly: ${ABSTENTION_MESSAGE}`,
+    );
   }
 
   return {

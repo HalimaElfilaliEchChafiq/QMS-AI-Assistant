@@ -12,8 +12,16 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { type AbstentionModel, FEATURE_NAMES, type FeatureName, abstentionModelSchema, legacyGuard, retrievalFeatures } from '@kit/llm/abstention';
+import {
+  type AbstentionModel,
+  FEATURE_NAMES,
+  type FeatureName,
+  abstentionModelSchema,
+  legacyGuard,
+  retrievalFeatures,
+} from '@kit/llm/abstention';
 
+import { loadGoldSet } from '../gold';
 import {
   DEFAULT_L2,
   brierScore,
@@ -22,7 +30,6 @@ import {
   fitLogistic,
   reliabilityBins,
 } from '../logistic';
-import { loadGoldSet } from '../gold';
 import { bootstrapMean } from '../metrics';
 import { type AbstentionSample, type RetrievalRun } from '../retrieval';
 import { runContext } from '../run-context';
@@ -39,7 +46,9 @@ const FEATURES_BY_MODE: Record<'rerank' | 'hybrid', FeatureName[]> = {
 };
 
 const argv = process.argv.slice(2).filter((a, i) => !(i === 0 && a === '--'));
-const { values } = parseArgs({ args: argv, options: {
+const { values } = parseArgs({
+  args: argv,
+  options: {
     run: { type: 'string' },
     mode: { type: 'string', default: 'rerank' },
     out: { type: 'string', default: 'packages/llm/data/abstention-model.json' },
@@ -47,17 +56,34 @@ const { values } = parseArgs({ args: argv, options: {
   },
 });
 const mode = values.mode as 'rerank' | 'hybrid';
-if (!values.run || !(mode in FEATURES_BY_MODE)) throw new Error('Usage: eval:abstention --run <label> [--mode rerank|hybrid]');
+if (!values.run || !(mode in FEATURES_BY_MODE))
+  throw new Error(
+    'Usage: eval:abstention --run <label> [--mode rerank|hybrid]',
+  );
 
-const runFile = join(REPO_ROOT, 'reports', 'eval', `retrieval-${values.run}.json`);
-const saved = JSON.parse(readFileSync(runFile, 'utf8')) as { run: RetrievalRun; context: { commit: string } };
+const runFile = join(
+  REPO_ROOT,
+  'reports',
+  'eval',
+  `retrieval-${values.run}.json`,
+);
+const saved = JSON.parse(readFileSync(runFile, 'utf8')) as {
+  run: RetrievalRun;
+  context: { commit: string };
+};
 const found: AbstentionSample[] | undefined = saved.run.modes[mode]?.abstention;
-if (!found?.length) throw new Error(`${runFile} has no abstention samples for mode ${mode}; re-run the retrieval evaluation.`);
+if (!found?.length)
+  throw new Error(
+    `${runFile} has no abstention samples for mode ${mode}; re-run the retrieval evaluation.`,
+  );
 const samples: AbstentionSample[] = found;
 
 // Whether the asker may read the evidence: false for low-clearance askers of medium/high questions.
-const minClearance = new Map(loadGoldSet().questions.map((q) => [q.id, q.minClearance]));
-const cleared = (s: AbstentionSample) => !(s.asker === 'low' && minClearance.get(s.id) !== 'low');
+const minClearance = new Map(
+  loadGoldSet().questions.map((q) => [q.id, q.minClearance]),
+);
+const cleared = (s: AbstentionSample) =>
+  !(s.asker === 'low' && minClearance.get(s.id) !== 'low');
 
 const featureNames = FEATURES_BY_MODE[mode];
 const columns = featureNames.map((n) => FEATURE_NAMES.indexOf(n));
@@ -82,24 +108,42 @@ interface DecisionMetrics {
 
 function decisionMetrics(answers: boolean[]): DecisionMetrics {
   const correct = answers.map((a, i) => (a === (y[i] === 1) ? 1 : 0));
-  const shouldAbstain = y.map((v, i) => [v, i] as const).filter(([v]) => v === 0).map(([, i]) => i);
-  const shouldAnswer = y.map((v, i) => [v, i] as const).filter(([v]) => v === 1).map(([, i]) => i);
+  const shouldAbstain = y
+    .map((v, i) => [v, i] as const)
+    .filter(([v]) => v === 0)
+    .map(([, i]) => i);
+  const shouldAnswer = y
+    .map((v, i) => [v, i] as const)
+    .filter(([v]) => v === 1)
+    .map(([, i]) => i);
   const share = (filter: (s: AbstentionSample) => boolean) => {
-    const idx = samples.map((s, i) => [s, i] as const).filter(([s]) => filter(s)).map(([, i]) => i);
+    const idx = samples
+      .map((s, i) => [s, i] as const)
+      .filter(([s]) => filter(s))
+      .map(([, i]) => i);
     return `${idx.filter((i) => !answers[i]).length} / ${idx.length}`;
   };
   return {
     accuracy: bootstrapMean(correct),
-    abstentionAccuracy: bootstrapMean(shouldAbstain.map((i) => (answers[i] ? 0 : 1))),
+    abstentionAccuracy: bootstrapMean(
+      shouldAbstain.map((i) => (answers[i] ? 0 : 1)),
+    ),
     answerRate: bootstrapMean(shouldAnswer.map((i) => (answers[i] ? 1 : 0))),
     abstainedUnanswerable: share((s) => s.kind === 'unanswerable'),
-    abstainedNotRetrieved: share((s) => s.kind !== 'unanswerable' && cleared(s) && s.label === 0),
-    abstainedNoClearance: share((s) => s.kind !== 'unanswerable' && !cleared(s)),
+    abstainedNotRetrieved: share(
+      (s) => s.kind !== 'unanswerable' && cleared(s) && s.label === 0,
+    ),
+    abstainedNoClearance: share(
+      (s) => s.kind !== 'unanswerable' && !cleared(s),
+    ),
   };
 }
 
-const fmt = (i: ReturnType<typeof bootstrapMean>) => `${i.mean.toFixed(3)} [${i.low.toFixed(2)}, ${i.high.toFixed(2)}]`;
-const context = runContext(`pnpm --filter @kit/eval eval:abstention ${argv.join(' ')}`);
+const fmt = (i: ReturnType<typeof bootstrapMean>) =>
+  `${i.mean.toFixed(3)} [${i.low.toFixed(2)}, ${i.high.toFixed(2)}]`;
+const context = runContext(
+  `pnpm --filter @kit/eval eval:abstention ${argv.join(' ')}`,
+);
 const calibratedMetrics = decisionMetrics(calibrated);
 const legacyMetrics = decisionMetrics(legacy);
 const bins = reliabilityBins(cv, y);
@@ -113,9 +157,17 @@ const model: AbstentionModel = abstentionModelSchema.parse({
   weights: fit.weights,
   bias: fit.bias,
   threshold: DECISION_THRESHOLD,
-  requiresReranker: featureNames.some((n) => n.startsWith('rerank') || n === 'topRerank'),
+  requiresReranker: featureNames.some(
+    (n) => n.startsWith('rerank') || n === 'topRerank',
+  ),
   embeddingModelId: saved.run.embeddingModel,
-  provenance: { command: context.command, commit: context.commit, date: context.date, samples: samples.length, run: values.run },
+  provenance: {
+    command: context.command,
+    commit: context.commit,
+    date: context.date,
+    samples: samples.length,
+    run: values.run,
+  },
 });
 
 const modelPath = join(REPO_ROOT, values.out);
@@ -137,7 +189,12 @@ const report = [
   '',
   '| Method | Accuracy | Abstention accuracy | Answer rate (answerable) | Unanswerable refused | Evidence not retrieved, refused | No clearance, refused |',
   '|---|---|---|---|---|---|---|',
-  ...([['Calibrated (' + mode + ')', calibratedMetrics], ['Legacy similarity >= 0.35', legacyMetrics]] as const).map(
+  ...(
+    [
+      ['Calibrated (' + mode + ')', calibratedMetrics],
+      ['Legacy similarity >= 0.35', legacyMetrics],
+    ] as const
+  ).map(
     ([name, m]) =>
       `| ${name} | ${fmt(m.accuracy)} | ${fmt(m.abstentionAccuracy)} | ${fmt(m.answerRate)} | ${m.abstainedUnanswerable} | ${m.abstainedNotRetrieved} | ${m.abstainedNoClearance} |`,
   ),
@@ -148,7 +205,10 @@ const report = [
   '',
   '| Predicted probability | Queries | Mean predicted | Observed answerable rate |',
   '|---|---|---|---|',
-  ...bins.map((b) => `| ${b.low.toFixed(1)}-${b.high.toFixed(1)} | ${b.count} | ${b.meanPredicted.toFixed(3)} | ${b.observedRate.toFixed(3)} |`),
+  ...bins.map(
+    (b) =>
+      `| ${b.low.toFixed(1)}-${b.high.toFixed(1)} | ${b.count} | ${b.meanPredicted.toFixed(3)} | ${b.observedRate.toFixed(3)} |`,
+  ),
   '',
   '## Fitted model',
   '',
@@ -159,9 +219,16 @@ const report = [
 ];
 writeFileSync(join(REPO_ROOT, values.report), report.join('\n'));
 // Machine-readable copy for docs/RESULTS.md, with the same provenance.
-const jsonPath = join(REPO_ROOT, 'reports', 'eval', `abstention-${values.run}.json`);
+const jsonPath = join(
+  REPO_ROOT,
+  'reports',
+  'eval',
+  `abstention-${values.run}.json`,
+);
 writeFileSync(
   jsonPath,
   `${JSON.stringify({ context, run: values.run, mode, embeddingModel: saved.run.embeddingModel, samples: samples.length, calibrated: calibratedMetrics, legacy: legacyMetrics, brier: brierScore(cv, y), ece: expectedCalibrationError(cv, y) }, null, 2)}\n`,
 );
-process.stdout.write(`${report.slice(11, 15).join('\n')}\nWrote ${values.report} and ${values.out}\n`);
+process.stdout.write(
+  `${report.slice(11, 15).join('\n')}\nWrote ${values.report} and ${values.out}\n`,
+);

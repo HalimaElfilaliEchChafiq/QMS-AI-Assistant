@@ -2,7 +2,12 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { type Interval, RECALL_KS, bootstrapMean, ndcgFirstRelevant } from './metrics';
+import {
+  type Interval,
+  RECALL_KS,
+  bootstrapMean,
+  ndcgFirstRelevant,
+} from './metrics';
 import { MODES, type RetrievalRun } from './retrieval';
 import { type RunContext } from './run-context';
 import { REPO_ROOT } from './supabase';
@@ -13,9 +18,12 @@ interface SavedRun {
   run: RetrievalRun;
 }
 
-const fmt = (i: Interval) => `${i.mean.toFixed(3)} [${i.low.toFixed(2)}, ${i.high.toFixed(2)}]`;
+const fmt = (i: Interval) =>
+  `${i.mean.toFixed(3)} [${i.low.toFixed(2)}, ${i.high.toFixed(2)}]`;
 
-export function loadSavedRuns(dir = join(REPO_ROOT, 'reports', 'eval')): SavedRun[] {
+export function loadSavedRuns(
+  dir = join(REPO_ROOT, 'reports', 'eval'),
+): SavedRun[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((f) => /^retrieval-.*\.json$/.test(f))
@@ -69,7 +77,9 @@ export function renderMarkdown(runs: SavedRun[]): string {
     lines.push('| Mode | Subset | Recall@5 | MRR@10 |', '|---|---|---|---|');
     for (const mode of MODES) {
       for (const [name, s] of Object.entries(run.modes[mode]?.bySubset ?? {})) {
-        lines.push(`| ${mode} | ${name} (${s.questions}) | ${fmt(s.recall['@5']!)} | ${fmt(s.mrr)} |`);
+        lines.push(
+          `| ${mode} | ${name} (${s.questions}) | ${fmt(s.recall['@5']!)} | ${fmt(s.mrr)} |`,
+        );
       }
     }
     lines.push('');

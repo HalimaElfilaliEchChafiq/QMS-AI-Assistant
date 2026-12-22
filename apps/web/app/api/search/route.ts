@@ -13,28 +13,23 @@
  * criticality level. A LOW user will never see HIGH/MEDIUM documents.
  * -------------------------------------------------------
  */
-
 import { NextRequest, NextResponse } from 'next/server';
 
 import { z } from 'zod';
 
-import { getSupabaseServerClient } from '@kit/supabase/server-client';
-
 import {
-  createHybridSearch,
   type SearchFilters,
   type SearchOptions,
+  createHybridSearch,
 } from '@kit/ingestion/hybrid-search';
 import { getLogger } from '@kit/shared/logger';
+import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 // ---------------------------------------------------------------------------
 // Request validation schema (Zod)
 // ---------------------------------------------------------------------------
 const searchRequestSchema = z.object({
-  query: z
-    .string()
-    .min(1, 'Query is required')
-    .max(2000, 'Query too long'),
+  query: z.string().min(1, 'Query is required').max(2000, 'Query too long'),
 
   filters: z
     .object({
@@ -63,10 +58,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => null);
 
     if (!body) {
-      return NextResponse.json(
-        { error: 'Invalid JSON body' },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
     }
 
     const validation = searchRequestSchema.safeParse(body);
@@ -147,9 +139,6 @@ export async function POST(request: NextRequest) {
     const message =
       err instanceof Error ? err.message : 'Internal server error';
 
-    return NextResponse.json(
-      { error: message },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

@@ -16,8 +16,14 @@ export const HIGH_CONFIDENCE_PROBABILITY = 0.8;
  * - answered with a calibrated probability >= 0.8: high;
  * - otherwise (including the legacy rule, which carries no probability): medium.
  */
-export function confidenceFromDecision(decision: AbstentionDecision): ConfidenceLevel {
+export function confidenceFromDecision(
+  decision: AbstentionDecision,
+): ConfidenceLevel {
   if (!decision.answer) return 'low';
-  if (decision.probability !== null && decision.probability >= HIGH_CONFIDENCE_PROBABILITY) return 'high';
+  if (
+    decision.probability !== null &&
+    decision.probability >= HIGH_CONFIDENCE_PROBABILITY
+  )
+    return 'high';
   return 'medium';
 }

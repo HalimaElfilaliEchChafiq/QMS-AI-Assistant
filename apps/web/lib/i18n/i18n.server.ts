@@ -72,7 +72,12 @@ function getLanguageOrFallback(language: string | undefined) {
   let selectedLanguage = language;
 
   if (!languages.includes(language ?? '')) {
-    void getLogger().then((logger) => logger.warn({ language, fallback: languages[0] }, 'Unsupported language; using the fallback'));
+    void getLogger().then((logger) =>
+      logger.warn(
+        { language, fallback: languages[0] },
+        'Unsupported language; using the fallback',
+      ),
+    );
 
     selectedLanguage = languages[0];
   }

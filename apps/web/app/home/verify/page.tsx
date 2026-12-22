@@ -11,7 +11,7 @@ import { PageBody, PageHeader } from '@kit/ui/page';
 import { Skeleton } from '@kit/ui/skeleton';
 import { cn } from '@kit/ui/utils';
 
-import { type StatusTone, StatusPill } from '~/components/quality/pills';
+import { StatusPill, type StatusTone } from '~/components/quality/pills';
 import { DataTable, HeadRow, Td, Th, Tr } from '~/components/quality/table';
 
 interface CatalogueEntry {
@@ -83,19 +83,33 @@ function useElapsedSeconds(running: boolean) {
     if (!running) return;
     setSeconds(0);
     const started = Date.now();
-    const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    const timer = window.setInterval(
+      () => setSeconds(Math.floor((Date.now() - started) / 1000)),
+      1000,
+    );
     return () => window.clearInterval(timer);
   }, [running]);
   return seconds;
 }
 
-function Dropzone({ file, onFile }: { file: File | null; onFile: (file: File | null, error?: string) => void }) {
+function Dropzone({
+  file,
+  onFile,
+}: {
+  file: File | null;
+  onFile: (file: File | null, error?: string) => void;
+}) {
   const [dragging, setDragging] = useState(false);
 
   function accept(candidate: File | undefined) {
     if (!candidate) return;
-    const ok = ACCEPTED.some((ext) => candidate.name.toLowerCase().endsWith(ext));
-    onFile(ok ? candidate : null, ok ? undefined : `${candidate.name} is not a PDF, DOCX, TXT or MD file.`);
+    const ok = ACCEPTED.some((ext) =>
+      candidate.name.toLowerCase().endsWith(ext),
+    );
+    onFile(
+      ok ? candidate : null,
+      ok ? undefined : `${candidate.name} is not a PDF, DOCX, TXT or MD file.`,
+    );
   }
 
   return (
@@ -112,19 +126,39 @@ function Dropzone({ file, onFile }: { file: File | null; onFile: (file: File | n
       }}
       className={cn(
         'focus-within:ring-ring bg-background flex cursor-pointer items-center gap-3 rounded-md border-2 border-dashed px-4 py-4 transition-colors focus-within:ring-2',
-        dragging ? 'border-primary bg-muted/60' : file ? 'border-border border-solid' : 'border-border hover:border-muted-foreground/60',
+        dragging
+          ? 'border-primary bg-muted/60'
+          : file
+            ? 'border-border border-solid'
+            : 'border-border hover:border-muted-foreground/60',
       )}
     >
-      <span className="bg-muted flex h-9 w-9 shrink-0 items-center justify-center rounded-md" aria-hidden>
-        {file ? <FileText className="h-4 w-4" /> : <Upload className="text-muted-foreground h-4 w-4" />}
+      <span
+        className="bg-muted flex h-9 w-9 shrink-0 items-center justify-center rounded-md"
+        aria-hidden
+      >
+        {file ? (
+          <FileText className="h-4 w-4" />
+        ) : (
+          <Upload className="text-muted-foreground h-4 w-4" />
+        )}
       </span>
       <span className="grid min-w-0 gap-0.5 text-sm">
-        <span className="truncate font-medium">{file ? file.name : 'Drop a procedure here, or browse'}</span>
+        <span className="truncate font-medium">
+          {file ? file.name : 'Drop a procedure here, or browse'}
+        </span>
         <span className="text-muted-foreground text-xs tabular-nums">
-          {file ? `${(file.size / 1024).toFixed(1)} KB. Select to replace.` : 'PDF, DOCX, TXT or MD. Read in memory, not stored.'}
+          {file
+            ? `${(file.size / 1024).toFixed(1)} KB. Select to replace.`
+            : 'PDF, DOCX, TXT or MD. Read in memory, not stored.'}
         </span>
       </span>
-      <input type="file" accept={ACCEPTED.join(',')} className="sr-only" onChange={(e) => accept(e.target.files?.[0])} />
+      <input
+        type="file"
+        accept={ACCEPTED.join(',')}
+        className="sr-only"
+        onChange={(e) => accept(e.target.files?.[0])}
+      />
     </label>
   );
 }
@@ -148,7 +182,12 @@ function ClampedText({ text }: { text: string }) {
     <div>
       <p className={cn(!open && long && 'line-clamp-2')}>{text}</p>
       {long ? (
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="text-foreground mt-0.5 text-xs font-medium hover:underline focus-visible:underline">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="text-foreground mt-0.5 text-xs font-medium hover:underline focus-visible:underline"
+        >
           {open ? 'Show less' : 'Show more'}
         </button>
       ) : null}
@@ -157,27 +196,40 @@ function ClampedText({ text }: { text: string }) {
 }
 
 function Results({ result }: { result: VerifyResult }) {
-  const findings = [...result.findings].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
+  const findings = [...result.findings].sort(
+    (a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status),
+  );
   return (
-    <section aria-labelledby="results-title" className="bg-surface rounded-md border">
+    <section
+      aria-labelledby="results-title"
+      className="bg-surface rounded-md border"
+    >
       <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
         <div className="min-w-0">
           <h2 id="results-title" className="truncate text-sm font-semibold">
             {result.fileName}
           </h2>
           <p className="text-muted-foreground text-xs">
-            {result.findings.length} requirements against {result.passages} passages, checked by <span className="font-mono">{result.model}</span>
+            {result.findings.length} requirements against {result.passages}{' '}
+            passages, checked by{' '}
+            <span className="font-mono">{result.model}</span>
           </p>
         </div>
-        <ul className="flex flex-wrap items-center gap-x-3 gap-y-1.5" aria-label="Summary">
+        <ul
+          className="flex flex-wrap items-center gap-x-3 gap-y-1.5"
+          aria-label="Summary"
+        >
           {STATUS_ORDER.map((s) => (
             <li key={s}>
               {result.summary[s] > 0 ? (
                 <StatusPill tone={STATUS[s].tone}>
-                  <span className="tabular-nums">{result.summary[s]}</span>&nbsp;{STATUS[s].label.toLowerCase()}
+                  <span className="tabular-nums">{result.summary[s]}</span>
+                  &nbsp;{STATUS[s].label.toLowerCase()}
                 </StatusPill>
               ) : (
-                <span className="text-muted-foreground text-xs tabular-nums">0 {STATUS[s].label.toLowerCase()}</span>
+                <span className="text-muted-foreground text-xs tabular-nums">
+                  0 {STATUS[s].label.toLowerCase()}
+                </span>
               )}
             </li>
           ))}
@@ -194,11 +246,15 @@ function Results({ result }: { result: VerifyResult }) {
           {findings.map((f) => (
             <Tr key={f.clause} className="align-top">
               <Td>
-                <span className="font-mono text-xs tabular-nums">{f.clause}</span>
+                <span className="font-mono text-xs tabular-nums">
+                  {f.clause}
+                </span>
                 <span className="block font-medium">{f.title}</span>
               </Td>
               <Td>
-                <StatusPill tone={STATUS[f.status].tone}>{STATUS[f.status].label}</StatusPill>
+                <StatusPill tone={STATUS[f.status].tone}>
+                  {STATUS[f.status].label}
+                </StatusPill>
               </Td>
               <Td>
                 {f.quote ? (
@@ -210,7 +266,9 @@ function Results({ result }: { result: VerifyResult }) {
                     </footer>
                   </blockquote>
                 ) : (
-                  <span className="text-muted-foreground">No passage quoted</span>
+                  <span className="text-muted-foreground">
+                    No passage quoted
+                  </span>
                 )}
               </Td>
               <Td className="text-muted-foreground">
@@ -241,53 +299,96 @@ export default function VerifyPage() {
   useEffect(() => {
     let cancelled = false;
     fetch('/api/qms/verify')
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((res) =>
+        res.ok ? res.json() : Promise.reject(new Error(String(res.status))),
+      )
       .then((data: { requirements: CatalogueEntry[]; maxClauses: number }) => {
         if (cancelled) return;
         setCatalogue(data.requirements);
         setMaxClauses(data.maxClauses);
       })
-      .catch(() => !cancelled && setCatalogueError('The requirement list could not be loaded.'));
+      .catch(
+        () =>
+          !cancelled &&
+          setCatalogueError('The requirement list could not be loaded.'),
+      );
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const available = useMemo(() => (catalogue ?? []).filter((c) => standard === 'IATF16949' || c.standard === 'ISO9001'), [catalogue, standard]);
-  const chosen = useMemo(() => available.filter((c) => selected.includes(c.clause)), [available, selected]);
+  const available = useMemo(
+    () =>
+      (catalogue ?? []).filter(
+        (c) => standard === 'IATF16949' || c.standard === 'ISO9001',
+      ),
+    [catalogue, standard],
+  );
+  const chosen = useMemo(
+    () => available.filter((c) => selected.includes(c.clause)),
+    [available, selected],
+  );
 
   const groups = useMemo(() => {
     const needle = filter.trim().toLowerCase();
-    const visible = needle ? available.filter((c) => `${c.clause} ${c.title} ${c.summary}`.toLowerCase().includes(needle)) : available;
+    const visible = needle
+      ? available.filter((c) =>
+          `${c.clause} ${c.title} ${c.summary}`.toLowerCase().includes(needle),
+        )
+      : available;
     const byChapter = new Map<string, CatalogueEntry[]>();
-    for (const entry of visible) byChapter.set(chapterOf(entry.clause), [...(byChapter.get(chapterOf(entry.clause)) ?? []), entry]);
+    for (const entry of visible)
+      byChapter.set(chapterOf(entry.clause), [
+        ...(byChapter.get(chapterOf(entry.clause)) ?? []),
+        entry,
+      ]);
     return [...byChapter.entries()];
   }, [available, filter]);
 
   const full = chosen.length >= maxClauses;
 
   function toggle(clause: string) {
-    setSelected((current) => (current.includes(clause) ? current.filter((c) => c !== clause) : current.length >= maxClauses ? current : [...current, clause]));
+    setSelected((current) =>
+      current.includes(clause)
+        ? current.filter((c) => c !== clause)
+        : current.length >= maxClauses
+          ? current
+          : [...current, clause],
+    );
   }
 
   async function check() {
     setError(null);
     setResult(null);
     if (!file) return setError('Add the procedure to check.');
-    if (chosen.length === 0) return setError('Select at least one requirement.');
+    if (chosen.length === 0)
+      return setError('Select at least one requirement.');
     setRunning(true);
-    requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    requestAnimationFrame(() =>
+      resultsRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      }),
+    );
     try {
       const form = new FormData();
       form.set('file', file);
       form.set('standard', standard);
       form.set('clauses', chosen.map((c) => c.clause).join(','));
-      const res = await fetch('/api/qms/verify', { method: 'POST', body: form });
-      const data = (await res.json().catch(() => ({}))) as VerifyResult & { error?: string };
-      if (!res.ok) return setError(data.error ?? 'The check failed. Try again.');
+      const res = await fetch('/api/qms/verify', {
+        method: 'POST',
+        body: form,
+      });
+      const data = (await res.json().catch(() => ({}))) as VerifyResult & {
+        error?: string;
+      };
+      if (!res.ok)
+        return setError(data.error ?? 'The check failed. Try again.');
       setResult(data);
     } catch {
-      setError('The server could not be reached. Check your connection and try again.');
+      setError(
+        'The server could not be reached. Check your connection and try again.',
+      );
     } finally {
       setRunning(false);
     }
@@ -301,7 +402,10 @@ export default function VerifyPage() {
       />
       <PageBody>
         <div className="grid items-start gap-4 pb-8 lg:grid-cols-[26rem_minmax(0,1fr)]">
-          <aside className="bg-surface grid gap-4 rounded-md border p-4" aria-label="Check setup">
+          <aside
+            className="bg-surface grid gap-4 rounded-md border p-4"
+            aria-label="Check setup"
+          >
             <div className="grid gap-1.5">
               <h2 className="text-sm font-medium">Procedure</h2>
               <Dropzone
@@ -322,10 +426,19 @@ export default function VerifyPage() {
                     key={s.value}
                     className="has-[:checked]:border-primary has-[:focus-visible]:ring-ring flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 has-[:focus-visible]:ring-1"
                   >
-                    <input type="radio" name="standard" value={s.value} checked={standard === s.value} onChange={() => setStandard(s.value)} className="accent-primary mt-1" />
+                    <input
+                      type="radio"
+                      name="standard"
+                      value={s.value}
+                      checked={standard === s.value}
+                      onChange={() => setStandard(s.value)}
+                      className="accent-primary mt-1"
+                    />
                     <span className="grid">
                       <span className="text-sm font-medium">{s.label}</span>
-                      <span className="text-muted-foreground text-xs">{s.hint}</span>
+                      <span className="text-muted-foreground text-xs">
+                        {s.hint}
+                      </span>
                     </span>
                   </label>
                 ))}
@@ -335,12 +448,19 @@ export default function VerifyPage() {
             <div className="grid gap-1.5">
               <div className="flex items-baseline justify-between">
                 <h2 className="text-sm font-medium">Requirements</h2>
-                <span className={cn('text-xs tabular-nums', full ? 'text-warning' : 'text-muted-foreground')}>
+                <span
+                  className={cn(
+                    'text-xs tabular-nums',
+                    full ? 'text-warning' : 'text-muted-foreground',
+                  )}
+                >
                   {chosen.length} selected, up to {maxClauses}
                 </span>
               </div>
               {chosen.length === 0 ? (
-                <p className="text-muted-foreground text-xs">Select the clauses to check in the list.</p>
+                <p className="text-muted-foreground text-xs">
+                  Select the clauses to check in the list.
+                </p>
               ) : (
                 <ul className="flex flex-wrap gap-1.5">
                   {chosen.map((c) => (
@@ -357,14 +477,17 @@ export default function VerifyPage() {
                     </li>
                   ))}
                   <li>
-                    <button type="button" onClick={() => setSelected([])} className="text-muted-foreground hover:text-foreground h-6 px-1 text-xs underline-offset-2 hover:underline">
+                    <button
+                      type="button"
+                      onClick={() => setSelected([])}
+                      className="text-muted-foreground hover:text-foreground h-6 px-1 text-xs underline-offset-2 hover:underline"
+                    >
                       Clear
                     </button>
                   </li>
                 </ul>
               )}
             </div>
-
 
             {error ? (
               <p role="alert" className="text-danger text-sm">
@@ -373,18 +496,31 @@ export default function VerifyPage() {
             ) : null}
 
             <div className="grid gap-1.5">
-              <Button onClick={() => void check()} disabled={running || !file || chosen.length === 0}>
-                {running ? `Checking ${chosen.length} requirements, ${elapsed} s` : chosen.length > 0 ? `Check ${chosen.length} requirements` : 'Check'}
+              <Button
+                onClick={() => void check()}
+                disabled={running || !file || chosen.length === 0}
+              >
+                {running
+                  ? `Checking ${chosen.length} requirements, ${elapsed} s`
+                  : chosen.length > 0
+                    ? `Check ${chosen.length} requirements`
+                    : 'Check'}
               </Button>
               <p className="text-muted-foreground text-xs">
-                Requirements are short summaries identified by clause number, written for planning. The standards themselves hold the normative text.
+                Requirements are short summaries identified by clause number,
+                written for planning. The standards themselves hold the
+                normative text.
               </p>
             </div>
             <section className="grid gap-2" aria-labelledby="catalogue-title">
               <header className="grid gap-2">
                 <h2 id="catalogue-title" className="text-sm font-medium">
-                  {standard === 'IATF16949' ? 'IATF 16949 and ISO 9001 requirements' : 'ISO 9001 requirements'}
-                  <span className="text-muted-foreground ml-2 font-normal tabular-nums">{available.length}</span>
+                  {standard === 'IATF16949'
+                    ? 'IATF 16949 and ISO 9001 requirements'
+                    : 'ISO 9001 requirements'}
+                  <span className="text-muted-foreground ml-2 font-normal tabular-nums">
+                    {available.length}
+                  </span>
                 </h2>
                 <Input
                   type="search"
@@ -398,26 +534,41 @@ export default function VerifyPage() {
               {catalogueError ? (
                 <div role="alert" className="grid gap-2 px-4 py-3">
                   <p className="text-danger text-sm">{catalogueError}</p>
-                  <Button size="sm" variant="outline" className="justify-self-start" onClick={() => window.location.reload()}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="justify-self-start"
+                    onClick={() => window.location.reload()}
+                  >
                     Reload
                   </Button>
                 </div>
               ) : catalogue === null ? (
-                <div className="grid gap-2 p-4" aria-busy="true" aria-label="Loading requirements">
+                <div
+                  className="grid gap-2 p-4"
+                  aria-busy="true"
+                  aria-label="Loading requirements"
+                >
                   {Array.from({ length: 6 }, (_, i) => (
                     <Skeleton key={i} className="h-10 w-full" />
                   ))}
                 </div>
               ) : groups.length === 0 ? (
-                <p className="text-muted-foreground px-4 py-6 text-sm">No requirement matches &ldquo;{filter}&rdquo;.</p>
+                <p className="text-muted-foreground px-4 py-6 text-sm">
+                  No requirement matches &ldquo;{filter}&rdquo;.
+                </p>
               ) : (
                 groups.map(([chapter, entries]) => (
                   <fieldset key={chapter} className="rounded-md border">
                     <legend className="sr-only">
                       {chapter} {CHAPTERS[chapter] ?? ''}
                     </legend>
-                    <div className="bg-muted/40 text-muted-foreground border-b px-3 py-1 text-xs font-medium" aria-hidden>
-                      <span className="font-mono">{chapter}</span> {CHAPTERS[chapter] ?? ''}
+                    <div
+                      className="bg-muted/40 text-muted-foreground border-b px-3 py-1 text-xs font-medium"
+                      aria-hidden
+                    >
+                      <span className="font-mono">{chapter}</span>{' '}
+                      {CHAPTERS[chapter] ?? ''}
                     </div>
                     <ul className="divide-y">
                       {entries.map((c) => {
@@ -428,13 +579,33 @@ export default function VerifyPage() {
                             <label
                               htmlFor={id}
                               title={c.summary}
-                              className={cn('hover:bg-muted/40 grid cursor-pointer grid-cols-[1rem_4.5rem_1fr] items-center gap-2.5 px-3 py-1.5', checked && 'bg-muted/40', !checked && full && 'cursor-not-allowed opacity-60')}
+                              className={cn(
+                                'hover:bg-muted/40 grid cursor-pointer grid-cols-[1rem_4.5rem_1fr] items-center gap-2.5 px-3 py-1.5',
+                                checked && 'bg-muted/40',
+                                !checked &&
+                                  full &&
+                                  'cursor-not-allowed opacity-60',
+                              )}
                             >
-                              <Checkbox id={id} checked={checked} disabled={!checked && full} onCheckedChange={() => toggle(c.clause)} aria-describedby={`${id}-summary`} />
-                              <span className="font-mono text-xs tabular-nums">{c.clause}</span>
+                              <Checkbox
+                                id={id}
+                                checked={checked}
+                                disabled={!checked && full}
+                                onCheckedChange={() => toggle(c.clause)}
+                                aria-describedby={`${id}-summary`}
+                              />
+                              <span className="font-mono text-xs tabular-nums">
+                                {c.clause}
+                              </span>
                               <span className="flex min-w-0 items-baseline gap-1.5">
-                                <span className="truncate text-sm">{c.title}</span>
-                                {c.standard === 'IATF16949' ? <span className="text-muted-foreground shrink-0 text-xs">IATF</span> : null}
+                                <span className="truncate text-sm">
+                                  {c.title}
+                                </span>
+                                {c.standard === 'IATF16949' ? (
+                                  <span className="text-muted-foreground shrink-0 text-xs">
+                                    IATF
+                                  </span>
+                                ) : null}
                                 <span id={`${id}-summary`} className="sr-only">
                                   {c.summary}
                                 </span>
@@ -457,17 +628,27 @@ export default function VerifyPage() {
               ) : result ? (
                 <Results result={result} />
               ) : (
-                <section className="bg-surface text-muted-foreground grid gap-2 rounded-md border px-5 py-6 text-sm" aria-label="No check yet">
-                  <h2 className="text-foreground text-sm font-semibold">No check yet</h2>
+                <section
+                  className="bg-surface text-muted-foreground grid gap-2 rounded-md border px-5 py-6 text-sm"
+                  aria-label="No check yet"
+                >
+                  <h2 className="text-foreground text-sm font-semibold">
+                    No check yet
+                  </h2>
                   <ol className="list-decimal space-y-1 pl-5">
-                    <li>Drop the procedure to check: PDF, DOCX, TXT or Markdown. It is read in memory and not stored.</li>
+                    <li>
+                      Drop the procedure to check: PDF, DOCX, TXT or Markdown.
+                      It is read in memory and not stored.
+                    </li>
                     <li>Pick up to {maxClauses} requirements in the list.</li>
-                    <li>Run the check. Each requirement comes back met, partial or missing, with the passage quoted as evidence.</li>
+                    <li>
+                      Run the check. Each requirement comes back met, partial or
+                      missing, with the passage quoted as evidence.
+                    </li>
                   </ol>
                 </section>
               )}
             </div>
-
           </div>
         </div>
       </PageBody>

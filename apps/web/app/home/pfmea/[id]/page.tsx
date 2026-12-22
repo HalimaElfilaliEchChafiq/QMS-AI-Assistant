@@ -14,7 +14,11 @@ import { PfmeaGrid } from '../_components/pfmea-grid';
 
 export const metadata = { title: 'PFMEA' };
 
-export default async function PfmeaReportPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PfmeaReportPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
 
@@ -35,11 +39,15 @@ export default async function PfmeaReportPage({ params }: { params: Promise<{ id
         title={`${report.process} PFMEA`}
         description={
           <>
-            <Link href={pathsConfig.app.pfmea} className="hover:text-foreground hover:underline">
+            <Link
+              href={pathsConfig.app.pfmea}
+              className="hover:text-foreground hover:underline"
+            >
               PFMEA
             </Link>
             <span aria-hidden> / </span>
-            {report.product}, created {formatDate(String(report.created_at).slice(0, 10))}
+            {report.product}, created{' '}
+            {formatDate(String(report.created_at).slice(0, 10))}
           </>
         }
       />
@@ -47,8 +55,14 @@ export default async function PfmeaReportPage({ params }: { params: Promise<{ id
         <PfmeaGrid
           reportId={report.id}
           initialRows={Array.isArray(report.rows) ? report.rows : []}
-          invalidRows={Array.isArray(report.invalid_rows) ? report.invalid_rows : []}
-          apTable={{ id: apTable.id, statement: apTable.statement, cells: apTable.cells }}
+          invalidRows={
+            Array.isArray(report.invalid_rows) ? report.invalid_rows : []
+          }
+          apTable={{
+            id: apTable.id,
+            statement: apTable.statement,
+            cells: apTable.cells,
+          }}
         />
       </PageBody>
     </>

@@ -24,51 +24,132 @@ export interface DemoUser {
 
 /** Fictional people; the e-mail domain is reserved for examples (RFC 2606). */
 export const DEMO_USERS: readonly DemoUser[] = [
-  { email: `quality.manager@${DEMO_EMAIL_DOMAIN}`, name: 'Maya Okafor', role: 'admin', clearance: 'high' },
-  { email: `quality.engineer@${DEMO_EMAIL_DOMAIN}`, name: 'Tomas Reyes', role: 'user', clearance: 'medium' },
-  { email: `line.operator@${DEMO_EMAIL_DOMAIN}`, name: 'Lena Brandt', role: 'user', clearance: 'low' },
+  {
+    email: `quality.manager@${DEMO_EMAIL_DOMAIN}`,
+    name: 'Maya Okafor',
+    role: 'admin',
+    clearance: 'high',
+  },
+  {
+    email: `quality.engineer@${DEMO_EMAIL_DOMAIN}`,
+    name: 'Tomas Reyes',
+    role: 'user',
+    clearance: 'medium',
+  },
+  {
+    email: `line.operator@${DEMO_EMAIL_DOMAIN}`,
+    name: 'Lena Brandt',
+    role: 'user',
+    clearance: 'low',
+  },
   // Colleagues named as action owners and process owners elsewhere in the demo workspace.
-  { email: `process.engineer.machining@${DEMO_EMAIL_DOMAIN}`, name: 'Jonas Weber', role: 'user', clearance: 'medium' },
-  { email: `process.engineer.assembly@${DEMO_EMAIL_DOMAIN}`, name: 'Priya Nair', role: 'user', clearance: 'medium' },
-  { email: `production.manager@${DEMO_EMAIL_DOMAIN}`, name: 'Sofia Marin', role: 'user', clearance: 'medium' },
-  { email: `purchasing.manager@${DEMO_EMAIL_DOMAIN}`, name: 'Daniel Reed', role: 'user', clearance: 'high' },
-  { email: `hr.coordinator@${DEMO_EMAIL_DOMAIN}`, name: 'Grace Lee', role: 'user', clearance: 'low' },
+  {
+    email: `process.engineer.machining@${DEMO_EMAIL_DOMAIN}`,
+    name: 'Jonas Weber',
+    role: 'user',
+    clearance: 'medium',
+  },
+  {
+    email: `process.engineer.assembly@${DEMO_EMAIL_DOMAIN}`,
+    name: 'Priya Nair',
+    role: 'user',
+    clearance: 'medium',
+  },
+  {
+    email: `production.manager@${DEMO_EMAIL_DOMAIN}`,
+    name: 'Sofia Marin',
+    role: 'user',
+    clearance: 'medium',
+  },
+  {
+    email: `purchasing.manager@${DEMO_EMAIL_DOMAIN}`,
+    name: 'Daniel Reed',
+    role: 'user',
+    clearance: 'high',
+  },
+  {
+    email: `hr.coordinator@${DEMO_EMAIL_DOMAIN}`,
+    name: 'Grace Lee',
+    role: 'user',
+    clearance: 'low',
+  },
 ];
 
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]', 'host.docker.internal', 'supabase_kong_qms-ai-assistant']);
+const LOCAL_HOSTS = new Set([
+  'localhost',
+  '127.0.0.1',
+  '::1',
+  '[::1]',
+  'host.docker.internal',
+  'supabase_kong_qms-ai-assistant',
+]);
 
 /** The seed writes users with a known password: never against a remote project. */
 export function assertLocal(conn: Connection): void {
   const host = new URL(conn.url).hostname;
-  if (!LOCAL_HOSTS.has(host)) throw new Error(`Refusing to seed ${host}: the demo seed only runs against a local Supabase.`);
+  if (!LOCAL_HOSTS.has(host))
+    throw new Error(
+      `Refusing to seed ${host}: the demo seed only runs against a local Supabase.`,
+    );
 }
 
 export function demoFilePath(doc: Pick<CorpusDocument, 'fileName'>): string {
   return `${DEMO_PATH_PREFIX}${doc.fileName}`;
 }
 
-export async function removeDemo(admin: SupabaseClient, log: (m: string) => void): Promise<void> {
-  const { data: docs, error } = await admin.from('documents').select('id, file_path').like('file_path', `${DEMO_PATH_PREFIX}%`);
+export async function removeDemo(
+  admin: SupabaseClient,
+  log: (m: string) => void,
+): Promise<void> {
+  const { data: docs, error } = await admin
+    .from('documents')
+    .select('id, file_path')
+    .like('file_path', `${DEMO_PATH_PREFIX}%`);
   if (error) throw new Error(`Could not list demo documents: ${error.message}`);
   const rows = (docs ?? []) as Array<{ id: string; file_path: string }>;
   if (rows.length > 0) {
-    const { error: storageError } = await admin.storage.from(STORAGE_BUCKET).remove(rows.map((d) => d.file_path));
-    if (storageError) throw new Error(`Could not remove demo files: ${storageError.message}`);
-    const { error: deleteError } = await admin.from('documents').delete().in('id', rows.map((d) => d.id));
-    if (deleteError) throw new Error(`Could not remove demo documents: ${deleteError.message}`);
+    const { error: storageError } = await admin.storage
+      .from(STORAGE_BUCKET)
+      .remove(rows.map((d) => d.file_path));
+    if (storageError)
+      throw new Error(`Could not remove demo files: ${storageError.message}`);
+    const { error: deleteError } = await admin
+      .from('documents')
+      .delete()
+      .in(
+        'id',
+        rows.map((d) => d.id),
+      );
+    if (deleteError)
+      throw new Error(
+        `Could not remove demo documents: ${deleteError.message}`,
+      );
   }
 
   let removedUsers = 0;
   for (let page = 1; ; page++) {
-    const { data, error: listError } = await admin.auth.admin.listUsers({ page, perPage: 200 });
-    if (listError) throw new Error(`Could not list users: ${listError.message}`);
-    const demo = data.users.filter((u) => u.email?.endsWith(`@${DEMO_EMAIL_DOMAIN}`));
+    const { data, error: listError } = await admin.auth.admin.listUsers({
+      page,
+      perPage: 200,
+    });
+    if (listError)
+      throw new Error(`Could not list users: ${listError.message}`);
+    const demo = data.users.filter((u) =>
+      u.email?.endsWith(`@${DEMO_EMAIL_DOMAIN}`),
+    );
     for (const user of demo) {
       // audit_trail.user_id has no ON DELETE rule: the user's entries go first.
-      const { error: trailError } = await admin.from('audit_trail').delete().eq('user_id', user.id);
-      if (trailError) throw new Error(`Could not remove the audit trail of ${user.email}: ${trailError.message}`);
+      const { error: trailError } = await admin
+        .from('audit_trail')
+        .delete()
+        .eq('user_id', user.id);
+      if (trailError)
+        throw new Error(
+          `Could not remove the audit trail of ${user.email}: ${trailError.message}`,
+        );
       const { error: userError } = await admin.auth.admin.deleteUser(user.id);
-      if (userError) throw new Error(`Could not remove ${user.email}: ${userError.message}`);
+      if (userError)
+        throw new Error(`Could not remove ${user.email}: ${userError.message}`);
       removedUsers++;
     }
     if (data.users.length < 200) break;
@@ -77,32 +158,59 @@ export async function removeDemo(admin: SupabaseClient, log: (m: string) => void
 }
 
 /** Creates the demo users; returns their ids by email. */
-export async function seedUsers(admin: SupabaseClient, password: string, log: (m: string) => void): Promise<Map<string, string>> {
+export async function seedUsers(
+  admin: SupabaseClient,
+  password: string,
+  log: (m: string) => void,
+): Promise<Map<string, string>> {
   const ids = new Map<string, string>();
   for (const user of DEMO_USERS) {
-    const { data, error } = await admin.auth.admin.createUser({ email: user.email, password, email_confirm: true, user_metadata: { name: user.name } });
-    if (error || !data.user) throw new Error(`Could not create ${user.email}: ${error?.message}`);
+    const { data, error } = await admin.auth.admin.createUser({
+      email: user.email,
+      password,
+      email_confirm: true,
+      user_metadata: { name: user.name },
+    });
+    if (error || !data.user)
+      throw new Error(`Could not create ${user.email}: ${error?.message}`);
     // Role and clearance are only writable by the service role (finding A.1b.9).
     const { error: accessError } = await admin
       .from('accounts')
-      .update({ name: user.name, role: user.role, criticality_level: user.clearance })
+      .update({
+        name: user.name,
+        role: user.role,
+        criticality_level: user.clearance,
+      })
       .eq('id', data.user.id);
-    if (accessError) throw new Error(`Could not set access for ${user.email}: ${accessError.message}`);
+    if (accessError)
+      throw new Error(
+        `Could not set access for ${user.email}: ${accessError.message}`,
+      );
     log(`User ${user.email} (${user.role}, ${user.clearance} clearance)`);
     ids.set(user.email, data.user.id);
   }
   return ids;
 }
 
-export async function seedDocuments(admin: SupabaseClient, corpus: CorpusDocument[], log: (m: string) => void): Promise<void> {
+export async function seedDocuments(
+  admin: SupabaseClient,
+  corpus: CorpusDocument[],
+  log: (m: string) => void,
+): Promise<void> {
   let chunks = 0;
   for (const doc of corpus) {
     const path = demoFilePath(doc);
     const text = `${doc.title}\n\n${doc.body}`;
     const { error: uploadError } = await admin.storage
       .from(STORAGE_BUCKET)
-      .upload(path, new Blob([text], { type: 'text/markdown' }), { contentType: 'text/markdown', upsert: true });
-    if (uploadError) throw new Error(`Could not store ${doc.fileName}: ${uploadError.message}`);
+      .upload(path, new Blob([text], { type: 'text/markdown' }), {
+        contentType: 'text/markdown',
+        upsert: true,
+      });
+    if (uploadError)
+      throw new Error(
+        `Could not store ${doc.fileName}: ${uploadError.message}`,
+      );
     const { data, error } = await admin
       .from('documents')
       .insert({
@@ -118,10 +226,12 @@ export async function seedDocuments(admin: SupabaseClient, corpus: CorpusDocumen
       })
       .select('id')
       .single();
-    if (error) throw new Error(`Could not create document ${doc.id}: ${error.message}`);
+    if (error)
+      throw new Error(`Could not create document ${doc.id}: ${error.message}`);
     const result = await ingestDocumentText(admin, data.id as string, text);
     chunks += result.chunkCount;
   }
-  log(`Ingested ${corpus.length} documents (${chunks} chunks) with the active embedding model.`);
+  log(
+    `Ingested ${corpus.length} documents (${chunks} chunks) with the active embedding model.`,
+  );
 }
-

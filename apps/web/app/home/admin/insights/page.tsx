@@ -9,7 +9,12 @@ import { PageBody, PageHeader } from '@kit/ui/page';
 import { Skeleton } from '@kit/ui/skeleton';
 
 import { formatDate } from '~/components/quality/format';
-import { type RecordKind, groupByDay, linkedRecords, parseRecordLabel } from '~/lib/insight-records';
+import {
+  type RecordKind,
+  groupByDay,
+  linkedRecords,
+  parseRecordLabel,
+} from '~/lib/insight-records';
 
 interface Insight {
   id: string;
@@ -35,7 +40,13 @@ async function readError(res: Response, fallback: string) {
   return data.error ?? fallback;
 }
 
-function InsightRow({ insight, onDeleted }: { insight: Insight; onDeleted: (id: string) => void }) {
+function InsightRow({
+  insight,
+  onDeleted,
+}: {
+  insight: Insight;
+  onDeleted: (id: string) => void;
+}) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +56,10 @@ function InsightRow({ insight, onDeleted }: { insight: Insight; onDeleted: (id: 
     setDeleting(true);
     setError(null);
     try {
-      const res = await fetch(`/api/qms/insights?id=${encodeURIComponent(insight.id)}`, { method: 'DELETE' });
+      const res = await fetch(
+        `/api/qms/insights?id=${encodeURIComponent(insight.id)}`,
+        { method: 'DELETE' },
+      );
       if (res.ok) return onDeleted(insight.id);
       setError(await readError(res, 'The insight could not be deleted.'));
     } catch {
@@ -63,22 +77,37 @@ function InsightRow({ insight, onDeleted }: { insight: Insight; onDeleted: (id: 
   return (
     <li className="group grid gap-x-8 gap-y-3 px-4 py-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="grid content-start gap-1.5">
-        <h3 className="text-sm leading-5 font-semibold text-pretty">{headline}</h3>
-        {detail ? <p className="text-muted-foreground text-sm leading-6">{detail}</p> : null}
+        <h3 className="text-sm leading-5 font-semibold text-pretty">
+          {headline}
+        </h3>
+        {detail ? (
+          <p className="text-muted-foreground text-sm leading-6">{detail}</p>
+        ) : null}
       </div>
       <div className="grid content-start gap-3">
         <div className="flex items-start justify-between gap-4">
           <div className="grid gap-1">
-            <p className="text-muted-foreground text-xs font-medium">Recommendation</p>
+            <p className="text-muted-foreground text-xs font-medium">
+              Recommendation
+            </p>
             <p className="text-sm leading-6">{insight.recommendation}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {confirming ? (
               <>
-                <Button size="sm" variant="destructive" disabled={deleting} onClick={() => void remove()}>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={deleting}
+                  onClick={() => void remove()}
+                >
                   {deleting ? 'Deleting...' : 'Delete'}
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setConfirming(false)}
+                >
                   Keep
                 </Button>
               </>
@@ -97,8 +126,13 @@ function InsightRow({ insight, onDeleted }: { insight: Insight; onDeleted: (id: 
         </div>
         {linked.length > 0 ? (
           <div className="grid gap-1.5">
-            <p className="text-muted-foreground text-xs font-medium">Supported by {plural(linked.length, 'record')}</p>
-            <ul className="flex flex-wrap gap-1.5" aria-label="Supporting records">
+            <p className="text-muted-foreground text-xs font-medium">
+              Supported by {plural(linked.length, 'record')}
+            </p>
+            <ul
+              className="flex flex-wrap gap-1.5"
+              aria-label="Supporting records"
+            >
               {linked.map((label) => (
                 <RecordChip key={label} label={label} />
               ))}
@@ -115,14 +149,25 @@ function InsightRow({ insight, onDeleted }: { insight: Insight; onDeleted: (id: 
   );
 }
 
-const KIND_LABEL: Record<RecordKind, string> = { '8D': '8D', Action: 'Action', PFMEA: 'PFMEA' };
+const KIND_LABEL: Record<RecordKind, string> = {
+  '8D': '8D',
+  Action: 'Action',
+  PFMEA: 'PFMEA',
+};
 
 function RecordChip({ label }: { label: string }) {
   const { kind, text } = parseRecordLabel(label);
   return (
     <li className="bg-muted inline-flex h-6 max-w-full items-center gap-1.5 rounded-sm px-2 text-xs">
-      {kind && kind !== '8D' ? <span className="text-muted-foreground font-medium">{KIND_LABEL[kind]}</span> : null}
-      <span className={kind === '8D' ? 'font-medium tabular-nums' : 'truncate'} title={text}>
+      {kind && kind !== '8D' ? (
+        <span className="text-muted-foreground font-medium">
+          {KIND_LABEL[kind]}
+        </span>
+      ) : null}
+      <span
+        className={kind === '8D' ? 'font-medium tabular-nums' : 'truncate'}
+        title={text}
+      >
         {text}
       </span>
     </li>
@@ -134,13 +179,20 @@ export default function InsightsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [drafting, setDrafting] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
-  const [lastRun, setLastRun] = useState<{ scope: Scope; added: number; dropped: number } | null>(null);
+  const [lastRun, setLastRun] = useState<{
+    scope: Scope;
+    added: number;
+    dropped: number;
+  } | null>(null);
 
   const load = useCallback(async () => {
     setLoadError(null);
     try {
       const res = await fetch('/api/qms/insights');
-      if (!res.ok) return setLoadError(await readError(res, 'Insights could not be loaded.'));
+      if (!res.ok)
+        return setLoadError(
+          await readError(res, 'Insights could not be loaded.'),
+        );
       setInsights(((await res.json()) as { insights: Insight[] }).insights);
     } catch {
       setLoadError('The server could not be reached.');
@@ -156,9 +208,20 @@ export default function InsightsPage() {
     setDraftError(null);
     try {
       const res = await fetch('/api/qms/insights', { method: 'POST' });
-      if (!res.ok) return setDraftError(await readError(res, 'Insights could not be drafted.'));
-      const data = (await res.json()) as { insights: Insight[]; scope: Scope; dropped: number };
-      setLastRun({ scope: data.scope, added: data.insights.length, dropped: data.dropped });
+      if (!res.ok)
+        return setDraftError(
+          await readError(res, 'Insights could not be drafted.'),
+        );
+      const data = (await res.json()) as {
+        insights: Insight[];
+        scope: Scope;
+        dropped: number;
+      };
+      setLastRun({
+        scope: data.scope,
+        added: data.insights.length,
+        dropped: data.dropped,
+      });
       setInsights((current) => [...data.insights, ...(current ?? [])]);
     } catch {
       setDraftError('The server could not be reached.');
@@ -175,7 +238,10 @@ export default function InsightsPage() {
 
   return (
     <>
-      <PageHeader title="Insights" description="Themes that recur across 8D reports, open actions and High-priority PFMEA rows. Each one cites at least two records.">
+      <PageHeader
+        title="Insights"
+        description="Themes that recur across 8D reports, open actions and High-priority PFMEA rows. Each one cites at least two records."
+      >
         {insights && insights.length > 0 ? draftButton : null}
       </PageHeader>
       <PageBody>
@@ -187,21 +253,36 @@ export default function InsightsPage() {
           ) : null}
           {lastRun ? (
             <p role="status" className="text-muted-foreground text-sm">
-              Read {plural(lastRun.scope.eightD, '8D report')}, {plural(lastRun.scope.actions, 'open action')} and {plural(lastRun.scope.pfmeaRows, 'High-priority PFMEA row')}.{' '}
-              {lastRun.added === 0 ? 'No theme was supported by two or more records.' : `${plural(lastRun.added, 'new insight')}.`}
-              {lastRun.dropped > 0 ? ` ${plural(lastRun.dropped, 'theme')} without enough supporting records ${lastRun.dropped === 1 ? 'was' : 'were'} dropped.` : ''}
+              Read {plural(lastRun.scope.eightD, '8D report')},{' '}
+              {plural(lastRun.scope.actions, 'open action')} and{' '}
+              {plural(lastRun.scope.pfmeaRows, 'High-priority PFMEA row')}.{' '}
+              {lastRun.added === 0
+                ? 'No theme was supported by two or more records.'
+                : `${plural(lastRun.added, 'new insight')}.`}
+              {lastRun.dropped > 0
+                ? ` ${plural(lastRun.dropped, 'theme')} without enough supporting records ${lastRun.dropped === 1 ? 'was' : 'were'} dropped.`
+                : ''}
             </p>
           ) : null}
 
           {loadError ? (
             <div role="alert" className="grid gap-2">
               <p className="text-danger text-sm">{loadError}</p>
-              <Button size="sm" variant="outline" className="justify-self-start" onClick={() => void load()}>
+              <Button
+                size="sm"
+                variant="outline"
+                className="justify-self-start"
+                onClick={() => void load()}
+              >
                 Retry
               </Button>
             </div>
           ) : insights === null ? (
-            <div className="bg-surface grid gap-3 rounded-md border p-4" aria-busy="true" aria-label="Loading insights">
+            <div
+              className="bg-surface grid gap-3 rounded-md border p-4"
+              aria-busy="true"
+              aria-label="Loading insights"
+            >
               <Skeleton className="h-5 w-2/3" />
               <Skeleton className="h-10 w-full" />
               <Skeleton className="h-5 w-1/2" />
@@ -210,21 +291,40 @@ export default function InsightsPage() {
             <section className="bg-surface grid max-w-2xl justify-items-start gap-2 rounded-md border px-5 py-5">
               <h2 className="text-sm font-semibold">No insights yet</h2>
               <p className="text-muted-foreground text-sm">
-                The local model reads the latest 8D reports, the open actions and the High-priority PFMEA rows, and proposes system-level changes for
-                themes that appear in at least two of them. Nothing is changed until you act on an insight.
+                The local model reads the latest 8D reports, the open actions
+                and the High-priority PFMEA rows, and proposes system-level
+                changes for themes that appear in at least two of them. Nothing
+                is changed until you act on an insight.
               </p>
               <div className="mt-1">{draftButton}</div>
             </section>
           ) : (
             <div className="grid gap-5">
               {groupByDay(insights).map((group) => (
-                <section key={group.day ?? 'undated'} className="grid gap-2" aria-label={group.day ? `Drafted ${formatDate(group.day)}` : 'Undated insights'}>
+                <section
+                  key={group.day ?? 'undated'}
+                  className="grid gap-2"
+                  aria-label={
+                    group.day
+                      ? `Drafted ${formatDate(group.day)}`
+                      : 'Undated insights'
+                  }
+                >
                   <h2 className="text-muted-foreground text-xs font-medium">
-                    {group.day ? `Drafted ${formatDate(group.day)}` : 'Undated'} · {plural(group.items.length, 'insight')}
+                    {group.day ? `Drafted ${formatDate(group.day)}` : 'Undated'}{' '}
+                    · {plural(group.items.length, 'insight')}
                   </h2>
                   <ul className="bg-surface divide-y rounded-md border">
                     {group.items.map((insight) => (
-                      <InsightRow key={insight.id} insight={insight} onDeleted={(id) => setInsights((list) => (list ?? []).filter((i) => i.id !== id))} />
+                      <InsightRow
+                        key={insight.id}
+                        insight={insight}
+                        onDeleted={(id) =>
+                          setInsights((list) =>
+                            (list ?? []).filter((i) => i.id !== id),
+                          )
+                        }
+                      />
                     ))}
                   </ul>
                 </section>

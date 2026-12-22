@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { type ResultSpec, formatValue, renderResults, resolveResults } from '../results';
+import {
+  type ResultSpec,
+  formatValue,
+  renderResults,
+  resolveResults,
+} from '../results';
 
-const clean = { command: 'pnpm eval', commit: 'abc1234', dirty: false, date: '2026-12-22T10:00:00Z' };
+const clean = {
+  command: 'pnpm eval',
+  commit: 'abc1234',
+  dirty: false,
+  date: '2026-12-22T10:00:00Z',
+};
 const spec = (over: Partial<ResultSpec> = {}): ResultSpec => ({
   section: 'Retrieval',
   metric: 'Recall@5',
@@ -32,9 +42,16 @@ describe('formatValue', () => {
 
 describe('resolveResults', () => {
   it('reads the value, its interval and the provenance', () => {
-    const report = { context: clean, summary: { recall: 0.9, low: 0.85, high: 0.95 } };
+    const report = {
+      context: clean,
+      summary: { recall: 0.9, low: 0.85, high: 0.95 },
+    };
     const { rows, problems } = resolveResults(
-      [spec({ interval: { low: ['summary', 'low'], high: ['summary', 'high'] } })],
+      [
+        spec({
+          interval: { low: ['summary', 'low'], high: ['summary', 'high'] },
+        }),
+      ],
       () => report,
     );
     expect(problems).toEqual([]);
@@ -43,7 +60,10 @@ describe('resolveResults', () => {
   });
 
   it('refuses reports from a modified working tree', () => {
-    const { rows, problems } = resolveResults([spec()], () => ({ context: { ...clean, dirty: true }, summary: { recall: 0.9 } }));
+    const { rows, problems } = resolveResults([spec()], () => ({
+      context: { ...clean, dirty: true },
+      summary: { recall: 0.9 },
+    }));
     expect(rows).toEqual([]);
     expect(problems[0]).toMatch(/modified working tree at abc1234/);
   });
@@ -54,7 +74,11 @@ describe('resolveResults', () => {
       'b.json': { context: clean, summary: {} },
     };
     const { problems } = resolveResults(
-      [spec({ source: 'missing.json' }), spec({ source: 'a.json' }), spec({ source: 'b.json' })],
+      [
+        spec({ source: 'missing.json' }),
+        spec({ source: 'a.json' }),
+        spec({ source: 'b.json' }),
+      ],
       (s) => reports[s],
     );
     expect(problems).toHaveLength(3);
@@ -64,11 +88,25 @@ describe('resolveResults', () => {
   });
 
   it('selects array elements by field', () => {
-    const report = { context: clean, results: [{ label: 'a', r: 0.1 }, { label: 'b', r: 0.2 }] };
-    const { rows, problems } = resolveResults([spec({ path: ['results', '[label=b]', 'r'] })], () => report);
+    const report = {
+      context: clean,
+      results: [
+        { label: 'a', r: 0.1 },
+        { label: 'b', r: 0.2 },
+      ],
+    };
+    const { rows, problems } = resolveResults(
+      [spec({ path: ['results', '[label=b]', 'r'] })],
+      () => report,
+    );
     expect(problems).toEqual([]);
     expect(rows[0]!.value).toBe('0.200');
-    expect(resolveResults([spec({ path: ['results', '[label=c]', 'r'] })], () => report).problems).toHaveLength(1);
+    expect(
+      resolveResults(
+        [spec({ path: ['results', '[label=c]', 'r'] })],
+        () => report,
+      ).problems,
+    ).toHaveLength(1);
   });
 
   it('reads each report once', () => {
@@ -84,13 +122,22 @@ describe('resolveResults', () => {
 describe('renderResults', () => {
   it('groups rows by section with the commit, date and command', () => {
     const { rows } = resolveResults(
-      [spec(), spec({ section: 'Latency', metric: 'p95', path: ['ms'], format: 'ms' })],
-      () => ({ context: { ...clean, command: 'run | tee' }, summary: { recall: 0.5 }, ms: 10 }),
+      [
+        spec(),
+        spec({ section: 'Latency', metric: 'p95', path: ['ms'], format: 'ms' }),
+      ],
+      () => ({
+        context: { ...clean, command: 'run | tee' },
+        summary: { recall: 0.5 },
+        ms: 10,
+      }),
     );
     const md = renderResults(rows);
     expect(md).toContain('## Retrieval');
     expect(md).toContain('## Latency');
-    expect(md).toContain('| Recall@5 | 0.500 | `reports/eval/run.json` | `abc1234` | 2026-12-22 | `run \\| tee` |');
+    expect(md).toContain(
+      '| Recall@5 | 0.500 | `reports/eval/run.json` | `abc1234` | 2026-12-22 | `run \\| tee` |',
+    );
   });
 });
 

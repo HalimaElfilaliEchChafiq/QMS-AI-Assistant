@@ -2,17 +2,26 @@ import { NextRequest } from 'next/server';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type PfmeaExportMeta } from '@kit/quality/pfmea-export';
 import { type PfmeaRow } from '@kit/quality/pfmea';
+import { type PfmeaExportMeta } from '@kit/quality/pfmea-export';
 
-import { adminClientModule, resetState, serverClientModule, state } from './supabase-mock';
+import {
+  adminClientModule,
+  resetState,
+  serverClientModule,
+  state,
+} from './supabase-mock';
 
 vi.mock('@kit/supabase/server-client', () => serverClientModule);
 vi.mock('@kit/supabase/server-admin-client', () => adminClientModule);
 
-const workbookCalls: Array<{ meta: PfmeaExportMeta; rows: readonly PfmeaRow[] }> = [];
+const workbookCalls: Array<{
+  meta: PfmeaExportMeta;
+  rows: readonly PfmeaRow[];
+}> = [];
 vi.mock('@kit/quality/pfmea-export', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@kit/quality/pfmea-export')>();
+  const actual =
+    await importOriginal<typeof import('@kit/quality/pfmea-export')>();
   return {
     ...actual,
     pfmeaWorkbook: async (meta: PfmeaExportMeta, rows: readonly PfmeaRow[]) => {
@@ -38,10 +47,23 @@ const row = (over: Record<string, unknown> = {}) => ({
   detection: 1,
   ...over,
 });
-const report = (rows: unknown[]) => ({ id: 'rep-1', user_id: OWNER, process: 'Press-fit', product: 'WP-220', created_at: '2027-01-15T10:00:00Z', rows });
+const report = (rows: unknown[]) => ({
+  id: 'rep-1',
+  user_id: OWNER,
+  process: 'Press-fit',
+  product: 'WP-220',
+  created_at: '2027-01-15T10:00:00Z',
+  rows,
+});
 
 const post = (body: unknown) =>
-  POST(new NextRequest('http://localhost/api/qms/export', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }));
+  POST(
+    new NextRequest('http://localhost/api/qms/export', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: { 'content-type': 'application/json' },
+    }),
+  );
 
 beforeEach(() => {
   resetState();
@@ -63,8 +85,16 @@ describe('POST /api/qms/export (xlsx)', () => {
 
   it('recomputes Action Priority instead of trusting the stored value', async () => {
     state.user = { id: OWNER };
-    state.rows = { accounts: { role: 'user' }, pfmea_reports: report([row({ actionPriority: 'L' })]) };
-    const res = await post({ type: 'pfmea', id: 'rep-1', format: 'xlsx', header: { customer: 'Northline Pumps', team: '  ' } });
+    state.rows = {
+      accounts: { role: 'user' },
+      pfmea_reports: report([row({ actionPriority: 'L' })]),
+    };
+    const res = await post({
+      type: 'pfmea',
+      id: 'rep-1',
+      format: 'xlsx',
+      header: { customer: 'Northline Pumps', team: '  ' },
+    });
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('spreadsheetml');
     // S9 O4 D1 is M in the AIAG-VDA 2019 reconstruction (see action-priority tests).
@@ -79,7 +109,10 @@ describe('POST /api/qms/export (xlsx)', () => {
 
   it("lets an administrator export another user's report", async () => {
     state.user = { id: 'admin-1' };
-    state.rows = { accounts: { role: 'admin' }, pfmea_reports: report([row()]) };
+    state.rows = {
+      accounts: { role: 'admin' },
+      pfmea_reports: report([row()]),
+    };
     const res = await post({ type: 'pfmea', id: 'rep-1', format: 'xlsx' });
     expect(res.status).toBe(200);
   });
@@ -89,23 +122,38 @@ describe('POST /api/qms/export (xlsx)', () => {
     state.rows = { accounts: { role: 'user' }, pfmea_reports: report([]) };
     const res = await post({ type: 'pfmea', id: 'rep-1', format: 'xlsx' });
     expect(res.status).toBe(409);
-    expect(((await res.json()) as { error: string }).error).toMatch(/regenerate/);
+    expect(((await res.json()) as { error: string }).error).toMatch(
+      /regenerate/,
+    );
   });
 
   it('answers 400, not 500, to malformed bodies and ids', async () => {
     state.user = { id: OWNER };
-    const raw = await POST(new NextRequest('http://localhost/api/qms/export', { method: 'POST', body: '{not json', headers: { 'content-type': 'application/json' } }));
+    const raw = await POST(
+      new NextRequest('http://localhost/api/qms/export', {
+        method: 'POST',
+        body: '{not json',
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
     expect(raw.status).toBe(400);
-    expect((await post({ type: 'pfmea', id: 42, format: 'xlsx' })).status).toBe(400);
+    expect((await post({ type: 'pfmea', id: 42, format: 'xlsx' })).status).toBe(
+      400,
+    );
     expect((await post(null)).status).toBe(400);
   });
 
   it('refuses a report with invalid rows (409) and writes no file', async () => {
     state.user = { id: OWNER };
-    state.rows = { accounts: { role: 'user' }, pfmea_reports: report([row(), row({ severity: 11 })]) };
+    state.rows = {
+      accounts: { role: 'user' },
+      pfmea_reports: report([row(), row({ severity: 11 })]),
+    };
     const res = await post({ type: 'pfmea', id: 'rep-1', format: 'xlsx' });
     expect(res.status).toBe(409);
-    expect(((await res.json()) as { error: string }).error).toContain('1 of 2 rows');
+    expect(((await res.json()) as { error: string }).error).toContain(
+      '1 of 2 rows',
+    );
     expect(workbookCalls).toHaveLength(0);
   });
 

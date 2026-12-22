@@ -13,12 +13,16 @@ describe('splitCitations', () => {
   });
 
   it('leaves labels that name no passage as plain text', () => {
-    expect(splitCitations('Claim [S9] and [S0].', 2)).toEqual([{ kind: 'text', text: 'Claim [S9] and [S0].' }]);
+    expect(splitCitations('Claim [S9] and [S0].', 2)).toEqual([
+      { kind: 'text', text: 'Claim [S9] and [S0].' },
+    ]);
   });
 
   it('returns no segment for empty text and a single segment without labels', () => {
     expect(splitCitations('', 2)).toEqual([]);
-    expect(splitCitations('No citation here.', 2)).toEqual([{ kind: 'text', text: 'No citation here.' }]);
+    expect(splitCitations('No citation here.', 2)).toEqual([
+      { kind: 'text', text: 'No citation here.' },
+    ]);
   });
 });
 
@@ -30,13 +34,21 @@ describe('citedSources', () => {
 
 describe('cleanAnswer', () => {
   it('drops a trailing JSON source block and a SOURCES heading', () => {
-    expect(cleanAnswer('Answer [S1].\n```json:sources\n[{"a":1}]\n```')).toBe('Answer [S1].');
-    expect(cleanAnswer('Answer [S1].\n\n**SOURCES**\n[{"title":"x"}]')).toBe('Answer [S1].');
+    expect(cleanAnswer('Answer [S1].\n```json:sources\n[{"a":1}]\n```')).toBe(
+      'Answer [S1].',
+    );
+    expect(cleanAnswer('Answer [S1].\n\n**SOURCES**\n[{"title":"x"}]')).toBe(
+      'Answer [S1].',
+    );
     expect(cleanAnswer('Answer.\nDETAILED_SOURCES: [1]')).toBe('Answer.');
   });
 
   it('keeps an answer that only mentions sources in passing', () => {
-    expect(cleanAnswer('Check the sources of variation [S2].')).toBe('Check the sources of variation [S2].');
-    expect(cleanAnswer('It lists the sources [S2]')).toBe('It lists the sources [S2]');
+    expect(cleanAnswer('Check the sources of variation [S2].')).toBe(
+      'Check the sources of variation [S2].',
+    );
+    expect(cleanAnswer('It lists the sources [S2]')).toBe(
+      'It lists the sources [S2]',
+    );
   });
 });

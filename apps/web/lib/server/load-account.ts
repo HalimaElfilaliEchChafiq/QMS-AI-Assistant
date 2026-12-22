@@ -16,7 +16,13 @@ export interface SidebarAccount {
  * the name on first paint instead of the email while the client query loads.
  * Cached per request; null when the row cannot be read.
  */
-export const loadSidebarAccount = cache(async (userId: string): Promise<SidebarAccount | null> => {
-  const { data } = await getSupabaseServerClient().from('accounts').select('id, name, picture_url, role').eq('id', userId).maybeSingle();
-  return data ?? null;
-});
+export const loadSidebarAccount = cache(
+  async (userId: string): Promise<SidebarAccount | null> => {
+    const { data } = await getSupabaseServerClient()
+      .from('accounts')
+      .select('id, name, picture_url, role')
+      .eq('id', userId)
+      .maybeSingle();
+    return data ?? null;
+  },
+);

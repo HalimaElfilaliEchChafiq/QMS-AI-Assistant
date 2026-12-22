@@ -32,13 +32,7 @@ const ACCEPTED_TYPES = [
   '.tiff',
 ].join(',');
 
-const IMAGE_EXTENSIONS = new Set([
-  '.png',
-  '.jpg',
-  '.jpeg',
-  '.webp',
-  '.tiff',
-]);
+const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.tiff']);
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 
@@ -93,23 +87,23 @@ export function FileUploadButton({
           continue;
         }
 
-      const ext = getFileExtension(file.name);
-      const isImage = IMAGE_EXTENSIONS.has(ext);
-      const fileType = isImage ? 'image' : 'document';
+        const ext = getFileExtension(file.name);
+        const isImage = IMAGE_EXTENSIONS.has(ext);
+        const fileType = isImage ? 'image' : 'document';
 
-      // Create preview URL for images
-      const previewUrl = isImage ? URL.createObjectURL(file) : undefined;
+        // Create preview URL for images
+        const previewUrl = isImage ? URL.createObjectURL(file) : undefined;
 
-      const attached: AttachedFile = {
-        file,
-        name: file.name,
-        type: fileType as 'image' | 'document',
-        previewUrl,
-        extracting: true,
-      };
+        const attached: AttachedFile = {
+          file,
+          name: file.name,
+          type: fileType as 'image' | 'document',
+          previewUrl,
+          extracting: true,
+        };
 
-      onFileAttached(attached);
-      setExtracting(true);
+        onFileAttached(attached);
+        setExtracting(true);
 
         // Extract text via API
         try {
@@ -163,17 +157,17 @@ export function FileUploadButton({
 
       <div className="flex items-center">
         {attachments.length < 10 && (
-        <button
-          onClick={() => inputRef.current?.click()}
-          disabled={disabled || extracting}
-          aria-busy={extracting}
-          aria-label="Attach a file"
-          type="button"
-          className="text-muted-foreground hover:bg-surface-sunken hover:text-foreground focus-visible:ring-ring flex h-9 w-9 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
-          title="Attach a file (image, PDF, DOCX) as context for this question only; it is not added to the document base"
-        >
-          <Paperclip className="h-4 w-4" aria-hidden />
-        </button>
+          <button
+            onClick={() => inputRef.current?.click()}
+            disabled={disabled || extracting}
+            aria-busy={extracting}
+            aria-label="Attach a file"
+            type="button"
+            className="text-muted-foreground hover:bg-surface-sunken hover:text-foreground focus-visible:ring-ring flex h-9 w-9 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+            title="Attach a file (image, PDF, DOCX) as context for this question only; it is not added to the document base"
+          >
+            <Paperclip className="h-4 w-4" aria-hidden />
+          </button>
         )}
       </div>
     </div>
@@ -197,7 +191,11 @@ export function AttachmentPreview({
       {isImage && attachment.previewUrl ? (
         // A local blob preview: next/image cannot optimise object URLs.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={attachment.previewUrl} alt="" className="h-6 w-6 rounded-sm object-cover" />
+        <img
+          src={attachment.previewUrl}
+          alt=""
+          className="h-6 w-6 rounded-sm object-cover"
+        />
       ) : isImage ? (
         <ImageIcon className="text-muted-foreground h-4 w-4" aria-hidden />
       ) : (
@@ -205,9 +203,7 @@ export function AttachmentPreview({
       )}
 
       {/* File name */}
-      <span className="max-w-32 truncate text-xs">
-        {attachment.name}
-      </span>
+      <span className="max-w-32 truncate text-xs">{attachment.name}</span>
 
       {/* Status */}
       {extracting || attachment.extracting ? (

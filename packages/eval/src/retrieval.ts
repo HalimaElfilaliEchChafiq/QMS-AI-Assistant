@@ -14,13 +14,18 @@ import { type Chunk, chunkText } from '@kit/ingestion/chunking';
 import { chunkByClause } from '@kit/ingestion/clause-chunking';
 import { type EmbeddingProvider } from '@kit/ingestion/embeddings';
 import { HybridSearch } from '@kit/ingestion/hybrid-search';
-import { FEATURE_TOP_K, type RetrievalSignal } from '@kit/llm/abstention';
 import { type Reranker } from '@kit/ingestion/rerank';
+import { FEATURE_TOP_K, type RetrievalSignal } from '@kit/llm/abstention';
 
 import { type CorpusDocument, type Criticality, canRead } from './corpus';
 import { withEvalFixture } from './fixture';
-import { LEGACY_BRANCH_FACTOR, LEGACY_SIMILARITY_THRESHOLD, type LegacyRow, legacyHybridFuse } from './legacy-hybrid';
 import { GOLD_CATEGORIES, type GoldQuestion, type GoldSet } from './gold';
+import {
+  LEGACY_BRANCH_FACTOR,
+  LEGACY_SIMILARITY_THRESHOLD,
+  type LegacyRow,
+  legacyHybridFuse,
+} from './legacy-hybrid';
 import {
   type QuestionOutcome,
   type RetrievalSummary,
@@ -31,7 +36,14 @@ import {
 } from './metrics';
 import { type Connection } from './supabase';
 
-export const MODES = ['rerank', 'hybrid', 'dense', 'bm25', 'tsrank', 'legacy'] as const;
+export const MODES = [
+  'rerank',
+  'hybrid',
+  'dense',
+  'bm25',
+  'tsrank',
+  'legacy',
+] as const;
 export type Mode = (typeof MODES)[number];
 
 /** Results requested per question and mode. */
@@ -39,7 +51,10 @@ export const TOP_K = 10;
 
 export type ChunkerName = 'paragraph' | 'clause';
 /** Chunkers under evaluation; each receives the document text and title. */
-export const CHUNKERS: Record<ChunkerName, (text: string, title: string) => Chunk[]> = {
+export const CHUNKERS: Record<
+  ChunkerName,
+  (text: string, title: string) => Chunk[]
+> = {
   paragraph: (text) => chunkText(text),
   clause: (text, title) => chunkByClause(text, { title }),
 };
@@ -120,19 +135,41 @@ async function retrieve(
   docById: Map<string, CorpusDocument>,
   reranker?: Reranker,
 ): Promise<Ranked[]> {
-  type Row = { document_id: string; content: string; score: number; signal?: RetrievalSignal };
+  type Row = {
+    document_id: string;
+    content: string;
+    score: number;
+    signal?: RetrievalSignal;
+  };
   let rows: Row[];
   if (mode === 'hybrid' || mode === 'rerank') {
-    const warn = (message: string, error: unknown) => process.stderr.write(`${message}: ${error instanceof Error ? error.message : String(error)}\n`);
-    const search = new HybridSearch(client, provider, undefined, warn, mode === 'rerank' ? reranker : null);
+    const warn = (message: string, error: unknown) =>
+      process.stderr.write(
+        `${message}: ${error instanceof Error ? error.message : String(error)}\n`,
+      );
+    const search = new HybridSearch(
+      client,
+      provider,
+      undefined,
+      warn,
+      mode === 'rerank' ? reranker : null,
+    );
     const hits = await search.search(query, undefined, { limit: TOP_K });
-    if (search.lastMode !== 'hybrid') throw new Error('Hybrid search fell back to lexical mode; is the embedder running?');
-    if (mode === 'rerank' && !search.lastReranked) throw new Error('The reranker did not answer; is the service running?');
+    if (search.lastMode !== 'hybrid')
+      throw new Error(
+        'Hybrid search fell back to lexical mode; is the embedder running?',
+      );
+    if (mode === 'rerank' && !search.lastReranked)
+      throw new Error('The reranker did not answer; is the service running?');
     rows = hits.map((h) => ({
       document_id: h.documentId,
       content: h.content,
       score: h.rerankScore ?? h.combinedScore,
-      signal: { similarity: h.similarity, fulltextRank: h.fulltextRank, rerankScore: h.rerankScore },
+      signal: {
+        similarity: h.similarity,
+        fulltextRank: h.fulltextRank,
+        rerankScore: h.rerankScore,
+      },
     }));
   } else if (mode === 'dense') {
     const vector = await provider.embedQuery(query);
@@ -143,11 +180,24 @@ async function retrieve(
       similarity_threshold: 0,
     });
     if (error) throw new Error(`Dense search failed: ${error.message}`);
-    rows = ((data ?? []) as Array<{ document_id: string; content: string; similarity: number }>).map((r) => ({ ...r, score: r.similarity }));
+    rows = (
+      (data ?? []) as Array<{
+        document_id: string;
+        content: string;
+        similarity: number;
+      }>
+    ).map((r) => ({ ...r, score: r.similarity }));
   } else if (mode === 'bm25') {
-    const { data, error } = await client.rpc('search_chunks_bm25', { search_query: query, match_count: TOP_K });
+    const { data, error } = await client.rpc('search_chunks_bm25', {
+      search_query: query,
+      match_count: TOP_K,
+    });
     if (error) throw new Error(`BM25 search failed: ${error.message}`);
-    rows = (data ?? []) as Array<{ document_id: string; content: string; score: number }>;
+    rows = (data ?? []) as Array<{
+      document_id: string;
+      content: string;
+      score: number;
+    }>;
   } else if (mode === 'legacy') {
     const vector = await provider.embedQuery(query);
     const [dense, fulltext] = await Promise.all([
@@ -157,20 +207,47 @@ async function retrieve(
         match_count: TOP_K * LEGACY_BRANCH_FACTOR,
         similarity_threshold: LEGACY_SIMILARITY_THRESHOLD,
       }),
-      client.rpc('search_chunks_fulltext', { search_query: query, match_count: TOP_K * LEGACY_BRANCH_FACTOR }),
+      client.rpc('search_chunks_fulltext', {
+        search_query: query,
+        match_count: TOP_K * LEGACY_BRANCH_FACTOR,
+      }),
     ]);
-    if (dense.error) throw new Error(`Dense search failed: ${dense.error.message}`);
-    if (fulltext.error) throw new Error(`Full-text search failed: ${fulltext.error.message}`);
-    rows = legacyHybridFuse((dense.data ?? []) as LegacyRow[], (fulltext.data ?? []) as LegacyRow[], TOP_K);
+    if (dense.error)
+      throw new Error(`Dense search failed: ${dense.error.message}`);
+    if (fulltext.error)
+      throw new Error(`Full-text search failed: ${fulltext.error.message}`);
+    rows = legacyHybridFuse(
+      (dense.data ?? []) as LegacyRow[],
+      (fulltext.data ?? []) as LegacyRow[],
+      TOP_K,
+    );
   } else {
-    const { data, error } = await client.rpc('search_chunks_fulltext', { search_query: query, match_count: TOP_K });
+    const { data, error } = await client.rpc('search_chunks_fulltext', {
+      search_query: query,
+      match_count: TOP_K,
+    });
     if (error) throw new Error(`Full-text search failed: ${error.message}`);
-    rows = ((data ?? []) as Array<{ document_id: string; content: string; rank: number }>).map((r) => ({ ...r, score: r.rank }));
+    rows = (
+      (data ?? []) as Array<{
+        document_id: string;
+        content: string;
+        rank: number;
+      }>
+    ).map((r) => ({ ...r, score: r.rank }));
   }
   return rows.map((r) => {
     const doc = docById.get(r.document_id);
-    if (!doc) throw new Error(`Search returned a chunk of a document the evaluation did not create (${r.document_id})`);
-    return { docId: doc.id, content: r.content, criticality: doc.criticality, score: r.score, signal: r.signal };
+    if (!doc)
+      throw new Error(
+        `Search returned a chunk of a document the evaluation did not create (${r.document_id})`,
+      );
+    return {
+      docId: doc.id,
+      content: r.content,
+      criticality: doc.criticality,
+      score: r.score,
+      signal: r.signal,
+    };
   });
 }
 
@@ -181,90 +258,153 @@ export async function runRetrievalEval(
   options: RetrievalRunOptions,
 ): Promise<RetrievalRun> {
   const log = options.log ?? (() => undefined);
-  return withEvalFixture(conn, corpus, { chunker: CHUNKERS[options.chunker], ollamaUrl: options.ollamaUrl, log }, async (fx) => {
-    const { provider, model, docByRowId, storedChunks, users, chunkTotal, ingestSeconds } = fx;
-    const questions = gold.questions.filter((q) => !options.questionIds || options.questionIds.has(q.id));
-    const scored = questions.filter((q) => q.kind !== 'unanswerable');
-    const unreachable = scored.filter((q) => firstRelevantRank(q, storedChunks) === null).map((q) => q.id);
+  return withEvalFixture(
+    conn,
+    corpus,
+    { chunker: CHUNKERS[options.chunker], ollamaUrl: options.ollamaUrl, log },
+    async (fx) => {
+      const {
+        provider,
+        model,
+        docByRowId,
+        storedChunks,
+        users,
+        chunkTotal,
+        ingestSeconds,
+      } = fx;
+      const questions = gold.questions.filter(
+        (q) => !options.questionIds || options.questionIds.has(q.id),
+      );
+      const scored = questions.filter((q) => q.kind !== 'unanswerable');
+      const unreachable = scored
+        .filter((q) => firstRelevantRank(q, storedChunks) === null)
+        .map((q) => q.id);
 
-    const modes: Partial<Record<Mode, ModeResult>> = {};
-    for (const mode of MODES) {
-      if (mode === 'rerank' && !options.reranker) continue;
-      const outcomes: ModeResult['outcomes'] = [];
-      const latencies: number[] = [];
-      const unanswerableTopScores: number[] = [];
-      const leakage = { queries: 0, leakedQueries: 0, leakedChunks: 0 };
-      const samples: AbstentionSample[] = [];
-      const record = (q: GoldQuestion, asker: Criticality, ranked: Ranked[], label: 0 | 1) => {
-        if (mode === 'hybrid' || mode === 'rerank') {
-          samples.push({ id: q.id, kind: q.kind, asker, label, signals: ranked.slice(0, ABSTENTION_TOP_K).map((r) => r.signal!) });
-        }
-      };
-
-      for (const q of questions) {
-        const asked = async (clearance: Criticality) => {
-          const start = performance.now();
-          const ranked = await retrieve(mode, users[clearance], provider, q.question, docByRowId, options.reranker);
-          latencies.push(performance.now() - start);
-          return ranked;
+      const modes: Partial<Record<Mode, ModeResult>> = {};
+      for (const mode of MODES) {
+        if (mode === 'rerank' && !options.reranker) continue;
+        const outcomes: ModeResult['outcomes'] = [];
+        const latencies: number[] = [];
+        const unanswerableTopScores: number[] = [];
+        const leakage = { queries: 0, leakedQueries: 0, leakedChunks: 0 };
+        const samples: AbstentionSample[] = [];
+        const record = (
+          q: GoldQuestion,
+          asker: Criticality,
+          ranked: Ranked[],
+          label: 0 | 1,
+        ) => {
+          if (mode === 'hybrid' || mode === 'rerank') {
+            samples.push({
+              id: q.id,
+              kind: q.kind,
+              asker,
+              label,
+              signals: ranked.slice(0, ABSTENTION_TOP_K).map((r) => r.signal!),
+            });
+          }
         };
 
-        if (q.kind === 'unanswerable') {
-          const ranked = await asked('high');
-          unanswerableTopScores.push(ranked[0]?.score ?? 0);
-          record(q, 'high', ranked, 0);
-        } else {
-          const ranked = await asked(q.minClearance);
-          const rank = firstRelevantRank(q, ranked);
-          outcomes.push({ id: q.id, mode, rank, docRank: firstRelevantRank(q, ranked, isRelevantDocument) });
-          record(q, q.minClearance, ranked, rank !== null && rank <= ABSTENTION_TOP_K ? 1 : 0);
+        for (const q of questions) {
+          const asked = async (clearance: Criticality) => {
+            const start = performance.now();
+            const ranked = await retrieve(
+              mode,
+              users[clearance],
+              provider,
+              q.question,
+              docByRowId,
+              options.reranker,
+            );
+            latencies.push(performance.now() - start);
+            return ranked;
+          };
+
+          if (q.kind === 'unanswerable') {
+            const ranked = await asked('high');
+            unanswerableTopScores.push(ranked[0]?.score ?? 0);
+            record(q, 'high', ranked, 0);
+          } else {
+            const ranked = await asked(q.minClearance);
+            const rank = firstRelevantRank(q, ranked);
+            outcomes.push({
+              id: q.id,
+              mode,
+              rank,
+              docRank: firstRelevantRank(q, ranked, isRelevantDocument),
+            });
+            record(
+              q,
+              q.minClearance,
+              ranked,
+              rank !== null && rank <= ABSTENTION_TOP_K ? 1 : 0,
+            );
+          }
+
+          // Leakage: the same question from a low-clearance user must never return a medium/high chunk.
+          const lowRanked = await asked('low');
+          // A low-clearance user cannot get a grounded answer to a question whose evidence is above low.
+          if (q.kind !== 'unanswerable' && q.minClearance !== 'low')
+            record(q, 'low', lowRanked, 0);
+          const leaked = lowRanked.filter(
+            (r) => !canRead('low', r.criticality),
+          ).length;
+          leakage.queries++;
+          if (leaked > 0) leakage.leakedQueries++;
+          leakage.leakedChunks += leaked;
         }
 
-        // Leakage: the same question from a low-clearance user must never return a medium/high chunk.
-        const lowRanked = await asked('low');
-        // A low-clearance user cannot get a grounded answer to a question whose evidence is above low.
-        if (q.kind !== 'unanswerable' && q.minClearance !== 'low') record(q, 'low', lowRanked, 0);
-        const leaked = lowRanked.filter((r) => !canRead('low', r.criticality)).length;
-        leakage.queries++;
-        if (leaked > 0) leakage.leakedQueries++;
-        leakage.leakedChunks += leaked;
+        const byKind = (kind: GoldQuestion['kind']) => {
+          const ids = new Set(
+            scored.filter((q) => q.kind === kind).map((q) => q.id),
+          );
+          return summarize(outcomes.filter((o) => ids.has(o.id)));
+        };
+        modes[mode] = {
+          summary: summarize(outcomes),
+          bySubset: {
+            answerable: byKind('answerable'),
+            restricted: byKind('restricted'),
+            // Category subsets appear only when the gold set has them (version 2 and later).
+            ...Object.fromEntries(
+              GOLD_CATEGORIES.filter((c) => c !== 'direct').flatMap((c) => {
+                const ids = new Set(
+                  scored.filter((q) => q.category === c).map((q) => q.id),
+                );
+                const subset = outcomes.filter((o) => ids.has(o.id));
+                return subset.length ? [[c, summarize(subset)]] : [];
+              }),
+            ),
+          },
+          latencyMs: {
+            p50: percentile(latencies, 0.5),
+            p95: percentile(latencies, 0.95),
+          },
+          leakage,
+          unanswerableTopScores,
+          outcomes,
+          ...(samples.length ? { abstention: samples } : {}),
+        };
+        const result = modes[mode]!;
+        log(
+          `${mode}: recall@5 ${result.summary.recall['@5']!.mean.toFixed(3)}, MRR@10 ${result.summary.mrr.mean.toFixed(3)}, leaked queries ${leakage.leakedQueries}/${leakage.queries}`,
+        );
       }
 
-      const byKind = (kind: GoldQuestion['kind']) => {
-        const ids = new Set(scored.filter((q) => q.kind === kind).map((q) => q.id));
-        return summarize(outcomes.filter((o) => ids.has(o.id)));
-      };
-      modes[mode] = {
-        summary: summarize(outcomes),
-        bySubset: {
-          answerable: byKind('answerable'),
-          restricted: byKind('restricted'),
-          // Category subsets appear only when the gold set has them (version 2 and later).
-          ...Object.fromEntries(GOLD_CATEGORIES.filter((c) => c !== 'direct').flatMap((c) => {
-            const ids = new Set(scored.filter((q) => q.category === c).map((q) => q.id));
-            const subset = outcomes.filter((o) => ids.has(o.id));
-            return subset.length ? [[c, summarize(subset)]] : [];
-          })),
+      return {
+        label: options.label,
+        note: options.note,
+        chunker: options.chunker,
+        embeddingModel: model.id,
+        rerankModel: options.reranker?.name,
+        corpus: { documents: corpus.length, chunks: chunkTotal, ingestSeconds },
+        questions: {
+          scored: scored.length,
+          unanswerable: questions.length - scored.length,
+          unreachable,
         },
-        latencyMs: { p50: percentile(latencies, 0.5), p95: percentile(latencies, 0.95) },
-        leakage,
-        unanswerableTopScores,
-        outcomes,
-        ...(samples.length ? { abstention: samples } : {}),
+        modes,
       };
-      const result = modes[mode]!;
-      log(`${mode}: recall@5 ${result.summary.recall['@5']!.mean.toFixed(3)}, MRR@10 ${result.summary.mrr.mean.toFixed(3)}, leaked queries ${leakage.leakedQueries}/${leakage.queries}`);
-    }
-
-    return {
-      label: options.label,
-      note: options.note,
-      chunker: options.chunker,
-      embeddingModel: model.id,
-      rerankModel: options.reranker?.name,
-      corpus: { documents: corpus.length, chunks: chunkTotal, ingestSeconds },
-      questions: { scored: scored.length, unanswerable: questions.length - scored.length, unreachable },
-      modes,
-    };
-  });
+    },
+  );
 }

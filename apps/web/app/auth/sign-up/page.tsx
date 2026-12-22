@@ -30,10 +30,7 @@ function SignUpPage() {
         <Trans i18nKey={'auth:signUpHeading'} />
       </Heading>
 
-      <SignUpMethodsContainer
-        providers={authConfig.providers}
-        paths={paths}
-      />
+      <SignUpMethodsContainer providers={authConfig.providers} paths={paths} />
 
       <div className={'flex justify-center'}>
         <Button asChild variant={'link'} size={'sm'}>

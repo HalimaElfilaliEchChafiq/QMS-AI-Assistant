@@ -199,7 +199,7 @@ function StepDivider({
 
       <div
         className={
-          'divider h-[1px] w-full bg-border transition-colors' +
+          'divider bg-border h-[1px] w-full transition-colors' +
           ' dark:bg-border hidden group-last:hidden sm:flex'
         }
       />

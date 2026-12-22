@@ -15,11 +15,15 @@ export interface SavedVerifierRun {
   records: VerifierRecord[];
 }
 
-export function loadVerifierRuns(dir = join(REPO_ROOT, 'reports', 'eval')): SavedVerifierRun[] {
+export function loadVerifierRuns(
+  dir = join(REPO_ROOT, 'reports', 'eval'),
+): SavedVerifierRun[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((f) => /^verifier-.*\.json$/.test(f))
-    .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as SavedVerifierRun)
+    .map(
+      (f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as SavedVerifierRun,
+    )
     .sort((a, b) => a.context.date.localeCompare(b.context.date));
 }
 
@@ -52,18 +56,35 @@ export function renderVerifierMarkdown(runs: SavedVerifierRun[]): string {
     );
   }
   for (const r of runs) {
-    lines.push('', `## ${r.label}`, '', `- Command: \`${r.context.command}\``, `- Commit: \`${r.context.commit}\`${r.context.dirty ? ` (with uncommitted changes, diff ${r.context.diffHash ?? 'not recorded'})` : ''}; date ${r.context.date}`, `- Hardware: ${r.context.cpu}, GPU ${r.context.gpu}; thinking ${r.think}`, '');
+    lines.push(
+      '',
+      `## ${r.label}`,
+      '',
+      `- Command: \`${r.context.command}\``,
+      `- Commit: \`${r.context.commit}\`${r.context.dirty ? ` (with uncommitted changes, diff ${r.context.diffHash ?? 'not recorded'})` : ''}; date ${r.context.date}`,
+      `- Hardware: ${r.context.cpu}, GPU ${r.context.gpu}; thinking ${r.think}`,
+      '',
+    );
     const c = r.summary.confusion;
     if (c) {
-      lines.push('| Expected \\ reported | met | partial | missing | needs review |', '|---|---|---|---|---|');
+      lines.push(
+        '| Expected \\ reported | met | partial | missing | needs review |',
+        '|---|---|---|---|---|',
+      );
       for (const expected of ['addressed', 'partial', 'missing'] as const) {
         const row = c[expected];
-        lines.push(`| ${expected} | ${row.met} | ${row.partial} | ${row.missing} | ${row['needs-review']} |`);
+        lines.push(
+          `| ${expected} | ${row.met} | ${row.partial} | ${row.missing} | ${row['needs-review']} |`,
+        );
       }
       lines.push('');
     }
     const wrong = r.records.filter((x) => !x.correct);
-    lines.push(wrong.length ? `Errors: ${wrong.map((x) => `${x.id} (${x.clause}, ${x.document}: ${x.status}, expected ${x.expected})`).join('; ')}.` : 'No errors.');
+    lines.push(
+      wrong.length
+        ? `Errors: ${wrong.map((x) => `${x.id} (${x.clause}, ${x.document}: ${x.status}, expected ${x.expected})`).join('; ')}.`
+        : 'No errors.',
+    );
   }
   return `${lines.join('\n')}\n`;
 }

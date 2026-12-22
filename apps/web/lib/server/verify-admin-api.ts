@@ -21,7 +21,12 @@ export async function verifyAdminForApi() {
   } = await client.auth.getUser();
   if (error || !user) throw new AdminAuthError('Unauthorized', 401);
 
-  const { data: account } = await client.from('accounts').select('role').eq('id', user.id).single();
-  if (account?.role !== 'admin') throw new AdminAuthError('Admin access required', 403);
+  const { data: account } = await client
+    .from('accounts')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+  if (account?.role !== 'admin')
+    throw new AdminAuthError('Admin access required', 403);
   return user;
 }

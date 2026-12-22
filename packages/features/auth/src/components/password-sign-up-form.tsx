@@ -30,7 +30,6 @@ export function PasswordSignUpForm({
     email: string;
   };
 
-
   onSubmit: (params: {
     email: string;
     password: string;
@@ -130,7 +129,6 @@ export function PasswordSignUpForm({
             </FormItem>
           )}
         />
-
 
         <Button
           data-test={'auth-submit-button'}

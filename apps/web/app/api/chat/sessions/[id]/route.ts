@@ -5,11 +5,10 @@
  *             DELETE /api/chat/sessions/[id]
  * -------------------------------------------------------
  */
-
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import { getLogger } from '@kit/shared/logger';
+import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 // GET — Retrieve messages for a session
 export async function GET(
@@ -54,13 +53,17 @@ export async function GET(
     // Parse sources JSON strings
     const parsedMessages = (messages ?? []).map((m) => ({
       ...m,
-      sources: typeof m.sources === 'string' ? JSON.parse(m.sources) : m.sources,
+      sources:
+        typeof m.sources === 'string' ? JSON.parse(m.sources) : m.sources,
     }));
 
     return NextResponse.json({ session, messages: parsedMessages });
   } catch (err) {
     (await getLogger()).error({ err }, 'Reading the chat session failed');
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 },
+    );
   }
 }
 
@@ -94,6 +97,9 @@ export async function DELETE(
     return NextResponse.json({ success: true });
   } catch (err) {
     (await getLogger()).error({ err }, 'Deleting the chat session failed');
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 },
+    );
   }
 }

@@ -42,7 +42,6 @@ export function SignInMethodsContainer(props: {
           shouldCreateUser={false}
         />
       </If>
-
     </>
   );
 }

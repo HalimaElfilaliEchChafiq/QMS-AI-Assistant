@@ -28,7 +28,9 @@ export function HomeSidebar(props: {
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarNavigation config={navigationFor(props.account?.role === 'admin')} />
+        <SidebarNavigation
+          config={navigationFor(props.account?.role === 'admin')}
+        />
       </SidebarContent>
 
       <SidebarFooter>

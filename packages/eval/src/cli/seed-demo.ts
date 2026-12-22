@@ -16,12 +16,22 @@
 import { parseArgs } from 'node:util';
 
 import { loadCorpus } from '../corpus';
-import { DEFAULT_DEMO_PASSWORD, DEMO_EMAIL_DOMAIN, DEMO_USERS, assertLocal, removeDemo, seedDocuments, seedUsers } from '../demo-seed';
+import {
+  DEFAULT_DEMO_PASSWORD,
+  DEMO_EMAIL_DOMAIN,
+  DEMO_USERS,
+  assertLocal,
+  removeDemo,
+  seedDocuments,
+  seedUsers,
+} from '../demo-seed';
 import { seedAuditTrail, seedWorkspace } from '../demo-workspace';
 import { findAppConnection, serviceClient } from '../supabase';
 
 async function main(): Promise<void> {
-  const { values } = parseArgs({ options: { remove: { type: 'boolean', default: false } } });
+  const { values } = parseArgs({
+    options: { remove: { type: 'boolean', default: false } },
+  });
   const log = (m: string) => process.stdout.write(`${m}\n`);
   const conn = findAppConnection();
   assertLocal(conn);
@@ -34,14 +44,19 @@ async function main(): Promise<void> {
   const userIds = await seedUsers(admin, password, log);
   await seedDocuments(admin, loadCorpus(), log);
   const manager = userIds.get(DEMO_USERS[0]!.email);
-  if (!manager) throw new Error('The quality manager demo user was not created.');
+  if (!manager)
+    throw new Error('The quality manager demo user was not created.');
   const base = new Date();
   await seedWorkspace(admin, manager, base, log);
   await seedAuditTrail(admin, userIds, DEMO_EMAIL_DOMAIN, base, log);
-  log(`Done. Sign in at http://localhost:3000 with any user above and the demo password${process.env.DEMO_PASSWORD ? ' from DEMO_PASSWORD' : ` "${DEFAULT_DEMO_PASSWORD}"`} (local only).`);
+  log(
+    `Done. Sign in at http://localhost:3000 with any user above and the demo password${process.env.DEMO_PASSWORD ? ' from DEMO_PASSWORD' : ` "${DEFAULT_DEMO_PASSWORD}"`} (local only).`,
+  );
 }
 
 main().catch((error: unknown) => {
-  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  process.stderr.write(
+    `${error instanceof Error ? error.message : String(error)}\n`,
+  );
   process.exit(1);
 });

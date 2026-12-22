@@ -13,11 +13,26 @@ export async function POST(request: NextRequest) {
   const {
     data: { user },
   } = await getSupabaseServerClient().auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!user)
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const parsed = EightDReportSchema.safeParse(await request.json().catch(() => null));
+  const parsed = EightDReportSchema.safeParse(
+    await request.json().catch(() => null),
+  );
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Invalid 8D report.', issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) }, { status: 400 });
+    return NextResponse.json(
+      {
+        error: 'Invalid 8D report.',
+        issues: parsed.error.issues.map((i) => ({
+          path: i.path.join('.'),
+          message: i.message,
+        })),
+      },
+      { status: 400 },
+    );
   }
-  return NextResponse.json({ report: parsed.data, checks: checkEightD(parsed.data) });
+  return NextResponse.json({
+    report: parsed.data,
+    checks: checkEightD(parsed.data),
+  });
 }

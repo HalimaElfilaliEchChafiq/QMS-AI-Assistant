@@ -18,20 +18,38 @@ function clauseLine(source: Source): string | null {
 }
 
 /** The passage behind a citation: document, clause, version, clearance and the exact retrieved text. */
-export function CitationDetails({ source, label }: { source: Source; label: string }) {
+export function CitationDetails({
+  source,
+  label,
+}: {
+  source: Source;
+  label: string;
+}) {
   const clause = clauseLine(source);
   return (
     <div className="flex flex-col">
       <div className="flex items-start gap-2 border-b px-3 py-2.5">
-        <span className="bg-surface-sunken text-muted-foreground mt-0.5 rounded-sm px-1 font-mono text-xs">{label}</span>
+        <span className="bg-surface-sunken text-muted-foreground mt-0.5 rounded-sm px-1 font-mono text-xs">
+          {label}
+        </span>
         <div className="min-w-0">
-          <p className="text-sm leading-snug font-medium">{source.documentTitle}</p>
+          <p className="text-sm leading-snug font-medium">
+            {source.documentTitle}
+          </p>
           <p className="text-muted-foreground mt-0.5 text-xs">
-            {[clause, source.version ? `Version ${source.version}` : null, `${source.criticality} criticality`].filter(Boolean).join(' / ')}
+            {[
+              clause,
+              source.version ? `Version ${source.version}` : null,
+              `${source.criticality} criticality`,
+            ]
+              .filter(Boolean)
+              .join(' / ')}
           </p>
         </div>
       </div>
-      <blockquote className="max-h-60 overflow-y-auto px-3 py-2.5 text-xs leading-relaxed whitespace-pre-wrap">{source.excerpt}</blockquote>
+      <blockquote className="max-h-60 overflow-y-auto px-3 py-2.5 text-xs leading-relaxed whitespace-pre-wrap">
+        {source.excerpt}
+      </blockquote>
     </div>
   );
 }
@@ -40,7 +58,13 @@ export function CitationDetails({ source, label }: { source: Source; label: stri
  * An inline `[S1]` citation. Hover or focus opens a card with the exact
  * passage; click or Enter pins it open for reading and selecting text.
  */
-export function CitationChip({ source, label }: { source: Source; label: string }) {
+export function CitationChip({
+  source,
+  label,
+}: {
+  source: Source;
+  label: string;
+}) {
   const [open, setOpen] = useState(false);
   const pinned = useRef(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -84,7 +108,14 @@ export function CitationChip({ source, label }: { source: Source; label: string 
           {label}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" sideOffset={6} className="w-96 p-0" onPointerEnter={show} onPointerLeave={hide} onOpenAutoFocus={(e) => e.preventDefault()}>
+      <PopoverContent
+        align="start"
+        sideOffset={6}
+        className="w-96 p-0"
+        onPointerEnter={show}
+        onPointerLeave={hide}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
         <CitationDetails source={source} label={label} />
       </PopoverContent>
     </Popover>
@@ -92,22 +123,37 @@ export function CitationChip({ source, label }: { source: Source; label: string 
 }
 
 /** Compact list of the passages an answer cites, in source order, each with the same hover-card as the inline chips. */
-export function SourceList({ sources, cited }: { sources: Source[]; cited: number[] }) {
+export function SourceList({
+  sources,
+  cited,
+}: {
+  sources: Source[];
+  cited: number[];
+}) {
   if (cited.length === 0) return null;
   return (
     <ul className="flex flex-col gap-1" aria-label="Cited sources">
-      {[...cited].sort((a, b) => a - b).map((index) => {
-        const source = sources[index]!;
-        const label = source.label ?? `S${index + 1}`;
-        return (
-          <li key={label} className="flex min-w-0 items-center gap-2 text-xs">
-            <CitationChip source={source} label={label} />
-            <FileText className="text-muted-foreground h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span className="truncate">{source.documentTitle}</span>
-            {source.clause ? <span className="text-muted-foreground shrink-0 font-mono">{source.clause}</span> : null}
-          </li>
-        );
-      })}
+      {[...cited]
+        .sort((a, b) => a - b)
+        .map((index) => {
+          const source = sources[index]!;
+          const label = source.label ?? `S${index + 1}`;
+          return (
+            <li key={label} className="flex min-w-0 items-center gap-2 text-xs">
+              <CitationChip source={source} label={label} />
+              <FileText
+                className="text-muted-foreground h-3.5 w-3.5 shrink-0"
+                aria-hidden
+              />
+              <span className="truncate">{source.documentTitle}</span>
+              {source.clause ? (
+                <span className="text-muted-foreground shrink-0 font-mono">
+                  {source.clause}
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
     </ul>
   );
 }

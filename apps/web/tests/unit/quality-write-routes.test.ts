@@ -7,10 +7,19 @@ import { NextRequest } from 'next/server';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_AP_TABLE, computeActionPriority } from '@kit/quality/action-priority';
+import {
+  DEFAULT_AP_TABLE,
+  computeActionPriority,
+} from '@kit/quality/action-priority';
 import { PFMEA_MAX_TEXT } from '@kit/quality/pfmea';
 
-import { adminClientModule, loggerModule, resetState, serverClientModule, state } from './supabase-mock';
+import {
+  adminClientModule,
+  loggerModule,
+  resetState,
+  serverClientModule,
+  state,
+} from './supabase-mock';
 
 vi.mock('@kit/supabase/server-client', () => serverClientModule);
 vi.mock('@kit/supabase/server-admin-client', () => adminClientModule);
@@ -32,8 +41,10 @@ function request(method: string, body: unknown): NextRequest {
 }
 const params = { params: Promise.resolve({ id: ID }) };
 
-const adminWrites = () => state.writes.filter((w) => w.client === 'admin' && w.table !== 'audit_trail');
-const auditEntries = () => state.writes.filter((w) => w.table === 'audit_trail');
+const adminWrites = () =>
+  state.writes.filter((w) => w.client === 'admin' && w.table !== 'audit_trail');
+const auditEntries = () =>
+  state.writes.filter((w) => w.table === 'audit_trail');
 
 beforeEach(() => resetState());
 
@@ -55,7 +66,9 @@ describe('PUT /api/qms/pfmea/:id', () => {
   it('refuses anonymous callers and unknown ids before reading anything', async () => {
     expect((await put({ rows: [row] })).status).toBe(401);
     state.user = { id: OWNER };
-    const bad = await pfmeaRoute.PUT(request('PUT', { rows: [row] }), { params: Promise.resolve({ id: 'not-a-uuid' }) });
+    const bad = await pfmeaRoute.PUT(request('PUT', { rows: [row] }), {
+      params: Promise.resolve({ id: 'not-a-uuid' }),
+    });
     expect(bad.status).toBe(404);
     expect(state.writes).toEqual([]);
   });
@@ -77,15 +90,25 @@ describe('PUT /api/qms/pfmea/:id', () => {
     expect(expected).not.toBe('L');
     const [write] = adminWrites();
     expect(write?.op).toBe('update');
-    expect((write?.values as { rows: Array<{ actionPriority: string }> }).rows[0]?.actionPriority).toBe(expected);
-    expect((write?.values as { invalid_rows: unknown[] }).invalid_rows).toEqual([]);
+    expect(
+      (write?.values as { rows: Array<{ actionPriority: string }> }).rows[0]
+        ?.actionPriority,
+    ).toBe(expected);
+    expect((write?.values as { invalid_rows: unknown[] }).invalid_rows).toEqual(
+      [],
+    );
     expect(auditEntries()).toHaveLength(1);
   });
 
   it('rejects invalid rows with the issues and writes nothing', async () => {
     state.user = { id: OWNER };
     state.rows.pfmea_reports = { id: ID };
-    const res = await put({ rows: [{ ...row, severity: 11 }, { ...row, failureMode: 'x'.repeat(PFMEA_MAX_TEXT + 1) }] });
+    const res = await put({
+      rows: [
+        { ...row, severity: 11 },
+        { ...row, failureMode: 'x'.repeat(PFMEA_MAX_TEXT + 1) },
+      ],
+    });
     expect(res.status).toBe(400);
     const body = (await res.json()) as { issues: Array<{ index: number }> };
     expect(new Set(body.issues.map((i) => i.index))).toEqual(new Set([0, 1]));
@@ -103,7 +126,12 @@ describe('PUT /api/qms/8d/reports/:id', () => {
     report: { complaint: { reference: 'CC-2026-019' } },
   };
   const report = {
-    complaint: { reference: 'FORGED-1', customer: 'Forged customer', part: 'Forged part', receivedOn: '2020-01-01' },
+    complaint: {
+      reference: 'FORGED-1',
+      customer: 'Forged customer',
+      part: 'Forged part',
+      receivedOn: '2020-01-01',
+    },
     d1Team: { leader: 'Maya Okafor', members: [] },
     d2Problem: { what: 'Bore above tolerance' },
     d7Prevention: {},
@@ -138,17 +166,33 @@ describe('PUT /api/qms/8d/reports/:id', () => {
     state.user = { id: OWNER };
     state.rows.eight_d_reports = stored;
     expect((await put({ title: 'Bore diameter', report })).status).toBe(200);
-    const values = adminWrites()[0]?.values as { report: { complaint: unknown }; customer?: unknown };
-    expect(values.report.complaint).toEqual({ reference: 'CC-2026-019', customer: 'Northwind Motors', part: 'HSG-100', receivedOn: '2026-12-18' });
+    const values = adminWrites()[0]?.values as {
+      report: { complaint: unknown };
+      customer?: unknown;
+    };
+    expect(values.report.complaint).toEqual({
+      reference: 'CC-2026-019',
+      customer: 'Northwind Motors',
+      part: 'HSG-100',
+      receivedOn: '2026-12-18',
+    });
     expect(values.customer).toBeUndefined();
-    expect((auditEntries()[0]?.values as { query: string }).query).toBe('Saved 8D 8D-2026-019');
+    expect((auditEntries()[0]?.values as { query: string }).query).toBe(
+      'Saved 8D 8D-2026-019',
+    );
   });
 
   it('falls back to the 8D number when the stored report has no complaint number', async () => {
     state.user = { id: OWNER };
     state.rows.eight_d_reports = { ...stored, report: null };
     expect((await put({ title: 'Bore diameter', report })).status).toBe(200);
-    expect((adminWrites()[0]?.values as { report: { complaint: { reference: string } } }).report.complaint.reference).toBe('8D-2026-019');
+    expect(
+      (
+        adminWrites()[0]?.values as {
+          report: { complaint: { reference: string } };
+        }
+      ).report.complaint.reference,
+    ).toBe('8D-2026-019');
   });
 });
 
@@ -156,22 +200,45 @@ describe('POST /api/qms/8d/reports', () => {
   it('creates the report with the service role in the caller’s name', async () => {
     state.user = { id: OWNER };
     const res = await eightDCreateRoute.POST(
-      request('POST', { reference: '8D-2026-020', title: 'Burr on bracket edge', customer: 'Calder Trucks', part: 'BR-100', receivedOn: '2026-12-20' }),
+      request('POST', {
+        reference: '8D-2026-020',
+        title: 'Burr on bracket edge',
+        customer: 'Calder Trucks',
+        part: 'BR-100',
+        receivedOn: '2026-12-20',
+      }),
     );
     expect(res.status).toBe(201);
     const [write] = adminWrites();
-    expect(write).toMatchObject({ client: 'admin', op: 'insert', table: 'eight_d_reports' });
+    expect(write).toMatchObject({
+      client: 'admin',
+      op: 'insert',
+      table: 'eight_d_reports',
+    });
     expect((write?.values as { created_by: string }).created_by).toBe(OWNER);
-    expect((write?.values as { report: { complaint: { reference: string } } }).report.complaint.reference).toBe('8D-2026-020');
+    expect(
+      (write?.values as { report: { complaint: { reference: string } } }).report
+        .complaint.reference,
+    ).toBe('8D-2026-020');
   });
 
   it('stores the customer complaint number apart from the 8D number', async () => {
     state.user = { id: OWNER };
     const res = await eightDCreateRoute.POST(
-      request('POST', { reference: '8D-2026-020', complaintRef: 'CC-2026-020', title: 'Burr on bracket edge', customer: 'Calder Trucks', part: 'BR-100', receivedOn: '2026-12-20' }),
+      request('POST', {
+        reference: '8D-2026-020',
+        complaintRef: 'CC-2026-020',
+        title: 'Burr on bracket edge',
+        customer: 'Calder Trucks',
+        part: 'BR-100',
+        receivedOn: '2026-12-20',
+      }),
     );
     expect(res.status).toBe(201);
-    const values = adminWrites()[0]?.values as { reference: string; report: { complaint: { reference: string } } };
+    const values = adminWrites()[0]?.values as {
+      reference: string;
+      report: { complaint: { reference: string } };
+    };
     expect(values.reference).toBe('8D-2026-020');
     expect(values.report.complaint.reference).toBe('CC-2026-020');
   });

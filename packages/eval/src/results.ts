@@ -43,10 +43,16 @@ function at(data: unknown, path: Array<string | number>): unknown {
   for (const key of path) {
     if (node === null || typeof node !== 'object') return undefined;
     // `[field=value]` selects the array element whose field equals value, e.g. `[label=bge-m3]`.
-    const select = typeof key === 'string' ? /^\[(\w+)=(.+)\]$/.exec(key) : null;
+    const select =
+      typeof key === 'string' ? /^\[(\w+)=(.+)\]$/.exec(key) : null;
     if (select) {
       if (!Array.isArray(node)) return undefined;
-      node = node.find((item: unknown) => item !== null && typeof item === 'object' && (item as Record<string, unknown>)[select[1]!] === select[2]);
+      node = node.find(
+        (item: unknown) =>
+          item !== null &&
+          typeof item === 'object' &&
+          (item as Record<string, unknown>)[select[1]!] === select[2],
+      );
     } else {
       node = (node as Record<string | number, unknown>)[key];
     }
@@ -57,15 +63,22 @@ function at(data: unknown, path: Array<string | number>): unknown {
 function isProvenance(value: unknown): value is Provenance {
   if (!value || typeof value !== 'object') return false;
   const v = value as Record<string, unknown>;
-  return typeof v.command === 'string' && typeof v.commit === 'string' && typeof v.dirty === 'boolean' && typeof v.date === 'string';
+  return (
+    typeof v.command === 'string' &&
+    typeof v.commit === 'string' &&
+    typeof v.dirty === 'boolean' &&
+    typeof v.date === 'string'
+  );
 }
 
 export function formatValue(value: unknown, format: ValueFormat): string {
   if (format === 'text') {
-    if (typeof value !== 'string' || !value) throw new ResultsError(`expected text, got ${JSON.stringify(value)}`);
+    if (typeof value !== 'string' || !value)
+      throw new ResultsError(`expected text, got ${JSON.stringify(value)}`);
     return value;
   }
-  if (typeof value !== 'number' || !Number.isFinite(value)) throw new ResultsError(`expected a number, got ${JSON.stringify(value)}`);
+  if (typeof value !== 'number' || !Number.isFinite(value))
+    throw new ResultsError(`expected a number, got ${JSON.stringify(value)}`);
   switch (format) {
     case 'ratio':
       return value.toFixed(3);
@@ -76,7 +89,8 @@ export function formatValue(value: unknown, format: ValueFormat): string {
     case 'mib':
       return `${Math.round(value).toLocaleString('en-US')} MiB`;
     case 'count':
-      if (!Number.isInteger(value)) throw new ResultsError(`expected an integer count, got ${value}`);
+      if (!Number.isInteger(value))
+        throw new ResultsError(`expected an integer count, got ${value}`);
       return value.toLocaleString('en-US');
   }
 }
@@ -85,7 +99,10 @@ export function formatValue(value: unknown, format: ValueFormat): string {
  * Resolve every spec. Returns the rows and the problems found; the caller
  * refuses to write the table when there is any problem.
  */
-export function resolveResults(specs: ResultSpec[], read: ReportReader): { rows: ResolvedRow[]; problems: string[] } {
+export function resolveResults(
+  specs: ResultSpec[],
+  read: ReportReader,
+): { rows: ResolvedRow[]; problems: string[] } {
   const rows: ResolvedRow[] = [];
   const problems: string[] = [];
   const cache = new Map<string, unknown>();
@@ -103,7 +120,9 @@ export function resolveResults(specs: ResultSpec[], read: ReportReader): { rows:
       continue;
     }
     if (provenance.dirty) {
-      problems.push(`${where}: produced from a modified working tree at ${provenance.commit}; re-run it from a clean commit`);
+      problems.push(
+        `${where}: produced from a modified working tree at ${provenance.commit}; re-run it from a clean commit`,
+      );
       continue;
     }
     try {
@@ -115,7 +134,9 @@ export function resolveResults(specs: ResultSpec[], read: ReportReader): { rows:
       }
       rows.push({ spec, value, provenance });
     } catch (error) {
-      problems.push(`${where}: ${error instanceof Error ? error.message : String(error)} at ${spec.path.join('.')}`);
+      problems.push(
+        `${where}: ${error instanceof Error ? error.message : String(error)} at ${spec.path.join('.')}`,
+      );
     }
   }
   return { rows, problems };
@@ -134,7 +155,12 @@ export function renderResults(rows: ResolvedRow[]): string {
   ];
   const sections = [...new Set(rows.map((r) => r.spec.section))];
   for (const section of sections) {
-    lines.push(`## ${section}`, '', '| Metric | Value | Report | Commit | Date | Command |', '|---|---|---|---|---|---|');
+    lines.push(
+      `## ${section}`,
+      '',
+      '| Metric | Value | Report | Commit | Date | Command |',
+      '|---|---|---|---|---|---|',
+    );
     for (const row of rows.filter((r) => r.spec.section === section)) {
       const p = row.provenance;
       lines.push(

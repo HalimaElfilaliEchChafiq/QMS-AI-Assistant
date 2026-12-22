@@ -9,7 +9,6 @@
  * Upstream response bodies are logged on the server and never returned to the
  * client.
  */
-
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getDeploymentMode } from '@kit/llm/client';
@@ -40,10 +39,16 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const audio = formData.get('audio');
     if (!(audio instanceof Blob)) {
-      return NextResponse.json({ error: 'No audio file provided' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'No audio file provided' },
+        { status: 400 },
+      );
     }
     if (audio.size > MAX_AUDIO_BYTES) {
-      return NextResponse.json({ error: 'Audio file too large (max 25 MB)' }, { status: 413 });
+      return NextResponse.json(
+        { error: 'Audio file too large (max 25 MB)' },
+        { status: 413 },
+      );
     }
 
     const mode = await getDeploymentMode();
@@ -68,7 +73,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 503 });
     }
     logger.error({ error }, 'Transcription failed');
-    return NextResponse.json({ error: 'Transcription failed' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Transcription failed' },
+      { status: 500 },
+    );
   }
 }
 
@@ -86,7 +94,9 @@ async function transcribe(
   try {
     response = await fetch(target.url, {
       method: 'POST',
-      headers: target.apiKey ? { Authorization: `Bearer ${target.apiKey}` } : undefined,
+      headers: target.apiKey
+        ? { Authorization: `Bearer ${target.apiKey}` }
+        : undefined,
       body,
       signal: AbortSignal.timeout(TRANSCRIPTION_TIMEOUT_MS),
     });
@@ -98,11 +108,19 @@ async function transcribe(
   }
 
   if (!response.ok) {
-    logger.error({ status: response.status, detail: await response.text() }, 'Transcription service error');
-    throw new TranscriptionUnavailableError(`Transcription service returned HTTP ${response.status}`);
+    logger.error(
+      { status: response.status, detail: await response.text() },
+      'Transcription service error',
+    );
+    throw new TranscriptionUnavailableError(
+      `Transcription service returned HTTP ${response.status}`,
+    );
   }
 
   const data = (await response.json()) as { text?: string };
-  if (!data.text) throw new TranscriptionUnavailableError('The transcription service returned no text');
+  if (!data.text)
+    throw new TranscriptionUnavailableError(
+      'The transcription service returned no text',
+    );
   return data.text;
 }

@@ -20,9 +20,12 @@ export type ActionPriority = 'H' | 'M' | 'L';
 export const RATING_MIN = 1;
 export const RATING_MAX = 10;
 
-export const AP_STATEMENT = 'Action Priority follows the AIAG-VDA 2019 logic, reconstructed from public sources.';
+export const AP_STATEMENT =
+  'Action Priority follows the AIAG-VDA 2019 logic, reconstructed from public sources.';
 
-const band = z.tuple([z.number().int(), z.number().int()]).refine(([lo, hi]) => lo <= hi, 'band lower bound exceeds upper bound');
+const band = z
+  .tuple([z.number().int(), z.number().int()])
+  .refine(([lo, hi]) => lo <= hi, 'band lower bound exceeds upper bound');
 
 /** Schema of an AP table file. Sources and notes are optional for company tables. */
 export const apTableFileSchema = z.object({
@@ -64,7 +67,9 @@ export interface ApTable {
 
 export class InvalidRatingError extends RangeError {
   constructor(name: string, value: unknown) {
-    super(`${name} must be an integer from ${RATING_MIN} to ${RATING_MAX}, got ${String(value)}`);
+    super(
+      `${name} must be an integer from ${RATING_MIN} to ${RATING_MAX}, got ${String(value)}`,
+    );
     this.name = 'InvalidRatingError';
   }
 }
@@ -77,7 +82,12 @@ export class InvalidApTableError extends Error {
 }
 
 export function isValidRating(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= RATING_MIN && value <= RATING_MAX;
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= RATING_MIN &&
+    value <= RATING_MAX
+  );
 }
 
 export function bandLabel([lo, hi]: readonly [number, number]): string {
@@ -85,17 +95,27 @@ export function bandLabel([lo, hi]: readonly [number, number]): string {
 }
 
 /** Map every rating 1..10 to its band index; bands must cover 1..10 exactly once. */
-function bandIndexByRating(name: string, bands: ReadonlyArray<readonly [number, number]>): number[] {
+function bandIndexByRating(
+  name: string,
+  bands: ReadonlyArray<readonly [number, number]>,
+): number[] {
   const index: number[] = new Array(RATING_MAX + 1).fill(-1);
   bands.forEach(([lo, hi], i) => {
-    if (lo < RATING_MIN || hi > RATING_MAX) throw new InvalidApTableError(`${name} band ${bandLabel([lo, hi])} is outside 1..10`);
+    if (lo < RATING_MIN || hi > RATING_MAX)
+      throw new InvalidApTableError(
+        `${name} band ${bandLabel([lo, hi])} is outside 1..10`,
+      );
     for (let r = lo; r <= hi; r++) {
-      if (index[r] !== -1) throw new InvalidApTableError(`${name} rating ${r} is in more than one band`);
+      if (index[r] !== -1)
+        throw new InvalidApTableError(
+          `${name} rating ${r} is in more than one band`,
+        );
       index[r] = i;
     }
   });
   for (let r = RATING_MIN; r <= RATING_MAX; r++) {
-    if (index[r] === -1) throw new InvalidApTableError(`${name} rating ${r} is not in any band`);
+    if (index[r] === -1)
+      throw new InvalidApTableError(`${name} rating ${r} is not in any band`);
   }
   return index;
 }
@@ -104,7 +124,11 @@ function bandIndexByRating(name: string, bands: ReadonlyArray<readonly [number, 
 export function compileApTable(input: unknown): ApTable {
   const parsed = apTableFileSchema.safeParse(input);
   if (!parsed.success) {
-    throw new InvalidApTableError(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '));
+    throw new InvalidApTableError(
+      parsed.error.issues
+        .map((i) => `${i.path.join('.')}: ${i.message}`)
+        .join('; '),
+    );
   }
   const file = parsed.data;
   const sIdx = bandIndexByRating('severity', file.bands.severity);
@@ -118,14 +142,20 @@ export function compileApTable(input: unknown): ApTable {
     for (let o = RATING_MIN; o <= RATING_MAX; o++) {
       const oLabel = bandLabel(file.bands.occurrence[oIdx[o]!]!);
       const letters = file.rows[sLabel]?.[oLabel];
-      if (letters === undefined) throw new InvalidApTableError(`missing row severity ${sLabel}, occurrence ${oLabel}`);
-      if (!new RegExp(`^[HML]{${file.bands.detection.length}}$`).test(letters)) {
+      if (letters === undefined)
+        throw new InvalidApTableError(
+          `missing row severity ${sLabel}, occurrence ${oLabel}`,
+        );
+      if (
+        !new RegExp(`^[HML]{${file.bands.detection.length}}$`).test(letters)
+      ) {
         throw new InvalidApTableError(
           `row severity ${sLabel}, occurrence ${oLabel} must have ${file.bands.detection.length} letters H/M/L, got "${letters}"`,
         );
       }
       const oRow: ActionPriority[] = [];
-      for (let d = RATING_MIN; d <= RATING_MAX; d++) oRow.push(letters[dIdx[d]!] as ActionPriority);
+      for (let d = RATING_MIN; d <= RATING_MAX; d++)
+        oRow.push(letters[dIdx[d]!] as ActionPriority);
       sRow.push(oRow);
     }
     cells.push(sRow);
@@ -156,7 +186,11 @@ export function computeActionPriority(
 }
 
 /** Legacy Risk Priority Number, kept only for display next to AP. */
-export function computeRpn(severity: number, occurrence: number, detection: number): number {
+export function computeRpn(
+  severity: number,
+  occurrence: number,
+  detection: number,
+): number {
   assertRating('Severity', severity);
   assertRating('Occurrence', occurrence);
   assertRating('Detection', detection);
@@ -165,7 +199,10 @@ export function computeRpn(severity: number, occurrence: number, detection: numb
 
 const AP_ORDER: Readonly<Record<ActionPriority, number>> = { L: 0, M: 1, H: 2 };
 
-export function compareActionPriority(a: ActionPriority, b: ActionPriority): number {
+export function compareActionPriority(
+  a: ActionPriority,
+  b: ActionPriority,
+): number {
   return AP_ORDER[a] - AP_ORDER[b];
 }
 
@@ -183,7 +220,12 @@ export function findMonotonicityViolations(table: ApTable): string[] {
         ];
         for (const [axis, ns, no, nd] of next) {
           if (ns > RATING_MAX || no > RATING_MAX || nd > RATING_MAX) continue;
-          if (compareActionPriority(computeActionPriority(ns, no, nd, table), base) < 0) {
+          if (
+            compareActionPriority(
+              computeActionPriority(ns, no, nd, table),
+              base,
+            ) < 0
+          ) {
             out.push(`raising ${axis} from S${s} O${o} D${d} lowers AP`);
           }
         }

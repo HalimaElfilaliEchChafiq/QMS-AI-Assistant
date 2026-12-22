@@ -45,7 +45,8 @@ const BREADCRUMB_SEPARATOR = ' > ';
 const MARKDOWN_HEADING = /^#{1,6}\s+(.+?)\s*#*\s*$/;
 /** "4", "4.2", "8.5.1.1" (optionally followed by a dot), then a capitalised title. */
 const NUMBERED_TITLE = /^(\d{1,2}(?:\.\d{1,2}){0,5})\.?\s+([A-Z][^\n]*)$/;
-const STANDARD_REFERENCE = /\b(?:ISO\s*9001|IATF\s*16949|ISO\s*14001|ISO\s*45001)(?::\d{4})?\s*(?:clause|section|§)?\s*(\d{1,2}(?:\.\d{1,2}){1,5})/gi;
+const STANDARD_REFERENCE =
+  /\b(?:ISO\s*9001|IATF\s*16949|ISO\s*14001|ISO\s*45001)(?::\d{4})?\s*(?:clause|section|§)?\s*(\d{1,2}(?:\.\d{1,2}){1,5})/gi;
 
 export interface Heading {
   number: string | null;
@@ -66,16 +67,26 @@ export function parseHeading(line: string): Heading | null {
     const title = numbered[2]!.trim();
     // Plain-text lines that end like a sentence are body text ("4 parts are measured.").
     if (!md && /[.;:,]$/.test(title)) return null;
-    return { number: numbered[1]!, title, depth: numbered[1]!.split('.').length };
+    return {
+      number: numbered[1]!,
+      title,
+      depth: numbered[1]!.split('.').length,
+    };
   }
-  if (md) return { number: null, title: text, depth: (/^#+/.exec(trimmed)?.[0].length ?? 1) };
+  if (md)
+    return {
+      number: null,
+      title: text,
+      depth: /^#+/.exec(trimmed)?.[0].length ?? 1,
+    };
   return null;
 }
 
 /** Standard clause numbers cited in a text, deduplicated, in order of appearance. */
 export function referencedClauses(text: string): string[] {
   const out: string[] = [];
-  for (const m of text.matchAll(STANDARD_REFERENCE)) if (!out.includes(m[1]!)) out.push(m[1]!);
+  for (const m of text.matchAll(STANDARD_REFERENCE))
+    if (!out.includes(m[1]!)) out.push(m[1]!);
   return out;
 }
 
@@ -103,7 +114,8 @@ export function splitIntoSections(text: string): Section[] {
     }
     sections.push(current);
     // A heading closes every open heading at the same or a deeper level.
-    while (stack.length && stack[stack.length - 1]!.depth >= heading.depth) stack.pop();
+    while (stack.length && stack[stack.length - 1]!.depth >= heading.depth)
+      stack.pop();
     stack.push(heading);
     current = { heading, path: stack.map(headingLabel), lines: [] };
   }
@@ -160,7 +172,10 @@ function packBlocks(parts: string[], targetSize: number): string[] {
 }
 
 /** Chunks a document by clause. Every chunk starts with its breadcrumb line. */
-export function chunkByClause(text: string, options: ClauseChunkOptions = {}): Chunk[] {
+export function chunkByClause(
+  text: string,
+  options: ClauseChunkOptions = {},
+): Chunk[] {
   const targetSize = options.targetSize ?? DEFAULT_CLAUSE_TARGET_SIZE;
   const title = options.title?.trim();
   const chunks: Chunk[] = [];
@@ -170,7 +185,10 @@ export function chunkByClause(text: string, options: ClauseChunkOptions = {}): C
     if (bodies.length === 0) continue; // heading with no own text (its children carry it in their path)
 
     // The top-level document heading duplicates the title; keep it out of the breadcrumb.
-    const path = title && section.path[0] && title.includes(section.path[0]) ? section.path.slice(1) : section.path;
+    const path =
+      title && section.path[0] && title.includes(section.path[0])
+        ? section.path.slice(1)
+        : section.path;
     const crumb = [title, ...path].filter(Boolean).join(BREADCRUMB_SEPARATOR);
     const allText = bodies.join('\n');
     bodies.forEach((body, i) => {
@@ -182,7 +200,11 @@ export function chunkByClause(text: string, options: ClauseChunkOptions = {}): C
         parts: bodies.length,
         referencedClauses: referencedClauses(allText),
       };
-      chunks.push({ content: crumb ? `${crumb}\n\n${body}` : body, index: chunks.length, metadata });
+      chunks.push({
+        content: crumb ? `${crumb}\n\n${body}` : body,
+        index: chunks.length,
+        metadata,
+      });
     });
   }
   return chunks;

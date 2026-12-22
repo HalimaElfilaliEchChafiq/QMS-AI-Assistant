@@ -2,9 +2,18 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { type AnswerRecord, type AnswerSummary, summarizeAnswers } from './answer-metrics';
+import {
+  type AnswerRecord,
+  type AnswerSummary,
+  summarizeAnswers,
+} from './answer-metrics';
 import { type AnswerRun } from './answers';
-import { BOOTSTRAP_RESAMPLES, BOOTSTRAP_SEED, type Interval, mulberry32 } from './metrics';
+import {
+  BOOTSTRAP_RESAMPLES,
+  BOOTSTRAP_SEED,
+  type Interval,
+  mulberry32,
+} from './metrics';
 import { type RunContext } from './run-context';
 import { REPO_ROOT } from './supabase';
 
@@ -23,34 +32,53 @@ type Metric = (s: AnswerSummary) => number;
  * questions (every answer to a question moves together, since a restricted
  * question is asked twice), recompute the summary, read the metric.
  */
-export function bootstrapSummary(records: AnswerRecord[], metric: Metric, resamples = BOOTSTRAP_RESAMPLES, seed = BOOTSTRAP_SEED): Interval {
+export function bootstrapSummary(
+  records: AnswerRecord[],
+  metric: Metric,
+  resamples = BOOTSTRAP_RESAMPLES,
+  seed = BOOTSTRAP_SEED,
+): Interval {
   const byQuestion = new Map<string, AnswerRecord[]>();
-  for (const r of records) byQuestion.set(r.id, [...(byQuestion.get(r.id) ?? []), r]);
+  for (const r of records)
+    byQuestion.set(r.id, [...(byQuestion.get(r.id) ?? []), r]);
   const groups = [...byQuestion.values()];
   const point = metric(summarizeAnswers(records));
-  if (groups.length === 0) return { mean: point, low: Number.NaN, high: Number.NaN };
+  if (groups.length === 0)
+    return { mean: point, low: Number.NaN, high: Number.NaN };
   const rand = mulberry32(seed);
   const values: number[] = [];
   for (let i = 0; i < resamples; i++) {
     const sample: AnswerRecord[] = [];
-    for (let g = 0; g < groups.length; g++) sample.push(...groups[Math.floor(rand() * groups.length)]!);
+    for (let g = 0; g < groups.length; g++)
+      sample.push(...groups[Math.floor(rand() * groups.length)]!);
     const v = metric(summarizeAnswers(sample));
     if (!Number.isNaN(v)) values.push(v);
   }
   values.sort((a, b) => a - b);
-  const at = (p: number) => values[Math.min(values.length - 1, Math.max(0, Math.round(p * (values.length - 1))))] ?? Number.NaN;
+  const at = (p: number) =>
+    values[
+      Math.min(
+        values.length - 1,
+        Math.max(0, Math.round(p * (values.length - 1))),
+      )
+    ] ?? Number.NaN;
   return { mean: point, low: at(0.025), high: at(0.975) };
 }
 
-export function loadAnswerRuns(dir = join(REPO_ROOT, 'reports', 'eval')): SavedAnswerRun[] {
+export function loadAnswerRuns(
+  dir = join(REPO_ROOT, 'reports', 'eval'),
+): SavedAnswerRun[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((f) => /^answers-.*\.json$/.test(f))
-    .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as SavedAnswerRun)
+    .map(
+      (f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as SavedAnswerRun,
+    )
     .sort((a, b) => a.context.date.localeCompare(b.context.date));
 }
 
-const fmt = (i: Interval) => `${i.mean.toFixed(3)} [${i.low.toFixed(2)}, ${i.high.toFixed(2)}]`;
+const fmt = (i: Interval) =>
+  `${i.mean.toFixed(3)} [${i.low.toFixed(2)}, ${i.high.toFixed(2)}]`;
 const ms = (v: number) => (Number.isNaN(v) ? 'n/a' : v.toFixed(0));
 
 const QUALITY: Array<[string, Metric]> = [

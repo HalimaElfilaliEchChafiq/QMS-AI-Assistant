@@ -14,7 +14,6 @@
  * Server-side admin check via verifyAdmin().
  * -------------------------------------------------------
  */
-
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getLogger } from '@kit/shared/logger';
@@ -114,10 +113,7 @@ export async function GET(request: NextRequest) {
     const { data, error, count } = await query;
 
     if (error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 500 },
-      );
+      return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
     // Resolve user names from accounts table
@@ -143,10 +139,17 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const documentIds = [...new Set((data || []).map((r) => r.document_id).filter(Boolean) as string[])];
+    const documentIds = [
+      ...new Set(
+        (data || []).map((r) => r.document_id).filter(Boolean) as string[],
+      ),
+    ];
     const titles: Record<string, string> = {};
     if (documentIds.length > 0) {
-      const { data: docs } = await adminClient.from('documents').select('id, title').in('id', documentIds);
+      const { data: docs } = await adminClient
+        .from('documents')
+        .select('id, title')
+        .in('id', documentIds);
       for (const d of docs ?? []) titles[d.id] = d.title;
     }
 
@@ -159,7 +162,9 @@ export async function GET(request: NextRequest) {
         user_email: account?.email || null,
         action: row.action,
         document_id: row.document_id,
-        document_title: row.document_id ? (titles[row.document_id] ?? null) : null,
+        document_title: row.document_id
+          ? (titles[row.document_id] ?? null)
+          : null,
         query: row.query,
         created_at: row.created_at,
       };

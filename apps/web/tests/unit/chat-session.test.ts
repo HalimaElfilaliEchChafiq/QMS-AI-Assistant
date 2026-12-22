@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-
 import type { SupabaseClient } from '@supabase/supabase-js';
+
+import { describe, expect, it } from 'vitest';
 
 import { ownsChatSession } from '../../lib/chat-session';
 import type { Database } from '../../lib/database.types';
@@ -22,7 +22,9 @@ function client(rows: Array<{ id: string; user_id: string }>) {
             maybeSingle: async () => {
               calls.push([c1, v1], [c2, v2]);
               const row = rows.find(
-                (r) => r[c1 as keyof typeof r] === v1 && r[c2 as keyof typeof r] === v2,
+                (r) =>
+                  r[c1 as keyof typeof r] === v1 &&
+                  r[c2 as keyof typeof r] === v2,
               );
               return { data: row ? { id: row.id } : null, error: null };
             },
@@ -54,7 +56,14 @@ describe('ownsChatSession', () => {
   });
 
   it('rejects malformed ids without querying', async () => {
-    for (const bad of ['', 'not-a-uuid', 42, null, { id: SESSION }, `${SESSION}' or 1=1`]) {
+    for (const bad of [
+      '',
+      'not-a-uuid',
+      42,
+      null,
+      { id: SESSION },
+      `${SESSION}' or 1=1`,
+    ]) {
       const { reader, calls } = client(rows);
       expect(await ownsChatSession(reader, OWNER, bad)).toBe(false);
       expect(calls).toHaveLength(0);
@@ -65,10 +74,19 @@ describe('ownsChatSession', () => {
     const failing = {
       from: () => ({
         select: () => ({
-          eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: SESSION }, error: { message: 'boom' } }) }) }),
+          eq: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: { id: SESSION },
+                error: { message: 'boom' },
+              }),
+            }),
+          }),
         }),
       }),
     };
-    expect(await ownsChatSession(failing as unknown as Client, OWNER, SESSION)).toBe(false);
+    expect(
+      await ownsChatSession(failing as unknown as Client, OWNER, SESSION),
+    ).toBe(false);
   });
 });

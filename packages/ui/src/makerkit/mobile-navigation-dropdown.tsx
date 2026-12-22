@@ -47,10 +47,7 @@ function MobileNavigationDropdown({
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
-        className={
-          'w-screen divide-y divide-border' +
-          ' rounded-none'
-        }
+        className={'divide-border w-screen divide-y' + ' rounded-none'}
       >
         {Object.values(links).map((link) => {
           return (

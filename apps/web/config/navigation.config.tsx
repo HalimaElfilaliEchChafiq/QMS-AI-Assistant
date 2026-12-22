@@ -121,5 +121,10 @@ export const navigationConfig = NavigationConfigSchema.parse({
 /** The navigation a user sees: without the Administration group unless they are an admin. */
 export function navigationFor(isAdmin: boolean): typeof navigationConfig {
   if (isAdmin) return navigationConfig;
-  return { ...navigationConfig, routes: navigationConfig.routes.filter((item) => !('label' in item && item.label === ADMIN_GROUP)) };
+  return {
+    ...navigationConfig,
+    routes: navigationConfig.routes.filter(
+      (item) => !('label' in item && item.label === ADMIN_GROUP),
+    ),
+  };
 }

@@ -1,7 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
 import { describe, expect, it } from 'vitest';
 
 import pathsConfig from '~/config/paths.config';
@@ -26,7 +25,10 @@ function routeUrls(dir: string, found = new Set<string>()): Set<string> {
 describe('paths config', () => {
   const urls = routeUrls(APP_DIR);
 
-  it.each(Object.entries({ ...pathsConfig.auth, ...pathsConfig.app }))('%s (%s) is a route of the app', (_name, path) => {
-    expect(urls.has(path)).toBe(true);
-  });
+  it.each(Object.entries({ ...pathsConfig.auth, ...pathsConfig.app }))(
+    '%s (%s) is a route of the app',
+    (_name, path) => {
+      expect(urls.has(path)).toBe(true);
+    },
+  );
 });

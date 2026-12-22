@@ -39,9 +39,7 @@ export function splitIntoSentences(text: string): string[] {
 
   // Fallback: if regex didn't split (no uppercase after punctuation)
   if (raw.length <= 1 && text.includes('. ')) {
-    return text
-      .split(/(?<=\.)\s+/)
-      .filter((s) => s.trim().length > 0);
+    return text.split(/(?<=\.)\s+/).filter((s) => s.trim().length > 0);
   }
 
   return raw;

@@ -40,14 +40,27 @@ export function assertAllowedLocalLlmUrl(
     throw new DisallowedUrlError(raw, 'credentials in the URL are not allowed');
   }
   if (url.pathname !== '/' || url.search || url.hash) {
-    throw new DisallowedUrlError(raw, 'the URL must be an origin without a path or query');
+    throw new DisallowedUrlError(
+      raw,
+      'the URL must be an origin without a path or query',
+    );
   }
   if (!allowedHosts.includes(url.hostname.toLowerCase())) {
-    throw new DisallowedUrlError(raw, `host must be one of ${allowedHosts.join(', ')}`);
+    throw new DisallowedUrlError(
+      raw,
+      `host must be one of ${allowedHosts.join(', ')}`,
+    );
   }
-  const port = url.port ? Number(url.port) : url.protocol === 'https:' ? 443 : 80;
+  const port = url.port
+    ? Number(url.port)
+    : url.protocol === 'https:'
+      ? 443
+      : 80;
   if (!allowedPorts.includes(port)) {
-    throw new DisallowedUrlError(raw, `port must be one of ${allowedPorts.join(', ')}`);
+    throw new DisallowedUrlError(
+      raw,
+      `port must be one of ${allowedPorts.join(', ')}`,
+    );
   }
   return url.origin;
 }

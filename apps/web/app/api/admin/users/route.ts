@@ -6,12 +6,11 @@
  * GET  — List all users (admin only, uses service_role to bypass RLS)
  * -------------------------------------------------------
  */
-
 import { NextResponse } from 'next/server';
 
+import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
-import { getLogger } from '@kit/shared/logger';
 
 async function verifyAdmin() {
   const userClient = getSupabaseServerClient();

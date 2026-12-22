@@ -7,12 +7,26 @@ import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { Button } from '@kit/ui/button';
 import { Input } from '@kit/ui/input';
 import { PageBody, PageHeader } from '@kit/ui/page';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@kit/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@kit/ui/select';
 import { Skeleton } from '@kit/ui/skeleton';
 
-import { Tag, humanise } from '~/components/quality/pills';
-import { DataTable, HeadRow, SortTh, SpanRow, Td, Th, Tr } from '~/components/quality/table';
 import { formatDateTime } from '~/components/quality/format';
+import { Tag, humanise } from '~/components/quality/pills';
+import {
+  DataTable,
+  HeadRow,
+  SortTh,
+  SpanRow,
+  Td,
+  Th,
+  Tr,
+} from '~/components/quality/table';
 
 interface AuditLog {
   id: string;
@@ -77,7 +91,8 @@ interface Person {
   email: string | null;
 }
 
-const actionLabel = (action: string) => ACTION_LABEL[action] ?? humanise(action);
+const actionLabel = (action: string) =>
+  ACTION_LABEL[action] ?? humanise(action);
 
 function relative(iso: string, now: number): string {
   const minutes = Math.round((now - new Date(iso).getTime()) / 60_000);
@@ -90,7 +105,12 @@ function relative(iso: string, now: number): string {
 
 export default function AuditTrailPage() {
   const [logs, setLogs] = useState<AuditLog[]>([]);
-  const [pagination, setPagination] = useState<Pagination>({ page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 });
+  const [pagination, setPagination] = useState<Pagination>({
+    page: 1,
+    limit: PAGE_SIZE,
+    total: 0,
+    totalPages: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -105,18 +125,40 @@ export default function AuditTrailPage() {
     async (page: number) => {
       setLoading(true);
       setLoadError(null);
-      const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE), sort: direction });
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(PAGE_SIZE),
+        sort: direction,
+      });
       if (action !== ALL) params.set('action', action);
       if (person !== ALL) params.set('user_id', person);
       const hours = PERIODS.find((p) => p.value === period)?.hours ?? 0;
-      if (hours > 0) params.set('from', new Date(Date.now() - hours * MS_PER_HOUR).toISOString());
+      if (hours > 0)
+        params.set(
+          'from',
+          new Date(Date.now() - hours * MS_PER_HOUR).toISOString(),
+        );
       if (search.trim()) params.set('search', search.trim());
       try {
         const res = await fetch(`/api/admin/audit?${params.toString()}`);
-        const data = (await res.json().catch(() => ({}))) as { logs?: AuditLog[]; pagination?: Pagination; error?: string };
-        if (!res.ok) return setLoadError(data.error ?? 'The audit trail could not be loaded.');
+        const data = (await res.json().catch(() => ({}))) as {
+          logs?: AuditLog[];
+          pagination?: Pagination;
+          error?: string;
+        };
+        if (!res.ok)
+          return setLoadError(
+            data.error ?? 'The audit trail could not be loaded.',
+          );
         setLogs(data.logs ?? []);
-        setPagination(data.pagination ?? { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 });
+        setPagination(
+          data.pagination ?? {
+            page: 1,
+            limit: PAGE_SIZE,
+            total: 0,
+            totalPages: 0,
+          },
+        );
         setNow(Date.now());
       } catch {
         setLoadError('The server could not be reached.');
@@ -130,8 +172,16 @@ export default function AuditTrailPage() {
   useEffect(() => {
     // The person filter lists every account; without it the trail still works.
     fetch('/api/admin/users')
-      .then((res) => (res.ok ? (res.json() as Promise<{ users?: Person[] }>) : { users: [] }))
-      .then((data) => setPeople([...(data.users ?? [])].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))))
+      .then((res) =>
+        res.ok ? (res.json() as Promise<{ users?: Person[] }>) : { users: [] },
+      )
+      .then((data) =>
+        setPeople(
+          [...(data.users ?? [])].sort((a, b) =>
+            (a.name ?? '').localeCompare(b.name ?? ''),
+          ),
+        ),
+      )
       .catch(() => setPeople([]));
   }, []);
 
@@ -141,19 +191,40 @@ export default function AuditTrailPage() {
     return () => clearTimeout(timer);
   }, [fetchLogs]);
 
-  const filtered = action !== ALL || person !== ALL || period !== ALL || Boolean(search.trim());
+  const filtered =
+    action !== ALL ||
+    person !== ALL ||
+    period !== ALL ||
+    Boolean(search.trim());
   const first = (pagination.page - 1) * pagination.limit + 1;
   const last = Math.min(pagination.page * pagination.limit, pagination.total);
 
   return (
     <>
-      <PageHeader title="Audit trail" description="Every question asked and every change made, with who and when, for traceability." />
+      <PageHeader
+        title="Audit trail"
+        description="Every question asked and every change made, with who and when, for traceability."
+      />
       <PageBody>
         <div className="flex flex-col gap-3 pb-8">
-          <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => e.preventDefault()} aria-label="Filter the audit trail">
+          <form
+            className="flex flex-wrap items-center gap-2"
+            onSubmit={(e) => e.preventDefault()}
+            aria-label="Filter the audit trail"
+          >
             <div className="relative w-full max-w-xs">
-              <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2" aria-hidden />
-              <Input type="search" aria-label="Search details" placeholder="Search details" value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 pl-8" />
+              <Search
+                className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2"
+                aria-hidden
+              />
+              <Input
+                type="search"
+                aria-label="Search details"
+                placeholder="Search details"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-8 pl-8"
+              />
             </div>
             <Select value={person} onValueChange={setPerson}>
               <SelectTrigger className="h-8 w-48" aria-label="Person">
@@ -181,7 +252,10 @@ export default function AuditTrailPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={period} onValueChange={(v) => setPeriod(v as PeriodValue)}>
+            <Select
+              value={period}
+              onValueChange={(v) => setPeriod(v as PeriodValue)}
+            >
               <SelectTrigger className="h-8 w-40" aria-label="Period">
                 <SelectValue />
               </SelectTrigger>
@@ -208,15 +282,32 @@ export default function AuditTrailPage() {
                 Clear filters
               </Button>
             ) : null}
-            <p className="text-muted-foreground ml-auto text-sm tabular-nums" aria-live="polite">
-              {loading ? ' ' : pagination.total === 0 ? 'No entries' : `${first}–${last} of ${pagination.total} entries`}
+            <p
+              className="text-muted-foreground ml-auto text-sm tabular-nums"
+              aria-live="polite"
+            >
+              {loading
+                ? ' '
+                : pagination.total === 0
+                  ? 'No entries'
+                  : `${first}–${last} of ${pagination.total} entries`}
             </p>
           </form>
 
-          <section className="bg-surface rounded-md border" aria-label="Audit trail entries">
+          <section
+            className="bg-surface rounded-md border"
+            aria-label="Audit trail entries"
+          >
             <DataTable>
               <HeadRow>
-                <SortTh label="Time" direction={direction} onSort={() => setDirection((d) => (d === 'desc' ? 'asc' : 'desc'))} className="w-52" />
+                <SortTh
+                  label="Time"
+                  direction={direction}
+                  onSort={() =>
+                    setDirection((d) => (d === 'desc' ? 'asc' : 'desc'))
+                  }
+                  className="w-52"
+                />
                 <Th className="w-56">Person</Th>
                 <Th className="w-44">Action</Th>
                 <Th>Details</Th>
@@ -224,7 +315,11 @@ export default function AuditTrailPage() {
               <tbody>
                 {loading ? (
                   <SpanRow colSpan={4}>
-                    <div className="grid gap-2" aria-busy="true" aria-label="Loading the audit trail">
+                    <div
+                      className="grid gap-2"
+                      aria-busy="true"
+                      aria-label="Loading the audit trail"
+                    >
                       {[0, 1, 2, 3, 4, 5].map((i) => (
                         <Skeleton key={i} className="h-6 w-full" />
                       ))}
@@ -232,9 +327,16 @@ export default function AuditTrailPage() {
                   </SpanRow>
                 ) : loadError ? (
                   <SpanRow colSpan={4}>
-                    <div role="alert" className="flex items-center justify-between gap-3 text-sm">
+                    <div
+                      role="alert"
+                      className="flex items-center justify-between gap-3 text-sm"
+                    >
                       <span className="text-danger">{loadError}</span>
-                      <Button size="sm" variant="outline" onClick={() => void fetchLogs(pagination.page)}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void fetchLogs(pagination.page)}
+                      >
                         Retry
                       </Button>
                     </div>
@@ -242,14 +344,19 @@ export default function AuditTrailPage() {
                 ) : logs.length === 0 ? (
                   <SpanRow colSpan={4}>
                     <p className="text-muted-foreground py-6 text-center text-sm">
-                      {filtered ? 'No entry matches these filters.' : 'Nothing has been recorded yet. Questions, uploads, edits and exports appear here.'}
+                      {filtered
+                        ? 'No entry matches these filters.'
+                        : 'Nothing has been recorded yet. Questions, uploads, edits and exports appear here.'}
                     </p>
                   </SpanRow>
                 ) : (
                   logs.map((log) => (
                     <Tr key={log.id}>
                       <Td className="whitespace-nowrap tabular-nums">
-                        <time dateTime={log.created_at} title={relative(log.created_at, now)}>
+                        <time
+                          dateTime={log.created_at}
+                          title={relative(log.created_at, now)}
+                        >
                           {formatDateTime(log.created_at)}
                         </time>
                       </Td>
@@ -257,13 +364,19 @@ export default function AuditTrailPage() {
                         <span className="block truncate">{log.user_name}</span>
                       </Td>
                       <Td>
-                        <Tag className="text-foreground">{actionLabel(log.action)}</Tag>
+                        <Tag className="text-foreground">
+                          {actionLabel(log.action)}
+                        </Tag>
                       </Td>
                       <Td className="text-muted-foreground">
                         <span className="line-clamp-2">
                           {log.query ?? ''}
-                          {log.document_title && !(log.query ?? '').includes(log.document_title) ? (
-                            <span className="text-foreground"> {log.document_title}</span>
+                          {log.document_title &&
+                          !(log.query ?? '').includes(log.document_title) ? (
+                            <span className="text-foreground">
+                              {' '}
+                              {log.document_title}
+                            </span>
                           ) : null}
                         </span>
                       </Td>
@@ -275,8 +388,16 @@ export default function AuditTrailPage() {
           </section>
 
           {pagination.totalPages > 1 ? (
-            <nav className="flex items-center justify-end gap-2" aria-label="Pages">
-              <Button size="sm" variant="outline" disabled={pagination.page <= 1 || loading} onClick={() => void fetchLogs(pagination.page - 1)}>
+            <nav
+              className="flex items-center justify-end gap-2"
+              aria-label="Pages"
+            >
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={pagination.page <= 1 || loading}
+                onClick={() => void fetchLogs(pagination.page - 1)}
+              >
                 <ChevronLeft className="mr-1 h-4 w-4" aria-hidden />
                 Previous
               </Button>

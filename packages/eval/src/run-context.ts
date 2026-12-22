@@ -3,7 +3,10 @@ import { execFileSync, execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpus, totalmem } from 'node:os';
 
-import { type EmbeddingDevice, embeddingDeviceFromEnv } from '@kit/ingestion/embeddings';
+import {
+  type EmbeddingDevice,
+  embeddingDeviceFromEnv,
+} from '@kit/ingestion/embeddings';
 
 import { REPO_ROOT } from './supabase';
 
@@ -47,7 +50,10 @@ function git(args: readonly string[], input?: string): string | null {
 
 function gpuName(): string {
   try {
-    return execSync('nvidia-smi --query-gpu=name,driver_version --format=csv,noheader', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execSync(
+      'nvidia-smi --query-gpu=name,driver_version --format=csv,noheader',
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+    ).trim();
   } catch {
     return 'none detected';
   }
@@ -58,21 +64,41 @@ function gpuName(): string {
  * Supabase CLI state, and the agent brief (untracked; were it ever tracked,
  * its edits would be ignored here too, which is acceptable for a prose file).
  */
-export const IGNORED_PATHSPECS = ['.', ':(exclude)reports', ':(exclude)supabase/.temp', ':(exclude)CLAUDE.md'] as const;
+export const IGNORED_PATHSPECS = [
+  '.',
+  ':(exclude)reports',
+  ':(exclude)supabase/.temp',
+  ':(exclude)CLAUDE.md',
+] as const;
 
 /**
  * Fingerprint of the working tree against HEAD: tracked diff plus the names
  * and contents of untracked files. Empty string when clean, null when git failed.
  */
-export function workingTreeFingerprint(run: (args: readonly string[], input?: string) => string | null = git): string | null {
+export function workingTreeFingerprint(
+  run: (args: readonly string[], input?: string) => string | null = git,
+): string | null {
   const diff = run(['diff', 'HEAD', '--', ...IGNORED_PATHSPECS]);
-  const untracked = run(['ls-files', '--others', '--exclude-standard', '-z', '--', ...IGNORED_PATHSPECS]);
+  const untracked = run([
+    'ls-files',
+    '--others',
+    '--exclude-standard',
+    '-z',
+    '--',
+    ...IGNORED_PATHSPECS,
+  ]);
   if (diff === null || untracked === null) return null;
-  const files = untracked.split('\0').filter((f) => f !== '').sort();
+  const files = untracked
+    .split('\0')
+    .filter((f) => f !== '')
+    .sort();
   const parts = [diff];
   if (files.length > 0) {
     // One process for every file, not one per file.
-    const blobs = run(['hash-object', '--stdin-paths'], `${files.join('\n')}\n`)?.split(/\r?\n/);
+    const blobs = run(
+      ['hash-object', '--stdin-paths'],
+      `${files.join('\n')}\n`,
+    )?.split(/\r?\n/);
     if (!blobs || blobs.length !== files.length) return null;
     files.forEach((file, i) => parts.push(`untracked ${file} ${blobs[i]}`));
   }
@@ -86,7 +112,12 @@ export function runContext(command: string): RunContext {
     command,
     commit: git(['rev-parse', '--short', 'HEAD']) ?? 'unknown',
     dirty,
-    diffHash: fingerprint === null ? 'unknown' : dirty ? createHash('sha256').update(fingerprint).digest('hex').slice(0, 12) : null,
+    diffHash:
+      fingerprint === null
+        ? 'unknown'
+        : dirty
+          ? createHash('sha256').update(fingerprint).digest('hex').slice(0, 12)
+          : null,
     date: new Date().toISOString(),
     node: process.version,
     cpu: cpus()[0]?.model.trim() ?? 'unknown',
