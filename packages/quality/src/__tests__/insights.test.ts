@@ -15,6 +15,7 @@ import {
   draftInsights,
   eightDLabel,
   insightMessages,
+  recordSupportsTheme,
   validateInsights,
 } from '../insights';
 
@@ -107,14 +108,30 @@ const eightDReport = {
 };
 
 const evidence: Evidence[] = [
-  { id: 'E1', kind: '8d', label: '8D CC-2026-014', text: 'a' },
+  {
+    id: 'E1',
+    kind: '8d',
+    label: '8D CC-2026-014',
+    text: '8D CC-2026-014: Short bearing depth; root cause: worn stop block',
+  },
   {
     id: 'E2',
     kind: 'action',
     label: 'Action: Add stop block to TPM',
-    text: 'b',
+    text: 'Open action (Assembly): Add stop block to TPM plan',
   },
-  { id: 'E3', kind: 'pfmea', label: 'PFMEA Water pump, Press', text: 'c' },
+  {
+    id: 'E3',
+    kind: 'pfmea',
+    label: 'PFMEA Water pump, Press',
+    text: 'PFMEA AP High, step Press: bearing too shallow caused by stop blocks wearing',
+  },
+  {
+    id: 'E4',
+    kind: 'action',
+    label: 'Action: Replace label printer ribbon',
+    text: 'Open action (Packing line): Replace label printer ribbon',
+  },
 ];
 
 const answer = (insights: unknown[]) => JSON.stringify({ insights });
@@ -316,6 +333,38 @@ describe('validateInsights', () => {
     );
   });
 
+  it('drops citations that share nothing with the theme', () => {
+    const result = validateInsights(
+      answer([
+        {
+          theme: 'Stop blocks wear out',
+          finding: 'Worn stop blocks on the bearing press',
+          evidence: ['E1', 'E3', 'E4'],
+          recommendation: 'r',
+        },
+      ]),
+      evidence,
+    );
+    expect(result.issues).toEqual([]);
+    expect(result.insights[0]!.evidence).toEqual(['E1', 'E3']);
+  });
+
+  it('rejects a theme whose records only sit next to each other', () => {
+    const result = validateInsights(
+      answer([
+        {
+          theme: 'Recurring problems on the line',
+          finding: 'Several records',
+          evidence: ['E2', 'E4'],
+          recommendation: 'r',
+        },
+      ]),
+      evidence,
+    );
+    expect(result.insights).toEqual([]);
+    expect(result.issues[0]).toContain('E2, E4 share nothing with the theme');
+  });
+
   it('rejects a theme longer than a headline and names the limit', () => {
     const long = 'one two three four five six seven eight nine';
     const result = validateInsights(
@@ -331,6 +380,19 @@ describe('validateInsights', () => {
     );
     expect(result.insights).toEqual([]);
     expect(result.issues.join(' ')).toMatch(/at most 8 words/);
+  });
+});
+
+describe('recordSupportsTheme', () => {
+  it('matches word stems and ignores words every record shares', () => {
+    expect(recordSupportsTheme('Bolts torqued too low', 'Torque drift')).toBe(
+      true,
+    );
+    expect(recordSupportsTheme('Leaks at the seal', 'Seal leak')).toBe(true);
+    expect(
+      recordSupportsTheme('Open action on the process line', 'Process line'),
+    ).toBe(false);
+    expect(recordSupportsTheme('', 'Anything')).toBe(false);
   });
 });
 
@@ -415,7 +477,7 @@ describe('draftInsights', () => {
       ]),
       answer([
         {
-          theme: 'Good',
+          theme: 'Stop blocks wear out',
           finding: 'kept',
           evidence: ['E1', 'E2'],
           recommendation: 'r',
@@ -433,7 +495,7 @@ describe('draftInsights', () => {
     const { llm } = scripted(
       answer([
         {
-          theme: 'Valid first',
+          theme: 'Stop blocks wear out',
           finding: 'first',
           evidence: ['E1', 'E2'],
           recommendation: 'r',

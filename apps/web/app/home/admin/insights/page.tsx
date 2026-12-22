@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import Link from 'next/link';
 
-import { Trash2 } from 'lucide-react';
+import { ArrowUpRight, Trash2 } from 'lucide-react';
 
 import { Button } from '@kit/ui/button';
 import { PageBody, PageHeader } from '@kit/ui/page';
@@ -197,10 +197,14 @@ function RecordChip({ label }: { label: string }) {
           href={href}
           className={cn(
             chip,
-            'hover:bg-accent focus-visible:ring-ring focus-visible:ring-1 focus-visible:outline-none',
+            'hover:bg-accent focus-visible:ring-ring underline-offset-2 hover:underline focus-visible:ring-1 focus-visible:outline-none',
           )}
         >
           {body}
+          <ArrowUpRight
+            className="text-muted-foreground h-3 w-3 shrink-0"
+            aria-hidden
+          />
         </Link>
       ) : (
         <span className={chip}>{body}</span>

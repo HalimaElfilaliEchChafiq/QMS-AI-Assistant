@@ -205,7 +205,9 @@ For each theme give:
 - "theme": a headline of at most ${MAX_THEME_WORDS} words naming the theme, for example "O-ring presence not verified at assembly".
 - "finding": one or two sentences naming the theme and what the records have in common.
 - "evidence": the identifiers (E1, E2, ...) of every record that shows the theme, at least ${MIN_EVIDENCE_PER_INSIGHT}.
-- "recommendation": one concrete system-level action (a procedure, control-plan, PFMEA or training change), not a repeat of an existing action.
+- "recommendation": one concrete system-level action (a procedure, control-plan, PFMEA or training change) that names the process, step, document or control to change, for example "Add a vision check for O-ring presence at OP 40 on the HSG-100 line and add it to the control plan". Not a repeat of an existing action and not generic advice such as "improve training".
+Cite only records that show the theme itself; a record that merely shares the same part or line is not evidence.
+Write in British English (standardise, analyse, behaviour).
 Report at most ${MAX_INSIGHTS} themes, strongest first. Report no theme that fewer than ${MIN_EVIDENCE_PER_INSIGHT} records support; an empty list is a valid answer. Answer with a JSON object only.`;
 
 export function insightMessages(evidence: Evidence[]): ChatMessage[] {
@@ -216,6 +218,79 @@ export function insightMessages(evidence: Evidence[]): ChatMessage[] {
     { role: 'system', content: INSIGHTS_SYSTEM_PROMPT },
     { role: 'user', content: `<records>\n${records}\n</records>` },
   ];
+}
+
+/** Words too common in the records to show that two of them share a theme. */
+const GENERIC_TERMS = new Set([
+  'action',
+  'caused',
+  'cause',
+  'causes',
+  'control',
+  'controls',
+  'customer',
+  'escape',
+  'failure',
+  'finding',
+  'high',
+  'line',
+  'missing',
+  'open',
+  'part',
+  'parts',
+  'pfmea',
+  'plant',
+  'problem',
+  'process',
+  'quality',
+  'record',
+  'records',
+  'report',
+  'reports',
+  'root',
+  'step',
+  'steps',
+  'their',
+  'there',
+  'these',
+  'they',
+  'this',
+  'with',
+  'from',
+  'that',
+  'were',
+  'have',
+  'been',
+  'into',
+  'when',
+  'which',
+  'same',
+  'both',
+  'across',
+  'several',
+  'multiple',
+]);
+/** Comparing word stems this long matches "torque" with "torqued" and "leak" with "leaks". */
+const STEM_CHARS = 5;
+const MIN_TERM_CHARS = 4;
+
+function contentStems(text: string): Set<string> {
+  const stems = new Set<string>();
+  for (const word of text.toLowerCase().match(/[a-z0-9][a-z0-9-]*/g) ?? []) {
+    if (word.length < MIN_TERM_CHARS || GENERIC_TERMS.has(word)) continue;
+    stems.add(word.slice(0, STEM_CHARS));
+  }
+  return stems;
+}
+
+/** True when the record shares at least one content word with the theme or finding. */
+export function recordSupportsTheme(
+  recordText: string,
+  themeText: string,
+): boolean {
+  const theme = contentStems(themeText);
+  for (const stem of contentStems(recordText)) if (theme.has(stem)) return true;
+  return false;
 }
 
 export interface ValidatedInsights {
@@ -253,6 +328,7 @@ export function validateInsights(
     };
 
   const known = new Set(evidence.map((e) => e.id));
+  const textOf = new Map(evidence.map((e) => [e.id, e.text]));
   const insights: InsightDraft[] = [];
   const issues: string[] = [];
   let rejected = 0;
@@ -285,7 +361,20 @@ export function validateInsights(
       rejected++;
       return;
     }
-    insights.push({ ...parsed.data, evidence: cited });
+    // A citation must show the theme, not only sit next to it.
+    const themeText = `${parsed.data.theme} ${parsed.data.finding}`;
+    const supporting = cited.filter((id) =>
+      recordSupportsTheme(textOf.get(id)!, themeText),
+    );
+    if (supporting.length < MIN_EVIDENCE_PER_INSIGHT) {
+      const unrelated = cited.filter((id) => !supporting.includes(id));
+      issues.push(
+        `insights.${index}.evidence: ${unrelated.join(', ')} share${unrelated.length === 1 ? 's' : ''} nothing with the theme; name in the finding what the records have in common, or drop the theme.`,
+      );
+      rejected++;
+      return;
+    }
+    insights.push({ ...parsed.data, evidence: supporting });
   });
   return { insights, issues: issues.slice(0, MAX_REPAIR_ISSUES), rejected };
 }
