@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ABSTENTION_MESSAGE } from '@kit/llm/prompts';
 
 import { type AnswerRecord, contentWords, percentile, scoreAnswer, sentenceSupport, sentences, stem, summarizeAnswers } from '../answer-metrics';
+import { bootstrapSummary } from '../answer-report';
 import { askers, summarizePfmea } from '../answers';
 import { type GoldQuestion } from '../gold';
 
@@ -162,5 +163,35 @@ describe('summarizePfmea', () => {
     expect(s).toMatchObject({ scenarios: 3, failedScenarios: 1, repairRequests: 1, latencyMsP50: 1000, latencyMsP95: 3000 });
     expect(s.firstPassValidRate).toBeCloseTo(4 / 5);
     expect(s.validAfterRepairRate).toBe(1);
+  });
+});
+
+describe('bootstrapSummary', () => {
+  it('returns the point estimate and an interval that contains it', () => {
+    const records = Array.from({ length: 20 }, (_, i) => record({ id: `Q${i}`, abstained: i % 4 === 0, expectAnswer: true }));
+    const interval = bootstrapSummary(records, (s) => s.answerRate);
+    expect(interval.mean).toBeCloseTo(0.75);
+    expect(interval.low).toBeLessThanOrEqual(0.75);
+    expect(interval.high).toBeGreaterThanOrEqual(0.75);
+    expect(interval.high).toBeLessThanOrEqual(1);
+  });
+
+  it('is degenerate when every question has the same outcome, and reproducible', () => {
+    const records = Array.from({ length: 5 }, (_, i) => record({ id: `Q${i}` }));
+    expect(bootstrapSummary(records, (s) => s.answerRate)).toEqual({ mean: 1, low: 1, high: 1 });
+    const mixed = [...records, record({ id: 'Q9', abstained: true })];
+    expect(bootstrapSummary(mixed, (s) => s.answerRate)).toEqual(bootstrapSummary(mixed, (s) => s.answerRate));
+  });
+
+  it('keeps both answers of a question together', () => {
+    // Two questions, each asked twice; any resample has an even number of answers per question.
+    const records = [record({ id: 'A' }), record({ id: 'A', expectAnswer: false, abstained: true }), record({ id: 'B' }), record({ id: 'B', expectAnswer: false, abstained: true })];
+    expect(bootstrapSummary(records, (s) => s.abstentionAccuracy)).toEqual({ mean: 1, low: 1, high: 1 });
+  });
+
+  it('returns NaN bounds for no records', () => {
+    const empty = bootstrapSummary([], (s) => s.records);
+    expect(empty.mean).toBe(0);
+    expect(empty.low).toBeNaN();
   });
 });

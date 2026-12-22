@@ -1,0 +1,9 @@
+== qwen3.5-4b (qwen3.5:4b, thinking off)
+PFMEA P01 done
+PFMEA P02 done
+PFMEA P03 done
+PFMEA P04 done
+PFMEA P05 done
+PFMEA P06 done
+abstention accuracy 0.931, citation precision (passage/document) 0.507/0.757, grounded hits 0.843, first token p95 1439 ms, total p95 4058 ms
+PFMEA first-pass valid 1.000, after repair 1.000

@@ -13,6 +13,7 @@ import { HttpReranker } from '@kit/ingestion/rerank';
 import { getAbstentionModel } from '@kit/llm/abstention-loader';
 import { OllamaProvider } from '@kit/llm/providers';
 
+import { writeAnswerReport } from '../answer-report';
 import { loadPfmeaScenarios, runAnswerEval } from '../answers';
 import { loadCorpus } from '../corpus';
 import { withEvalFixture } from '../fixture';
@@ -92,3 +93,4 @@ log(
 );
 if (run.pfmea) log(`PFMEA first-pass valid ${run.pfmea.summary.firstPassValidRate.toFixed(3)}, after repair ${run.pfmea.summary.validAfterRepairRate.toFixed(3)}`);
 log(`Saved ${file}`);
+log(`Wrote ${writeAnswerReport()}`);
