@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(17);
+select plan(18);
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
 values
@@ -105,6 +105,12 @@ select pg_temp.login('00000000-0000-0000-0000-0000000000c1');
 select throws_ok(
   $$ update public.audit_programs set title = 'x' $$,
   '42501', null, 'audit programmes are immutable once saved');
+
+-- ------------------------------------------- user deletion removes the profile
+reset role;
+delete from auth.users where id = '00000000-0000-0000-0000-0000000000c1';
+select is((select count(*)::int from public.accounts where id = '00000000-0000-0000-0000-0000000000c1'), 0,
+  'deleting a user deletes their account profile');
 
 select * from finish();
 rollback;

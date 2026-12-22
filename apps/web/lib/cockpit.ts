@@ -1,0 +1,163 @@
+/**
+ * Quality cockpit summaries: pure functions over the workspace records, so the
+ * page only fetches and renders. Dates are ISO `YYYY-MM-DD` strings compared
+ * as text, which orders them correctly.
+ */
+import type { AuditProgram } from '@kit/quality/audit-program';
+import { type Discipline, type EightDReport, checkEightD } from '@kit/quality/eight-d';
+
+export type ActionPriority = 'H' | 'M' | 'L';
+export type ActionStatus = 'open' | 'in_progress' | 'done';
+
+export interface ActionRecord {
+  id: string;
+  title: string;
+  process: string;
+  source: 'pfmea' | '8d' | 'audit';
+  source_ref: string | null;
+  action_priority: ActionPriority | null;
+  owner_name: string;
+  due_date: string;
+  status: ActionStatus;
+}
+
+export const AP_ORDER: readonly ActionPriority[] = ['H', 'M', 'L'];
+
+/** Days a review may be ahead to count as due soon. */
+export const REVIEW_HORIZON_DAYS = 30;
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY);
+}
+
+export interface ActionSummary {
+  open: number;
+  overdue: number;
+  /** Open actions per Action Priority (PFMEA actions only), split by overdue. */
+  byPriority: Record<ActionPriority, { open: number; overdue: number }>;
+  /** Open actions without an AP (8D and audit actions). */
+  withoutPriority: { open: number; overdue: number };
+  /** Open actions, AP High first, then by due date. */
+  list: ActionRecord[];
+}
+
+const AP_RANK: Record<ActionPriority, number> = { H: 0, M: 1, L: 2 };
+
+export function summarizeActions(actions: ActionRecord[], today: string): ActionSummary {
+  const open = actions.filter((a) => a.status !== 'done');
+  const isOverdue = (a: ActionRecord) => a.due_date < today;
+  const byPriority = Object.fromEntries(AP_ORDER.map((ap) => [ap, { open: 0, overdue: 0 }])) as ActionSummary['byPriority'];
+  const withoutPriority = { open: 0, overdue: 0 };
+  for (const a of open) {
+    const bucket = a.action_priority ? byPriority[a.action_priority] : withoutPriority;
+    bucket.open++;
+    if (isOverdue(a)) bucket.overdue++;
+  }
+  const list = [...open].sort((a, b) => {
+    const rank = (x: ActionRecord) => (x.action_priority ? AP_RANK[x.action_priority] : AP_ORDER.length);
+    return rank(a) - rank(b) || a.due_date.localeCompare(b.due_date) || a.title.localeCompare(b.title);
+  });
+  return { open: open.length, overdue: open.filter(isOverdue).length, byPriority, withoutPriority, list };
+}
+
+export interface CoverageCell {
+  /** Audits of the programme that cover this clause in this process. */
+  audits: number;
+  /** Months of those audits, in order. */
+  months: string[];
+}
+
+export interface CoverageHeatmap {
+  clauses: string[];
+  processes: Array<{ id: string; name: string }>;
+  /** cells[clause][processId]; absent when the process does not include the clause. */
+  cells: Record<string, Record<string, CoverageCell>>;
+  /** Clauses in scope that no audit covers. */
+  uncovered: string[];
+  maxAudits: number;
+}
+
+/** Clause x process audit counts of a saved programme. */
+export function coverageHeatmap(program: AuditProgram, processNames: Record<string, string>): CoverageHeatmap {
+  const cells: CoverageHeatmap['cells'] = {};
+  for (const clause of program.coverage.clauses) cells[clause] = {};
+  let maxAudits = 0;
+  for (const audit of program.audits) {
+    for (const clause of audit.clauses) {
+      const row = (cells[clause] ??= {});
+      const cell = (row[audit.processId] ??= { audits: 0, months: [] });
+      cell.audits++;
+      cell.months.push(audit.month);
+      cell.months.sort();
+      maxAudits = Math.max(maxAudits, cell.audits);
+    }
+  }
+  return {
+    clauses: program.coverage.clauses,
+    processes: program.coverage.processIds.map((id) => ({ id, name: processNames[id] ?? id })),
+    cells,
+    uncovered: program.coverage.uncovered,
+    maxAudits,
+  };
+}
+
+export interface ReviewRecord {
+  id: string;
+  title: string;
+  review_due: string;
+  owner: string | null;
+}
+
+export interface ReviewDue extends ReviewRecord {
+  /** Negative when overdue. */
+  daysLeft: number;
+}
+
+/** Documents overdue for review or due within the horizon, most urgent first. */
+export function reviewsDue(docs: ReviewRecord[], today: string, horizonDays = REVIEW_HORIZON_DAYS): ReviewDue[] {
+  return docs
+    .map((d) => ({ ...d, daysLeft: daysBetween(today, d.review_due) }))
+    .filter((d) => d.daysLeft <= horizonDays)
+    .sort((a, b) => a.daysLeft - b.daysLeft || a.title.localeCompare(b.title));
+}
+
+export interface ComplaintRecord {
+  id: string;
+  reference: string;
+  title: string;
+  customer: string;
+  received_on: string;
+  closed_on: string | null;
+  report: EightDReport;
+}
+
+export interface ComplaintStatus {
+  id: string;
+  reference: string;
+  title: string;
+  customer: string;
+  receivedOn: string;
+  ageDays: number;
+  closed: boolean;
+  /** First incomplete discipline, or null when every discipline is complete. */
+  currentStep: Discipline | null;
+  completedSteps: number;
+}
+
+export function complaintStatus(record: ComplaintRecord, today: string): ComplaintStatus {
+  const checks = checkEightD(record.report);
+  const current = checks.find((c) => !c.complete);
+  return {
+    id: record.id,
+    reference: record.reference,
+    title: record.title,
+    customer: record.customer,
+    receivedOn: record.received_on,
+    ageDays: daysBetween(record.received_on, record.closed_on ?? today),
+    closed: record.closed_on !== null,
+    currentStep: current?.discipline ?? null,
+    completedSteps: checks.filter((c) => c.complete).length,
+  };
+}
