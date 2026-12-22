@@ -1,0 +1,38 @@
+/**
+ * pnpm --filter @kit/eval seed:demo [--remove]
+ *
+ * Seeds a LOCAL database with the demo of the fictional supplier Atlas
+ * Components: the demo corpus (stored in the documents bucket and ingested
+ * through the production pipeline with the active embedding model) and one
+ * user per role and clearance. Re-running replaces the previous demo data;
+ * --remove deletes it, which the evaluations need (they run on an empty
+ * database). Refuses any database that is not on this machine.
+ *
+ * The demo password is for local use only; override it with DEMO_PASSWORD.
+ */
+import { parseArgs } from 'node:util';
+
+import { loadCorpus } from '../corpus';
+import { DEFAULT_DEMO_PASSWORD, assertLocal, removeDemo, seedDocuments, seedUsers } from '../demo-seed';
+import { findConnection, serviceClient } from '../supabase';
+
+async function main(): Promise<void> {
+  const { values } = parseArgs({ options: { remove: { type: 'boolean', default: false } } });
+  const log = (m: string) => process.stdout.write(`${m}\n`);
+  const conn = findConnection();
+  assertLocal(conn);
+  const admin = serviceClient(conn);
+
+  await removeDemo(admin, log);
+  if (values.remove) return;
+
+  const password = process.env.DEMO_PASSWORD || DEFAULT_DEMO_PASSWORD;
+  await seedUsers(admin, password, log);
+  await seedDocuments(admin, loadCorpus(), log);
+  log(`Done. Sign in at http://localhost:3000 with any user above and the demo password${process.env.DEMO_PASSWORD ? ' from DEMO_PASSWORD' : ` "${DEFAULT_DEMO_PASSWORD}"`} (local only).`);
+}
+
+main().catch((error: unknown) => {
+  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  process.exit(1);
+});
