@@ -1,6 +1,8 @@
 import { type Page, expect, test } from '@playwright/test';
 import { resolve } from 'node:path';
 
+import { signIn } from './sign-in';
+
 /**
  * Captures the key screens at 1920x1080 into docs/screenshots for the design
  * review (CLAUDE.md C.3). Needs the running app with the demo seed:
@@ -8,8 +10,6 @@ import { resolve } from 'node:path';
  * The document check runs the local model, so Ollama must be up.
  */
 
-const EMAIL = 'quality.manager@atlas-components.example';
-const PASSWORD = process.env.DEMO_PASSWORD ?? 'QualityPilot-demo-2026';
 const OUT = resolve(__dirname, '../../../docs/screenshots');
 const CORPUS = resolve(__dirname, '../../../packages/eval/corpus');
 
@@ -49,11 +49,7 @@ async function scrollTo(page: Page, text: string) {
 
 test('capture key screens', async ({ page }) => {
   test.setTimeout(10 * 60 * 1000);
-  await page.goto('/auth/sign-in');
-  await page.fill('input[name="email"]', EMAIL);
-  await page.fill('input[name="password"]', PASSWORD);
-  await page.click('button[type="submit"]');
-  await page.waitForURL('**/home**');
+  await signIn(page);
 
   await page.goto('/home');
   await shot(page, 'cockpit');
@@ -72,14 +68,16 @@ test('capture key screens', async ({ page }) => {
   await page.getByRole('link', { name: 'HSG-100 housing line' }).click();
   await page.waitForURL('**/home/pfmea/**');
   await shot(page, 'pfmea-grid');
-  await page.evaluate(() => {
-    const grid = [...document.querySelectorAll('div')].find(
-      (d) =>
-        getComputedStyle(d).overflowX === 'auto' &&
-        d.scrollWidth > d.clientWidth,
-    );
-    if (grid) grid.scrollLeft = grid.scrollWidth;
-  });
+  // Bring the first optimisation column next to the sticky process step,
+  // whose width the grid declares as its scroll padding.
+  await page
+    .getByRole('columnheader', { name: 'Prevention action' })
+    .evaluate((th) => {
+      const grid = th.closest('table')!.parentElement!;
+      grid.scrollLeft =
+        (th as HTMLElement).offsetLeft -
+        parseFloat(getComputedStyle(grid).scrollPaddingLeft);
+    });
   await shot(page, 'pfmea-grid-optimization');
 
   await page.goto('/home/verify');
@@ -97,6 +95,10 @@ test('capture key screens', async ({ page }) => {
   await expect(page.getByText(/requirements against \d+ passages/)).toBeVisible(
     { timeout: CHECK_TIMEOUT_MS },
   );
+  await page.evaluate(() => {
+    for (const d of document.querySelectorAll('div'))
+      if (getComputedStyle(d).overflowY === 'auto') d.scrollTop = 0;
+  });
   await shot(page, 'document-check');
 
   await page.goto('/home/8d');
