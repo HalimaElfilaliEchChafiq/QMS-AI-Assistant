@@ -18,7 +18,7 @@ import { type Reranker } from '@kit/ingestion/rerank';
 
 import { type CorpusDocument, type Criticality, canRead } from './corpus';
 import { withEvalFixture } from './fixture';
-import { type GoldQuestion, type GoldSet } from './gold';
+import { GOLD_CATEGORIES, type GoldQuestion, type GoldSet } from './gold';
 import {
   type QuestionOutcome,
   type RetrievalSummary,
@@ -220,7 +220,16 @@ export async function runRetrievalEval(
       };
       modes[mode] = {
         summary: summarize(outcomes),
-        bySubset: { answerable: byKind('answerable'), restricted: byKind('restricted') },
+        bySubset: {
+          answerable: byKind('answerable'),
+          restricted: byKind('restricted'),
+          // Category subsets appear only when the gold set has them (version 2 and later).
+          ...Object.fromEntries(GOLD_CATEGORIES.filter((c) => c !== 'direct').flatMap((c) => {
+            const ids = new Set(scored.filter((q) => q.category === c).map((q) => q.id));
+            const subset = outcomes.filter((o) => ids.has(o.id));
+            return subset.length ? [[c, summarize(subset)]] : [];
+          })),
+        },
         latencyMs: { p50: percentile(latencies, 0.5), p95: percentile(latencies, 0.95) },
         leakage,
         unanswerableTopScores,

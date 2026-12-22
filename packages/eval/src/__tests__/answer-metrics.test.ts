@@ -11,6 +11,8 @@ const q: GoldQuestion = {
   id: 'Q001',
   kind: 'answerable',
   minClearance: 'low',
+  category: 'direct',
+  match: 'any',
   question: 'How many appraisers?',
   evidence: [{ doc: 'PR-QA-07', text: 'three appraisers' }],
 };

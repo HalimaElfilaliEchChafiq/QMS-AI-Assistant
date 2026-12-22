@@ -27,10 +27,32 @@ export function isRelevantDocument(question: GoldQuestion, chunk: RetrievedChunk
 
 type Judge = (question: GoldQuestion, chunk: RetrievedChunk) => boolean;
 
-/** 1-based rank of the first relevant result, or null when none is relevant. */
-export function firstRelevantRank(question: GoldQuestion, ranked: RetrievedChunk[], judge: Judge = isRelevantChunk): number | null {
+function rankOf(question: GoldQuestion, ranked: RetrievedChunk[], judge: Judge): number | null {
   const index = ranked.findIndex((c) => judge(question, c));
   return index < 0 ? null : index + 1;
+}
+
+/**
+ * 1-based rank at which the question counts as found, or null. With match
+ * 'any' that is the first relevant result; with match 'all' it is the rank by
+ * which every evidence passage has appeared (the largest of their first
+ * ranks), so a two-document question is found in the top k only when both
+ * documents are.
+ */
+export function firstRelevantRank(question: GoldQuestion, ranked: RetrievedChunk[], judge: Judge = isRelevantChunk): number | null {
+  if (question.match !== 'all') return rankOf(question, ranked, judge);
+  let last = 0;
+  for (const ev of question.evidence) {
+    const rank = rankOf({ ...question, evidence: [ev] }, ranked, judge);
+    if (rank === null) return null;
+    last = Math.max(last, rank);
+  }
+  return last;
+}
+
+/** True when the passages hold the question's evidence: one passage for match 'any', every one for 'all'. */
+export function evidenceCovered(question: GoldQuestion, passages: RetrievedChunk[]): boolean {
+  return firstRelevantRank(question, passages) !== null;
 }
 
 /** Hit-rate style recall@k: 1 when a relevant result is in the top k, else 0. */
@@ -121,5 +143,40 @@ export function summarize(outcomes: QuestionOutcome[]): RetrievalSummary {
     docRecallAt5: bootstrapMean(outcomes.map((o) => hitAtK(o.docRank, 5))),
     mrr: bootstrapMean(outcomes.map((o) => reciprocalRank(o.rank))),
     ndcg: bootstrapMean(outcomes.map((o) => ndcgFirstRelevant(o.rank))),
+  };
+}
+
+/** Per-question score used in a paired comparison. */
+export type OutcomeMetric = (o: QuestionOutcome) => number;
+export const RECALL_AT_5: OutcomeMetric = (o) => hitAtK(o.rank, 5);
+export const MRR_AT_10: OutcomeMetric = (o) => reciprocalRank(o.rank);
+
+export interface PairedDifference extends Interval {
+  questions: number;
+  /** Questions where a scores higher, lower, or the same as b. */
+  better: number;
+  worse: number;
+  ties: number;
+  /** True when the 95 % interval of the difference excludes zero. */
+  significant: boolean;
+}
+
+/**
+ * Paired bootstrap of metric(a) - metric(b) over the questions both runs
+ * scored: questions are resampled together, so the interval reflects the
+ * difference between two models on the same questions rather than the
+ * spread of each model's own score.
+ */
+export function pairedDifference(a: QuestionOutcome[], b: QuestionOutcome[], metric: OutcomeMetric): PairedDifference {
+  const byId = new Map(b.map((o) => [o.id, o]));
+  const diffs = a.filter((o) => byId.has(o.id)).map((o) => metric(o) - metric(byId.get(o.id)!));
+  const interval = bootstrapMean(diffs);
+  return {
+    ...interval,
+    questions: diffs.length,
+    better: diffs.filter((d) => d > 0).length,
+    worse: diffs.filter((d) => d < 0).length,
+    ties: diffs.filter((d) => d === 0).length,
+    significant: diffs.length > 0 && (interval.low > 0 || interval.high < 0),
   };
 }

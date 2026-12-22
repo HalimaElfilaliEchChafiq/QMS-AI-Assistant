@@ -19,7 +19,7 @@
 import { extractCitations, isAbstention } from '@kit/llm/prompts';
 
 import { type GoldQuestion } from './gold';
-import { type RetrievedChunk, isRelevantChunk, isRelevantDocument, mean } from './metrics';
+import { type RetrievedChunk, evidenceCovered, isRelevantChunk, isRelevantDocument, mean } from './metrics';
 
 /** Share of a sentence's content words that must occur in its cited passages. */
 export const SUPPORT_THRESHOLD = 0.6;
@@ -132,7 +132,7 @@ export function scoreAnswer(input: ScoreInput): Pick<
   const citedPassages = abstained ? [] : cited.map((i) => passages[i]!);
   return {
     abstained,
-    evidenceInContext: passages.some((p) => isRelevantChunk(question, p)),
+    evidenceInContext: evidenceCovered(question, passages),
     cited: citedPassages.length,
     citedPassageHits: citedPassages.filter((p) => isRelevantChunk(question, p)).length,
     citedDocumentHits: citedPassages.filter((p) => isRelevantDocument(question, p)).length,

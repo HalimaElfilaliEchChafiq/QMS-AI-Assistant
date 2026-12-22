@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "description": "Gold questions over the Atlas Components demo corpus. A retrieved chunk is relevant when it comes from an evidence document and contains the evidence text (whitespace-normalised).",
+  "version": 2,
+  "description": "Gold questions over the Atlas Components demo corpus. A retrieved chunk is relevant when it comes from an evidence document and contains the evidence text (whitespace-normalised). Version 2 adds paraphrased, two-document (match all) and near-duplicate-clause questions, and more questions from users without clearance.",
   "questions": [
     {
       "id": "Q001",
@@ -1114,6 +1114,1005 @@
       "kind": "unanswerable",
       "minClearance": "low",
       "question": "How do we validate software for medical devices?",
+      "evidence": []
+    },
+    {
+      "id": "Q098",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "My measuring device came back from the repair shop. Do I have to prove it again before it goes back to the line?",
+      "evidence": [
+        {
+          "doc": "PR-QA-07",
+          "text": "after a repair or modification of the gauge"
+        }
+      ]
+    },
+    {
+      "id": "Q099",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "If an instrument keeps passing its checks, how much longer can we wait between two checks?",
+      "evidence": [
+        {
+          "doc": "PR-QA-08",
+          "text": "may be extended by up to 50 percent after three consecutive in-tolerance results"
+        }
+      ]
+    },
+    {
+      "id": "Q100",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "Who sits on the panel that decides what happens to parts in the locked cage?",
+      "evidence": [
+        {
+          "doc": "PR-QA-12",
+          "text": "The material review board (quality engineer, production supervisor and process engineer)"
+        }
+      ]
+    },
+    {
+      "id": "Q101",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "How quickly must a vendor confirm that it has secured the bad stock after we complain?",
+      "evidence": [
+        {
+          "doc": "SQM-001",
+          "text": "The supplier must confirm containment within 24 hours"
+        }
+      ]
+    },
+    {
+      "id": "Q102",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "If a vendor loses its certificate, how long does it have to tell us?",
+      "evidence": [
+        {
+          "doc": "SQM-001",
+          "text": "Loss of certification must be reported within five working days."
+        }
+      ]
+    },
+    {
+      "id": "Q103",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "Will we accept a box from a vendor that holds two different part numbers?",
+      "evidence": [
+        {
+          "doc": "SQM-001",
+          "text": "Mixed parts in one container are not accepted."
+        }
+      ]
+    },
+    {
+      "id": "Q104",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "What basic upkeep do people on the line do on their own machines every shift?",
+      "evidence": [
+        {
+          "doc": "PR-MNT-02",
+          "text": "first-level tasks (cleaning, lubrication, visual checks)"
+        }
+      ]
+    },
+    {
+      "id": "Q105",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "What uptime should our most important machines reach?",
+      "evidence": [
+        {
+          "doc": "PR-MNT-02",
+          "text": "The target availability of key equipment is 92 percent."
+        }
+      ]
+    },
+    {
+      "id": "Q106",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "A cutter still looks sharp after its planned number of parts. Can I keep using it?",
+      "evidence": [
+        {
+          "doc": "PR-MNT-02",
+          "text": "Tools are changed at the end of their life even if no wear is visible."
+        }
+      ]
+    },
+    {
+      "id": "Q107",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "When does the client get told electronically what is on its way?",
+      "evidence": [
+        {
+          "doc": "PR-LOG-03",
+          "text": "Advance shipping notices are sent electronically to the customer when the truck leaves the plant."
+        }
+      ]
+    },
+    {
+      "id": "Q108",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "How many steps does our grid of who-can-do-what use for each person?",
+      "evidence": [
+        {
+          "doc": "PR-HR-04",
+          "text": "one of four levels: in training, can work under supervision, fully qualified, can train others"
+        }
+      ]
+    },
+    {
+      "id": "Q109",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "How do we judge whether teaching people their job actually worked?",
+      "evidence": [
+        {
+          "doc": "PR-HR-04",
+          "text": "Training effectiveness is evaluated through the defect rate of the trained operators"
+        }
+      ]
+    },
+    {
+      "id": "Q110",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "How can I tell that a printed sheet hanging at my station is the official one?",
+      "evidence": [
+        {
+          "doc": "PR-DOC-01",
+          "text": "Paper copies at workstations are controlled copies with a stamp"
+        }
+      ]
+    },
+    {
+      "id": "Q111",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "What protects our stored files if a server dies?",
+      "evidence": [
+        {
+          "doc": "PR-DOC-01",
+          "text": "Records are protected against loss with a daily back-up."
+        }
+      ]
+    },
+    {
+      "id": "Q112",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "How long are the learning files of an employee kept after they leave?",
+      "evidence": [
+        {
+          "doc": "PR-DOC-01",
+          "text": "training records for the employment period plus five years"
+        }
+      ]
+    },
+    {
+      "id": "Q113",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "How many pieces from how long a run feed the first capability figures we send for a new part?",
+      "evidence": [
+        {
+          "doc": "PR-PRD-05",
+          "text": "at least 100 parts from a significant production run of at least 300 consecutive parts"
+        }
+      ]
+    },
+    {
+      "id": "Q114",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "If we move a part to a different line in the same plant, does the client have to sign it off again?",
+      "evidence": [
+        {
+          "doc": "PR-PRD-05",
+          "text": "a production move to another site or line"
+        }
+      ]
+    },
+    {
+      "id": "Q115",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "Who is on the group that works out what can go wrong at each process step?",
+      "evidence": [
+        {
+          "doc": "PR-ENG-03",
+          "text": "cross-functional team led by the process engineer"
+        }
+      ]
+    },
+    {
+      "id": "Q116",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "How do we describe a problem so that we know where it shows up and where it does not?",
+      "evidence": [
+        {
+          "doc": "PR-QA-14",
+          "text": "The problem is described with the is / is-not method"
+        }
+      ]
+    },
+    {
+      "id": "Q117",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "Why do we look for two separate reasons when a defect reaches a client?",
+      "evidence": [
+        {
+          "doc": "PR-QA-14",
+          "text": "separately for occurrence (why the defect was made) and escape (why it was not detected)"
+        }
+      ]
+    },
+    {
+      "id": "Q118",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "What do we do with pieces we throw away so nobody uses them by mistake?",
+      "evidence": [
+        {
+          "doc": "PR-QA-12",
+          "text": "Scrapped parts are made unusable and recorded in the scrap register"
+        }
+      ]
+    },
+    {
+      "id": "Q119",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "What do we print on the box labels when the client has granted us a waiver?",
+      "evidence": [
+        {
+          "doc": "PR-QA-12",
+          "text": "The deviation number is written on every shipping label of the affected lots."
+        }
+      ]
+    },
+    {
+      "id": "Q120",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "The hole keeps drifting large. How far may I move the cutter in one go?",
+      "evidence": [
+        {
+          "doc": "WI-MCH-014",
+          "text": "Compensation is limited to 0.004 mm per adjustment."
+        }
+      ]
+    },
+    {
+      "id": "Q121",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "paraphrase",
+      "question": "What do I use to zero the pneumatic bore checker before I start?",
+      "evidence": [
+        {
+          "doc": "WI-MCH-014",
+          "text": "masters the air gauge with the minimum and maximum setting rings"
+        }
+      ]
+    },
+    {
+      "id": "Q122",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "multi-doc",
+      "match": "all",
+      "question": "Before using the bore air gauge, what must the operator check, and what happens to product if that gauge later fails calibration?",
+      "evidence": [
+        {
+          "doc": "WI-MCH-014",
+          "text": "The gauge must show a valid calibration label"
+        },
+        {
+          "doc": "PR-QA-08",
+          "text": "assesses all product accepted with that instrument since its last good calibration"
+        }
+      ]
+    },
+    {
+      "id": "Q123",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "category": "multi-doc",
+      "match": "all",
+      "question": "Which June machining audit finding was about an operator, and what does it take to qualify an operator?",
+      "evidence": [
+        {
+          "doc": "IAR-2026-03",
+          "text": "working alone at MC-07 although the skills matrix showed"
+        },
+        {
+          "doc": "PR-HR-04",
+          "text": "three consecutive shifts without quality defects"
+        }
+      ]
+    },
+    {
+      "id": "Q124",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "category": "multi-doc",
+      "match": "all",
+      "question": "What leak rate limit applies to HSG-100, and how quickly must containment be in place if leaking housings reach the customer?",
+      "evidence": [
+        {
+          "doc": "CP-HSG-100",
+          "text": "2.0 cm3/min maximum at 1.5 bar"
+        },
+        {
+          "doc": "PR-QA-14",
+          "text": "Containment actions must be in place within 24 hours of the complaint"
+        }
+      ]
+    },
+    {
+      "id": "Q125",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "multi-doc",
+      "match": "all",
+      "question": "What capability is required for special characteristics at launch, and what does the initial PPAP study require?",
+      "evidence": [
+        {
+          "doc": "PR-ENG-03",
+          "text": "at least 1.67 at launch and 1.33 in series production"
+        },
+        {
+          "doc": "PR-PRD-05",
+          "text": "Ppk must be at least 1.67 for every special characteristic"
+        }
+      ]
+    },
+    {
+      "id": "Q126",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "category": "multi-doc",
+      "match": "all",
+      "question": "What must a supplier do within 24 hours of a nonconforming delivery, and which escalation level puts it on controlled shipping?",
+      "evidence": [
+        {
+          "doc": "SQM-001",
+          "text": "confirm containment within 24 hours"
+        },
+        {
+          "doc": "PR-PUR-02",
+          "text": "level 2 applies (controlled shipping at the supplier at the supplier's cost)"
+        }
+      ]
+    },
+    {
+      "id": "Q127",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "multi-doc",
+      "match": "all",
+      "question": "Which approvals does the quality manager give for 8D closure and for gauges with a marginal GRR?",
+      "evidence": [
+        {
+          "doc": "PR-QA-14",
+          "text": "The quality manager approves closure"
+        },
+        {
+          "doc": "PR-QA-07",
+          "text": "may be used only with approval of the quality manager"
+        }
+      ]
+    },
+    {
+      "id": "Q128",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "multi-doc",
+      "match": "all",
+      "question": "After a failed torque check, what happens to the parts made since the last good check, and how soon must they be reviewed?",
+      "evidence": [
+        {
+          "doc": "WI-ASM-021",
+          "text": "the parts produced since the last good check are put in quarantine"
+        },
+        {
+          "doc": "PR-QA-12",
+          "text": "reviews quarantined product within 48 hours"
+        }
+      ]
+    },
+    {
+      "id": "Q129",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "multi-doc",
+      "match": "all",
+      "question": "What information must be on our outgoing container labels and on the labels of containers our suppliers send us?",
+      "evidence": [
+        {
+          "doc": "PR-LOG-03",
+          "text": "with part number, quantity, lot, date and the deviation number"
+        },
+        {
+          "doc": "SQM-001",
+          "text": "part number, quantity, lot number, production date and supplier code"
+        }
+      ]
+    },
+    {
+      "id": "Q130",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "multi-doc",
+      "match": "all",
+      "question": "How often is the process FMEA reviewed as a minimum, and which 8D step updates it after a complaint?",
+      "evidence": [
+        {
+          "doc": "PR-ENG-03",
+          "text": "at least once a year"
+        },
+        {
+          "doc": "PR-QA-14",
+          "text": "The team updates the process FMEA, the control plan"
+        }
+      ]
+    },
+    {
+      "id": "Q131",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "multi-doc",
+      "match": "all",
+      "question": "When must a gauge study be repeated after maintenance, and how does an out-of-tolerance result change the calibration interval?",
+      "evidence": [
+        {
+          "doc": "PR-QA-07",
+          "text": "after a repair or modification of the gauge"
+        },
+        {
+          "doc": "PR-QA-08",
+          "text": "An interval is shortened by half after an out-of-tolerance result"
+        }
+      ]
+    },
+    {
+      "id": "Q132",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "multi-doc",
+      "match": "all",
+      "question": "What is the 2026 objective for closing corrective actions, and what closure deadline does the 8D procedure set?",
+      "evidence": [
+        {
+          "doc": "QM-001",
+          "text": "closure of corrective actions within 30 days"
+        },
+        {
+          "doc": "PR-QA-14",
+          "text": "The 8D is closed within 30 calendar days of the complaint"
+        }
+      ]
+    },
+    {
+      "id": "Q133",
+      "kind": "restricted",
+      "minClearance": "high",
+      "category": "multi-doc",
+      "match": "all",
+      "question": "Why did the leak tester pass the leaking housings in CC-2026-017, and which reject master should it be verified with each shift?",
+      "evidence": [
+        {
+          "doc": "CC-2026-017",
+          "text": "reject master had drifted to 2.9 cm3/min"
+        },
+        {
+          "doc": "CP-HSG-100",
+          "text": "verified with the reject master (calibrated leak of 2.5 cm3/min)"
+        }
+      ]
+    },
+    {
+      "id": "Q134",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "Under the IATF contingency planning clause, what must happen to product made when production restarts after a shutdown?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "After a shutdown, product made at restart is verified before it is shipped."
+        }
+      ]
+    },
+    {
+      "id": "Q135",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "Under the ISO 9001 measurement traceability clause, what must calibrated equipment be protected from?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "protected from adjustments that would invalidate the result"
+        }
+      ]
+    },
+    {
+      "id": "Q136",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "Which gauges does the IATF calibration records clause include besides the company's own?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "including employee-owned and customer-owned ones"
+        }
+      ]
+    },
+    {
+      "id": "Q137",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "According to the base ISO clause on monitoring and measuring resources, what must measuring equipment be suited to?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "Measuring equipment must suit the type of check being made"
+        }
+      ]
+    },
+    {
+      "id": "Q138",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "Which non-employees does the IATF on-the-job training clause cover?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "including contract and agency staff"
+        }
+      ]
+    },
+    {
+      "id": "Q139",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "Which record types must the IATF record retention policy cover?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "covers production part approvals, tooling records, product and process design records, purchase orders and contracts"
+        }
+      ]
+    },
+    {
+      "id": "Q140",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "Which supplier performance measures does IATF 16949 require as a minimum?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "delivered product quality, disruptions at the customer plant including yard holds and stop-ships"
+        }
+      ]
+    },
+    {
+      "id": "Q141",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "According to ISO 9001, on what basis are the criteria for external providers set?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "according to their ability to supply what is required"
+        }
+      ]
+    },
+    {
+      "id": "Q142",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "When does IATF 16949 require a control plan to be reviewed and updated?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "when a nonconforming product reaches the customer, a change affects the product or process, or capability is lost"
+        }
+      ]
+    },
+    {
+      "id": "Q143",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "Which processes need validation under the ISO 9001 control of production clause?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "validation of processes whose output cannot be fully verified afterwards"
+        }
+      ]
+    },
+    {
+      "id": "Q144",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "What does IATF 16949 require before a repaired product is shipped?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "documented customer approval through a concession before the repaired product is shipped"
+        }
+      ]
+    },
+    {
+      "id": "Q145",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "What does the IATF clause on reworked product require before rework is decided?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "a risk analysis such as an FMEA assesses its risks"
+        }
+      ]
+    },
+    {
+      "id": "Q146",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "On what does the IATF internal audit programme base its priorities?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "prioritised on risk, internal and external performance trends and the criticality of processes"
+        }
+      ]
+    },
+    {
+      "id": "Q147",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "How does the ISO 9001 internal audit clause say auditors should be chosen?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "auditors are chosen for objectivity and impartiality"
+        }
+      ]
+    },
+    {
+      "id": "Q148",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "Which field-related inputs does IATF add to the management review?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "potential field failures found by risk analysis, actual field failures and their safety or environmental impact"
+        }
+      ]
+    },
+    {
+      "id": "Q149",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "How must error-proofing devices be checked under IATF 16949?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "error-proofing devices are tested for failure or simulated failure"
+        }
+      ]
+    },
+    {
+      "id": "Q150",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "What should the IATF manufacturing process improvement plan focus on?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "focused on reducing variation and waste"
+        }
+      ]
+    },
+    {
+      "id": "Q151",
+      "kind": "answerable",
+      "minClearance": "low",
+      "category": "near-duplicate",
+      "question": "Under the ISO corrective action clause, what is updated where needed after a nonconformity?",
+      "evidence": [
+        {
+          "doc": "RQ-001",
+          "text": "updates risks where needed"
+        }
+      ]
+    },
+    {
+      "id": "Q152",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "When did Northwind Motors report the leaking HSG-100 housings?",
+      "evidence": [
+        {
+          "doc": "CC-2026-017",
+          "text": "On 28 July 2026 Northwind Motors reported 14 housings HSG-100 leaking"
+        }
+      ]
+    },
+    {
+      "id": "Q153",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "Which lot is the clean point for the housing leak complaint?",
+      "evidence": [
+        {
+          "doc": "CC-2026-017",
+          "text": "The clean-point date is lot 2026-31-A."
+        }
+      ]
+    },
+    {
+      "id": "Q154",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "How much will purchasing recover from the casting supplier?",
+      "evidence": [
+        {
+          "doc": "CC-2026-017",
+          "text": "Purchasing will recover 60,000 euros from the casting supplier"
+        }
+      ]
+    },
+    {
+      "id": "Q155",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "What controlled shipping level did Northwind Motors put us on?",
+      "evidence": [
+        {
+          "doc": "CC-2026-017",
+          "text": "placed Atlas Components on their controlled shipping level 1"
+        }
+      ]
+    },
+    {
+      "id": "Q156",
+      "kind": "restricted",
+      "minClearance": "high",
+      "category": "paraphrase",
+      "question": "What did the leaking-housing problem cost us inside the plant?",
+      "evidence": [
+        {
+          "doc": "CC-2026-017",
+          "text": "The internal cost of sorting, re-testing and premium freight is 21,750 euros."
+        }
+      ]
+    },
+    {
+      "id": "Q157",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "What is the code name of the Northwind Motors e-axle housing programme?",
+      "evidence": [
+        {
+          "doc": "MR-2026-09",
+          "text": "code-named KESTREL"
+        }
+      ]
+    },
+    {
+      "id": "Q158",
+      "kind": "restricted",
+      "minClearance": "high",
+      "category": "paraphrase",
+      "question": "How many jobs will go in the machining area?",
+      "evidence": [
+        {
+          "doc": "MR-2026-09",
+          "text": "Headcount in machining will be reduced by four positions through retirements."
+        }
+      ]
+    },
+    {
+      "id": "Q159",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "How much were the external failure costs from January to August 2026?",
+      "evidence": [
+        {
+          "doc": "MR-2026-09",
+          "text": "External failure costs are 168,000 euros"
+        }
+      ]
+    },
+    {
+      "id": "Q160",
+      "kind": "restricted",
+      "minClearance": "high",
+      "question": "What annual volume did we commit to for HSG-100 castings?",
+      "evidence": [
+        {
+          "doc": "SPA-2026",
+          "text": "Annual volume commitment: 180,000 pieces."
+        }
+      ]
+    },
+    {
+      "id": "Q161",
+      "kind": "restricted",
+      "minClearance": "high",
+      "category": "paraphrase",
+      "question": "How much cheaper are our boring and milling inserts than the old price list?",
+      "evidence": [
+        {
+          "doc": "SPA-2026",
+          "text": "4 percent discount on the 2025 list price"
+        }
+      ]
+    },
+    {
+      "id": "Q162",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "question": "What porosity grade is allowed for incoming HSG-100 castings?",
+      "evidence": [
+        {
+          "doc": "CP-HSG-100",
+          "text": "Grade 2 maximum per customer standard"
+        }
+      ]
+    },
+    {
+      "id": "Q163",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "question": "What is the minimum depth of the M8 thread on HSG-100?",
+      "evidence": [
+        {
+          "doc": "CP-HSG-100",
+          "text": "100 percent present, 16 mm minimum"
+        }
+      ]
+    },
+    {
+      "id": "Q164",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "question": "Which characteristic of HSG-100 is a critical characteristic?",
+      "evidence": [
+        {
+          "doc": "CP-HSG-100",
+          "text": "The leak rate is the only critical characteristic of HSG-100."
+        }
+      ]
+    },
+    {
+      "id": "Q165",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "question": "What opportunity for improvement did the June machining audit raise?",
+      "evidence": [
+        {
+          "doc": "IAR-2026-03",
+          "text": "the SPC chart does not show the time of each measurement"
+        }
+      ]
+    },
+    {
+      "id": "Q166",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "question": "What on-time delivery target do production suppliers have?",
+      "evidence": [
+        {
+          "doc": "PR-PUR-02",
+          "text": "the delivery target is 98 percent"
+        }
+      ]
+    },
+    {
+      "id": "Q167",
+      "kind": "answerable",
+      "minClearance": "medium",
+      "question": "Which suppliers receive a second-party audit at least once a year?",
+      "evidence": [
+        {
+          "doc": "PR-PUR-02",
+          "text": "Suppliers with escalation level 2 or with special characteristics are audited by the supplier quality engineer at least once a year."
+        }
+      ]
+    },
+    {
+      "id": "Q168",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "What does IATF 16949 require for software embedded in our products?",
+      "evidence": []
+    },
+    {
+      "id": "Q169",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "What is the calibration interval for the torque transducer at station 3.4?",
+      "evidence": []
+    },
+    {
+      "id": "Q170",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "What porosity grade is allowed for PB-310 pump body castings?",
+      "evidence": []
+    },
+    {
+      "id": "Q171",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "What PPM target applies to our logistics service providers?",
+      "evidence": []
+    },
+    {
+      "id": "Q172",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "How often do we perform layout inspection for Northwind Motors parts?",
+      "evidence": []
+    },
+    {
+      "id": "Q173",
+      "kind": "unanswerable",
+      "minClearance": "low",
+      "question": "What is the reaction plan when the washing machine breaks down?",
       "evidence": []
     }
   ]

@@ -6,6 +6,16 @@
  * - restricted: the evidence lives in a high-criticality document, so a
  *   low-clearance user must get nothing from it;
  * - unanswerable: nothing in the corpus answers it (used for abstention).
+ *
+ * categories (what makes the question hard; reported separately):
+ * - direct: worded close to the document;
+ * - paraphrase: worded without the document's key terms;
+ * - multi-doc: needs passages from two documents (match: 'all');
+ * - near-duplicate: the answer is one of two look-alike clauses (an ISO 9001
+ *   clause and its IATF 16949 supplement), and the other is a distractor.
+ *
+ * match: 'any' (default) counts a question as found when one evidence passage
+ * is retrieved; 'all' only when every evidence passage is.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -17,6 +27,9 @@ import { CRITICALITY_ORDER, type CorpusDocument } from './corpus';
 
 export const GOLD_PATH = resolve(fileURLToPath(new URL('.', import.meta.url)), '../gold/questions.json');
 
+export const GOLD_CATEGORIES = ['direct', 'paraphrase', 'multi-doc', 'near-duplicate'] as const;
+export type GoldCategory = (typeof GOLD_CATEGORIES)[number];
+
 const evidenceSchema = z.object({ doc: z.string().min(1), text: z.string().min(1) });
 
 const questionSchema = z
@@ -24,11 +37,19 @@ const questionSchema = z
     id: z.string().regex(/^Q\d{3}$/),
     kind: z.enum(['answerable', 'restricted', 'unanswerable']),
     minClearance: z.enum(CRITICALITY_ORDER),
+    category: z.enum(GOLD_CATEGORIES).default('direct'),
+    match: z.enum(['any', 'all']).default('any'),
     question: z.string().min(5),
     evidence: z.array(evidenceSchema),
   })
   .refine((q) => (q.kind === 'unanswerable' ? q.evidence.length === 0 : q.evidence.length > 0), {
     message: 'answerable and restricted questions need evidence; unanswerable questions must have none',
+  })
+  .refine((q) => q.match === 'any' || new Set(q.evidence.map((e) => e.doc)).size >= 2, {
+    message: "match 'all' needs evidence from at least two documents",
+  })
+  .refine((q) => (q.category === 'multi-doc') === (q.match === 'all'), {
+    message: "multi-doc questions, and only they, use match 'all'",
   });
 
 const goldSchema = z.object({

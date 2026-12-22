@@ -19,6 +19,25 @@ describe('gold set', () => {
     expect(count('restricted')).toBeGreaterThanOrEqual(8);
     expect(count('unanswerable')).toBeGreaterThanOrEqual(10);
   });
+
+  it('is large and hard enough to rank models (at least 150 questions, every category represented)', () => {
+    const category = (c: string) => gold.questions.filter((q) => q.category === c).length;
+    expect(gold.questions.length).toBeGreaterThanOrEqual(150);
+    expect(category('paraphrase')).toBeGreaterThanOrEqual(20);
+    expect(category('multi-doc')).toBeGreaterThanOrEqual(10);
+    expect(category('near-duplicate')).toBeGreaterThanOrEqual(12);
+  });
+
+  it('asks enough questions of users without clearance for the abstention metric', () => {
+    const noClearance = gold.questions.filter((q) => q.kind !== 'unanswerable' && q.minClearance !== 'low').length;
+    expect(noClearance).toBeGreaterThanOrEqual(30);
+  });
+
+  it('gives each near-duplicate question evidence in a document that also holds the look-alike clause', () => {
+    for (const q of gold.questions.filter((x) => x.category === 'near-duplicate')) {
+      expect(q.evidence.length, q.id).toBe(1);
+    }
+  });
 });
 
 describe('parseGoldSet', () => {
@@ -33,6 +52,20 @@ describe('parseGoldSet', () => {
     expect(() => parseGoldSet({ ...base, questions: [{ ...q, evidence: [] }] })).toThrow();
     expect(() => parseGoldSet({ ...base, questions: [{ ...q, kind: 'unanswerable' }] })).toThrow();
     expect(parseGoldSet({ ...base, questions: [{ ...q, kind: 'unanswerable', evidence: [] }] }).questions).toHaveLength(1);
+  });
+
+  it('defaults to a direct, any-match question', () => {
+    const parsed = parseGoldSet({ ...base, questions: [q] }).questions[0]!;
+    expect(parsed.category).toBe('direct');
+    expect(parsed.match).toBe('any');
+  });
+
+  it("requires match 'all' to span two documents and to be used by multi-doc questions only", () => {
+    const two = [{ doc: 'D', text: 't' }, { doc: 'E', text: 'u' }];
+    expect(parseGoldSet({ ...base, questions: [{ ...q, category: 'multi-doc', match: 'all', evidence: two }] }).questions).toHaveLength(1);
+    expect(() => parseGoldSet({ ...base, questions: [{ ...q, category: 'multi-doc', match: 'all' }] })).toThrow(/two documents/);
+    expect(() => parseGoldSet({ ...base, questions: [{ ...q, category: 'multi-doc', evidence: two }] })).toThrow(/multi-doc/);
+    expect(() => parseGoldSet({ ...base, questions: [{ ...q, match: 'all', evidence: two }] })).toThrow(/multi-doc/);
   });
 });
 

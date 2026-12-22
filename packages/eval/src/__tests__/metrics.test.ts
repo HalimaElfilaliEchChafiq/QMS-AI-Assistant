@@ -3,11 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { type GoldQuestion } from '../gold';
 import {
   bootstrapMean,
+  evidenceCovered,
   firstRelevantRank,
   hitAtK,
   isRelevantChunk,
   isRelevantDocument,
+  MRR_AT_10,
+  RECALL_AT_5,
   mean,
+  pairedDifference,
   mulberry32,
   ndcgFirstRelevant,
   reciprocalRank,
@@ -18,6 +22,8 @@ const q: GoldQuestion = {
   id: 'Q001',
   kind: 'answerable',
   minClearance: 'low',
+  category: 'direct',
+  match: 'any',
   question: 'How many trials?',
   evidence: [{ doc: 'PR-QA-07', text: 'three appraisers, ten parts' }],
 };
@@ -138,5 +144,79 @@ describe('ndcgFirstRelevant', () => {
       { id: 'b', rank: 3, docRank: 1 },
     ]);
     expect(s.ndcg!.mean).toBeCloseTo(0.75);
+  });
+});
+
+describe("match 'all' (two-document questions)", () => {
+  const both: GoldQuestion = {
+    ...q,
+    id: 'Q200',
+    category: 'multi-doc',
+    match: 'all',
+    evidence: [
+      { doc: 'PR-QA-07', text: 'three appraisers' },
+      { doc: 'PR-QA-08', text: 'calibration interval' },
+    ],
+  };
+  const a = { docId: 'PR-QA-07', content: 'Use three appraisers.' };
+  const b = { docId: 'PR-QA-08', content: 'The calibration interval is one year.' };
+  const other = { docId: 'QM-001', content: 'Unrelated.' };
+
+  it('is found at the rank where the last evidence passage appears', () => {
+    expect(firstRelevantRank(both, [a, other, other, b])).toBe(4);
+    expect(firstRelevantRank(both, [b, a])).toBe(2);
+  });
+
+  it('is not found when one document is missing, even if the other ranks first', () => {
+    expect(firstRelevantRank(both, [a, other, other])).toBeNull();
+    expect(evidenceCovered(both, [a, other])).toBe(false);
+    expect(evidenceCovered(both, [other, b, a])).toBe(true);
+  });
+
+  it('keeps any-match questions at their first relevant rank', () => {
+    expect(firstRelevantRank({ ...both, category: 'direct', match: 'any' }, [other, b, a])).toBe(2);
+  });
+
+  it('applies the document-level judge per evidence document', () => {
+    const docOnly = [{ docId: 'PR-QA-08', content: 'x' }, other, { docId: 'PR-QA-07', content: 'y' }];
+    expect(firstRelevantRank(both, docOnly, isRelevantDocument)).toBe(3);
+  });
+});
+
+describe('pairedDifference', () => {
+  const run = (ranks: Array<number | null>) => ranks.map((rank, i) => ({ id: `Q${i}`, rank, docRank: rank }));
+
+  it('is zero and not significant for identical runs', () => {
+    const a = run([1, 2, null, 1]);
+    const d = pairedDifference(a, a, MRR_AT_10);
+    expect(d.mean).toBe(0);
+    expect(d.ties).toBe(4);
+    expect(d.significant).toBe(false);
+  });
+
+  it('counts wins and losses per question and aligns by id, not by position', () => {
+    const a = run([1, 1, 3]);
+    const b = [...run([2, 1, 1])].reverse();
+    const d = pairedDifference(a, b, MRR_AT_10);
+    expect(d).toMatchObject({ questions: 3, better: 1, worse: 1, ties: 1 });
+    expect(d.mean).toBeCloseTo((0.5 + 0 - 2 / 3) / 3, 10);
+  });
+
+  it('calls a one-question edge in a large set not significant', () => {
+    const a = run(Array.from({ length: 80 }, () => 1));
+    const b = run([null, ...Array.from({ length: 79 }, () => 1)]);
+    const d = pairedDifference(a, b, RECALL_AT_5);
+    expect(d.better).toBe(1);
+    expect(d.significant).toBe(false);
+  });
+
+  it('calls a consistent edge significant', () => {
+    const a = run(Array.from({ length: 60 }, () => 1));
+    const b = run(Array.from({ length: 60 }, (_, i) => (i % 3 === 0 ? null : 1)));
+    expect(pairedDifference(a, b, RECALL_AT_5).significant).toBe(true);
+  });
+
+  it('ignores questions only one run scored', () => {
+    expect(pairedDifference(run([1, 1]), run([1]), RECALL_AT_5).questions).toBe(1);
   });
 });
