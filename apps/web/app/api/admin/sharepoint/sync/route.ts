@@ -27,6 +27,8 @@ import {
   downloadFile,
   getFilePermissions,
   listDriveItems,
+  sharePointItemId,
+  sharePointStoragePath,
   loadSharePointConfig,
 } from '@kit/ingestion/sharepoint-connector';
 import { type CriticalityMapConfig, loadCriticalityMap, mapPermissionsToCriticality } from '@kit/ingestion/sharepoint-permissions';
@@ -100,8 +102,12 @@ export async function POST() {
       .select('id, title, file_path, updated_at')
       .eq('source', 'sharepoint');
 
-    const existingByTitle = new Map(
-      (existingDocs || []).map((d) => [d.title, d]),
+    // Keyed by the Graph item id stored in file_path, which survives renames.
+    const existingByItemId = new Map(
+      (existingDocs || []).flatMap((d) => {
+        const itemId = sharePointItemId(d.file_path);
+        return itemId ? [[itemId, d] as const] : [];
+      }),
     );
 
     // 3. Sync each file
@@ -123,8 +129,8 @@ export async function POST() {
           continue;
         }
 
-        // Check if already synced and up-to-date
-        const existing = existingByTitle.get(item.name);
+        // Skip files that have not changed since the last sync
+        const existing = existingByItemId.get(item.id);
         if (existing) {
           const existingDate = existing.updated_at
             ? new Date(existing.updated_at).getTime()
@@ -135,31 +141,13 @@ export async function POST() {
             result.skippedFiles++;
             continue;
           }
-
-          // File was updated — delete old chunks and re-ingest
-          await adminClient
-            .from('document_chunks')
-            .delete()
-            .eq('document_id', existing.id);
-
-          await adminClient
-            .from('documents')
-            .delete()
-            .eq('id', existing.id);
-
-          result.updatedFiles++;
-        } else {
-          result.newFiles++;
         }
 
-        // 3a. Download file
+        // 3a-3c. Download, read permissions and extract text before touching
+        // the stored version: a failure here leaves the previous version in place.
         const fileBuffer = await downloadFile(config, item.id);
-
-        // 3b. Get permissions and map to criticality
         const permissions = await getFilePermissions(config, item.id);
         const criticality = mapPermissionsToCriticality(permissions, criticalityMap);
-
-        // 3c. Extract text
         const extracted = await extractTextFromBuffer(fileBuffer, item.name);
 
         if (!extracted.text || extracted.text.trim().length === 0) {
@@ -170,11 +158,26 @@ export async function POST() {
           continue;
         }
 
+        if (existing) {
+          // Replace the previous version (its chunks cascade with the row).
+          const { error: deleteError } = await adminClient
+            .from('documents')
+            .delete()
+            .eq('id', existing.id);
+          if (deleteError) {
+            result.errors.push({ fileName: item.name, error: `Could not replace the previous version: ${deleteError.message}` });
+            continue;
+          }
+          result.updatedFiles++;
+        } else {
+          result.newFiles++;
+        }
+
         // 3d. Detect language
         const language = detectLanguage(extracted.text);
 
         // 3e. Insert document row
-        const storagePath = `sharepoint/${item.id}_${item.name}`;
+        const storagePath = sharePointStoragePath(item);
         const { data: docRow, error: docError } = await adminClient
           .from('documents')
           .insert({

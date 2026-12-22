@@ -107,13 +107,23 @@ export function isSharePointConfigured(): boolean {
 // OAuth2 Token
 // ---------------------------------------------------------------------------
 
-let cachedToken: { accessToken: string; expiresAt: number } | null = null;
+/** A cached token is reused only while it has more than this left. */
+const TOKEN_REFRESH_MARGIN_MS = 5 * 60 * 1000;
+
+/** Tokens per tenant and client, so that changing the credentials never reuses another app's token. */
+const tokenCache = new Map<string, { accessToken: string; expiresAt: number }>();
+
+/** Forgets every cached token (tests, credential changes). */
+export function clearTokenCache(): void {
+  tokenCache.clear();
+}
 
 export async function getAccessToken(
   config: SharePointConfig,
 ): Promise<string> {
-  // Return cached token if still valid (with 5 min buffer)
-  if (cachedToken && cachedToken.expiresAt > Date.now() + 5 * 60 * 1000) {
+  const cacheKey = `${config.tenantId}/${config.clientId}`;
+  const cachedToken = tokenCache.get(cacheKey);
+  if (cachedToken && cachedToken.expiresAt > Date.now() + TOKEN_REFRESH_MARGIN_MS) {
     return cachedToken.accessToken;
   }
 
@@ -144,12 +154,12 @@ export async function getAccessToken(
     expires_in: number;
   };
 
-  cachedToken = {
+  tokenCache.set(cacheKey, {
     accessToken: data.access_token,
     expiresAt: Date.now() + data.expires_in * 1000,
-  };
+  });
 
-  return cachedToken.accessToken;
+  return data.access_token;
 }
 
 // ---------------------------------------------------------------------------
@@ -158,44 +168,49 @@ export async function getAccessToken(
 
 const GRAPH_BASE = 'https://graph.microsoft.com/v1.0';
 
+const ITEM_FIELDS = 'id,name,webUrl,size,lastModifiedDateTime,createdDateTime,file,folder,eTag,parentReference';
+const PAGE_SIZE = 200;
+
 /**
- * List all files in the SharePoint document library drive.
- * Recursively fetches children of the root folder.
+ * List every file in the document library, walking folders breadth-first
+ * and following Graph paging links.
  */
 export async function listDriveItems(
   config: SharePointConfig,
 ): Promise<SharePointDriveItem[]> {
   const token = await getAccessToken(config);
   const items: SharePointDriveItem[] = [];
+  const drive = `${GRAPH_BASE}/sites/${config.siteId}/drives/${config.driveId}`;
+  const folders: Array<{ id: string | null; path: string }> = [{ id: null, path: '' }];
 
-  let url: string | null =
-    `${GRAPH_BASE}/sites/${config.siteId}/drives/${config.driveId}/root/children?$top=200&$select=id,name,webUrl,size,lastModifiedDateTime,createdDateTime,file,folder,eTag,parentReference`;
+  for (let folder = folders.shift(); folder; folder = folders.shift()) {
+    const children = folder.id === null ? `${drive}/root/children` : `${drive}/items/${encodeURIComponent(folder.id)}/children`;
+    let url: string | null = `${children}?$top=${PAGE_SIZE}&$select=${ITEM_FIELDS}`;
 
-  while (url) {
-    const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    while (url) {
+      const response = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-    if (!response.ok) {
-      const body = await response.text();
-      throw new Error(
-        `SharePoint listDriveItems failed (${response.status}): ${body}`,
-      );
-    }
-
-    const data = (await response.json()) as {
-      value: SharePointDriveItem[];
-      '@odata.nextLink'?: string;
-    };
-
-    // Only add files (not folders) to the list
-    for (const item of data.value) {
-      if (item.file) {
-        items.push(item);
+      if (!response.ok) {
+        const body = await response.text();
+        throw new Error(
+          `SharePoint listDriveItems failed (${response.status}): ${body}`,
+        );
       }
-    }
 
-    url = data['@odata.nextLink'] || null;
+      const data = (await response.json()) as {
+        value: SharePointDriveItem[];
+        '@odata.nextLink'?: string;
+      };
+
+      for (const item of data.value) {
+        if (item.file) items.push({ ...item, parentPath: folder.path });
+        else if (item.folder) folders.push({ id: item.id, path: `${folder.path}/${item.name}` });
+      }
+
+      url = data['@odata.nextLink'] ?? null;
+    }
   }
 
   return items;
@@ -211,7 +226,7 @@ export async function downloadFile(
   const token = await getAccessToken(config);
 
   const response = await fetch(
-    `${GRAPH_BASE}/sites/${config.siteId}/drives/${config.driveId}/items/${itemId}/content`,
+    `${GRAPH_BASE}/sites/${config.siteId}/drives/${config.driveId}/items/${encodeURIComponent(itemId)}/content`,
     {
       headers: { Authorization: `Bearer ${token}` },
       redirect: 'follow',
@@ -230,7 +245,9 @@ export async function downloadFile(
 }
 
 /**
- * Get permissions for a specific drive item.
+ * Get permissions for a specific drive item. Throws when they cannot be
+ * read: criticality is derived from them, and guessing would publish a
+ * restricted file to everyone.
  */
 export async function getFilePermissions(
   config: SharePointConfig,
@@ -239,18 +256,16 @@ export async function getFilePermissions(
   const token = await getAccessToken(config);
 
   const response = await fetch(
-    `${GRAPH_BASE}/sites/${config.siteId}/drives/${config.driveId}/items/${itemId}/permissions`,
+    `${GRAPH_BASE}/sites/${config.siteId}/drives/${config.driveId}/items/${encodeURIComponent(itemId)}/permissions`,
     {
       headers: { Authorization: `Bearer ${token}` },
     },
   );
 
   if (!response.ok) {
-    // Permissions may not be accessible for all items
-    console.warn(
-      `[SharePoint] Could not fetch permissions for item ${itemId}`,
+    throw new Error(
+      `SharePoint permissions for item ${itemId} could not be read (${response.status}); the file was not imported.`,
     );
-    return [];
   }
 
   const data = (await response.json()) as {
@@ -297,4 +312,23 @@ export async function testConnection(
       err instanceof Error ? err.message : 'Unknown error';
     return { success: false, message };
   }
+}
+
+// ---------------------------------------------------------------------------
+// Storage paths: the Graph item id is the stable identity of a synced file.
+// ---------------------------------------------------------------------------
+
+const STORAGE_PREFIX = 'sharepoint/';
+
+/** Storage path of a synced file: sharepoint/<item id>_<file name>. */
+export function sharePointStoragePath(item: Pick<SharePointDriveItem, 'id' | 'name'>): string {
+  return `${STORAGE_PREFIX}${item.id}_${item.name}`;
+}
+
+/** Graph item id recorded in a storage path, or null for any other path. */
+export function sharePointItemId(filePath: string | null): string | null {
+  if (!filePath?.startsWith(STORAGE_PREFIX)) return null;
+  const rest = filePath.slice(STORAGE_PREFIX.length);
+  const separator = rest.indexOf('_');
+  return separator > 0 ? rest.slice(0, separator) : null;
 }

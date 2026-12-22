@@ -42,8 +42,8 @@ describe('mapPermissionsToCriticality', () => {
     expect(mapPermissionsToCriticality([perm('Contribute')], DEFAULT_CRITICALITY_MAP)).toBe('medium');
   });
 
-  it('defaults to low with no permissions or no known role', () => {
-    expect(mapPermissionsToCriticality([], DEFAULT_CRITICALITY_MAP)).toBe('low');
+  it('fails closed with no permissions and defaults to low for unknown roles', () => {
+    expect(mapPermissionsToCriticality([], DEFAULT_CRITICALITY_MAP)).toBe('high');
     expect(mapPermissionsToCriticality([perm('guest')], DEFAULT_CRITICALITY_MAP)).toBe('low');
   });
 

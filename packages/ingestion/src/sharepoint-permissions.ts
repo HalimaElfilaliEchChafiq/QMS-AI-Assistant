@@ -93,7 +93,8 @@ export function loadCriticalityMap(env: Record<string, string | undefined> = pro
  * Strategy:
  *   - Extract all role names from all permission entries
  *   - Find the HIGHEST matching criticality (high > medium > low)
- *   - If no match is found, default to 'low'
+ *   - If there are no permissions at all, use 'high' (fail closed)
+ *   - If no role matches the map, default to 'low'
  *
  * This follows the principle that if a document has high-level
  * permissions (owner/admin), it's likely more sensitive.
@@ -112,7 +113,7 @@ export function mapPermissionsToCriticality(
   }
 
   if (allRoles.length === 0) {
-    return 'low'; // Default when no permissions are accessible
+    return 'high'; // No readable permissions: fail closed, most restrictive level
   }
 
   // Check from highest to lowest
