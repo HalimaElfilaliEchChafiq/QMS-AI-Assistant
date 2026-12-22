@@ -6,7 +6,7 @@ Gold set: `packages/eval/gold/questions.json` over the fictional Atlas Component
 A retrieved chunk is relevant when it comes from an evidence document and contains the evidence passage.
 Recall@k is the share of questions with a relevant chunk in the top k; brackets are 95 % percentile-bootstrap intervals (2,000 resamples, fixed seed).
 nDCG@10 counts the first relevant chunk as the answer (gain 1 / log2(rank + 1)); with several relevant chunks per question it is a lower bound of graded nDCG.
-Modes: `rerank` is hybrid followed by a cross-encoder over the top 30 candidates; `hybrid` is the application path without a reranker (dense + lexical, weighted RRF); `dense` is pgvector cosine only; `bm25` is Okapi BM25 (migration 20261221000400); `tsrank` is the original ts_rank_cd ranking with AND semantics.
+Modes: `rerank` is hybrid followed by a cross-encoder over the top 30 candidates; `hybrid` is the application path without a reranker (dense + lexical, weighted RRF); `dense` is pgvector cosine only; `bm25` is Okapi BM25 (migration 20261221000400); `tsrank` is the original ts_rank_cd ranking with AND semantics; `legacy` replays the original hybrid search (dense above 0.3 similarity + ts_rank_cd, RRF weights 0.6 / 0.4, legacy-hybrid.ts), the baseline.
 Leakage: every gold question is also asked by a low-clearance user; a leaked query returned at least one medium- or high-criticality chunk.
 
 Limitations: the corpus is small (21 documents; 52 paragraph chunks or 169 clause chunks), so the top 10 covers a large share of it and recall@1 and MRR discriminate better than recall@10; the questions were written by the author of the corpus, which favours lexical overlap and therefore BM25.
@@ -15,9 +15,6 @@ Limitations: the corpus is small (21 documents; 52 paragraph chunks or 169 claus
 
 | Run | Mode | Questions | Recall@1 | Recall@3 | Recall@5 | Recall@10 | MRR@10 | nDCG@10 | Doc recall@5 | p50 / p95 ms | Leaked queries |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| baseline | hybrid | 83 | 0.699 [0.60, 0.80] | 0.916 [0.86, 0.98] | 0.952 [0.90, 0.99] | 0.988 [0.96, 1.00] | 0.817 [0.75, 0.88] | 0.859 [0.81, 0.91] | 0.988 [0.96, 1.00] | 77 / 115 | 0 / 97 |
-| baseline | dense | 83 | 0.639 [0.53, 0.73] | 0.904 [0.83, 0.96] | 0.940 [0.88, 0.99] | 0.976 [0.94, 1.00] | 0.776 [0.71, 0.84] | 0.826 [0.77, 0.88] | 0.976 [0.94, 1.00] | 61 / 79 | 0 / 97 |
-| baseline | tsrank | 83 | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 15 / 20 | 0 / 97 |
 | bm25 | hybrid | 83 | 0.783 [0.69, 0.87] | 0.928 [0.87, 0.98] | 0.976 [0.94, 1.00] | 0.988 [0.96, 1.00] | 0.864 [0.80, 0.92] | 0.895 [0.85, 0.94] | 0.976 [0.94, 1.00] | 85 / 115 | 0 / 97 |
 | bm25 | dense | 83 | 0.639 [0.53, 0.73] | 0.904 [0.83, 0.96] | 0.940 [0.88, 0.99] | 0.976 [0.94, 1.00] | 0.776 [0.71, 0.84] | 0.826 [0.77, 0.88] | 0.976 [0.94, 1.00] | 60 / 76 | 0 / 97 |
 | bm25 | bm25 | 83 | 0.819 [0.73, 0.89] | 0.940 [0.89, 0.99] | 0.988 [0.96, 1.00] | 1.000 [1.00, 1.00] | 0.888 [0.83, 0.94] | 0.916 [0.88, 0.95] | 1.000 [1.00, 1.00] | 16 / 32 | 0 / 97 |
@@ -50,32 +47,24 @@ Limitations: the corpus is small (21 documents; 52 paragraph chunks or 169 claus
 | bge-m3 | dense | 83 | 0.904 [0.84, 0.96] | 0.988 [0.96, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 0.947 [0.91, 0.98] | 0.960 [0.93, 0.98] | 1.000 [1.00, 1.00] | 74 / 106 | 0 / 97 |
 | bge-m3 | bm25 | 83 | 0.831 [0.73, 0.90] | 0.916 [0.84, 0.98] | 0.952 [0.90, 0.99] | 0.976 [0.94, 1.00] | 0.882 [0.82, 0.93] | 0.905 [0.85, 0.95] | 0.976 [0.94, 1.00] | 16 / 25 | 0 / 97 |
 | bge-m3 | tsrank | 83 | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 0.289 [0.19, 0.39] | 16 / 20 | 0 / 97 |
-| ci-subset (ci) | hybrid | 21 | 0.905 [0.76, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 0.944 [0.86, 1.00] | 0.959 [0.89, 1.00] | 1.000 [1.00, 1.00] | 87 / 116 | 0 / 35 |
-| ci-subset (ci) | dense | 21 | 0.905 [0.76, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] | 0.952 [0.88, 1.00] | 0.965 [0.91, 1.00] | 1.000 [1.00, 1.00] | 62 / 84 | 0 / 35 |
-| ci-subset (ci) | bm25 | 21 | 0.810 [0.62, 0.95] | 0.905 [0.76, 1.00] | 0.952 [0.86, 1.00] | 1.000 [1.00, 1.00] | 0.875 [0.75, 0.98] | 0.905 [0.81, 0.98] | 1.000 [1.00, 1.00] | 15 / 22 | 0 / 35 |
-| ci-subset (ci) | tsrank | 21 | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 0.190 [0.05, 0.38] | 16 / 28 | 0 / 35 |
+| baseline | hybrid | 153 | 0.641 [0.57, 0.71] | 0.850 [0.79, 0.90] | 0.935 [0.89, 0.97] | 0.974 [0.95, 0.99] | 0.763 [0.71, 0.81] | 0.815 [0.77, 0.86] | 0.967 [0.93, 0.99] | 89 / 112 | 0 / 173 |
+| baseline | dense | 153 | 0.542 [0.46, 0.62] | 0.817 [0.76, 0.88] | 0.876 [0.82, 0.93] | 0.935 [0.90, 0.97] | 0.684 [0.63, 0.74] | 0.746 [0.70, 0.79] | 0.961 [0.93, 0.99] | 61 / 79 | 0 / 173 |
+| baseline | bm25 | 153 | 0.667 [0.59, 0.74] | 0.869 [0.81, 0.92] | 0.915 [0.87, 0.95] | 0.961 [0.93, 0.99] | 0.774 [0.72, 0.82] | 0.819 [0.77, 0.86] | 0.974 [0.95, 0.99] | 15 / 24 | 0 / 173 |
+| baseline | tsrank | 153 | 0.203 [0.14, 0.27] | 0.203 [0.14, 0.27] | 0.203 [0.14, 0.27] | 0.203 [0.14, 0.27] | 0.203 [0.14, 0.27] | 0.203 [0.14, 0.27] | 0.209 [0.14, 0.27] | 15 / 19 | 0 / 173 |
+| baseline | legacy | 153 | 0.582 [0.50, 0.66] | 0.824 [0.76, 0.88] | 0.882 [0.83, 0.93] | 0.941 [0.90, 0.97] | 0.711 [0.65, 0.77] | 0.767 [0.72, 0.81] | 0.967 [0.93, 0.99] | 61 / 99 | 0 / 173 |
+| final | rerank | 153 | 0.843 [0.78, 0.90] | 0.948 [0.91, 0.98] | 0.987 [0.97, 1.00] | 0.993 [0.98, 1.00] | 0.904 [0.87, 0.94] | 0.927 [0.90, 0.95] | 0.987 [0.97, 1.00] | 290 / 432 | 0 / 173 |
+| final | hybrid | 153 | 0.771 [0.71, 0.84] | 0.895 [0.85, 0.94] | 0.941 [0.90, 0.97] | 0.980 [0.95, 1.00] | 0.843 [0.80, 0.89] | 0.876 [0.84, 0.91] | 0.967 [0.93, 0.99] | 109 / 158 | 0 / 173 |
+| final | dense | 153 | 0.778 [0.71, 0.84] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.868 [0.83, 0.91] | 0.898 [0.87, 0.93] | 0.993 [0.98, 1.00] | 78 / 108 | 0 / 173 |
+| final | bm25 | 153 | 0.699 [0.63, 0.77] | 0.824 [0.76, 0.88] | 0.869 [0.82, 0.92] | 0.902 [0.86, 0.95] | 0.770 [0.71, 0.82] | 0.802 [0.75, 0.85] | 0.941 [0.90, 0.97] | 15 / 24 | 0 / 173 |
+| final | tsrank | 153 | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 15 / 19 | 0 / 173 |
+| final | legacy | 153 | 0.810 [0.75, 0.87] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.886 [0.85, 0.92] | 0.911 [0.88, 0.94] | 0.993 [0.98, 1.00] | 77 / 101 | 0 / 173 |
+| ci-subset (ci) | hybrid | 38 | 0.737 [0.58, 0.87] | 0.921 [0.82, 1.00] | 0.947 [0.87, 1.00] | 1.000 [1.00, 1.00] | 0.838 [0.74, 0.92] | 0.878 [0.81, 0.94] | 1.000 [1.00, 1.00] | 108 / 158 | 0 / 58 |
+| ci-subset (ci) | dense | 38 | 0.711 [0.55, 0.84] | 0.947 [0.87, 1.00] | 0.974 [0.92, 1.00] | 0.974 [0.92, 1.00] | 0.836 [0.74, 0.91] | 0.871 [0.79, 0.94] | 1.000 [1.00, 1.00] | 78 / 107 | 0 / 58 |
+| ci-subset (ci) | bm25 | 38 | 0.711 [0.55, 0.84] | 0.868 [0.76, 0.97] | 0.921 [0.82, 1.00] | 0.947 [0.87, 1.00] | 0.797 [0.69, 0.90] | 0.834 [0.74, 0.92] | 1.000 [1.00, 1.00] | 15 / 22 | 0 / 58 |
+| ci-subset (ci) | tsrank | 38 | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 17 / 31 | 0 / 58 |
+| ci-subset (ci) | legacy | 38 | 0.737 [0.58, 0.87] | 0.947 [0.87, 1.00] | 0.974 [0.92, 1.00] | 0.974 [0.92, 1.00] | 0.849 [0.75, 0.92] | 0.881 [0.80, 0.94] | 1.000 [1.00, 1.00] | 101 / 143 | 0 / 58 |
 
 ## Runs
-
-### baseline
-
-Measured before migration 20261221000400: the hybrid lexical branch was ts_rank_cd. The mode key "tsrank" was named "lexical" when this file was written.
-
-- Command: `pnpm --filter @kit/eval eval:retrieval --label baseline`
-- Commit: `659c371` (with uncommitted changes, diff not recorded); date 2026-12-21T18:15:09.699Z
-- Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
-- Subset: full; chunker `paragraph`; embedding model `ollama/nomic-embed-text`
-- Corpus: 21 documents, 52 chunks, ingested in 2.9 s
-- Questions scored: 83; unanswerable: 14; evidence split across chunks (unreachable): none
-
-| Mode | Subset | Recall@5 | MRR@10 |
-|---|---|---|---|
-| hybrid | answerable (73) | 0.945 [0.89, 0.99] | 0.813 [0.75, 0.88] |
-| hybrid | restricted (10) | 1.000 [1.00, 1.00] | 0.845 [0.61, 1.00] |
-| dense | answerable (73) | 0.932 [0.88, 0.99] | 0.766 [0.69, 0.84] |
-| dense | restricted (10) | 1.000 [1.00, 1.00] | 0.845 [0.61, 1.00] |
-| tsrank | answerable (73) | 0.274 [0.18, 0.38] | 0.274 [0.18, 0.38] |
-| tsrank | restricted (10) | 0.400 [0.10, 0.70] | 0.400 [0.10, 0.70] |
 
 ### bm25
 
@@ -239,23 +228,123 @@ Clause chunker, BGE-M3 embedder (ollama/bge-m3, 1,024-d), cross-encoder BAAI/bge
 | tsrank | answerable (73) | 0.260 [0.16, 0.37] | 0.260 [0.16, 0.37] |
 | tsrank | restricted (10) | 0.500 [0.20, 0.80] | 0.500 [0.20, 0.80] |
 
-### ci-subset
+### baseline
 
-- Command: `pnpm --filter @kit/eval eval:retrieval --label ci-subset --subset ci --chunker clause --gate`
-- Commit: `5836936`; date 2026-12-22T05:47:37.089Z
-- Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
-- Subset: ci; chunker `clause`; embedding model `ollama/bge-m3`
-- Corpus: 21 documents, 169 chunks, ingested in 5.9 s
-- Questions scored: 21; unanswerable: 14; evidence split across chunks (unreachable): none
+Original pipeline: paragraph chunker, unprefixed nomic-embed-text; the legacy mode is the original hybrid search.
+
+- Command: `pnpm --filter @kit/eval eval:retrieval --label baseline --chunker paragraph --embedding-model ollama/nomic-embed-text --note Original pipeline: paragraph chunker, unprefixed nomic-embed-text; the legacy mode is the original hybrid search.`
+- Commit: `bdd20e3`; date 2026-12-22T11:16:48.209Z
+- Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
+- Subset: full; chunker `paragraph`; embedding model `ollama/nomic-embed-text`
+- Corpus: 22 documents, 63 chunks, ingested in 11.4 s
+- Questions scored: 153; unanswerable: 20; evidence split across chunks (unreachable): none
 
 | Mode | Subset | Recall@5 | MRR@10 |
 |---|---|---|---|
-| hybrid | answerable (19) | 1.000 [1.00, 1.00] | 0.939 [0.84, 1.00] |
-| hybrid | restricted (2) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
-| dense | answerable (19) | 1.000 [1.00, 1.00] | 0.947 [0.87, 1.00] |
-| dense | restricted (2) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
-| bm25 | answerable (19) | 0.947 [0.84, 1.00] | 0.862 [0.72, 0.97] |
-| bm25 | restricted (2) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
-| tsrank | answerable (19) | 0.211 [0.05, 0.42] | 0.211 [0.05, 0.42] |
-| tsrank | restricted (2) | 0.000 [0.00, 0.00] | 0.000 [0.00, 0.00] |
+| hybrid | answerable (132) | 0.932 [0.89, 0.97] | 0.757 [0.70, 0.81] |
+| hybrid | restricted (21) | 0.952 [0.86, 1.00] | 0.804 [0.65, 0.93] |
+| hybrid | paraphrase (27) | 0.889 [0.74, 1.00] | 0.682 [0.53, 0.83] |
+| hybrid | multi-doc (12) | 0.750 [0.50, 1.00] | 0.343 [0.24, 0.44] |
+| hybrid | near-duplicate (18) | 0.889 [0.72, 1.00] | 0.631 [0.49, 0.77] |
+| dense | answerable (132) | 0.864 [0.80, 0.92] | 0.667 [0.60, 0.73] |
+| dense | restricted (21) | 0.952 [0.86, 1.00] | 0.796 [0.64, 0.93] |
+| dense | paraphrase (27) | 0.778 [0.59, 0.93] | 0.636 [0.49, 0.78] |
+| dense | multi-doc (12) | 0.750 [0.50, 1.00] | 0.314 [0.21, 0.41] |
+| dense | near-duplicate (18) | 0.778 [0.56, 0.94] | 0.514 [0.33, 0.70] |
+| bm25 | answerable (132) | 0.917 [0.86, 0.96] | 0.767 [0.71, 0.82] |
+| bm25 | restricted (21) | 0.905 [0.76, 1.00] | 0.812 [0.66, 0.93] |
+| bm25 | paraphrase (27) | 0.741 [0.56, 0.89] | 0.522 [0.37, 0.66] |
+| bm25 | multi-doc (12) | 0.583 [0.33, 0.83] | 0.280 [0.17, 0.38] |
+| bm25 | near-duplicate (18) | 1.000 [1.00, 1.00] | 0.944 [0.86, 1.00] |
+| tsrank | answerable (132) | 0.174 [0.11, 0.23] | 0.174 [0.11, 0.23] |
+| tsrank | restricted (21) | 0.381 [0.19, 0.62] | 0.381 [0.19, 0.62] |
+| tsrank | paraphrase (27) | 0.000 [0.00, 0.00] | 0.000 [0.00, 0.00] |
+| tsrank | multi-doc (12) | 0.000 [0.00, 0.00] | 0.000 [0.00, 0.00] |
+| tsrank | near-duplicate (18) | 0.056 [0.00, 0.17] | 0.056 [0.00, 0.17] |
+| legacy | answerable (132) | 0.871 [0.81, 0.92] | 0.692 [0.63, 0.75] |
+| legacy | restricted (21) | 0.952 [0.86, 1.00] | 0.828 [0.68, 0.94] |
+| legacy | paraphrase (27) | 0.778 [0.59, 0.93] | 0.636 [0.49, 0.78] |
+| legacy | multi-doc (12) | 0.750 [0.50, 1.00] | 0.314 [0.21, 0.41] |
+| legacy | near-duplicate (18) | 0.778 [0.56, 0.94] | 0.514 [0.33, 0.70] |
+
+### final
+
+Final pipeline: clause chunker, BGE-M3, BM25 hybrid, bge-reranker-v2-m3 over the top 30.
+
+- Command: `pnpm --filter @kit/eval eval:retrieval --label final --chunker clause --reranker http://127.0.0.1:8090 --note Final pipeline: clause chunker, BGE-M3, BM25 hybrid, bge-reranker-v2-m3 over the top 30.`
+- Commit: `c4704ac`; date 2026-12-22T11:25:23.987Z
+- Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
+- Subset: full; chunker `clause`; embedding model `ollama/bge-m3`; reranker `BAAI/bge-reranker-v2-m3`
+- Corpus: 22 documents, 199 chunks, ingested in 39.2 s
+- Questions scored: 153; unanswerable: 20; evidence split across chunks (unreachable): none
+
+| Mode | Subset | Recall@5 | MRR@10 |
+|---|---|---|---|
+| rerank | answerable (132) | 0.985 [0.96, 1.00] | 0.893 [0.85, 0.93] |
+| rerank | restricted (21) | 1.000 [1.00, 1.00] | 0.976 [0.93, 1.00] |
+| rerank | paraphrase (27) | 0.963 [0.89, 1.00] | 0.843 [0.72, 0.94] |
+| rerank | multi-doc (12) | 0.917 [0.75, 1.00] | 0.417 [0.35, 0.48] |
+| rerank | near-duplicate (18) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
+| hybrid | answerable (132) | 0.939 [0.89, 0.98] | 0.844 [0.79, 0.89] |
+| hybrid | restricted (21) | 0.952 [0.86, 1.00] | 0.837 [0.69, 0.95] |
+| hybrid | paraphrase (27) | 0.815 [0.67, 0.93] | 0.644 [0.49, 0.79] |
+| hybrid | multi-doc (12) | 0.750 [0.50, 1.00] | 0.340 [0.22, 0.45] |
+| hybrid | near-duplicate (18) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
+| dense | answerable (132) | 0.970 [0.94, 0.99] | 0.873 [0.83, 0.92] |
+| dense | restricted (21) | 1.000 [1.00, 1.00] | 0.837 [0.72, 0.94] |
+| dense | paraphrase (27) | 1.000 [1.00, 1.00] | 0.793 [0.69, 0.90] |
+| dense | multi-doc (12) | 0.750 [0.50, 1.00] | 0.361 [0.25, 0.46] |
+| dense | near-duplicate (18) | 1.000 [1.00, 1.00] | 0.972 [0.92, 1.00] |
+| bm25 | answerable (132) | 0.856 [0.80, 0.92] | 0.765 [0.70, 0.83] |
+| bm25 | restricted (21) | 0.952 [0.86, 1.00] | 0.798 [0.65, 0.93] |
+| bm25 | paraphrase (27) | 0.630 [0.44, 0.81] | 0.472 [0.31, 0.64] |
+| bm25 | multi-doc (12) | 0.583 [0.33, 0.83] | 0.248 [0.14, 0.36] |
+| bm25 | near-duplicate (18) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
+| tsrank | answerable (132) | 0.205 [0.14, 0.27] | 0.205 [0.14, 0.27] |
+| tsrank | restricted (21) | 0.429 [0.24, 0.67] | 0.429 [0.24, 0.67] |
+| tsrank | paraphrase (27) | 0.000 [0.00, 0.00] | 0.000 [0.00, 0.00] |
+| tsrank | multi-doc (12) | 0.000 [0.00, 0.00] | 0.000 [0.00, 0.00] |
+| tsrank | near-duplicate (18) | 0.278 [0.11, 0.50] | 0.278 [0.11, 0.50] |
+| legacy | answerable (132) | 0.970 [0.94, 0.99] | 0.884 [0.84, 0.93] |
+| legacy | restricted (21) | 1.000 [1.00, 1.00] | 0.893 [0.79, 0.98] |
+| legacy | paraphrase (27) | 1.000 [1.00, 1.00] | 0.793 [0.69, 0.90] |
+| legacy | multi-doc (12) | 0.750 [0.50, 1.00] | 0.361 [0.25, 0.46] |
+| legacy | near-duplicate (18) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
+
+### ci-subset
+
+- Command: `pnpm --filter @kit/eval eval:retrieval --label ci-subset --subset ci --chunker clause --gate`
+- Commit: `4b54e8d`; date 2026-12-22T11:29:40.251Z
+- Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
+- Subset: ci; chunker `clause`; embedding model `ollama/bge-m3`
+- Corpus: 22 documents, 199 chunks, ingested in 29.7 s
+- Questions scored: 38; unanswerable: 20; evidence split across chunks (unreachable): none
+
+| Mode | Subset | Recall@5 | MRR@10 |
+|---|---|---|---|
+| hybrid | answerable (32) | 0.938 [0.84, 1.00] | 0.823 [0.71, 0.92] |
+| hybrid | restricted (6) | 1.000 [1.00, 1.00] | 0.917 [0.75, 1.00] |
+| hybrid | paraphrase (7) | 0.857 [0.57, 1.00] | 0.625 [0.38, 0.88] |
+| hybrid | multi-doc (3) | 1.000 [1.00, 1.00] | 0.500 [0.50, 0.50] |
+| hybrid | near-duplicate (4) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
+| dense | answerable (32) | 0.969 [0.91, 1.00] | 0.836 [0.73, 0.92] |
+| dense | restricted (6) | 1.000 [1.00, 1.00] | 0.833 [0.67, 1.00] |
+| dense | paraphrase (7) | 1.000 [1.00, 1.00] | 0.679 [0.46, 0.89] |
+| dense | multi-doc (3) | 1.000 [1.00, 1.00] | 0.500 [0.50, 0.50] |
+| dense | near-duplicate (4) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
+| bm25 | answerable (32) | 0.906 [0.78, 1.00] | 0.780 [0.66, 0.90] |
+| bm25 | restricted (6) | 1.000 [1.00, 1.00] | 0.889 [0.67, 1.00] |
+| bm25 | paraphrase (7) | 0.714 [0.43, 1.00] | 0.548 [0.24, 0.86] |
+| bm25 | multi-doc (3) | 1.000 [1.00, 1.00] | 0.361 [0.25, 0.50] |
+| bm25 | near-duplicate (4) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
+| tsrank | answerable (32) | 0.156 [0.03, 0.28] | 0.156 [0.03, 0.28] |
+| tsrank | restricted (6) | 0.333 [0.00, 0.67] | 0.333 [0.00, 0.67] |
+| tsrank | paraphrase (7) | 0.000 [0.00, 0.00] | 0.000 [0.00, 0.00] |
+| tsrank | multi-doc (3) | 0.000 [0.00, 0.00] | 0.000 [0.00, 0.00] |
+| tsrank | near-duplicate (4) | 0.250 [0.00, 0.75] | 0.250 [0.00, 0.75] |
+| legacy | answerable (32) | 0.969 [0.91, 1.00] | 0.836 [0.73, 0.92] |
+| legacy | restricted (6) | 1.000 [1.00, 1.00] | 0.917 [0.75, 1.00] |
+| legacy | paraphrase (7) | 1.000 [1.00, 1.00] | 0.679 [0.46, 0.89] |
+| legacy | multi-doc (3) | 1.000 [1.00, 1.00] | 0.500 [0.50, 0.50] |
+| legacy | near-duplicate (4) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
 

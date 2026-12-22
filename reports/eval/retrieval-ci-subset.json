@@ -1,14 +1,15 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:retrieval --label ci-subset --subset ci --chunker clause --gate",
-    "commit": "5836936",
+    "commit": "4b54e8d",
     "dirty": false,
     "diffHash": null,
-    "date": "2026-12-22T05:47:37.089Z",
+    "date": "2026-12-22T11:29:40.251Z",
     "node": "v24.17.0",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "memoryGb": 32,
-    "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU, 621.47"
+    "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU, 621.47",
+    "embeddingDevice": "cpu"
   },
   "subset": "ci",
   "run": {
@@ -16,33 +17,33 @@
     "chunker": "clause",
     "embeddingModel": "ollama/bge-m3",
     "corpus": {
-      "documents": 21,
-      "chunks": 169,
-      "ingestSeconds": 5.9201214
+      "documents": 22,
+      "chunks": 199,
+      "ingestSeconds": 29.6633394
     },
     "questions": {
-      "scored": 21,
-      "unanswerable": 14,
+      "scored": 38,
+      "unanswerable": 20,
       "unreachable": []
     },
     "modes": {
       "hybrid": {
         "summary": {
-          "questions": 21,
+          "questions": 38,
           "recall": {
             "@1": {
-              "mean": 0.9047619047619048,
-              "low": 0.7619047619047619,
-              "high": 1
+              "mean": 0.7368421052631579,
+              "low": 0.5789473684210527,
+              "high": 0.868421052631579
             },
             "@3": {
-              "mean": 1,
-              "low": 1,
+              "mean": 0.9210526315789473,
+              "low": 0.8157894736842105,
               "high": 1
             },
             "@5": {
-              "mean": 1,
-              "low": 1,
+              "mean": 0.9473684210526315,
+              "low": 0.868421052631579,
               "high": 1
             },
             "@10": {
@@ -57,23 +58,63 @@
             "high": 1
           },
           "mrr": {
-            "mean": 0.9444444444444445,
-            "low": 0.8571428571428571,
-            "high": 1
+            "mean": 0.8381892230576442,
+            "low": 0.7434210526315789,
+            "high": 0.9210526315789473
           },
           "ndcg": {
-            "mean": 0.9586157025510218,
-            "low": 0.8934218812925198,
-            "high": 1
+            "mean": 0.8780277181479266,
+            "low": 0.805444577788229,
+            "high": 0.9417257505639144
           }
         },
         "bySubset": {
           "answerable": {
-            "questions": 19,
+            "questions": 32,
             "recall": {
               "@1": {
-                "mean": 0.8947368421052632,
-                "low": 0.7368421052631579,
+                "mean": 0.71875,
+                "low": 0.5625,
+                "high": 0.875
+              },
+              "@3": {
+                "mean": 0.90625,
+                "low": 0.78125,
+                "high": 1
+              },
+              "@5": {
+                "mean": 0.9375,
+                "low": 0.84375,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.8234747023809524,
+              "low": 0.7131696428571428,
+              "high": 0.9159226190476191
+            },
+            "ndcg": {
+              "mean": 0.8666913605015545,
+              "low": 0.7823084481422401,
+              "high": 0.9363832214657747
+            }
+          },
+          "restricted": {
+            "questions": 6,
+            "recall": {
+              "@1": {
+                "mean": 0.8333333333333334,
+                "low": 0.5,
                 "high": 1
               },
               "@3": {
@@ -98,18 +139,98 @@
               "high": 1
             },
             "mrr": {
-              "mean": 0.9385964912280703,
-              "low": 0.8421052631578947,
+              "mean": 0.9166666666666666,
+              "low": 0.75,
               "high": 1
             },
             "ndcg": {
-              "mean": 0.9542594607142872,
-              "low": 0.8822031319548903,
+              "mean": 0.9384882922619097,
+              "low": 0.8154648767857288,
               "high": 1
             }
           },
-          "restricted": {
-            "questions": 2,
+          "paraphrase": {
+            "questions": 7,
+            "recall": {
+              "@1": {
+                "mean": 0.42857142857142855,
+                "low": 0.14285714285714285,
+                "high": 0.8571428571428571
+              },
+              "@3": {
+                "mean": 0.7142857142857143,
+                "low": 0.42857142857142855,
+                "high": 1
+              },
+              "@5": {
+                "mean": 0.8571428571428571,
+                "low": 0.5714285714285714,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.625,
+              "low": 0.375,
+              "high": 0.875
+            },
+            "ndcg": {
+              "mean": 0.7154287060002911,
+              "low": 0.5198472422247848,
+              "high": 0.902209268112247
+            }
+          },
+          "multi-doc": {
+            "questions": 3,
+            "recall": {
+              "@1": {
+                "mean": 0,
+                "low": 0,
+                "high": 0
+              },
+              "@3": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@5": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.5,
+              "low": 0.5,
+              "high": 0.5
+            },
+            "ndcg": {
+              "mean": 0.6309297535714575,
+              "low": 0.6309297535714575,
+              "high": 0.6309297535714575
+            }
+          },
+          "near-duplicate": {
+            "questions": 4,
             "recall": {
               "@1": {
                 "mean": 1,
@@ -150,29 +271,35 @@
           }
         },
         "latencyMs": {
-          "p50": 87.12380000000121,
-          "p95": 115.57500000000073
+          "p50": 108.35080000000016,
+          "p95": 158.02539999999863
         },
         "leakage": {
-          "queries": 35,
+          "queries": 58,
           "leakedQueries": 0,
           "leakedChunks": 0
         },
         "unanswerableTopScores": [
           0.0162876784769963,
           0.0163934426229508,
-          0.0161852719229768,
+          0.0160860655737705,
           0.00983606557377049,
-          0.0158266129032258,
+          0.016234796404019,
           0.0159754224270353,
           0.0159899117276166,
           0.0163934426229508,
-          0.0159274193548387,
-          0.0153846153846154,
+          0.0158266129032258,
+          0.0153409090909091,
           0.0160860655737705,
           0.0163934426229508,
           0.0161290322580645,
-          0.00983606557377049
+          0.0163934426229508,
+          0.0163934426229508,
+          0.0163934426229508,
+          0.0163934426229508,
+          0.0163934426229508,
+          0.0161852719229768,
+          0.0161852719229768
         ],
         "outcomes": [
           {
@@ -300,6 +427,108 @@
             "mode": "hybrid",
             "rank": 1,
             "docRank": 1
+          },
+          {
+            "id": "Q101",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q105",
+            "mode": "hybrid",
+            "rank": 4,
+            "docRank": 1
+          },
+          {
+            "id": "Q109",
+            "mode": "hybrid",
+            "rank": 8,
+            "docRank": 3
+          },
+          {
+            "id": "Q113",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q117",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q121",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q125",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q129",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q133",
+            "mode": "hybrid",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q137",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q141",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q145",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q149",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q153",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q157",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q161",
+            "mode": "hybrid",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q165",
+            "mode": "hybrid",
+            "rank": 7,
+            "docRank": 1
           }
         ],
         "abstention": [
@@ -310,24 +539,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.789810578913435,
-                "fulltextRank": 22.6998712984288
+                "similarity": 0.789786697955964,
+                "fulltextRank": 24.4050358689382
               },
               {
-                "similarity": 0.62783058503645,
-                "fulltextRank": 10.0557122021365
+                "similarity": 0.628109272847411,
+                "fulltextRank": 10.7513769664521
               },
               {
-                "similarity": 0.607973549849141,
-                "fulltextRank": 9.03246581753053
+                "similarity": 0.607735470842803,
+                "fulltextRank": 9.62680542309703
               },
               {
-                "similarity": 0.510416115944822,
-                "fulltextRank": 7.13631362866604
+                "similarity": 0.510805860483827,
+                "fulltextRank": 7.61547751730251
               },
               {
-                "similarity": 0.52507271914374,
-                "fulltextRank": 5.46724816015782
+                "similarity": 0.525673254559253,
+                "fulltextRank": 5.83287381021525
               }
             ]
           },
@@ -338,24 +567,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.534269149986611,
-                "fulltextRank": 5.92079172956643
+                "similarity": 0.534362407586765,
+                "fulltextRank": 6.35410641606516
               },
               {
-                "similarity": 0.525164955815102,
-                "fulltextRank": 5.11154732324111
+                "similarity": 0.525127498797999,
+                "fulltextRank": 5.44678395663806
               },
               {
-                "similarity": 0.510680614628722,
-                "fulltextRank": 6.17479443376933
+                "similarity": 0.510261152495628,
+                "fulltextRank": 6.49831129925984
               },
               {
-                "similarity": 0.503174394936759,
-                "fulltextRank": 10.5143492518666
+                "similarity": 0.50313067473542,
+                "fulltextRank": 11.1172621130346
               },
               {
-                "similarity": 0.469619704877047,
-                "fulltextRank": 8.88835903650528
+                "similarity": 0.470097385668145,
+                "fulltextRank": 9.62612421638298
               }
             ]
           },
@@ -366,24 +595,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.741579130793926,
-                "fulltextRank": 15.0606837712192
+                "similarity": 0.74176718818859,
+                "fulltextRank": 15.8776554665148
               },
               {
-                "similarity": 0.554424259937162,
-                "fulltextRank": 7.43910683496801
+                "similarity": 0.554872108667415,
+                "fulltextRank": 7.6615689934408
               },
               {
-                "similarity": 0.530099679195999,
-                "fulltextRank": 3.44676790445142
+                "similarity": 0.494816001522079,
+                "fulltextRank": 5.4027853672109
               },
               {
-                "similarity": 0.535135324581261,
-                "fulltextRank": 3.152846337275
+                "similarity": 0.529916402111577,
+                "fulltextRank": 3.59698008908514
               },
               {
-                "similarity": 0.536017988192105,
-                "fulltextRank": 2.19793703841219
+                "similarity": 0.535470907148265,
+                "fulltextRank": 3.30647142833168
               }
             ]
           },
@@ -394,24 +623,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.669102509235738,
-                "fulltextRank": 4.73486849908243
+                "similarity": 0.670027990935709,
+                "fulltextRank": 5.22837415637363
               },
               {
-                "similarity": 0.682211560340509,
-                "fulltextRank": 4.25582760381103
+                "similarity": 0.682630623170949,
+                "fulltextRank": 4.71550819271892
               },
               {
-                "similarity": 0.701533955427079,
-                "fulltextRank": 3.1579501749345
+                "similarity": 0.701605385829042,
+                "fulltextRank": 3.48888421044031
               },
               {
-                "similarity": 0.657676245167151,
-                "fulltextRank": 4.70560057947751
+                "similarity": 0.658119338190388,
+                "fulltextRank": 5.19285607211148
               },
               {
-                "similarity": 0.550393733405718,
-                "fulltextRank": 5.00462503349523
+                "similarity": 0.550752343484057,
+                "fulltextRank": 5.52553629584286
               }
             ]
           },
@@ -422,24 +651,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.726188172187568,
-                "fulltextRank": 7.75157358334941
+                "similarity": 0.725929481455991,
+                "fulltextRank": 7.96017885964698
               },
               {
-                "similarity": 0.576393748736804,
-                "fulltextRank": 3.46229751423128
+                "similarity": 0.576524734497087,
+                "fulltextRank": 3.73833238211619
               },
               {
-                "similarity": 0.505673705855199,
-                "fulltextRank": 3.59665153168975
+                "similarity": 0.505618691444411,
+                "fulltextRank": 3.89795943436121
               },
               {
-                "similarity": 0.497986733793493,
-                "fulltextRank": 3.17534510545334
+                "similarity": 0.499168217132589,
+                "fulltextRank": 3.50766403279176
               },
               {
-                "similarity": 0.499426543781009,
-                "fulltextRank": 3.01510008147461
+                "similarity": 0.499224543571486,
+                "fulltextRank": 3.31351408100811
               }
             ]
           },
@@ -450,24 +679,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.653390735034921,
-                "fulltextRank": 14.0883171619565
+                "similarity": 0.653339230218117,
+                "fulltextRank": 14.4608444917488
               },
               {
-                "similarity": 0.550323818749547,
-                "fulltextRank": 9.18098642098525
+                "similarity": 0.550386398800409,
+                "fulltextRank": 9.21712951118492
               },
               {
-                "similarity": 0.564082165543331,
-                "fulltextRank": 3.39754557130093
+                "similarity": 0.533135287014178,
+                "fulltextRank": 6.07802800493826
               },
               {
-                "similarity": 0.575655530744815,
-                "fulltextRank": 3.1811423869246
+                "similarity": 0.564319281902672,
+                "fulltextRank": 3.6419035179181
               },
               {
-                "similarity": 0.6116846820339,
-                "fulltextRank": 2.97679747850316
+                "similarity": 0.551755076856062,
+                "fulltextRank": 4.31685610383694
               }
             ]
           },
@@ -478,24 +707,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.659614802667861,
-                "fulltextRank": 9.40400624015375
+                "similarity": 0.65940650736902,
+                "fulltextRank": 8.91077538309186
               },
               {
-                "similarity": 0.528731102229432,
-                "fulltextRank": 4.98142977670066
+                "similarity": 0.56992243886919,
+                "fulltextRank": 8.3371840026311
               },
               {
-                "similarity": 0.512200564873253,
-                "fulltextRank": 5.58315311123882
+                "similarity": 0.528641360968984,
+                "fulltextRank": 5.05102287435165
               },
               {
-                "similarity": 0.519680914916898,
-                "fulltextRank": 4.42675747670167
+                "similarity": 0.501710891315725,
+                "fulltextRank": 5.92520031579825
               },
               {
-                "similarity": 0.5225735773957,
-                "fulltextRank": 4.11804608872115
+                "similarity": 0.511939464576312,
+                "fulltextRank": 4.60049211526834
               }
             ]
           },
@@ -506,24 +735,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.68981919217176,
-                "fulltextRank": 8.10213138755955
+                "similarity": 0.689757998628975,
+                "fulltextRank": 8.16831046513652
               },
               {
-                "similarity": 0.656142154702218,
-                "fulltextRank": 7.75034898940965
+                "similarity": 0.656185030937213,
+                "fulltextRank": 7.79752795595977
               },
               {
-                "similarity": 0.668514452263486,
-                "fulltextRank": 7.22727535467021
+                "similarity": 0.668541510452864,
+                "fulltextRank": 7.326443068166
               },
               {
-                "similarity": 0.613230934124844,
-                "fulltextRank": 10.5854609162488
+                "similarity": 0.650613825004895,
+                "fulltextRank": 7.69519998449438
               },
               {
-                "similarity": 0.626468763280705,
-                "fulltextRank": 7.24718972798409
+                "similarity": 0.651471099169795,
+                "fulltextRank": 7.39049590792638
               }
             ]
           },
@@ -534,24 +763,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.713010269692331,
-                "fulltextRank": 11.1500124670658
+                "similarity": 0.712762151627304,
+                "fulltextRank": 11.6636303444237
               },
               {
-                "similarity": 0.565845102806322,
-                "fulltextRank": 4.13168263788066
+                "similarity": 0.617222442295842,
+                "fulltextRank": 6.67262344581007
               },
               {
-                "similarity": 0.607481894647753,
-                "fulltextRank": 3.85881800870682
+                "similarity": 0.566078942909053,
+                "fulltextRank": 4.15575317112882
               },
               {
-                "similarity": 0.603913383626586,
-                "fulltextRank": 3.92488246594844
+                "similarity": 0.607597351074223,
+                "fulltextRank": 3.89390189087559
               },
               {
-                "similarity": 0.549800783514607,
-                "fulltextRank": 4.06403828136217
+                "similarity": 0.60415261860119,
+                "fulltextRank": 3.95662314271368
               }
             ]
           },
@@ -562,24 +791,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.558725004728304,
-                "fulltextRank": 22.9201399901461
+                "similarity": 0.558565583314564,
+                "fulltextRank": 24.1903364267804
               },
               {
-                "similarity": 0.469971681856928,
-                "fulltextRank": 3.04624083457483
+                "similarity": 0.469811813336275,
+                "fulltextRank": 2.96041895369041
               },
               {
-                "similarity": 0.425173148409711,
-                "fulltextRank": 2.82006041950315
+                "similarity": 0.431055341300051,
+                "fulltextRank": 3.05986768544076
               },
               {
-                "similarity": 0.400855159453832,
-                "fulltextRank": 2.64702451812348
+                "similarity": 0.450219008313477,
+                "fulltextRank": 2.92242625407344
               },
               {
-                "similarity": 0.422181963281199,
-                "fulltextRank": 2.05902304436058
+                "similarity": 0.42517258074774,
+                "fulltextRank": 2.99184494128634
               }
             ]
           },
@@ -590,24 +819,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.537736347261346,
-                "fulltextRank": 8.93610962177073
+                "similarity": 0.537827603959962,
+                "fulltextRank": 9.65792584531548
               },
               {
-                "similarity": 0.47695238222395,
-                "fulltextRank": 7.55322116816021
+                "similarity": 0.476593078829925,
+                "fulltextRank": 8.19840537370635
               },
               {
-                "similarity": 0.46537742018701,
-                "fulltextRank": 4.59719952634737
+                "similarity": 0.465641585466508,
+                "fulltextRank": 4.94256997886538
               },
               {
-                "similarity": 0.44783941313259,
-                "fulltextRank": 4.23929872635783
+                "similarity": 0.447745184398902,
+                "fulltextRank": 4.57513103922966
               },
               {
-                "similarity": 0.409025474059367,
-                "fulltextRank": 3.32457939483444
+                "similarity": 0.408814875777183,
+                "fulltextRank": 3.62496790385652
               }
             ]
           },
@@ -618,24 +847,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.721502632288724,
-                "fulltextRank": 14.6888355200944
+                "similarity": 0.721868349235266,
+                "fulltextRank": 15.5364646432009
               },
               {
-                "similarity": 0.624817967588473,
-                "fulltextRank": 11.2850221456655
+                "similarity": 0.624902814557186,
+                "fulltextRank": 11.9663869837297
               },
               {
-                "similarity": 0.517429520231775,
-                "fulltextRank": 6.5227736056291
+                "similarity": 0.517192698737921,
+                "fulltextRank": 6.75658752369129
               },
               {
-                "similarity": 0.566579522725568,
-                "fulltextRank": 4.61777642418843
+                "similarity": 0.566544963836349,
+                "fulltextRank": 4.81047925830587
               },
               {
-                "similarity": 0.494651199024861,
-                "fulltextRank": 4.86264454618817
+                "similarity": 0.494753254720163,
+                "fulltextRank": 5.08172953362788
               }
             ]
           },
@@ -646,24 +875,24 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.517429520231775,
-                "fulltextRank": 7.13596080136796
+                "similarity": 0.517192698737921,
+                "fulltextRank": 7.32029821042845
               },
               {
-                "similarity": 0.494651199024861,
-                "fulltextRank": 5.48787534292508
+                "similarity": 0.494753254720163,
+                "fulltextRank": 5.66311785276097
               },
               {
-                "similarity": 0.461596149637164,
-                "fulltextRank": 7.15828954808207
+                "similarity": 0.461814788688177,
+                "fulltextRank": 7.82117933163852
               },
               {
-                "similarity": 0.482887939128753,
-                "fulltextRank": 3.6321189306245
+                "similarity": 0.482931287114051,
+                "fulltextRank": 3.50987166706573
               },
               {
-                "similarity": 0.471138859036924,
-                "fulltextRank": 3.65972732729654
+                "similarity": 0.471017865816935,
+                "fulltextRank": 3.53033631410996
               }
             ]
           },
@@ -674,24 +903,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.678047742930318,
-                "fulltextRank": 7.84611709143453
+                "similarity": 0.67816579958753,
+                "fulltextRank": 8.55154985576743
               },
               {
-                "similarity": 0.645781136420539,
-                "fulltextRank": 3.32029513766483
+                "similarity": 0.645958585028858,
+                "fulltextRank": 3.69655523089265
               },
               {
-                "similarity": 0.502276913213737,
-                "fulltextRank": 4.0690638990185
+                "similarity": 0.502045810466509,
+                "fulltextRank": 4.1539735719979
               },
               {
-                "similarity": 0.473396403199115,
-                "fulltextRank": 5.72637796243201
+                "similarity": 0.515144407749191,
+                "fulltextRank": 2.9266964290196
               },
               {
-                "similarity": 0.515166151707264,
-                "fulltextRank": 2.60039794607103
+                "similarity": 0.473428186586882,
+                "fulltextRank": 6.32166770045535
               }
             ]
           },
@@ -702,24 +931,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.766335289607895,
-                "fulltextRank": 15.4059874422676
+                "similarity": 0.766568670699463,
+                "fulltextRank": 15.3976179314092
               },
               {
-                "similarity": 0.563016396108246,
-                "fulltextRank": 7.10884009640919
+                "similarity": 0.562990974488613,
+                "fulltextRank": 7.10962398759384
               },
               {
-                "similarity": 0.567130208015446,
-                "fulltextRank": 6.53596828482115
+                "similarity": 0.567066566244995,
+                "fulltextRank": 6.68669707334997
               },
               {
-                "similarity": 0.540721920685655,
-                "fulltextRank": 8.55252115940571
+                "similarity": 0.540717601776261,
+                "fulltextRank": 8.75853865968319
               },
               {
-                "similarity": 0.549375427905841,
-                "fulltextRank": 3.66876408589218
+                "similarity": 0.549369853960363,
+                "fulltextRank": 3.75749057894786
               }
             ]
           },
@@ -730,24 +959,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.608885982830319,
-                "fulltextRank": 23.11025929529
+                "similarity": 0.608811588408312,
+                "fulltextRank": 24.8883384516627
               },
               {
-                "similarity": 0.535928381417445,
-                "fulltextRank": 10.7422148672697
+                "similarity": 0.536191595622873,
+                "fulltextRank": 11.7398219594157
               },
               {
-                "similarity": 0.474239012326871,
-                "fulltextRank": 6.90847413897446
+                "similarity": 0.474131267388371,
+                "fulltextRank": 7.5695888519549
               },
               {
-                "similarity": 0.445555459161541,
-                "fulltextRank": 7.37783572827614
+                "similarity": 0.445520851571747,
+                "fulltextRank": 8.18783176834376
               },
               {
-                "similarity": 0.420990815280848,
-                "fulltextRank": 5.17612387309188
+                "similarity": 0.420764882219248,
+                "fulltextRank": 5.73078762432897
               }
             ]
           },
@@ -758,24 +987,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.729752389163069,
-                "fulltextRank": 13.5436814666228
+                "similarity": 0.72941036715195,
+                "fulltextRank": 14.4623746556138
               },
               {
-                "similarity": 0.625465184339259,
-                "fulltextRank": 10.2947193678313
+                "similarity": 0.625575914773036,
+                "fulltextRank": 10.6668518324872
               },
               {
-                "similarity": 0.60307123734267,
-                "fulltextRank": 5.55205723494378
+                "similarity": 0.603160916816925,
+                "fulltextRank": 5.87235448039818
               },
               {
-                "similarity": 0.630694790995746,
-                "fulltextRank": 3.38701659299712
+                "similarity": 0.630671218713685,
+                "fulltextRank": 3.39311558463469
               },
               {
-                "similarity": 0.55342756428063,
-                "fulltextRank": 5.46173150918846
+                "similarity": 0.553500506490508,
+                "fulltextRank": 5.75142742142073
               }
             ]
           },
@@ -786,24 +1015,24 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.625465184339259,
-                "fulltextRank": 10.6805501372907
+                "similarity": 0.625575914773036,
+                "fulltextRank": 11.1253053723631
               },
               {
-                "similarity": 0.60307123734267,
-                "fulltextRank": 5.8439994975719
+                "similarity": 0.603160916816925,
+                "fulltextRank": 6.24375722797563
               },
               {
-                "similarity": 0.630694790995746,
-                "fulltextRank": 3.27918731539925
+                "similarity": 0.630671218713685,
+                "fulltextRank": 3.31058156019834
               },
               {
-                "similarity": 0.55342756428063,
-                "fulltextRank": 5.74647808042815
+                "similarity": 0.553500506490508,
+                "fulltextRank": 6.08829642686969
               },
               {
-                "similarity": 0.54308177736947,
-                "fulltextRank": 5.96837955655647
+                "similarity": 0.542954954085058,
+                "fulltextRank": 6.36963623256363
               }
             ]
           },
@@ -814,24 +1043,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.746547994528772,
-                "fulltextRank": 5.8578688777247
+                "similarity": 0.746431419145929,
+                "fulltextRank": 5.86236316727936
               },
               {
-                "similarity": 0.595350912006831,
-                "fulltextRank": 5.0984514554884
+                "similarity": 0.595556568569729,
+                "fulltextRank": 5.10247267068105
               },
               {
-                "similarity": 0.631980024089263,
-                "fulltextRank": 3.23914455395562
+                "similarity": 0.632063006172032,
+                "fulltextRank": 3.1554185280978
               },
               {
-                "similarity": 0.602927363965829,
-                "fulltextRank": 3.68547777405334
+                "similarity": 0.555100358262635,
+                "fulltextRank": 5.4863614695729
               },
               {
-                "similarity": 0.606943826459781,
-                "fulltextRank": 3.11401034882967
+                "similarity": 0.603021020867637,
+                "fulltextRank": 3.74767539422443
               }
             ]
           },
@@ -842,24 +1071,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.597996222614593,
-                "fulltextRank": 9.02509699959557
+                "similarity": 0.598061542605442,
+                "fulltextRank": 9.76689321300523
               },
               {
-                "similarity": 0.569279976549147,
-                "fulltextRank": 5.44654373969989
+                "similarity": 0.569094674371419,
+                "fulltextRank": 5.84763086249015
               },
               {
-                "similarity": 0.520041434762467,
-                "fulltextRank": 3.51920085869097
+                "similarity": 0.520135588694429,
+                "fulltextRank": 3.62483882173125
               },
               {
-                "similarity": 0.502928229455194,
-                "fulltextRank": 5.15723072012585
+                "similarity": 0.503120065479308,
+                "fulltextRank": 5.61030093759424
               },
               {
-                "similarity": 0.502923460034384,
-                "fulltextRank": 3.58863262587319
+                "similarity": 0.503163591875812,
+                "fulltextRank": 3.95033541173105
               }
             ]
           },
@@ -870,24 +1099,24 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.520041434762467,
-                "fulltextRank": 4.13168263788066
+                "similarity": 0.520135588694429,
+                "fulltextRank": 4.15575317112882
               },
               {
-                "similarity": 0.502928229455194,
-                "fulltextRank": 5.53797997722579
+                "similarity": 0.503120065479308,
+                "fulltextRank": 6.07717804155289
               },
               {
-                "similarity": 0.502923460034384,
-                "fulltextRank": 3.88154895499243
+                "similarity": 0.503163591875812,
+                "fulltextRank": 4.31824379628303
               },
               {
-                "similarity": 0.502369271070248,
-                "fulltextRank": 3.92488246594844
+                "similarity": 0.502400457572972,
+                "fulltextRank": 3.95662314271368
               },
               {
-                "similarity": 0.48235858083057,
-                "fulltextRank": 4.15980501299108
+                "similarity": 0.501488685962855,
+                "fulltextRank": 4.0458979544035
               }
             ]
           },
@@ -898,23 +1127,23 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.633628778541961,
-                "fulltextRank": 17.8963790202117
+                "similarity": 0.633493228734351,
+                "fulltextRank": 19.4752885354004
               },
               {
-                "similarity": 0.458801376127689,
-                "fulltextRank": 6.88647522962462
+                "similarity": 0.458898136878471,
+                "fulltextRank": 7.51571209556737
               },
               {
-                "similarity": 0.478596631539614,
-                "fulltextRank": 2.35099242407837
+                "similarity": 0.478392571210861,
+                "fulltextRank": 2.6253728346864
               },
               {
-                "similarity": 0.473236717809327,
-                "fulltextRank": 2.62291827567327
+                "similarity": 0.47336232979747,
+                "fulltextRank": 2.89157468238535
               },
               {
-                "similarity": 0.529570358574913,
+                "similarity": 0.52953084083259,
                 "fulltextRank": 0
               }
             ]
@@ -926,24 +1155,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.636394365283833,
-                "fulltextRank": 19.8746190358811
+                "similarity": 0.636594978190666,
+                "fulltextRank": 21.1272521244971
               },
               {
-                "similarity": 0.575706366293974,
-                "fulltextRank": 11.7459258070072
+                "similarity": 0.57562994781676,
+                "fulltextRank": 12.7408444503153
               },
               {
-                "similarity": 0.550404897501176,
-                "fulltextRank": 13.2318985548245
+                "similarity": 0.550803194868285,
+                "fulltextRank": 14.2988210551743
               },
               {
-                "similarity": 0.539578698949131,
-                "fulltextRank": 16.7972805099489
+                "similarity": 0.53974600441873,
+                "fulltextRank": 18.0135107578789
               },
               {
-                "similarity": 0.564731075494515,
-                "fulltextRank": 11.6247818782747
+                "similarity": 0.564544662345728,
+                "fulltextRank": 12.6171206783093
               }
             ]
           },
@@ -954,24 +1183,24 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.465017780967065,
-                "fulltextRank": 4.24336761409593
+                "similarity": 0.464916827385622,
+                "fulltextRank": 4.70495154589892
               },
               {
-                "similarity": 0.437380008385294,
-                "fulltextRank": 4.79852821533338
+                "similarity": 0.437351377649936,
+                "fulltextRank": 5.21288412178453
               },
               {
-                "similarity": 0.409192390138203,
-                "fulltextRank": 2.8262137333985
+                "similarity": 0.39278638577867,
+                "fulltextRank": 6.51207021334363
               },
               {
-                "similarity": 0.392575559787676,
-                "fulltextRank": 6.06636452948983
+                "similarity": 0.409216962047348,
+                "fulltextRank": 3.00372707297706
               },
               {
-                "similarity": 0.403479935812923,
-                "fulltextRank": 2.73988576133861
+                "similarity": 0.403368258175116,
+                "fulltextRank": 3.0159054443459
               }
             ]
           },
@@ -982,24 +1211,24 @@
             "label": 1,
             "signals": [
               {
-                "similarity": 0.647085766581139,
-                "fulltextRank": 13.8020032098315
+                "similarity": 0.647208983447591,
+                "fulltextRank": 14.6660042799308
               },
               {
-                "similarity": 0.48709396748715,
-                "fulltextRank": 6.90160539083387
+                "similarity": 0.487273782491739,
+                "fulltextRank": 7.32553066947225
               },
               {
-                "similarity": 0.443496279878973,
-                "fulltextRank": 8.81085676660449
+                "similarity": 0.443439735546288,
+                "fulltextRank": 9.11272344846682
               },
               {
-                "similarity": 0.415116486681053,
-                "fulltextRank": 8.89813090456935
+                "similarity": 0.414902611620636,
+                "fulltextRank": 9.28770021686285
               },
               {
-                "similarity": 0.462621461983456,
-                "fulltextRank": 4.94899615613923
+                "similarity": 0.462414028839901,
+                "fulltextRank": 5.16022574295998
               }
             ]
           },
@@ -1010,24 +1239,24 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.48709396748715,
-                "fulltextRank": 7.59968066827449
+                "similarity": 0.487273782491739,
+                "fulltextRank": 8.19292874174315
               },
               {
-                "similarity": 0.443496279878973,
-                "fulltextRank": 10.1191517744734
+                "similarity": 0.443439735546288,
+                "fulltextRank": 10.5463309596692
               },
               {
-                "similarity": 0.397224139257243,
-                "fulltextRank": 6.54459195952609
+                "similarity": 0.466413531617791,
+                "fulltextRank": 4.4716339774831
               },
               {
-                "similarity": 0.389389892598358,
-                "fulltextRank": 7.76314125924087
+                "similarity": 0.397169767966804,
+                "fulltextRank": 6.60937310206014
               },
               {
-                "similarity": 0.466623669851216,
-                "fulltextRank": 4.57767625197935
+                "similarity": 0.389316722865426,
+                "fulltextRank": 7.98013023881504
               }
             ]
           },
@@ -1038,24 +1267,24 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.519583039432869,
-                "fulltextRank": 4.31148681035271
+                "similarity": 0.519377470016494,
+                "fulltextRank": 4.59785786088775
               },
               {
-                "similarity": 0.445614175315448,
-                "fulltextRank": 4.23555899594646
+                "similarity": 0.445490804045864,
+                "fulltextRank": 4.51970767318098
               },
               {
-                "similarity": 0.412476586923723,
-                "fulltextRank": 5.08654009568266
+                "similarity": 0.412195628154545,
+                "fulltextRank": 5.39005186070921
               },
               {
-                "similarity": 0.445379995247128,
-                "fulltextRank": 4.16225916794841
+                "similarity": 0.445186757069398,
+                "fulltextRank": 4.44416973582756
               },
               {
-                "similarity": 0.489596879102482,
-                "fulltextRank": 3.50915496025211
+                "similarity": 0.48981065835584,
+                "fulltextRank": 3.75286533885008
               }
             ]
           },
@@ -1066,24 +1295,24 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.44142099865804,
-                "fulltextRank": 5.88192961064044
+                "similarity": 0.441588587571554,
+                "fulltextRank": 5.7145088423272
               },
               {
-                "similarity": 0.400187015533473,
-                "fulltextRank": 2.0756893789647
+                "similarity": 0.411072976737604,
+                "fulltextRank": 3.00980448922829
               },
               {
-                "similarity": 0.412335436065753,
-                "fulltextRank": 1.95145382681672
+                "similarity": 0.412595570087433,
+                "fulltextRank": 2.01987069827848
               },
               {
-                "similarity": 0.382183458956025,
-                "fulltextRank": 2.04959270398739
+                "similarity": 0.401656001806259,
+                "fulltextRank": 2.17163533790274
               },
               {
-                "similarity": 0.43248948291383,
-                "fulltextRank": 0
+                "similarity": 0.400055438280106,
+                "fulltextRank": 2.14477707415261
               }
             ]
           },
@@ -1094,24 +1323,24 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.491949374165729,
-                "fulltextRank": 5.88560464657553
+                "similarity": 0.491919262511626,
+                "fulltextRank": 5.53903902954181
               },
               {
-                "similarity": 0.411338767686421,
-                "fulltextRank": 7.44839328547275
+                "similarity": 0.411243960967192,
+                "fulltextRank": 7.10903602987031
               },
               {
-                "similarity": 0.461186690825671,
-                "fulltextRank": 4.75301296294175
+                "similarity": 0.461401086574964,
+                "fulltextRank": 4.49890237620811
               },
               {
-                "similarity": 0.44541156695155,
-                "fulltextRank": 5.07879065284462
+                "similarity": 0.445278154454391,
+                "fulltextRank": 4.79931189913864
               },
               {
-                "similarity": 0.441562486160606,
-                "fulltextRank": 5.58961679200887
+                "similarity": 0.44129310023432,
+                "fulltextRank": 5.26836465311269
               }
             ]
           },
@@ -1122,23 +1351,23 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.469426847832968,
+                "similarity": 0.469085730532237,
                 "fulltextRank": 0
               },
               {
-                "similarity": 0.444797436427843,
+                "similarity": 0.444479260177657,
                 "fulltextRank": 0
               },
               {
-                "similarity": 0.437978405590971,
+                "similarity": 0.438134949540804,
                 "fulltextRank": 0
               },
               {
-                "similarity": 0.429318121590393,
+                "similarity": 0.429410917268232,
                 "fulltextRank": 0
               },
               {
-                "similarity": 0.425262689590454,
+                "similarity": 0.425400771320133,
                 "fulltextRank": 0
               }
             ]
@@ -1150,24 +1379,24 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.507897323058135,
-                "fulltextRank": 3.80588468205089
+                "similarity": 0.560829405438553,
+                "fulltextRank": 7.76482224677132
               },
               {
-                "similarity": 0.490001465082923,
-                "fulltextRank": 2.99212644411237
+                "similarity": 0.561490731283788,
+                "fulltextRank": 2.59551513266886
               },
               {
-                "similarity": 0.474702340151567,
-                "fulltextRank": 3.91228575918349
+                "similarity": 0.53779323061171,
+                "fulltextRank": 3.67497820163046
               },
               {
-                "similarity": 0.491411515631922,
-                "fulltextRank": 1.93528675416328
+                "similarity": 0.542489540730311,
+                "fulltextRank": 2.71124559521364
               },
               {
-                "similarity": 0.475125017080512,
-                "fulltextRank": 2.3679688910358
+                "similarity": 0.53553369005913,
+                "fulltextRank": 4.92150020758798
               }
             ]
           },
@@ -1178,23 +1407,23 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.429603865429975,
-                "fulltextRank": 4.03859845071027
+                "similarity": 0.429747921869549,
+                "fulltextRank": 4.31345124128273
               },
               {
-                "similarity": 0.42729605977634,
-                "fulltextRank": 3.83805410727485
+                "similarity": 0.427177352813975,
+                "fulltextRank": 4.0895779788977
               },
               {
-                "similarity": 0.425001826881736,
-                "fulltextRank": 3.1624971947758
+                "similarity": 0.425090470173171,
+                "fulltextRank": 3.39012381873126
               },
               {
-                "similarity": 0.418208101650202,
-                "fulltextRank": 3.78037236924645
+                "similarity": 0.418006111379798,
+                "fulltextRank": 4.03018425395279
               },
               {
-                "similarity": 0.446664309899373,
+                "similarity": 0.446630129820701,
                 "fulltextRank": 0
               }
             ]
@@ -1206,24 +1435,24 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.421929991820453,
-                "fulltextRank": 3.34209978472502
+                "similarity": 0.421743063303332,
+                "fulltextRank": 3.56683960063914
               },
               {
-                "similarity": 0.381408086763421,
-                "fulltextRank": 4.00839982351529
+                "similarity": 0.381178234324955,
+                "fulltextRank": 4.29645569880689
               },
               {
-                "similarity": 0.393656383810595,
-                "fulltextRank": 2.21909862446192
+                "similarity": 0.393711587804991,
+                "fulltextRank": 2.41294449842533
               },
               {
-                "similarity": 0.408368791895559,
-                "fulltextRank": 1.94832052515935
+                "similarity": 0.408232215083048,
+                "fulltextRank": 2.12477981460897
               },
               {
-                "similarity": 0.361979754797119,
-                "fulltextRank": 3.67000391454709
+                "similarity": 0.361938829075323,
+                "fulltextRank": 3.90712443466356
               }
             ]
           },
@@ -1234,23 +1463,23 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.466995495675413,
-                "fulltextRank": 3.89725843093003
+                "similarity": 0.467103377769767,
+                "fulltextRank": 4.13385979879465
               },
               {
-                "similarity": 0.446199556505665,
-                "fulltextRank": 3.0163445791084
+                "similarity": 0.446196443295931,
+                "fulltextRank": 3.12935545229518
               },
               {
-                "similarity": 0.435956037982505,
-                "fulltextRank": 3.46966804186458
+                "similarity": 0.436095586172174,
+                "fulltextRank": 3.58383774349375
               },
               {
-                "similarity": 0.451474612775648,
-                "fulltextRank": 0.906999956546649
+                "similarity": 0.452288231662889,
+                "fulltextRank": 0.960721674610347
               },
               {
-                "similarity": 0.465790764125329,
+                "similarity": 0.465916645795118,
                 "fulltextRank": 0
               }
             ]
@@ -1262,24 +1491,24 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.515866341098202,
-                "fulltextRank": 6.4740488935591
+                "similarity": 0.523034705540422,
+                "fulltextRank": 6.88999658518215
               },
               {
-                "similarity": 0.474879264831597,
-                "fulltextRank": 8.08220351946327
+                "similarity": 0.515925380455026,
+                "fulltextRank": 6.33848382649198
               },
               {
-                "similarity": 0.480681571838596,
-                "fulltextRank": 6.58369012536748
+                "similarity": 0.528160537214207,
+                "fulltextRank": 4.09982683344634
               },
               {
-                "similarity": 0.470912712432833,
-                "fulltextRank": 6.73249658794736
+                "similarity": 0.480991798097547,
+                "fulltextRank": 6.78479979132196
               },
               {
-                "similarity": 0.481203179834381,
-                "fulltextRank": 3.31564906636758
+                "similarity": 0.531778199818599,
+                "fulltextRank": 0
               }
             ]
           },
@@ -1290,24 +1519,24 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.401132714275784,
-                "fulltextRank": 3.84665367221909
+                "similarity": 0.401244359615157,
+                "fulltextRank": 4.12668628304492
               },
               {
-                "similarity": 0.42086960450467,
-                "fulltextRank": 2.90780540837254
+                "similarity": 0.420663563967873,
+                "fulltextRank": 3.03249284290136
               },
               {
-                "similarity": 0.389914141883177,
-                "fulltextRank": 2.99953081016092
+                "similarity": 0.389794423933354,
+                "fulltextRank": 3.23146600036131
               },
               {
-                "similarity": 0.377992530046373,
-                "fulltextRank": 4.03020526089941
+                "similarity": 0.378167798528327,
+                "fulltextRank": 4.31078189267405
               },
               {
-                "similarity": 0.384949526031255,
-                "fulltextRank": 3.50143163993874
+                "similarity": 0.384819314896318,
+                "fulltextRank": 3.76831773815502
               }
             ]
           },
@@ -1318,24 +1547,24 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.459429669210315,
-                "fulltextRank": 3.27196560795022
+                "similarity": 0.459728070351659,
+                "fulltextRank": 3.49757119940715
               },
               {
-                "similarity": 0.433691459958281,
-                "fulltextRank": 3.28218103511363
+                "similarity": 0.433832212408116,
+                "fulltextRank": 3.54536834278251
               },
               {
-                "similarity": 0.435849343380691,
-                "fulltextRank": 2.56110517446485
+                "similarity": 0.436069220304502,
+                "fulltextRank": 2.77706891560086
               },
               {
-                "similarity": 0.426971036393578,
-                "fulltextRank": 2.56110517446485
+                "similarity": 0.427183589599563,
+                "fulltextRank": 2.77706891560086
               },
               {
-                "similarity": 0.423901316916472,
-                "fulltextRank": 2.81170793884796
+                "similarity": 0.424029453272358,
+                "fulltextRank": 2.96011912382867
               }
             ]
           },
@@ -1346,23 +1575,23 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.425658091510507,
-                "fulltextRank": 8.84371875639099
+                "similarity": 0.425661086429011,
+                "fulltextRank": 9.35683012657291
               },
               {
-                "similarity": 0.379831680029368,
-                "fulltextRank": 1.86153022550695
-              },
-              {
-                "similarity": 0.37302000891447,
-                "fulltextRank": 1.86153022550695
-              },
-              {
-                "similarity": 0.422000197648934,
+                "similarity": 0.422106442890259,
                 "fulltextRank": 0
               },
               {
-                "similarity": 0.415816753798828,
+                "similarity": 0.415800124096962,
+                "fulltextRank": 0
+              },
+              {
+                "similarity": 0.411014879406392,
+                "fulltextRank": 0
+              },
+              {
+                "similarity": 0.400677197808373,
                 "fulltextRank": 0
               }
             ]
@@ -1374,24 +1603,24 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.496184349514923,
-                "fulltextRank": 7.44887417588991
+                "similarity": 0.496340545212901,
+                "fulltextRank": 7.87459387450296
               },
               {
-                "similarity": 0.468842640474981,
-                "fulltextRank": 8.73222031295156
+                "similarity": 0.468847678040147,
+                "fulltextRank": 9.24794697041729
               },
               {
-                "similarity": 0.482825005896461,
-                "fulltextRank": 4.03405686843265
+                "similarity": 0.482642781193818,
+                "fulltextRank": 4.23565685688636
               },
               {
-                "similarity": 0.457051006379804,
-                "fulltextRank": 2.1424049738819
+                "similarity": 0.457113322197844,
+                "fulltextRank": 2.08160087503822
               },
               {
-                "similarity": 0.446023083630697,
-                "fulltextRank": 2.05288797027566
+                "similarity": 0.45157596374991,
+                "fulltextRank": 3.73739750107029
               }
             ]
           },
@@ -1402,24 +1631,808 @@
             "label": 0,
             "signals": [
               {
-                "similarity": 0.516583004549002,
+                "similarity": 0.540972382802998,
+                "fulltextRank": 4.45952399571239
+              },
+              {
+                "similarity": 0.516594204293646,
                 "fulltextRank": 0
               },
               {
-                "similarity": 0.507706982810463,
+                "similarity": 0.512897372245803,
                 "fulltextRank": 0
               },
               {
-                "similarity": 0.507266032963726,
+                "similarity": 0.507905721664443,
                 "fulltextRank": 0
               },
               {
-                "similarity": 0.504014058346151,
+                "similarity": 0.507403613902,
+                "fulltextRank": 0
+              }
+            ]
+          },
+          {
+            "id": "Q101",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.631173641961494,
+                "fulltextRank": 5.4482403129735
+              },
+              {
+                "similarity": 0.621977218036046,
+                "fulltextRank": 5.59700805118202
+              },
+              {
+                "similarity": 0.535382978549035,
+                "fulltextRank": 3.09667752708285
+              },
+              {
+                "similarity": 0.519412846530273,
+                "fulltextRank": 2.89157468238535
+              },
+              {
+                "similarity": 0.497630297996442,
+                "fulltextRank": 3.69026338522462
+              }
+            ]
+          },
+          {
+            "id": "Q105",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.542802832817549,
+                "fulltextRank": 3.66222834840728
+              },
+              {
+                "similarity": 0.471693622056474,
+                "fulltextRank": 3.47076063147769
+              },
+              {
+                "similarity": 0.467088711110818,
+                "fulltextRank": 2.71078218573692
+              },
+              {
+                "similarity": 0.540462539030601,
                 "fulltextRank": 0
               },
               {
-                "similarity": 0.502255156703453,
+                "similarity": 0.49653971277722,
                 "fulltextRank": 0
+              }
+            ]
+          },
+          {
+            "id": "Q109",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.56792291520878,
+                "fulltextRank": 7.14149553306033
+              },
+              {
+                "similarity": 0.543283522129059,
+                "fulltextRank": 7.73719796532304
+              },
+              {
+                "similarity": 0.479914627039617,
+                "fulltextRank": 5.63872140030066
+              },
+              {
+                "similarity": 0.496172547340393,
+                "fulltextRank": 2.20385444030998
+              },
+              {
+                "similarity": 0.488503429739667,
+                "fulltextRank": 2.14431370204012
+              }
+            ]
+          },
+          {
+            "id": "Q113",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.556565639256235,
+                "fulltextRank": 9.63679326641532
+              },
+              {
+                "similarity": 0.520295313693539,
+                "fulltextRank": 9.68349627595146
+              },
+              {
+                "similarity": 0.467939146625232,
+                "fulltextRank": 6.43729082578621
+              },
+              {
+                "similarity": 0.454957455531719,
+                "fulltextRank": 8.62751284851713
+              },
+              {
+                "similarity": 0.45763980483423,
+                "fulltextRank": 3.70732690679798
+              }
+            ]
+          },
+          {
+            "id": "Q117",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.589243639797797,
+                "fulltextRank": 5.96625097093932
+              },
+              {
+                "similarity": 0.555428147316015,
+                "fulltextRank": 7.90261333456731
+              },
+              {
+                "similarity": 0.550564837590421,
+                "fulltextRank": 3.12076104255491
+              },
+              {
+                "similarity": 0.533200176548992,
+                "fulltextRank": 2.74936768158132
+              },
+              {
+                "similarity": 0.567602139878665,
+                "fulltextRank": 0
+              }
+            ]
+          },
+          {
+            "id": "Q121",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.502683340543538,
+                "fulltextRank": 5.13843449453629
+              },
+              {
+                "similarity": 0.476901451450002,
+                "fulltextRank": 5.20250816787458
+              },
+              {
+                "similarity": 0.485859191357256,
+                "fulltextRank": 4.36047818980764
+              },
+              {
+                "similarity": 0.440543099512365,
+                "fulltextRank": 6.20432255745286
+              },
+              {
+                "similarity": 0.469259451892602,
+                "fulltextRank": 2.76661943534271
+              }
+            ]
+          },
+          {
+            "id": "Q125",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.585570454597473,
+                "fulltextRank": 17.5474548461793
+              },
+              {
+                "similarity": 0.557834797163634,
+                "fulltextRank": 13.4864008648105
+              },
+              {
+                "similarity": 0.421565979719162,
+                "fulltextRank": 5.97589580787766
+              },
+              {
+                "similarity": 0.439343578893715,
+                "fulltextRank": 3.352386411574
+              },
+              {
+                "similarity": 0.411427920375591,
+                "fulltextRank": 6.95358721838613
+              }
+            ]
+          },
+          {
+            "id": "Q129",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.63117196056764,
+                "fulltextRank": 11.2798801823937
+              },
+              {
+                "similarity": 0.620163964673159,
+                "fulltextRank": 7.44467159361958
+              },
+              {
+                "similarity": 0.552235065109471,
+                "fulltextRank": 5.72903218318922
+              },
+              {
+                "similarity": 0.565364017500289,
+                "fulltextRank": 4.36609830179543
+              },
+              {
+                "similarity": 0.545567241612237,
+                "fulltextRank": 5.42157340180328
+              }
+            ]
+          },
+          {
+            "id": "Q133",
+            "kind": "restricted",
+            "asker": "high",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.705533203164814,
+                "fulltextRank": 27.8381474426553
+              },
+              {
+                "similarity": 0.709318122545564,
+                "fulltextRank": 24.9870870151968
+              },
+              {
+                "similarity": 0.697813621749838,
+                "fulltextRank": 25.7798473067577
+              },
+              {
+                "similarity": 0.615698557502643,
+                "fulltextRank": 17.4009179514926
+              },
+              {
+                "similarity": 0.560733885415136,
+                "fulltextRank": 21.9337417606591
+              }
+            ]
+          },
+          {
+            "id": "Q133",
+            "kind": "restricted",
+            "asker": "low",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.5021893668351,
+                "fulltextRank": 7.59350659206716
+              },
+              {
+                "similarity": 0.515895303274354,
+                "fulltextRank": 6.7501620404683
+              },
+              {
+                "similarity": 0.474470809417481,
+                "fulltextRank": 3.96831193282599
+              },
+              {
+                "similarity": 0.468201132524013,
+                "fulltextRank": 3.37129277971667
+              },
+              {
+                "similarity": 0.491734446573101,
+                "fulltextRank": 2.83317581765346
+              }
+            ]
+          },
+          {
+            "id": "Q137",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.71404431556071,
+                "fulltextRank": 20.4250046794495
+              },
+              {
+                "similarity": 0.632638420371486,
+                "fulltextRank": 13.185683380455
+              },
+              {
+                "similarity": 0.639297713982355,
+                "fulltextRank": 9.67224075525558
+              },
+              {
+                "similarity": 0.604283273220079,
+                "fulltextRank": 12.487681804002
+              },
+              {
+                "similarity": 0.601294684255761,
+                "fulltextRank": 8.14323261912569
+              }
+            ]
+          },
+          {
+            "id": "Q141",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.768520652972716,
+                "fulltextRank": 23.7218066809399
+              },
+              {
+                "similarity": 0.647191482447604,
+                "fulltextRank": 10.5479004983016
+              },
+              {
+                "similarity": 0.574892844266209,
+                "fulltextRank": 9.15460456374464
+              },
+              {
+                "similarity": 0.578773032620656,
+                "fulltextRank": 6.06653821955912
+              },
+              {
+                "similarity": 0.568857055757696,
+                "fulltextRank": 9.27385260360765
+              }
+            ]
+          },
+          {
+            "id": "Q145",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.6433652893626,
+                "fulltextRank": 13.6657802024277
+              },
+              {
+                "similarity": 0.600010532141067,
+                "fulltextRank": 8.56639372488244
+              },
+              {
+                "similarity": 0.560664866010266,
+                "fulltextRank": 5.11382519799019
+              },
+              {
+                "similarity": 0.536875628791638,
+                "fulltextRank": 5.48941088880229
+              },
+              {
+                "similarity": 0.4890221901047,
+                "fulltextRank": 8.76017058210329
+              }
+            ]
+          },
+          {
+            "id": "Q149",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.72368869381613,
+                "fulltextRank": 28.4190994801516
+              },
+              {
+                "similarity": 0.603715835894405,
+                "fulltextRank": 6.82596078042216
+              },
+              {
+                "similarity": 0.617260061665771,
+                "fulltextRank": 3.3623624447448
+              },
+              {
+                "similarity": 0.616092278491548,
+                "fulltextRank": 3.30788253949815
+              },
+              {
+                "similarity": 0.598703467923197,
+                "fulltextRank": 4.91796705473167
+              }
+            ]
+          },
+          {
+            "id": "Q153",
+            "kind": "restricted",
+            "asker": "high",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.618975474712349,
+                "fulltextRank": 18.9167830944589
+              },
+              {
+                "similarity": 0.572336384336554,
+                "fulltextRank": 11.1166608627412
+              },
+              {
+                "similarity": 0.491479426114568,
+                "fulltextRank": 11.2916653483781
+              },
+              {
+                "similarity": 0.502471417041409,
+                "fulltextRank": 6.89547124050089
+              },
+              {
+                "similarity": 0.484446566105469,
+                "fulltextRank": 7.93831891995207
+              }
+            ]
+          },
+          {
+            "id": "Q153",
+            "kind": "restricted",
+            "asker": "low",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.450407332376162,
+                "fulltextRank": 6.34712695292384
+              },
+              {
+                "similarity": 0.37065075953328,
+                "fulltextRank": 10.2662381229988
+              },
+              {
+                "similarity": 0.382906580837548,
+                "fulltextRank": 3.26130492339725
+              },
+              {
+                "similarity": 0.399795842195124,
+                "fulltextRank": 3.18720831650224
+              },
+              {
+                "similarity": 0.344767512935567,
+                "fulltextRank": 4.41199182363757
+              }
+            ]
+          },
+          {
+            "id": "Q157",
+            "kind": "restricted",
+            "asker": "high",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.590200525814311,
+                "fulltextRank": 28.5499922034085
+              },
+              {
+                "similarity": 0.606808620894234,
+                "fulltextRank": 10.9575448775017
+              },
+              {
+                "similarity": 0.560862762902327,
+                "fulltextRank": 13.2615017140647
+              },
+              {
+                "similarity": 0.565337190150912,
+                "fulltextRank": 10.0659023779346
+              },
+              {
+                "similarity": 0.577377813380316,
+                "fulltextRank": 8.59240288100027
+              }
+            ]
+          },
+          {
+            "id": "Q157",
+            "kind": "restricted",
+            "asker": "low",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.411971788276234,
+                "fulltextRank": 6.74258555943333
+              },
+              {
+                "similarity": 0.394037926730132,
+                "fulltextRank": 3.19202296349378
+              },
+              {
+                "similarity": 0.319785671183031,
+                "fulltextRank": 4.79253946815282
+              },
+              {
+                "similarity": 0.318337766975568,
+                "fulltextRank": 4.41199182363757
+              },
+              {
+                "similarity": 0.303851196284639,
+                "fulltextRank": 3.57881193934491
+              }
+            ]
+          },
+          {
+            "id": "Q161",
+            "kind": "restricted",
+            "asker": "high",
+            "label": 1,
+            "signals": [
+              {
+                "similarity": 0.618737978484066,
+                "fulltextRank": 22.6436063151558
+              },
+              {
+                "similarity": 0.485251956106251,
+                "fulltextRank": 4.34191190136114
+              },
+              {
+                "similarity": 0.448248999893583,
+                "fulltextRank": 4.40733977031445
+              },
+              {
+                "similarity": 0.418093935931274,
+                "fulltextRank": 3.6498430246678
+              },
+              {
+                "similarity": 0.461621628387675,
+                "fulltextRank": 2.74544075697393
+              }
+            ]
+          },
+          {
+            "id": "Q161",
+            "kind": "restricted",
+            "asker": "low",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.485251956106251,
+                "fulltextRank": 4.36047818980764
+              },
+              {
+                "similarity": 0.37828608455005,
+                "fulltextRank": 3.59212538609085
+              },
+              {
+                "similarity": 0.368174013220859,
+                "fulltextRank": 5.20250816787458
+              },
+              {
+                "similarity": 0.391781646585386,
+                "fulltextRank": 2.86539381216449
+              },
+              {
+                "similarity": 0.383330759404764,
+                "fulltextRank": 2.76661943534271
+              }
+            ]
+          },
+          {
+            "id": "Q165",
+            "kind": "answerable",
+            "asker": "medium",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.569736906258695,
+                "fulltextRank": 9.0322197983004
+              },
+              {
+                "similarity": 0.489712457230306,
+                "fulltextRank": 7.40248501239435
+              },
+              {
+                "similarity": 0.48880913119919,
+                "fulltextRank": 5.80382517247209
+              },
+              {
+                "similarity": 0.460473145302912,
+                "fulltextRank": 7.29147220123922
+              },
+              {
+                "similarity": 0.466865174022954,
+                "fulltextRank": 3.62483882173125
+              }
+            ]
+          },
+          {
+            "id": "Q165",
+            "kind": "answerable",
+            "asker": "low",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.466865174022954,
+                "fulltextRank": 4.15575317112882
+              },
+              {
+                "similarity": 0.460914336606444,
+                "fulltextRank": 4.08832914299887
+              },
+              {
+                "similarity": 0.458950303605254,
+                "fulltextRank": 3.66222834840728
+              },
+              {
+                "similarity": 0.431306857649627,
+                "fulltextRank": 5.22440951514866
+              },
+              {
+                "similarity": 0.445644107201351,
+                "fulltextRank": 3.89390189087559
+              }
+            ]
+          },
+          {
+            "id": "Q168",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.586806563557179,
+                "fulltextRank": 6.92780778703748
+              },
+              {
+                "similarity": 0.564469089907637,
+                "fulltextRank": 6.51613709139153
+              },
+              {
+                "similarity": 0.553781452524542,
+                "fulltextRank": 6.12950450943639
+              },
+              {
+                "similarity": 0.556932260715878,
+                "fulltextRank": 5.24087091407379
+              },
+              {
+                "similarity": 0.559474987608234,
+                "fulltextRank": 4.89103858081732
+              }
+            ]
+          },
+          {
+            "id": "Q169",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.618477066834054,
+                "fulltextRank": 12.5758392836201
+              },
+              {
+                "similarity": 0.507621778448043,
+                "fulltextRank": 12.2932650600318
+              },
+              {
+                "similarity": 0.522842546707634,
+                "fulltextRank": 6.61455752819161
+              },
+              {
+                "similarity": 0.501082717985263,
+                "fulltextRank": 10.3361530598885
+              },
+              {
+                "similarity": 0.496484653942691,
+                "fulltextRank": 8.40000809021272
+              }
+            ]
+          },
+          {
+            "id": "Q170",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.493684855448855,
+                "fulltextRank": 20.4327769758966
+              },
+              {
+                "similarity": 0.484167981470387,
+                "fulltextRank": 10.5285525570116
+              },
+              {
+                "similarity": 0.460948879603499,
+                "fulltextRank": 5.95300579254411
+              },
+              {
+                "similarity": 0.420758929735604,
+                "fulltextRank": 6.83599414272089
+              },
+              {
+                "similarity": 0.390993300913168,
+                "fulltextRank": 4.38910749974386
+              }
+            ]
+          },
+          {
+            "id": "Q171",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.63417503599971,
+                "fulltextRank": 10.453164208952
+              },
+              {
+                "similarity": 0.544918212167533,
+                "fulltextRank": 9.48098952402319
+              },
+              {
+                "similarity": 0.509104907512755,
+                "fulltextRank": 6.58125960068476
+              },
+              {
+                "similarity": 0.483817378391398,
+                "fulltextRank": 7.55636770932869
+              },
+              {
+                "similarity": 0.572458734981501,
+                "fulltextRank": 3.84796170251582
+              }
+            ]
+          },
+          {
+            "id": "Q172",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.589097114478614,
+                "fulltextRank": 8.1138033876932
+              },
+              {
+                "similarity": 0.587012381677391,
+                "fulltextRank": 6.82562537025604
+              },
+              {
+                "similarity": 0.580986257695208,
+                "fulltextRank": 5.74842288043142
+              },
+              {
+                "similarity": 0.529498464941748,
+                "fulltextRank": 8.15779456684393
+              },
+              {
+                "similarity": 0.519309079441265,
+                "fulltextRank": 9.34127071128452
+              }
+            ]
+          },
+          {
+            "id": "Q173",
+            "kind": "unanswerable",
+            "asker": "high",
+            "label": 0,
+            "signals": [
+              {
+                "similarity": 0.504685847554871,
+                "fulltextRank": 6.57398552798865
+              },
+              {
+                "similarity": 0.487568172796239,
+                "fulltextRank": 7.13228992966993
+              },
+              {
+                "similarity": 0.500189602397761,
+                "fulltextRank": 4.86852990258587
+              },
+              {
+                "similarity": 0.453059513593418,
+                "fulltextRank": 6.8036968720474
+              },
+              {
+                "similarity": 0.460593925466695,
+                "fulltextRank": 4.37806763818332
               }
             ]
           }
@@ -1427,26 +2440,26 @@
       },
       "dense": {
         "summary": {
-          "questions": 21,
+          "questions": 38,
           "recall": {
             "@1": {
-              "mean": 0.9047619047619048,
-              "low": 0.7619047619047619,
-              "high": 1
+              "mean": 0.7105263157894737,
+              "low": 0.5526315789473685,
+              "high": 0.8421052631578947
             },
             "@3": {
-              "mean": 1,
-              "low": 1,
+              "mean": 0.9473684210526315,
+              "low": 0.868421052631579,
               "high": 1
             },
             "@5": {
-              "mean": 1,
-              "low": 1,
+              "mean": 0.9736842105263158,
+              "low": 0.9210526315789473,
               "high": 1
             },
             "@10": {
-              "mean": 1,
-              "low": 1,
+              "mean": 0.9736842105263158,
+              "low": 0.9210526315789473,
               "high": 1
             }
           },
@@ -1456,23 +2469,63 @@
             "high": 1
           },
           "mrr": {
-            "mean": 0.9523809523809523,
-            "low": 0.8809523809523809,
-            "high": 1
+            "mean": 0.8355263157894737,
+            "low": 0.743421052631579,
+            "high": 0.9144736842105263
           },
           "ndcg": {
-            "mean": 0.9648504527210913,
-            "low": 0.9121261318027281,
-            "high": 1
+            "mean": 0.8712906405320135,
+            "low": 0.7903158886317935,
+            "high": 0.9364559296297548
           }
         },
         "bySubset": {
           "answerable": {
-            "questions": 19,
+            "questions": 32,
             "recall": {
               "@1": {
-                "mean": 0.8947368421052632,
-                "low": 0.7368421052631579,
+                "mean": 0.71875,
+                "low": 0.5625,
+                "high": 0.875
+              },
+              "@3": {
+                "mean": 0.9375,
+                "low": 0.84375,
+                "high": 1
+              },
+              "@5": {
+                "mean": 0.96875,
+                "low": 0.90625,
+                "high": 1
+              },
+              "@10": {
+                "mean": 0.96875,
+                "low": 0.90625,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.8359375,
+              "low": 0.734375,
+              "high": 0.921875
+            },
+            "ndcg": {
+              "mean": 0.8702245260335499,
+              "low": 0.7783997232724515,
+              "high": 0.9423327739955403
+            }
+          },
+          "restricted": {
+            "questions": 6,
+            "recall": {
+              "@1": {
+                "mean": 0.6666666666666666,
+                "low": 0.3333333333333333,
                 "high": 1
               },
               "@3": {
@@ -1497,18 +2550,98 @@
               "high": 1
             },
             "mrr": {
-              "mean": 0.9473684210526315,
-              "low": 0.868421052631579,
+              "mean": 0.8333333333333334,
+              "low": 0.6666666666666666,
               "high": 1
             },
             "ndcg": {
-              "mean": 0.961150500375943,
-              "low": 0.9028762509398573,
+              "mean": 0.8769765845238192,
+              "low": 0.7539531690476383,
               "high": 1
             }
           },
-          "restricted": {
-            "questions": 2,
+          "paraphrase": {
+            "questions": 7,
+            "recall": {
+              "@1": {
+                "mean": 0.42857142857142855,
+                "low": 0.14285714285714285,
+                "high": 0.8571428571428571
+              },
+              "@3": {
+                "mean": 0.8571428571428571,
+                "low": 0.5714285714285714,
+                "high": 1
+              },
+              "@5": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.6785714285714286,
+              "low": 0.4642857142857143,
+              "high": 0.8928571428571429
+            },
+            "ndcg": {
+              "mean": 0.7604951169696808,
+              "low": 0.5978312764192217,
+              "high": 0.9186680797247704
+            }
+          },
+          "multi-doc": {
+            "questions": 3,
+            "recall": {
+              "@1": {
+                "mean": 0,
+                "low": 0,
+                "high": 0
+              },
+              "@3": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@5": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.5,
+              "low": 0.5,
+              "high": 0.5
+            },
+            "ndcg": {
+              "mean": 0.6309297535714575,
+              "low": 0.6309297535714575,
+              "high": 0.6309297535714575
+            }
+          },
+          "near-duplicate": {
+            "questions": 4,
             "recall": {
               "@1": {
                 "mean": 1,
@@ -1549,29 +2682,35 @@
           }
         },
         "latencyMs": {
-          "p50": 62.020800000002055,
-          "p95": 84.18079999999827
+          "p50": 77.77980000000389,
+          "p95": 107.16889999999694
         },
         "leakage": {
-          "queries": 35,
+          "queries": 58,
           "leakedQueries": 0,
           "leakedChunks": 0
         },
         "unanswerableTopScores": [
-          0.519583039432869,
-          0.44142099865804,
-          0.491949374165729,
-          0.469426847832968,
-          0.528506587209767,
-          0.446664309899373,
-          0.421929991820453,
-          0.466995495675413,
-          0.531629940381672,
-          0.426516891383044,
-          0.459429669210315,
-          0.425658091510507,
-          0.502667933861512,
-          0.516583004549002
+          0.519377470016494,
+          0.441588587571554,
+          0.491919262511626,
+          0.469085730532237,
+          0.561490731283788,
+          0.446630129820701,
+          0.421743063303332,
+          0.467103377769767,
+          0.531778199818599,
+          0.42662082434524,
+          0.459728070351659,
+          0.425661086429011,
+          0.502801372682636,
+          0.540972382802998,
+          0.586806563557179,
+          0.618477066834054,
+          0.493684855448855,
+          0.63417503599971,
+          0.589097114478614,
+          0.504685847554871
         ],
         "outcomes": [
           {
@@ -1699,31 +2838,133 @@
             "mode": "dense",
             "rank": 1,
             "docRank": 1
+          },
+          {
+            "id": "Q101",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q105",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q109",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q113",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q117",
+            "mode": "dense",
+            "rank": 4,
+            "docRank": 1
+          },
+          {
+            "id": "Q121",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q125",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q129",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q133",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q137",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q141",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q145",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q149",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q153",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q157",
+            "mode": "dense",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q161",
+            "mode": "dense",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q165",
+            "mode": "dense",
+            "rank": null,
+            "docRank": 1
           }
         ]
       },
       "bm25": {
         "summary": {
-          "questions": 21,
+          "questions": 38,
           "recall": {
             "@1": {
-              "mean": 0.8095238095238095,
-              "low": 0.6190476190476191,
-              "high": 0.9523809523809523
+              "mean": 0.7105263157894737,
+              "low": 0.5526315789473685,
+              "high": 0.8421052631578947
             },
             "@3": {
-              "mean": 0.9047619047619048,
-              "low": 0.7619047619047619,
-              "high": 1
+              "mean": 0.868421052631579,
+              "low": 0.7631578947368421,
+              "high": 0.9736842105263158
             },
             "@5": {
-              "mean": 0.9523809523809523,
-              "low": 0.8571428571428571,
+              "mean": 0.9210526315789473,
+              "low": 0.8157894736842105,
               "high": 1
             },
             "@10": {
-              "mean": 1,
-              "low": 1,
+              "mean": 0.9473684210526315,
+              "low": 0.868421052631579,
               "high": 1
             }
           },
@@ -1733,33 +2974,73 @@
             "high": 1
           },
           "mrr": {
-            "mean": 0.875,
-            "low": 0.75,
-            "high": 0.9761904761904762
+            "mean": 0.7971491228070174,
+            "low": 0.6864035087719298,
+            "high": 0.8958333333333335
           },
           "ndcg": {
-            "mean": 0.9051429020000971,
-            "low": 0.8092301266156594,
-            "high": 0.9824252263605456
+            "mean": 0.8342246580846934,
+            "low": 0.7374737585791081,
+            "high": 0.9182312963345888
           }
         },
         "bySubset": {
           "answerable": {
-            "questions": 19,
+            "questions": 32,
             "recall": {
               "@1": {
-                "mean": 0.7894736842105263,
-                "low": 0.5789473684210527,
-                "high": 0.9473684210526315
+                "mean": 0.6875,
+                "low": 0.53125,
+                "high": 0.84375
               },
               "@3": {
-                "mean": 0.8947368421052632,
-                "low": 0.7368421052631579,
+                "mean": 0.84375,
+                "low": 0.6875,
+                "high": 0.96875
+              },
+              "@5": {
+                "mean": 0.90625,
+                "low": 0.78125,
+                "high": 1
+              },
+              "@10": {
+                "mean": 0.9375,
+                "low": 0.84375,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.7799479166666666,
+              "low": 0.65625,
+              "high": 0.8971354166666667
+            },
+            "ndcg": {
+              "mean": 0.8187667814755734,
+              "low": 0.7084094019578363,
+              "high": 0.9163583068371177
+            }
+          },
+          "restricted": {
+            "questions": 6,
+            "recall": {
+              "@1": {
+                "mean": 0.8333333333333334,
+                "low": 0.5,
+                "high": 1
+              },
+              "@3": {
+                "mean": 1,
+                "low": 1,
                 "high": 1
               },
               "@5": {
-                "mean": 0.9473684210526315,
-                "low": 0.8421052631578947,
+                "mean": 1,
+                "low": 1,
                 "high": 1
               },
               "@10": {
@@ -1774,18 +3055,98 @@
               "high": 1
             },
             "mrr": {
-              "mean": 0.8618421052631579,
-              "low": 0.7236842105263158,
-              "high": 0.9736842105263158
+              "mean": 0.888888888888889,
+              "low": 0.6666666666666666,
+              "high": 1
             },
             "ndcg": {
-              "mean": 0.8951579443158968,
-              "low": 0.7903158886317934,
-              "high": 0.9805752501879714
+              "mean": 0.9166666666666666,
+              "low": 0.75,
+              "high": 1
             }
           },
-          "restricted": {
-            "questions": 2,
+          "paraphrase": {
+            "questions": 7,
+            "recall": {
+              "@1": {
+                "mean": 0.42857142857142855,
+                "low": 0.14285714285714285,
+                "high": 0.8571428571428571
+              },
+              "@3": {
+                "mean": 0.7142857142857143,
+                "low": 0.42857142857142855,
+                "high": 1
+              },
+              "@5": {
+                "mean": 0.7142857142857143,
+                "low": 0.42857142857142855,
+                "high": 1
+              },
+              "@10": {
+                "mean": 0.7142857142857143,
+                "low": 0.42857142857142855,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.5476190476190477,
+              "low": 0.23809523809523808,
+              "high": 0.8571428571428571
+            },
+            "ndcg": {
+              "mean": 0.5901328219387797,
+              "low": 0.2857142857142857,
+              "high": 0.8758471076530654
+            }
+          },
+          "multi-doc": {
+            "questions": 3,
+            "recall": {
+              "@1": {
+                "mean": 0,
+                "low": 0,
+                "high": 0
+              },
+              "@3": {
+                "mean": 0.6666666666666666,
+                "low": 0,
+                "high": 1
+              },
+              "@5": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.3611111111111111,
+              "low": 0.25,
+              "high": 0.5
+            },
+            "ndcg": {
+              "mean": 0.5205354372149502,
+              "low": 0.43067655807339306,
+              "high": 0.6309297535714575
+            }
+          },
+          "near-duplicate": {
+            "questions": 4,
             "recall": {
               "@1": {
                 "mean": 1,
@@ -1826,29 +3187,35 @@
           }
         },
         "latencyMs": {
-          "p50": 15.325199999999313,
-          "p95": 21.700800000002346
+          "p50": 15.387500000004366,
+          "p95": 21.946899999995367
         },
         "leakage": {
-          "queries": 35,
+          "queries": 58,
           "leakedQueries": 0,
           "leakedChunks": 0
         },
         "unanswerableTopScores": [
-          5.08654009568266,
-          5.88192961064044,
-          7.44839328547275,
-          4.36378107919974,
-          3.91228575918349,
-          4.35310913851583,
-          4.38987749411764,
-          3.89725843093003,
-          8.08220351946327,
-          5.31881734232426,
-          3.96774891607486,
-          8.84371875639099,
-          8.73222031295156,
-          4.58323622051346
+          5.39005186070921,
+          5.7145088423272,
+          7.10903602987031,
+          4.61535081439886,
+          7.76482224677132,
+          4.63785970957483,
+          4.688359913036,
+          4.13385979879465,
+          7.07977402829069,
+          5.59241500273967,
+          4.2176767316722,
+          9.35683012657291,
+          9.24794697041729,
+          4.45952399571239,
+          6.92780778703748,
+          12.5758392836201,
+          20.4327769758966,
+          10.453164208952,
+          9.34127071128452,
+          7.13228992966993
         ],
         "outcomes": [
           {
@@ -1976,93 +3343,235 @@
             "mode": "bm25",
             "rank": 1,
             "docRank": 1
+          },
+          {
+            "id": "Q101",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q105",
+            "mode": "bm25",
+            "rank": null,
+            "docRank": 3
+          },
+          {
+            "id": "Q109",
+            "mode": "bm25",
+            "rank": null,
+            "docRank": 4
+          },
+          {
+            "id": "Q113",
+            "mode": "bm25",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q117",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q121",
+            "mode": "bm25",
+            "rank": 3,
+            "docRank": 1
+          },
+          {
+            "id": "Q125",
+            "mode": "bm25",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q129",
+            "mode": "bm25",
+            "rank": 4,
+            "docRank": 4
+          },
+          {
+            "id": "Q133",
+            "mode": "bm25",
+            "rank": 3,
+            "docRank": 3
+          },
+          {
+            "id": "Q137",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q141",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q145",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q149",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q153",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q157",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q161",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q165",
+            "mode": "bm25",
+            "rank": 1,
+            "docRank": 1
           }
         ]
       },
       "tsrank": {
         "summary": {
-          "questions": 21,
+          "questions": 38,
           "recall": {
             "@1": {
-              "mean": 0.19047619047619047,
-              "low": 0.047619047619047616,
-              "high": 0.38095238095238093
+              "mean": 0.18421052631578946,
+              "low": 0.07894736842105263,
+              "high": 0.3157894736842105
             },
             "@3": {
-              "mean": 0.19047619047619047,
-              "low": 0.047619047619047616,
-              "high": 0.38095238095238093
+              "mean": 0.18421052631578946,
+              "low": 0.07894736842105263,
+              "high": 0.3157894736842105
             },
             "@5": {
-              "mean": 0.19047619047619047,
-              "low": 0.047619047619047616,
-              "high": 0.38095238095238093
+              "mean": 0.18421052631578946,
+              "low": 0.07894736842105263,
+              "high": 0.3157894736842105
             },
             "@10": {
-              "mean": 0.19047619047619047,
-              "low": 0.047619047619047616,
-              "high": 0.38095238095238093
+              "mean": 0.18421052631578946,
+              "low": 0.07894736842105263,
+              "high": 0.3157894736842105
             }
           },
           "docRecallAt5": {
-            "mean": 0.19047619047619047,
-            "low": 0.047619047619047616,
-            "high": 0.38095238095238093
+            "mean": 0.18421052631578946,
+            "low": 0.07894736842105263,
+            "high": 0.3157894736842105
           },
           "mrr": {
-            "mean": 0.19047619047619047,
-            "low": 0.047619047619047616,
-            "high": 0.38095238095238093
+            "mean": 0.18421052631578946,
+            "low": 0.07894736842105263,
+            "high": 0.3157894736842105
           },
           "ndcg": {
-            "mean": 0.19047619047619047,
-            "low": 0.047619047619047616,
-            "high": 0.38095238095238093
+            "mean": 0.18421052631578946,
+            "low": 0.07894736842105263,
+            "high": 0.3157894736842105
           }
         },
         "bySubset": {
           "answerable": {
-            "questions": 19,
+            "questions": 32,
             "recall": {
               "@1": {
-                "mean": 0.21052631578947367,
-                "low": 0.05263157894736842,
-                "high": 0.42105263157894735
+                "mean": 0.15625,
+                "low": 0.03125,
+                "high": 0.28125
               },
               "@3": {
-                "mean": 0.21052631578947367,
-                "low": 0.05263157894736842,
-                "high": 0.42105263157894735
+                "mean": 0.15625,
+                "low": 0.03125,
+                "high": 0.28125
               },
               "@5": {
-                "mean": 0.21052631578947367,
-                "low": 0.05263157894736842,
-                "high": 0.42105263157894735
+                "mean": 0.15625,
+                "low": 0.03125,
+                "high": 0.28125
               },
               "@10": {
-                "mean": 0.21052631578947367,
-                "low": 0.05263157894736842,
-                "high": 0.42105263157894735
+                "mean": 0.15625,
+                "low": 0.03125,
+                "high": 0.28125
               }
             },
             "docRecallAt5": {
-              "mean": 0.21052631578947367,
-              "low": 0.05263157894736842,
-              "high": 0.42105263157894735
+              "mean": 0.15625,
+              "low": 0.03125,
+              "high": 0.28125
             },
             "mrr": {
-              "mean": 0.21052631578947367,
-              "low": 0.05263157894736842,
-              "high": 0.42105263157894735
+              "mean": 0.15625,
+              "low": 0.03125,
+              "high": 0.28125
             },
             "ndcg": {
-              "mean": 0.21052631578947367,
-              "low": 0.05263157894736842,
-              "high": 0.42105263157894735
+              "mean": 0.15625,
+              "low": 0.03125,
+              "high": 0.28125
             }
           },
           "restricted": {
-            "questions": 2,
+            "questions": 6,
+            "recall": {
+              "@1": {
+                "mean": 0.3333333333333333,
+                "low": 0,
+                "high": 0.6666666666666666
+              },
+              "@3": {
+                "mean": 0.3333333333333333,
+                "low": 0,
+                "high": 0.6666666666666666
+              },
+              "@5": {
+                "mean": 0.3333333333333333,
+                "low": 0,
+                "high": 0.6666666666666666
+              },
+              "@10": {
+                "mean": 0.3333333333333333,
+                "low": 0,
+                "high": 0.6666666666666666
+              }
+            },
+            "docRecallAt5": {
+              "mean": 0.3333333333333333,
+              "low": 0,
+              "high": 0.6666666666666666
+            },
+            "mrr": {
+              "mean": 0.3333333333333333,
+              "low": 0,
+              "high": 0.6666666666666666
+            },
+            "ndcg": {
+              "mean": 0.3333333333333333,
+              "low": 0,
+              "high": 0.6666666666666666
+            }
+          },
+          "paraphrase": {
+            "questions": 7,
             "recall": {
               "@1": {
                 "mean": 0,
@@ -2099,19 +3608,105 @@
               "mean": 0,
               "low": 0,
               "high": 0
+            }
+          },
+          "multi-doc": {
+            "questions": 3,
+            "recall": {
+              "@1": {
+                "mean": 0,
+                "low": 0,
+                "high": 0
+              },
+              "@3": {
+                "mean": 0,
+                "low": 0,
+                "high": 0
+              },
+              "@5": {
+                "mean": 0,
+                "low": 0,
+                "high": 0
+              },
+              "@10": {
+                "mean": 0,
+                "low": 0,
+                "high": 0
+              }
+            },
+            "docRecallAt5": {
+              "mean": 0,
+              "low": 0,
+              "high": 0
+            },
+            "mrr": {
+              "mean": 0,
+              "low": 0,
+              "high": 0
+            },
+            "ndcg": {
+              "mean": 0,
+              "low": 0,
+              "high": 0
+            }
+          },
+          "near-duplicate": {
+            "questions": 4,
+            "recall": {
+              "@1": {
+                "mean": 0.25,
+                "low": 0,
+                "high": 0.75
+              },
+              "@3": {
+                "mean": 0.25,
+                "low": 0,
+                "high": 0.75
+              },
+              "@5": {
+                "mean": 0.25,
+                "low": 0,
+                "high": 0.75
+              },
+              "@10": {
+                "mean": 0.25,
+                "low": 0,
+                "high": 0.75
+              }
+            },
+            "docRecallAt5": {
+              "mean": 0.25,
+              "low": 0,
+              "high": 0.75
+            },
+            "mrr": {
+              "mean": 0.25,
+              "low": 0,
+              "high": 0.75
+            },
+            "ndcg": {
+              "mean": 0.25,
+              "low": 0,
+              "high": 0.75
             }
           }
         },
         "latencyMs": {
-          "p50": 15.755000000001019,
-          "p95": 28.405800000000454
+          "p50": 16.69310000000405,
+          "p95": 31.39929999999731
         },
         "leakage": {
-          "queries": 35,
+          "queries": 58,
           "leakedQueries": 0,
           "leakedChunks": 0
         },
         "unanswerableTopScores": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
           0,
           0,
           0,
@@ -2253,6 +3848,613 @@
             "mode": "tsrank",
             "rank": null,
             "docRank": null
+          },
+          {
+            "id": "Q101",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q105",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q109",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q113",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q117",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q121",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q125",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q129",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q133",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q137",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q141",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q145",
+            "mode": "tsrank",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q149",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q153",
+            "mode": "tsrank",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q157",
+            "mode": "tsrank",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q161",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          },
+          {
+            "id": "Q165",
+            "mode": "tsrank",
+            "rank": null,
+            "docRank": null
+          }
+        ]
+      },
+      "legacy": {
+        "summary": {
+          "questions": 38,
+          "recall": {
+            "@1": {
+              "mean": 0.7368421052631579,
+              "low": 0.5789473684210527,
+              "high": 0.868421052631579
+            },
+            "@3": {
+              "mean": 0.9473684210526315,
+              "low": 0.868421052631579,
+              "high": 1
+            },
+            "@5": {
+              "mean": 0.9736842105263158,
+              "low": 0.9210526315789473,
+              "high": 1
+            },
+            "@10": {
+              "mean": 0.9736842105263158,
+              "low": 0.9210526315789473,
+              "high": 1
+            }
+          },
+          "docRecallAt5": {
+            "mean": 1,
+            "low": 1,
+            "high": 1
+          },
+          "mrr": {
+            "mean": 0.8486842105263158,
+            "low": 0.75,
+            "high": 0.9210526315789473
+          },
+          "ndcg": {
+            "mean": 0.8810030154380278,
+            "low": 0.8008555305001126,
+            "high": 0.9417257505639144
+          }
+        },
+        "bySubset": {
+          "answerable": {
+            "questions": 32,
+            "recall": {
+              "@1": {
+                "mean": 0.71875,
+                "low": 0.5625,
+                "high": 0.875
+              },
+              "@3": {
+                "mean": 0.9375,
+                "low": 0.84375,
+                "high": 1
+              },
+              "@5": {
+                "mean": 0.96875,
+                "low": 0.90625,
+                "high": 1
+              },
+              "@10": {
+                "mean": 0.96875,
+                "low": 0.90625,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.8359375,
+              "low": 0.734375,
+              "high": 0.921875
+            },
+            "ndcg": {
+              "mean": 0.8702245260335499,
+              "low": 0.7783997232724515,
+              "high": 0.9423327739955403
+            }
+          },
+          "restricted": {
+            "questions": 6,
+            "recall": {
+              "@1": {
+                "mean": 0.8333333333333334,
+                "low": 0.5,
+                "high": 1
+              },
+              "@3": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@5": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.9166666666666666,
+              "low": 0.75,
+              "high": 1
+            },
+            "ndcg": {
+              "mean": 0.9384882922619097,
+              "low": 0.8154648767857288,
+              "high": 1
+            }
+          },
+          "paraphrase": {
+            "questions": 7,
+            "recall": {
+              "@1": {
+                "mean": 0.42857142857142855,
+                "low": 0.14285714285714285,
+                "high": 0.8571428571428571
+              },
+              "@3": {
+                "mean": 0.8571428571428571,
+                "low": 0.5714285714285714,
+                "high": 1
+              },
+              "@5": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.6785714285714286,
+              "low": 0.4642857142857143,
+              "high": 0.8928571428571429
+            },
+            "ndcg": {
+              "mean": 0.7604951169696808,
+              "low": 0.5978312764192217,
+              "high": 0.9186680797247704
+            }
+          },
+          "multi-doc": {
+            "questions": 3,
+            "recall": {
+              "@1": {
+                "mean": 0,
+                "low": 0,
+                "high": 0
+              },
+              "@3": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@5": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 0.5,
+              "low": 0.5,
+              "high": 0.5
+            },
+            "ndcg": {
+              "mean": 0.6309297535714575,
+              "low": 0.6309297535714575,
+              "high": 0.6309297535714575
+            }
+          },
+          "near-duplicate": {
+            "questions": 4,
+            "recall": {
+              "@1": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@3": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@5": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              },
+              "@10": {
+                "mean": 1,
+                "low": 1,
+                "high": 1
+              }
+            },
+            "docRecallAt5": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "mrr": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            },
+            "ndcg": {
+              "mean": 1,
+              "low": 1,
+              "high": 1
+            }
+          }
+        },
+        "latencyMs": {
+          "p50": 100.59969999999885,
+          "p95": 143.23389999999927
+        },
+        "leakage": {
+          "queries": 58,
+          "leakedQueries": 0,
+          "leakedChunks": 0
+        },
+        "unanswerableTopScores": [
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491,
+          0.009836065573770491
+        ],
+        "outcomes": [
+          {
+            "id": "Q001",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q005",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q009",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q013",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q017",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q021",
+            "mode": "legacy",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q025",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q029",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q033",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q037",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q041",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q045",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q049",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q053",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q057",
+            "mode": "legacy",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q061",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q065",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q069",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q073",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q077",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q081",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q101",
+            "mode": "legacy",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q105",
+            "mode": "legacy",
+            "rank": 2,
+            "docRank": 1
+          },
+          {
+            "id": "Q109",
+            "mode": "legacy",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q113",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q117",
+            "mode": "legacy",
+            "rank": 4,
+            "docRank": 1
+          },
+          {
+            "id": "Q121",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q125",
+            "mode": "legacy",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q129",
+            "mode": "legacy",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q133",
+            "mode": "legacy",
+            "rank": 2,
+            "docRank": 2
+          },
+          {
+            "id": "Q137",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q141",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q145",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q149",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q153",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q157",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q161",
+            "mode": "legacy",
+            "rank": 1,
+            "docRank": 1
+          },
+          {
+            "id": "Q165",
+            "mode": "legacy",
+            "rank": null,
+            "docRank": 1
           }
         ]
       }

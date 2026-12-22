@@ -1,0 +1,60 @@
+{
+  "context": {
+    "command": "pnpm --filter @kit/eval eval:abstention --run final",
+    "commit": "4b54e8d",
+    "dirty": false,
+    "diffHash": null,
+    "date": "2026-12-22T11:30:53.581Z",
+    "node": "v24.17.0",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "memoryGb": 32,
+    "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU, 621.47",
+    "embeddingDevice": "cpu"
+  },
+  "run": "final",
+  "mode": "rerank",
+  "embeddingModel": "ollama/bge-m3",
+  "samples": 212,
+  "calibrated": {
+    "accuracy": {
+      "mean": 0.8632075471698113,
+      "low": 0.8160377358490566,
+      "high": 0.9056603773584906
+    },
+    "abstentionAccuracy": {
+      "mean": 0.7868852459016393,
+      "low": 0.6721311475409836,
+      "high": 0.8852459016393442
+    },
+    "answerRate": {
+      "mean": 0.8940397350993378,
+      "low": 0.8410596026490066,
+      "high": 0.9403973509933775
+    },
+    "abstainedUnanswerable": "16 / 20",
+    "abstainedNotRetrieved": "1 / 2",
+    "abstainedNoClearance": "31 / 39"
+  },
+  "legacy": {
+    "accuracy": {
+      "mean": 0.7169811320754716,
+      "low": 0.6509433962264151,
+      "high": 0.7735849056603774
+    },
+    "abstentionAccuracy": {
+      "mean": 0.01639344262295082,
+      "low": 0,
+      "high": 0.04918032786885246
+    },
+    "answerRate": {
+      "mean": 1,
+      "low": 1,
+      "high": 1
+    },
+    "abstainedUnanswerable": "0 / 20",
+    "abstainedNotRetrieved": "0 / 2",
+    "abstainedNoClearance": "1 / 39"
+  },
+  "brier": 0.09061740747659688,
+  "ece": 0.055164990510814804
+}
