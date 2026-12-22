@@ -24,7 +24,7 @@ export function Breadcrumb({
             <ChevronRight className="h-3 w-3" aria-hidden />
           </li>
         ))}
-        <li aria-current="page" className="text-foreground tabular-nums">
+        <li aria-current="page" className="text-foreground">
           {current}
         </li>
       </ol>

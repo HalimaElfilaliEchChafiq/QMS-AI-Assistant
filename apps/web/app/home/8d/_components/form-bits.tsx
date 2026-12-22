@@ -113,7 +113,7 @@ export function InlineTextField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="h-8 text-sm"
+          className="hover:border-border focus-visible:border-ring h-8 border-transparent bg-transparent text-sm shadow-none"
         />
       )}
     </>

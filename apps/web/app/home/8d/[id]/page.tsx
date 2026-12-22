@@ -55,7 +55,11 @@ export default async function EightDReportPage({
           />
         }
         title={row.title}
-        description={`${row.customer}, ${row.part}`}
+        description={
+          parsed.success && parsed.data.d1Team.leader.trim()
+            ? `Led by ${parsed.data.d1Team.leader.trim()}`
+            : undefined
+        }
       />
       <PageBody>
         {parsed.success ? (

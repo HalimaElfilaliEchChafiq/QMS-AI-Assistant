@@ -2,14 +2,7 @@
 
 import { useState } from 'react';
 
-import {
-  ArrowDown,
-  ChevronRight,
-  Minus,
-  PenLine,
-  Plus,
-  Target,
-} from 'lucide-react';
+import { ArrowDown, ChevronRight, Minus, PenLine, Plus } from 'lucide-react';
 
 import {
   type EightDReport,
@@ -88,8 +81,7 @@ function WhyChain({
             <div
               className={cn(
                 'rounded-md border px-3 py-2.5',
-                i === last &&
-                  'border-l-foreground bg-surface-sunken border-l-4',
+                i === last && 'border-border-strong bg-surface-sunken',
               )}
             >
               <div className="grid grid-cols-[4rem_1fr] items-center gap-x-3 gap-y-1.5">
@@ -108,7 +100,7 @@ function WhyChain({
                   disabled={disabled}
                 />
                 <InlineTextField
-                  label="Because"
+                  label={i === last ? 'Root cause' : 'Because'}
                   srSuffix={`(why ${i + 1})`}
                   value={step.because}
                   onChange={(because) =>
@@ -122,12 +114,6 @@ function WhyChain({
                   disabled={disabled}
                 />
               </div>
-              {i === last ? (
-                <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold">
-                  <Target className="h-3.5 w-3.5" aria-hidden />
-                  Root cause: the answer to the last why
-                </p>
-              ) : null}
             </div>
           </li>
         ))}
@@ -305,10 +291,9 @@ export function RootCauseEditor({
     <div className="grid gap-6">
       {/* The toolbar holds only editing controls and notices: absent in read mode. */}
       {draftButton || references.length || draftError ? (
-        <div className="flex flex-wrap items-center gap-3">
-          {draftButton}
+        <div className="flex flex-wrap items-start justify-between gap-3">
           {references.length ? (
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground max-w-prose text-xs">
               Draft based on: {references.join('; ')}. Review every line before
               saving.
               {raisedTo
@@ -321,6 +306,7 @@ export function RootCauseEditor({
               {draftError}
             </p>
           ) : null}
+          <div className="ml-auto">{draftButton}</div>
         </div>
       ) : null}
 

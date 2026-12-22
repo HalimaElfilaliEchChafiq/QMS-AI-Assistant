@@ -159,7 +159,7 @@ export function EightDEditor({
             <dt className="text-muted-foreground text-xs">
               Customer complaint
             </dt>
-            <dd className="tabular-nums">{report.complaint.reference}</dd>
+            <dd>{report.complaint.reference}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground text-xs">Customer</dt>
@@ -231,7 +231,7 @@ export function EightDEditor({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[18rem_1fr]">
         <nav
           aria-label="Disciplines"
-          className="bg-surface self-start rounded-md border p-2"
+          className="bg-surface self-start rounded-md border p-2 lg:sticky lg:top-4"
         >
           <ol className="grid grid-cols-1 gap-0.5">
             {DISCIPLINES.map((d) => {
