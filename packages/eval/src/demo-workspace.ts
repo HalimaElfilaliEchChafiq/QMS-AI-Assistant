@@ -288,7 +288,11 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
   },
 ];
 
-/** Review due dates (days from the seed date) of some controlled documents, by document id. */
+/**
+ * Review due dates (days from the seed date) of the controlled documents, by
+ * document id. Records (complaints, audit reports, review minutes) and the price
+ * agreement are not reviewed periodically and get none.
+ */
 export const DEMO_REVIEW_DUE: Readonly<Record<string, number>> = {
   'PR-QA-07': -5,
   'PR-QA-08': 11,
@@ -297,7 +301,17 @@ export const DEMO_REVIEW_DUE: Readonly<Record<string, number>> = {
   'PR-PUR-02': 37,
   'WI-MCH-014': 52,
   'PR-QA-15': 66,
+  'PR-QA-14': 88,
+  'CP-HSG-100': 95,
+  'PR-ENG-03': 120,
   'QM-001': 140,
+  'PR-LOG-03': 155,
+  'PR-DOC-01': 180,
+  'PR-HR-04': 210,
+  'PR-MNT-02': 240,
+  'PR-PRD-05': 270,
+  'RQ-001': 300,
+  'SQM-001': 330,
 };
 
 /** IATF 16949 audit programme request for the Riverton plant, starting in the seed month. */
