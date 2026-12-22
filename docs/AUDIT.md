@@ -170,11 +170,11 @@ The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was buil
 
 - Phase 3 remainder: per-document text-search configuration (the corpus is English only), and measuring the streamed answer path end to end in the browser.
 - Reranker latency: bge-reranker-v2-m3 needs 271 ms p50 for 50 candidates, against the 150 ms budget (ONNX Runtime or TensorRT, fewer candidates and the GPU performance mode not yet tried).
-- Chat language modes: the French response mode is still offered by the language selector; remove it with the chat redesign (phase 6), the corpus and UI being English only (B.7).
 - When the client disconnects during a streamed answer, the question is stored without an answer.
 - Leakage through server routes that read with the service-role client (exports, saved PFMEA reports, chat history, audit plans) is not covered by `reports/leakage.md`; each route checks ownership in code and has unit tests, but no adversarial run.
 - The LLM bake-off runs come from four commits; a same-commit re-run would make the quality columns comparable (the decision rests on latency).
-- PFMEA grid and 8D storage and pages (phase 6); the back-end deliverables of phase 4 are done.
+- Citations give the document, clause number and clause title but no page number: the demo corpus is plain text without pages. A PDF corpus would need page offsets stored per chunk at ingestion.
+- The PFMEA grid save is last-write-wins: two people editing the same report at once overwrite each other (no version check).
 - N5 (two Supabase folders) and N7 (audit trail forgeable by its own user).
 - The re-index worker runs inside an admin API request; there is no admin screen for it yet (phase 6).
 - One unexplained failure of the re-index integration test (run right after editing a neighbouring test; output not kept). It did not recur in 7 consecutive runs. Gate logs are now kept in full.

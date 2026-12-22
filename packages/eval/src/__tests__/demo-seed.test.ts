@@ -13,8 +13,9 @@ describe('demo seed', () => {
     expect(() => assertLocal(conn('http://127.0.0.1.example.com'))).toThrow(/Refusing/);
   });
 
-  it('has one user per clearance level and exactly one administrator, all on a reserved example domain', () => {
-    expect(DEMO_USERS.map((u) => u.clearance).sort()).toEqual(['high', 'low', 'medium']);
+  it('covers every clearance level with exactly one administrator, all on a reserved example domain', () => {
+    expect(new Set(DEMO_USERS.map((u) => u.clearance))).toEqual(new Set(['high', 'low', 'medium']));
+    expect(new Set(DEMO_USERS.map((u) => u.email)).size).toBe(DEMO_USERS.length);
     expect(DEMO_USERS.filter((u) => u.role === 'admin')).toHaveLength(1);
     expect(DEMO_USERS.every((u) => u.email.endsWith(`@${DEMO_EMAIL_DOMAIN}`))).toBe(true);
     expect(DEMO_EMAIL_DOMAIN.endsWith('.example')).toBe(true);

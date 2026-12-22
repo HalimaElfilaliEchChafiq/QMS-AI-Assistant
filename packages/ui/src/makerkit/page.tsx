@@ -131,7 +131,7 @@ export function PageTitle(props: React.PropsWithChildren) {
   return (
     <h1
       className={
-        'font-heading text-lg leading-tight font-semibold tracking-tight'
+        'font-heading text-foreground text-2xl leading-8 font-semibold tracking-tight'
       }
     >
       {props.children}

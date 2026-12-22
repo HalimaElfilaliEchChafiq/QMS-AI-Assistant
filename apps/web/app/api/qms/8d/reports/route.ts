@@ -14,6 +14,8 @@ import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import { newEightDSchema } from '~/lib/eight-d-forms';
 
+import { recordAudit } from '~/lib/audit-trail';
+
 export async function POST(request: NextRequest) {
   const supabase = getSupabaseServerClient();
   const {
@@ -41,5 +43,6 @@ export async function POST(request: NextRequest) {
     const duplicate = error.code === '23505';
     return NextResponse.json({ error: duplicate ? `An 8D report ${reference} already exists.` : 'The report could not be created.' }, { status: duplicate ? 409 : 500 });
   }
+  await recordAudit({ userId: user.id, action: 'eight_d_create', summary: `Opened 8D ${reference}: ${title}` });
   return NextResponse.json({ id: data.id }, { status: 201 });
 }

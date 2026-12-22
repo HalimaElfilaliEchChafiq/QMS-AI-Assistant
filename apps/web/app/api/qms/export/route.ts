@@ -32,6 +32,8 @@ import { pfmeaWorkbook } from '@kit/quality/pfmea-export';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
+const EXPORT_FORMAT_LABEL = { xlsx: 'Excel', docx: 'Word', pdf: 'PDF' } as const;
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -540,6 +542,8 @@ export async function POST(request: NextRequest) {
     // ─── Fetch the record ───────────────────────────────────────────────
     let record: Record<string, unknown> | null = null;
     let filename = 'export';
+    // Human-readable subject for the audit trail.
+    let subject = '';
 
     if (type === 'pfmea') {
       const { data, error } = await adminClient
@@ -555,6 +559,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
       record = data;
+      subject = `PFMEA ${sanitizeText(data.process)} / ${sanitizeText(data.product)}`;
       filename = `PFMEA_${sanitizeText(data.process)}_${sanitizeText(data.product)}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60);
     } else if (type === 'checklist') {
       const { data, error } = await adminClient
@@ -570,6 +575,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
       record = data;
+      subject = `${data.standard} checklist, ${sanitizeText(data.process_scope)}`;
       filename = `Checklist_${data.standard}_${sanitizeText(data.process_scope)}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60);
     } else if (type === 'plan') {
       const { data, error } = await adminClient
@@ -586,6 +592,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
       record = data;
+      subject = `audit plan (${sanitizeText(data.sampling_strategy)})`;
       filename = `AuditPlan_${sanitizeText(data.sampling_strategy)}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60);
     }
 
@@ -664,7 +671,7 @@ export async function POST(request: NextRequest) {
       .insert({
         user_id: user.id,
         action: 'export_document',
-        query: `Export ${type} (${format}): ${id}`,
+        query: `Exported ${subject} as ${EXPORT_FORMAT_LABEL[format as keyof typeof EXPORT_FORMAT_LABEL] ?? format}`,
       })
       .then(() => {});
 

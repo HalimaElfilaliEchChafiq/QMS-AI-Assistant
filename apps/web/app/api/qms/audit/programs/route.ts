@@ -17,6 +17,7 @@ import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
+import { recordAudit } from '~/lib/audit-trail';
 import type { Json } from '~/lib/database.types';
 
 const bodySchema = z.object({
@@ -50,5 +51,6 @@ export async function POST(request: NextRequest) {
     .select('id')
     .single();
   if (error) return NextResponse.json({ error: 'The programme could not be saved.' }, { status: 500 });
+  await recordAudit({ userId: user.id, action: 'audit_program_plan', summary: `Planned ${parsed.data.title} (${program.audits.length} audits)` });
   return NextResponse.json({ id: data.id, audits: program.audits.length, issues: program.issues.length });
 }

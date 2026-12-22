@@ -165,7 +165,7 @@ export async function GET() {
     await verifyAdminForApi();
     const { data, error } = await getSupabaseServerAdminClient()
       .from('documents')
-      .select('id, title, criticality, doc_type, version, owner, site, language, source, ingested_at, updated_at, ingestion_status, chunk_count, ingestion_error, indexed_at')
+      .select('id, title, criticality, doc_type, version, owner, site, language, source, ingested_at, updated_at, ingestion_status, chunk_count, ingestion_error, indexed_at, review_due')
       .order('ingested_at', { ascending: false });
     if (error) throw error;
     return NextResponse.json({ documents: data });

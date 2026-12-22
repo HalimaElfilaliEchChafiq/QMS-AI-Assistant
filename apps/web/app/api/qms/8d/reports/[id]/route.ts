@@ -16,6 +16,8 @@ import { EightDReportSchema, checkEightD } from '@kit/quality/eight-d';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
+import { recordAudit } from '~/lib/audit-trail';
+
 const NOT_EDITABLE = 'Report not found, or you cannot edit it.';
 
 const bodySchema = z.object({
@@ -68,5 +70,6 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     .select('id, updated_at');
   if (error) return NextResponse.json({ error: 'The report could not be saved.' }, { status: 500 });
   if (!data?.length) return NextResponse.json({ error: NOT_EDITABLE }, { status: 404 });
+  await recordAudit({ userId: user.id, action: 'eight_d_edit', summary: `Saved 8D ${stored.reference}${closedOn ? ' (closed)' : ''}` });
   return NextResponse.json({ id, updatedAt: data[0]!.updated_at, checks, closedOn });
 }

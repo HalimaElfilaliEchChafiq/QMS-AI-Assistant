@@ -32,7 +32,8 @@ function request(method: string, body: unknown): NextRequest {
 }
 const params = { params: Promise.resolve({ id: ID }) };
 
-const adminWrites = () => state.writes.filter((w) => w.client === 'admin');
+const adminWrites = () => state.writes.filter((w) => w.client === 'admin' && w.table !== 'audit_trail');
+const auditEntries = () => state.writes.filter((w) => w.table === 'audit_trail');
 
 beforeEach(() => resetState());
 
@@ -78,6 +79,7 @@ describe('PUT /api/qms/pfmea/:id', () => {
     expect(write?.op).toBe('update');
     expect((write?.values as { rows: Array<{ actionPriority: string }> }).rows[0]?.actionPriority).toBe(expected);
     expect((write?.values as { invalid_rows: unknown[] }).invalid_rows).toEqual([]);
+    expect(auditEntries()).toHaveLength(1);
   });
 
   it('rejects invalid rows with the issues and writes nothing', async () => {
@@ -132,6 +134,7 @@ describe('PUT /api/qms/8d/reports/:id', () => {
     const values = adminWrites()[0]?.values as { report: { complaint: unknown }; customer?: unknown };
     expect(values.report.complaint).toEqual({ reference: '8D-2026-019', customer: 'Northwind Motors', part: 'HSG-100', receivedOn: '2026-12-18' });
     expect(values.customer).toBeUndefined();
+    expect((auditEntries()[0]?.values as { query: string }).query).toBe('Saved 8D 8D-2026-019');
   });
 });
 
@@ -142,7 +145,7 @@ describe('POST /api/qms/8d/reports', () => {
       request('POST', { reference: '8D-2026-020', title: 'Burr on bracket edge', customer: 'Calder Trucks', part: 'BR-100', receivedOn: '2026-12-20' }),
     );
     expect(res.status).toBe(201);
-    const [write] = state.writes;
+    const [write] = adminWrites();
     expect(write).toMatchObject({ client: 'admin', op: 'insert', table: 'eight_d_reports' });
     expect((write?.values as { created_by: string }).created_by).toBe(OWNER);
   });

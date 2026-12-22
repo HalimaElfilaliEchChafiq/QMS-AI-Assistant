@@ -51,7 +51,7 @@ export async function GET() {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ users: data });
+    return NextResponse.json({ users: data, currentUserId: user.id });
   } catch (err) {
     console.error('[API /api/admin/users GET] Error:', err);
     return NextResponse.json(

@@ -17,6 +17,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 
+import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
@@ -142,6 +143,13 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    const documentIds = [...new Set((data || []).map((r) => r.document_id).filter(Boolean) as string[])];
+    const titles: Record<string, string> = {};
+    if (documentIds.length > 0) {
+      const { data: docs } = await adminClient.from('documents').select('id, title').in('id', documentIds);
+      for (const d of docs ?? []) titles[d.id] = d.title;
+    }
+
     const logs = (data || []).map((row) => {
       const account = row.user_id ? userMap[row.user_id] : null;
       return {
@@ -151,6 +159,7 @@ export async function GET(request: NextRequest) {
         user_email: account?.email || null,
         action: row.action,
         document_id: row.document_id,
+        document_title: row.document_id ? (titles[row.document_id] ?? null) : null,
         query: row.query,
         created_at: row.created_at,
       };
@@ -166,7 +175,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (err) {
-    console.error('[API /api/admin/audit GET] Error:', err);
+    (await getLogger()).error({ err }, 'Listing the audit trail failed');
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 },

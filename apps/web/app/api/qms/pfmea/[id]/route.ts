@@ -18,6 +18,7 @@ import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
+import { recordAudit } from '~/lib/audit-trail';
 import type { Json } from '~/lib/database.types';
 import { rowsToMarkdown } from '~/lib/pfmea-grid';
 
@@ -40,7 +41,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request.' }, { status: 400 });
 
-  const { data: visible, error: readError } = await supabase.from('pfmea_reports').select('id').eq('id', id).maybeSingle();
+  const { data: visible, error: readError } = await supabase.from('pfmea_reports').select('id, process, product').eq('id', id).maybeSingle();
   if (readError) return NextResponse.json({ error: 'The report could not be loaded.' }, { status: 500 });
   if (!visible) return NextResponse.json({ error: 'Report not found, or you cannot edit it.' }, { status: 404 });
 
@@ -69,5 +70,6 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     (await getLogger()).error({ error, id }, 'Saving PFMEA rows failed');
     return NextResponse.json({ error: 'The report could not be saved.' }, { status: 500 });
   }
+  await recordAudit({ userId: user.id, action: 'pfmea_edit', summary: `Saved PFMEA ${visible.process} / ${visible.product} (${validation.rows.length} rows)` });
   return NextResponse.json({ id, rows: validation.rows, apTableId: apTable.id });
 }

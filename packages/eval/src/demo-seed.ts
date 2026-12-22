@@ -27,6 +27,12 @@ export const DEMO_USERS: readonly DemoUser[] = [
   { email: `quality.manager@${DEMO_EMAIL_DOMAIN}`, name: 'Maya Okafor', role: 'admin', clearance: 'high' },
   { email: `quality.engineer@${DEMO_EMAIL_DOMAIN}`, name: 'Tomas Reyes', role: 'user', clearance: 'medium' },
   { email: `line.operator@${DEMO_EMAIL_DOMAIN}`, name: 'Lena Brandt', role: 'user', clearance: 'low' },
+  // Colleagues named as action owners and process owners elsewhere in the demo workspace.
+  { email: `process.engineer.machining@${DEMO_EMAIL_DOMAIN}`, name: 'Jonas Weber', role: 'user', clearance: 'medium' },
+  { email: `process.engineer.assembly@${DEMO_EMAIL_DOMAIN}`, name: 'Priya Nair', role: 'user', clearance: 'medium' },
+  { email: `production.manager@${DEMO_EMAIL_DOMAIN}`, name: 'Sofia Marin', role: 'user', clearance: 'medium' },
+  { email: `purchasing.manager@${DEMO_EMAIL_DOMAIN}`, name: 'Daniel Reed', role: 'user', clearance: 'high' },
+  { email: `hr.coordinator@${DEMO_EMAIL_DOMAIN}`, name: 'Grace Lee', role: 'user', clearance: 'low' },
 ];
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]', 'host.docker.internal', 'supabase_kong_qms-ai-assistant']);

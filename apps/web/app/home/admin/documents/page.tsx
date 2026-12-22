@@ -1,274 +1,173 @@
 'use client';
 
-import { useCallback, useEffect, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 
-import {
-  CheckCircle2,
-  Edit,
-  FileUp,
-  Loader2,
-  Plus,
-  Search,
-  Upload,
-  X,
-} from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 
+import { Button } from '@kit/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@kit/ui/dialog';
+import { Input } from '@kit/ui/input';
 import { PageBody, PageHeader } from '@kit/ui/page';
 import { Skeleton } from '@kit/ui/skeleton';
+import { cn } from '@kit/ui/utils';
 
-// ─── Types ───────────────────────────────────────────────────────────────────
-type CriticalityLevel = 'low' | 'medium' | 'high';
+import { formatDate, relativeDue, todayIso } from '~/components/quality/format';
+import { LevelPill, StatusPill, humanise } from '~/components/quality/pills';
+import { DataTable, HeadRow, SortTh, SpanRow, Td, Th, Tr, nextSort } from '~/components/quality/table';
 
-interface Document {
+type Criticality = 'low' | 'medium' | 'high';
+
+interface QmsDocument {
   id: string;
   title: string;
-  file_path: string;
-  criticality: CriticalityLevel;
+  criticality: Criticality;
   doc_type: string | null;
   version: string | null;
   owner: string | null;
   site: string | null;
   language: string | null;
   source: string;
-  ingested_at: string | null;
-  updated_at: string | null;
+  ingestion_status: 'pending' | 'processing' | 'indexed' | 'failed';
+  chunk_count: number | null;
+  ingestion_error: string | null;
+  review_due: string | null;
 }
 
-// ─── Badge helpers ───────────────────────────────────────────────────────────
-const criticalityColors: Record<CriticalityLevel, string> = {
-  low: 'bg-success-subtle text-success  border-success/30',
-  medium: 'bg-warning-subtle text-warning  border-warning/30',
-  high: 'bg-danger-subtle text-danger  border-danger/30',
-};
+const CRITICALITIES: { value: Criticality; label: string; reads: string }[] = [
+  { value: 'low', label: 'Low', reads: 'Every signed-in user can read it' },
+  { value: 'medium', label: 'Medium', reads: 'Medium and high clearance' },
+  { value: 'high', label: 'High', reads: 'High clearance only' },
+];
+const RANK: Record<Criticality, number> = { low: 0, medium: 1, high: 2 };
+/** Documents due for review within this many days are flagged. */
+const REVIEW_WARNING_DAYS = 30;
+const DAY_MS = 86_400_000;
 
-function CriticalityBadge({ level }: { level: CriticalityLevel }) {
+/** Splits "PR-QA-07 Measurement System Analysis" into its document code and title. */
+function splitCode(title: string): { code: string | null; name: string } {
+  const match = /^([A-Z]{2,4}(?:-[A-Z0-9]+)+)\s+(.+)$/.exec(title);
+  return match ? { code: match[1]!, name: match[2]! } : { code: null, name: title };
+}
+
+function daysUntil(iso: string, today: string): number {
+  return Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY_MS);
+}
+
+type SortKey = 'title' | 'criticality' | 'review';
+
+function CriticalityField({ value, onChange }: { value: Criticality | ''; onChange: (value: Criticality) => void }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-sm px-1.5 py-0.5 text-xs font-medium capitalize ${criticalityColors[level]}`}
-    >
-      {level}
-    </span>
+    <fieldset className="grid gap-2">
+      <legend className="mb-2 text-sm font-medium">Criticality</legend>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {CRITICALITIES.map((c) => (
+          <label
+            key={c.value}
+            className="has-[:checked]:border-primary has-[:focus-visible]:ring-ring flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 has-[:focus-visible]:ring-1"
+          >
+            <input type="radio" name="criticality" value={c.value} checked={value === c.value} onChange={() => onChange(c.value)} className="accent-primary mt-1" />
+            <span className="grid gap-0.5">
+              <span className="text-sm font-medium">{c.label}</span>
+              <span className="text-muted-foreground text-xs">{c.reads}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
-// ─── Upload Form ─────────────────────────────────────────────────────────────
-function DocumentUploadForm({
-  onSuccess,
-  onCancel,
-}: {
-  onSuccess: () => void;
-  onCancel: () => void;
-}) {
-  const [isPending, startTransition] = useTransition();
+function Field({ label, name, defaultValue, placeholder }: { label: string; name: string; defaultValue?: string; placeholder?: string }) {
+  return (
+    <label className="grid gap-1 text-sm">
+      <span className="font-medium">{label}</span>
+      <Input name={name} defaultValue={defaultValue} placeholder={placeholder} className="h-9" />
+    </label>
+  );
+}
+
+function UploadDialog({ onClose, onUploaded }: { onClose: () => void; onUploaded: () => void }) {
+  const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [criticality, setCriticality] = useState<string>('');
+  const [criticality, setCriticality] = useState<Criticality | ''>('');
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!file) return setError('Choose a file to upload.');
+    if (!criticality) return setError('Choose who may read the document.');
     setError(null);
-
-    if (!criticality) {
-      setError('Criticality is required');
-      return;
-    }
-    if (!file) {
-      setError('Please select a file');
-      return;
-    }
-
-    const formData = new FormData(e.currentTarget);
-    formData.set('file', file);
-    formData.set('criticality', criticality);
-
+    const form = new FormData(e.currentTarget);
+    form.set('file', file);
+    form.set('criticality', criticality);
+    form.set('language', 'en');
     startTransition(async () => {
       try {
-        const res = await fetch('/api/admin/documents', {
-          method: 'POST',
-          body: formData,
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          setError(data.error || 'Upload failed');
-          return;
-        }
-        onSuccess();
+        const res = await fetch('/api/admin/documents', { method: 'POST', body: form });
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        if (!res.ok) return setError(data.error ?? 'The upload failed.');
+        onUploaded();
       } catch {
-        setError('Network error');
+        setError('The server could not be reached. Try again.');
       }
     });
-  };
+  }
 
   return (
-    <div className="border-border/60 bg-card rounded-md border p-6">
-      <div className="mb-6 flex items-center justify-between">
-        <h3 className="text-lg font-semibold">Upload New Document</h3>
-        <button
-          onClick={onCancel}
-          className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-lg p-1.5 transition-colors"
-        >
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-5">
-        {/* File upload */}
-        <div>
-          <label className="mb-2 block text-sm font-medium">
-            File <span className="text-danger">*</span>
-          </label>
-          <label className="border-border/60 bg-muted/30 hover:border-primary/50 hover:bg-muted/50 flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 transition-colors">
-            <Upload className="text-muted-foreground h-8 w-8" />
-            <span className="text-muted-foreground text-sm">
-              {file ? file.name : 'Click to select PDF, DOCX, TXT, or MD'}
-            </span>
+    <Dialog open onOpenChange={(open) => (open ? null : onClose())}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Upload document</DialogTitle>
+          <DialogDescription>PDF, DOCX, TXT or Markdown, up to 20 MB. It is indexed at once and becomes searchable for the people cleared to read it.</DialogDescription>
+        </DialogHeader>
+        <form id="upload-document" onSubmit={submit} className="grid gap-4">
+          <label className="grid gap-1 text-sm">
+            <span className="font-medium">File</span>
             <input
               type="file"
               accept=".pdf,.docx,.txt,.md"
-              className="hidden"
-              onChange={(e) => setFile(e.target.files?.[0] || null)}
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              className="file:bg-muted file:text-foreground text-muted-foreground block w-full rounded-md border text-sm file:mr-3 file:border-0 file:px-3 file:py-2 file:text-sm file:font-medium"
             />
           </label>
-        </div>
-
-        {/* Criticality — REQUIRED, no default */}
-        <div>
-          <label className="mb-2 block text-sm font-medium">
-            Criticality <span className="text-danger">*</span>
-          </label>
-          <div className="flex gap-3">
-            {(['low', 'medium', 'high'] as const).map((level) => (
-              <button
-                key={level}
-                type="button"
-                onClick={() => setCriticality(level)}
-                className={`flex-1 rounded-lg border-2 px-4 py-2.5 text-sm font-medium capitalize transition-all ${
-                  criticality === level
-                    ? `${criticalityColors[level]} border-current`
-                    : 'border-border/40 text-muted-foreground hover:border-border'
-                }`}
-              >
-                {level}
-              </button>
-            ))}
+          <CriticalityField value={criticality} onChange={setCriticality} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Title" name="title" placeholder="Taken from the file name if empty" />
+            <Field label="Type" name="doc_type" placeholder="Procedure, work instruction" />
+            <Field label="Version" name="version" defaultValue="1" />
+            <Field label="Owner" name="owner" placeholder="Role responsible for the document" />
           </div>
-        </div>
-
-        {/* Metadata fields */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1.5 block text-sm font-medium">Title</label>
-            <input
-              name="title"
-              type="text"
-              placeholder="Auto-detected from filename"
-              className="border-border/60 bg-background focus:border-primary focus:ring-primary/30 w-full rounded-lg border px-3 py-2 text-sm transition-colors outline-none focus:ring-1"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium">
-              Document Type
-            </label>
-            <input
-              name="doc_type"
-              type="text"
-              placeholder="e.g. Procedure, Work instruction"
-              className="border-border/60 bg-background focus:border-primary focus:ring-primary/30 w-full rounded-lg border px-3 py-2 text-sm transition-colors outline-none focus:ring-1"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium">Version</label>
-            <input
-              name="version"
-              type="text"
-              defaultValue="v1"
-              className="border-border/60 bg-background focus:border-primary focus:ring-primary/30 w-full rounded-lg border px-3 py-2 text-sm transition-colors outline-none focus:ring-1"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium">Owner</label>
-            <input
-              name="owner"
-              type="text"
-              placeholder="Document owner"
-              className="border-border/60 bg-background focus:border-primary focus:ring-primary/30 w-full rounded-lg border px-3 py-2 text-sm transition-colors outline-none focus:ring-1"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium">Site</label>
-            <input
-              name="site"
-              type="text"
-              placeholder="Site name"
-              className="border-border/60 bg-background focus:border-primary focus:ring-primary/30 w-full rounded-lg border px-3 py-2 text-sm transition-colors outline-none focus:ring-1"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium">Language</label>
-            <input
-              name="language"
-              type="text"
-              defaultValue="fr"
-              className="border-border/60 bg-background focus:border-primary focus:ring-primary/30 w-full rounded-lg border px-3 py-2 text-sm transition-colors outline-none focus:ring-1"
-            />
-          </div>
-        </div>
-
-        {error && (
-          <p className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-sm">
-            {error}
-          </p>
-        )}
-
-        <div className="flex justify-end gap-3 pt-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="border-border/60 text-muted-foreground hover:bg-muted rounded-lg border px-4 py-2 text-sm font-medium transition-colors"
-          >
+          {error ? (
+            <p role="alert" className="text-danger text-sm">
+              {error}
+            </p>
+          ) : null}
+        </form>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
             Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={isPending}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-5 py-2 text-sm font-semibold transition-all disabled:opacity-50"
-          >
-            {isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <FileUp className="h-4 w-4" />
-            )}
-            Upload & Ingest
-          </button>
-        </div>
-      </form>
-    </div>
+          </Button>
+          <Button type="submit" form="upload-document" disabled={pending}>
+            {pending ? 'Uploading and indexing...' : 'Upload and index'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
-// ─── Edit Dialog ─────────────────────────────────────────────────────────────
-function DocumentEditDialog({
-  doc,
-  onClose,
-  onSaved,
-}: {
-  doc: Document;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const [isPending, startTransition] = useTransition();
+function EditDialog({ doc, onClose, onSaved }: { doc: QmsDocument; onClose: () => void; onSaved: () => void }) {
+  const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [criticality, setCriticality] = useState<Criticality | ''>(doc.criticality);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setError(null);
-    const fd = new FormData(e.currentTarget);
-
-    const body: Record<string, string> = {};
-    for (const [key, val] of fd.entries()) {
-      if (typeof val === 'string' && val.trim()) body[key] = val.trim();
+    const body: Record<string, string> = { criticality: criticality || doc.criticality };
+    for (const [key, value] of new FormData(e.currentTarget).entries()) {
+      if (typeof value === 'string' && key !== 'criticality' && value.trim()) body[key] = value.trim();
     }
-
+    setError(null);
     startTransition(async () => {
       try {
         const res = await fetch(`/api/admin/documents/${doc.id}`, {
@@ -276,375 +175,323 @@ function DocumentEditDialog({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         });
-        const data = await res.json();
-        if (!res.ok) {
-          setError(data.error || 'Update failed');
-          return;
-        }
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        if (!res.ok) return setError(data.error ?? 'The changes could not be saved.');
         onSaved();
       } catch {
-        setError('Network error');
+        setError('The server could not be reached. Try again.');
       }
     });
-  };
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="border-border/60 bg-card mx-4 w-full max-w-lg rounded-md border p-6 shadow-2xl">
-        <div className="mb-5 flex items-center justify-between">
-          <h3 className="text-lg font-semibold">Edit Document Metadata</h3>
-          <button
-            onClick={onClose}
-            className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-lg p-1.5 transition-colors"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="mb-1.5 block text-sm font-medium">Title</label>
-            <input
-              name="title"
-              type="text"
-              defaultValue={doc.title}
-              className="border-border/60 bg-background focus:border-primary focus:ring-primary/30 w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-1"
-            />
+    <Dialog open onOpenChange={(open) => (open ? null : onClose())}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Edit document</DialogTitle>
+          <DialogDescription>Changing the criticality changes who can read the document and its passages at once.</DialogDescription>
+        </DialogHeader>
+        <form id="edit-document" onSubmit={submit} className="grid gap-4">
+          <Field label="Title" name="title" defaultValue={doc.title} />
+          <CriticalityField value={criticality} onChange={setCriticality} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Type" name="doc_type" defaultValue={doc.doc_type ?? ''} />
+            <Field label="Version" name="version" defaultValue={doc.version ?? ''} />
+            <Field label="Owner" name="owner" defaultValue={doc.owner ?? ''} />
+            <Field label="Site" name="site" defaultValue={doc.site ?? ''} />
           </div>
-
-          <div>
-            <label className="mb-1.5 block text-sm font-medium">
-              Criticality
-            </label>
-            <select
-              name="criticality"
-              defaultValue={doc.criticality}
-              className="border-border/60 bg-background focus:border-primary focus:ring-primary/30 w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-1"
-            >
-              <option value="low">LOW</option>
-              <option value="medium">MEDIUM</option>
-              <option value="high">HIGH</option>
-            </select>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1.5 block text-sm font-medium">Type</label>
-              <input
-                name="doc_type"
-                type="text"
-                defaultValue={doc.doc_type || ''}
-                className="border-border/60 bg-background focus:border-primary focus:ring-primary/30 w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-1"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-medium">
-                Version
-              </label>
-              <input
-                name="version"
-                type="text"
-                defaultValue={doc.version || ''}
-                className="border-border/60 bg-background focus:border-primary focus:ring-primary/30 w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-1"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-medium">Owner</label>
-              <input
-                name="owner"
-                type="text"
-                defaultValue={doc.owner || ''}
-                className="border-border/60 bg-background focus:border-primary focus:ring-primary/30 w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-1"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-medium">Site</label>
-              <input
-                name="site"
-                type="text"
-                defaultValue={doc.site || ''}
-                className="border-border/60 bg-background focus:border-primary focus:ring-primary/30 w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-1"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-sm font-medium">Language</label>
-            <input
-              name="language"
-              type="text"
-              defaultValue={doc.language || ''}
-              className="border-border/60 bg-background focus:border-primary focus:ring-primary/30 w-full rounded-lg border px-3 py-2 text-sm outline-none focus:ring-1"
-            />
-          </div>
-
-          {error && (
-            <p className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-sm">
+          {error ? (
+            <p role="alert" className="text-danger text-sm">
               {error}
             </p>
-          )}
-
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="border-border/60 text-muted-foreground hover:bg-muted rounded-lg border px-4 py-2 text-sm font-medium transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-5 py-2 text-sm font-semibold transition-all disabled:opacity-50"
-            >
-              {isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4" />
-              )}
-              Save Changes
-            </button>
-          </div>
+          ) : null}
         </form>
-      </div>
-    </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form="edit-document" disabled={pending}>
+            {pending ? 'Saving...' : 'Save'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
-// ─── Main Page Component ─────────────────────────────────────────────────────
+function IndexStatus({ doc, onReindex, busy }: { doc: QmsDocument; onReindex: () => void; busy: boolean }) {
+  if (doc.ingestion_status === 'indexed') {
+    return <span className="text-muted-foreground text-xs tabular-nums">{doc.chunk_count ?? 0} passages</span>;
+  }
+  if (doc.ingestion_status === 'failed') {
+    return (
+      <span className="flex items-center gap-2">
+        <span title={doc.ingestion_error ?? undefined}>
+          <StatusPill tone="danger">Not indexed</StatusPill>
+        </span>
+        {doc.source === 'manual' ? (
+          <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={onReindex} disabled={busy}>
+            {busy ? 'Indexing...' : 'Re-index'}
+          </Button>
+        ) : null}
+      </span>
+    );
+  }
+  return <StatusPill tone="info">{doc.ingestion_status === 'processing' ? 'Indexing' : 'Queued'}</StatusPill>;
+}
+
 export default function AdminDocumentsPage() {
-  const [documents, setDocuments] = useState<Document[]>([]);
+  const [documents, setDocuments] = useState<QmsDocument[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showUpload, setShowUpload] = useState(false);
-  const [editingDoc, setEditingDoc] = useState<Document | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [level, setLevel] = useState<Criticality | 'all'>('all');
+  const [sort, setSort] = useState<{ key: SortKey; direction: 'asc' | 'desc' } | null>({ key: 'title', direction: 'asc' });
+  const [uploading, setUploading] = useState(false);
+  const [editing, setEditing] = useState<QmsDocument | null>(null);
+  const [reindexing, setReindexing] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const [today] = useState(() => todayIso());
 
   const fetchDocuments = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await fetch('/api/admin/documents');
-      const data = await res.json();
-      if (res.ok) {
-        setDocuments(data.documents || []);
-      }
+      const data = (await res.json().catch(() => ({}))) as { documents?: QmsDocument[]; error?: string };
+      if (!res.ok) return setLoadError(data.error ?? 'Documents could not be loaded.');
+      setDocuments(data.documents ?? []);
     } catch {
-      /* ignore */
+      setLoadError('The server could not be reached.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchDocuments();
+    void fetchDocuments();
   }, [fetchDocuments]);
 
-  const filtered = documents.filter(
-    (d) =>
-      d.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (d.doc_type || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (d.owner || '').toLowerCase().includes(searchQuery.toLowerCase()),
-  );
+  async function reindex(doc: QmsDocument) {
+    setReindexing(doc.id);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/admin/documents/${doc.id}/reindex`, { method: 'POST' });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setNotice(res.ok ? { tone: 'success', text: `${doc.title} was indexed again.` } : { tone: 'danger', text: data.error ?? 'Re-indexing failed.' });
+      await fetchDocuments();
+    } catch {
+      setNotice({ tone: 'danger', text: 'The server could not be reached.' });
+    } finally {
+      setReindexing(null);
+    }
+  }
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const filtered = documents.filter(
+      (d) =>
+        (level === 'all' || d.criticality === level) &&
+        (!q || [d.title, d.doc_type, d.owner].some((v) => (v ?? '').toLowerCase().includes(q))),
+    );
+    if (!sort) return filtered;
+    const factor = sort.direction === 'asc' ? 1 : -1;
+    const compare = (a: QmsDocument, b: QmsDocument): number => {
+      if (sort.key === 'criticality') return RANK[a.criticality] - RANK[b.criticality];
+      if (sort.key === 'review') return (a.review_due ?? '9999').localeCompare(b.review_due ?? '9999');
+      return a.title.localeCompare(b.title);
+    };
+    return [...filtered].sort((a, b) => factor * compare(a, b) || a.title.localeCompare(b.title));
+  }, [documents, level, query, sort]);
+
+  const counts = useMemo(() => {
+    const by = (c: Criticality) => documents.filter((d) => d.criticality === c).length;
+    const overdue = documents.filter((d) => d.review_due && d.review_due < today).length;
+    const failed = documents.filter((d) => d.ingestion_status === 'failed').length;
+    return { low: by('low'), medium: by('medium'), high: by('high'), overdue, failed };
+  }, [documents, today]);
+
+  const directionOf = (key: SortKey) => (sort?.key === key ? sort.direction : null);
 
   return (
     <>
-      <PageHeader
-        title="Documents"
-        description="Upload procedures and set the criticality that decides who can read them."
-      >
-        <button
-          onClick={() => setShowUpload(!showUpload)}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all"
-        >
-          <Plus className="h-4 w-4" />
+      <PageHeader title="Documents" description="Controlled QMS documents, who may read them, and when each is due for review.">
+        <Button size="sm" onClick={() => setUploading(true)}>
+          <Plus className="mr-1.5 h-4 w-4" aria-hidden />
           Upload document
-        </button>
+        </Button>
       </PageHeader>
       <PageBody>
-        <div className="mb-8 flex flex-col gap-4">
-          {/* Upload form (toggleable) */}
-          {showUpload && (
-            <DocumentUploadForm
-              onSuccess={() => {
-                setShowUpload(false);
-                fetchDocuments();
-              }}
-              onCancel={() => setShowUpload(false)}
-            />
-          )}
-
-          {/* Stats */}
-          <div className="grid gap-4 sm:grid-cols-4">
-            {[
-              {
-                label: 'Documents',
-                value: documents.length,
-                color: 'text-foreground',
-              },
-              {
-                label: 'Low criticality',
-                value: documents.filter((d) => d.criticality === 'low').length,
-                color: 'text-success ',
-              },
-              {
-                label: 'Medium criticality',
-                value: documents.filter((d) => d.criticality === 'medium')
-                  .length,
-                color: 'text-warning ',
-              },
-              {
-                label: 'High criticality',
-                value: documents.filter((d) => d.criticality === 'high').length,
-                color: 'text-danger ',
-              },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="border-border/40 bg-card/50 rounded-md border p-4"
-              >
-                <p className="text-muted-foreground text-xs font-medium">
-                  {stat.label}
-                </p>
-                <p className={`mt-1 text-2xl font-bold ${stat.color}`}>
-                  {stat.value}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {/* Search bar */}
-          <div className="relative">
-            <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search documents by title, type, owner…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="border-border/60 bg-background focus:border-primary focus:ring-primary/30 w-full rounded-lg border py-2.5 pr-4 pl-10 text-sm transition-colors outline-none focus:ring-1"
-            />
-          </div>
-
-          {/* Documents table */}
-          <div className="border-border/40 bg-card overflow-hidden rounded-md border">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-border/40 bg-muted/30 border-b">
-                    <th className="px-4 py-3 text-left font-semibold">Title</th>
-                    <th className="px-4 py-3 text-left font-semibold">
-                      Criticality
-                    </th>
-                    <th className="hidden px-4 py-3 text-left font-semibold md:table-cell">
-                      Type
-                    </th>
-                    <th className="hidden px-4 py-3 text-left font-semibold lg:table-cell">
-                      Version
-                    </th>
-                    <th className="hidden px-4 py-3 text-left font-semibold lg:table-cell">
-                      Owner
-                    </th>
-                    <th className="hidden px-4 py-3 text-left font-semibold xl:table-cell">
-                      Source
-                    </th>
-                    <th className="hidden px-4 py-3 text-left font-semibold xl:table-cell">
-                      Ingested
-                    </th>
-                    <th className="px-4 py-3 text-right font-semibold">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {loading ? (
-                    <tr>
-                      <td colSpan={8} className="px-4 py-4">
-                        <div
-                          className="flex flex-col gap-2"
-                          aria-label="Loading"
-                        >
-                          <Skeleton className="h-6 w-full" />
-                          <Skeleton className="h-6 w-full" />
-                          <Skeleton className="h-6 w-4/5" />
-                        </div>
-                      </td>
-                    </tr>
-                  ) : filtered.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={8}
-                        className="text-muted-foreground px-4 py-12 text-center"
-                      >
-                        <FileUp className="mx-auto h-8 w-8 opacity-40" />
-                        <p className="mt-2 font-medium">No documents found</p>
-                        <p className="text-xs">
-                          Upload your first document to get started.
-                        </p>
-                      </td>
-                    </tr>
-                  ) : (
-                    filtered.map((doc) => (
-                      <tr
-                        key={doc.id}
-                        className="border-border/20 hover:bg-muted/20 border-b transition-colors"
-                      >
-                        <td className="px-4 py-3 font-medium">{doc.title}</td>
-                        <td className="px-4 py-3">
-                          <CriticalityBadge level={doc.criticality} />
-                        </td>
-                        <td className="text-muted-foreground hidden px-4 py-3 md:table-cell">
-                          {doc.doc_type ? doc.doc_type.replace(/_/g, ' ') : '—'}
-                        </td>
-                        <td className="text-muted-foreground hidden px-4 py-3 lg:table-cell">
-                          {doc.version || '—'}
-                        </td>
-                        <td className="text-muted-foreground hidden px-4 py-3 lg:table-cell">
-                          {doc.owner || '—'}
-                        </td>
-                        <td className="hidden px-4 py-3 xl:table-cell">
-                          <span className="bg-muted rounded px-2 py-0.5 text-xs font-medium">
-                            {doc.source}
-                          </span>
-                        </td>
-                        <td className="text-muted-foreground hidden px-4 py-3 text-xs xl:table-cell">
-                          {doc.ingested_at
-                            ? new Date(doc.ingested_at).toLocaleDateString(
-                                'en-GB',
-                                {
-                                  day: 'numeric',
-                                  month: 'short',
-                                  year: 'numeric',
-                                },
-                              )
-                            : '—'}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            onClick={() => setEditingDoc(doc)}
-                            className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
-                          >
-                            <Edit className="h-3.5 w-3.5" />
-                            Edit
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+        <div className="flex flex-col gap-3 pb-8">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative w-full max-w-xs">
+              <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2" aria-hidden />
+              <Input
+                type="search"
+                aria-label="Search documents"
+                placeholder="Search title, type or owner"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="h-8 pl-8"
+              />
             </div>
+            <div role="group" aria-label="Criticality" className="flex rounded-md border p-0.5">
+              {(['all', 'low', 'medium', 'high'] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={level === value}
+                  onClick={() => setLevel(value)}
+                  className={cn(
+                    'focus-visible:ring-ring h-7 rounded-sm px-2.5 text-xs font-medium tabular-nums focus-visible:ring-1 focus-visible:outline-hidden',
+                    level === value ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {value === 'all' ? `All ${documents.length}` : `${humanise(value)} ${counts[value]}`}
+                </button>
+              ))}
+            </div>
+            <p className="text-muted-foreground ml-auto text-sm tabular-nums">
+              {loading
+                ? ' '
+                : [
+                    counts.overdue ? `${counts.overdue} review${counts.overdue === 1 ? '' : 's'} overdue` : 'No review overdue',
+                    counts.failed ? `${counts.failed} not indexed` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+            </p>
           </div>
 
-          {/* Edit dialog */}
-          {editingDoc && (
-            <DocumentEditDialog
-              doc={editingDoc}
-              onClose={() => setEditingDoc(null)}
-              onSaved={() => {
-                setEditingDoc(null);
-                fetchDocuments();
-              }}
-            />
-          )}
+          {notice ? (
+            <p role="status" className={cn('rounded-md border px-3 py-2 text-sm', notice.tone === 'success' ? 'bg-success-subtle text-success border-success/30' : 'bg-danger-subtle text-danger border-danger/30')}>
+              {notice.text}
+            </p>
+          ) : null}
+
+          <section className="bg-surface rounded-md border" aria-label="Documents">
+            <DataTable>
+              <HeadRow>
+                <SortTh label="Document" direction={directionOf('title')} onSort={() => setSort((s) => nextSort(s, 'title'))} />
+                <Th className="w-40">Type</Th>
+                <SortTh label="Criticality" direction={directionOf('criticality')} onSort={() => setSort((s) => nextSort(s, 'criticality'))} className="w-32" />
+                <Th align="right" className="w-16">
+                  Version
+                </Th>
+                <Th className="w-56">Owner</Th>
+                <SortTh label="Review due" direction={directionOf('review')} onSort={() => setSort((s) => nextSort(s, 'review'))} className="w-36" />
+                <Th className="w-40">Index</Th>
+                <Th align="right" className="w-16">
+                  <span className="sr-only">Actions</span>
+                </Th>
+              </HeadRow>
+              <tbody>
+                {loading ? (
+                  <SpanRow colSpan={8}>
+                    <div className="grid gap-2" aria-busy="true" aria-label="Loading documents">
+                      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                        <Skeleton key={i} className="h-6 w-full" />
+                      ))}
+                    </div>
+                  </SpanRow>
+                ) : loadError ? (
+                  <SpanRow colSpan={8}>
+                    <div role="alert" className="flex items-center justify-between gap-3 text-sm">
+                      <span className="text-danger">{loadError}</span>
+                      <Button size="sm" variant="outline" onClick={() => void fetchDocuments()}>
+                        Retry
+                      </Button>
+                    </div>
+                  </SpanRow>
+                ) : rows.length === 0 ? (
+                  <SpanRow colSpan={8}>
+                    <div className="text-muted-foreground grid justify-items-center gap-3 py-6 text-sm">
+                      {documents.length === 0 ? (
+                        <>
+                          <p>No document yet. Upload the quality manual and procedures to make them searchable.</p>
+                          <Button size="sm" onClick={() => setUploading(true)}>
+                            Upload document
+                          </Button>
+                        </>
+                      ) : (
+                        <p>No document matches these filters.</p>
+                      )}
+                    </div>
+                  </SpanRow>
+                ) : (
+                  rows.map((doc) => {
+                    const { code, name } = splitCode(doc.title);
+                    const left = doc.review_due ? daysUntil(doc.review_due, today) : null;
+                    return (
+                      <Tr key={doc.id}>
+                        <Td>
+                          <span className="flex min-w-0 items-baseline gap-2">
+                            {code ? <span className="text-muted-foreground w-24 shrink-0 font-mono text-xs">{code}</span> : null}
+                            <span className="truncate font-medium">{name}</span>
+                          </span>
+                        </Td>
+                        <Td className="text-muted-foreground">{doc.doc_type ? humanise(doc.doc_type) : 'Not set'}</Td>
+                        <Td>
+                          <LevelPill level={doc.criticality} />
+                        </Td>
+                        <Td align="right" className="font-mono text-xs tabular-nums">
+                          {doc.version ?? ''}
+                        </Td>
+                        <Td className="text-muted-foreground truncate">{doc.owner ?? 'Not set'}</Td>
+                        <Td className="whitespace-nowrap">
+                          {doc.review_due && left !== null ? (
+                            <span className="grid leading-tight">
+                              <span className="tabular-nums">{formatDate(doc.review_due)}</span>
+                              <span
+                                className={cn(
+                                  'text-xs tabular-nums',
+                                  left < 0 ? 'text-danger' : left <= REVIEW_WARNING_DAYS ? 'text-warning' : 'text-muted-foreground',
+                                )}
+                              >
+                                {relativeDue(left)}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">Not scheduled</span>
+                          )}
+                        </Td>
+                        <Td>
+                          <IndexStatus doc={doc} onReindex={() => void reindex(doc)} busy={reindexing === doc.id} />
+                        </Td>
+                        <Td align="right">
+                          <Button size="sm" variant="ghost" className="h-7" onClick={() => setEditing(doc)} aria-label={`Edit ${doc.title}`}>
+                            Edit
+                          </Button>
+                        </Td>
+                      </Tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </DataTable>
+          </section>
         </div>
+
+        {uploading ? (
+          <UploadDialog
+            onClose={() => setUploading(false)}
+            onUploaded={() => {
+              setUploading(false);
+              setNotice({ tone: 'success', text: 'The document was uploaded and indexed.' });
+              void fetchDocuments();
+            }}
+          />
+        ) : null}
+        {editing ? (
+          <EditDialog
+            doc={editing}
+            onClose={() => setEditing(null)}
+            onSaved={() => {
+              setEditing(null);
+              void fetchDocuments();
+            }}
+          />
+        ) : null}
       </PageBody>
     </>
   );

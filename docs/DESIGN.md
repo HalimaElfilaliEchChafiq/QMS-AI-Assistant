@@ -65,3 +65,20 @@ Each screen is captured at 1920x1080 and reviewed twice (C.3), then graded by an
 
 | Date | Screen | Reviewer | Score | Findings | Fixes |
 |---|---|---|---|---|---|
+| 2026-12-22 | Cockpit | Independent (round 1) | 7 | Weak page title; AP Low bar faint, no scale; heat-map ragged columns and white-on-blue contrast; status as plain text | Round 2 |
+| 2026-12-22 | Chat | Independent (round 1) | 5 | Empty state centred; stray stepper in composer; icons outside composer; washed-out disabled send; no cited answer captured | Round 2 |
+| 2026-12-22 | PFMEA list | Independent (round 1) | 5 | One row; AP pills as headers; mixed numeric alignment; "None" instead of 0 | Round 2 |
+| 2026-12-22 | PFMEA grid | Independent (round 1) | 7 | S/O/D columns too wide, ratings not mono; row marker ambiguous; heavy trash icons; no step 6 optimisation columns | Round 2 |
+| 2026-12-22 | Audit programme | Independent (round 1) | 7 | Month headers inconsistent; checklist link reads as a label; no status encoding in calendar; risk inline in red | Round 2 |
+| 2026-12-22 | Document check | Independent (round 1) | 5 | Native checkboxes; faint dropzone; two subtitles; nested scroll; empty left column | Round 2 |
+| 2026-12-22 | 8D list | Independent (round 1) | 6 | Mixed reference schemes; unlabelled progress dots; 12 px status; three rows | Round 2 |
+| 2026-12-22 | 8D root cause | Independent (round 1) | 7 | Root-cause highlight looks like focus; three label levels per why; "All changes saved" beside Save; unexplained step counts | Round 2 |
+| 2026-12-22 | 8D Ishikawa | Independent (round 1) | 6 | Truncated labels; placeholder overlaps a bone; diagram not scaled; card in card editor | Round 2 |
+| 2026-12-22 | Documents | Independent (round 1) | 5 | Different table style; red/green on criticality numbers; uninformative Source/Ingested columns; lowercase types | Round 2 |
+| 2026-12-22 | Users | Independent (round 1) | 5 | Empty Created column; red/green clearance; stat boxes for 3 users; accent role pills | Round 2 |
+| 2026-12-22 | Audit trail | Independent (round 1) | 3 | One entry; raw UUID in details; icon headers; relative time first | Round 2 |
+| 2026-12-22 | Insights | Independent (round 1) | 4 | Duplicate heading; empty screen; button size | Round 2 |
+| 2026-12-22 | SharePoint | Independent (round 1) | 5 | Half width; red "Missing" for an optional integration; four stacked cards | Round 2 |
+| 2026-12-22 | Model settings | Independent (round 1) | 5 | Stock tabs; free-text model; no status; embedding model not shown | Round 2 |
+
+Round 1 cross-cutting findings, in the order they are fixed: admin screens rebuilt on the shared table, header and button styles; colour kept for AP and status only (criticality and clearance are neutral); page title on the display token; neutral disabled primary buttons; one primary button size; seeded data consistent across screens (people, PFMEAs, 8D reports, audit trail); all screens recaptured from one build.
