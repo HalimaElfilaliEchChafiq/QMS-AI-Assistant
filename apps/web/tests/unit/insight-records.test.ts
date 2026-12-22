@@ -4,6 +4,7 @@ import {
   groupByDay,
   linkedRecords,
   parseRecordLabel,
+  splitEightDReferences,
 } from '~/lib/insight-records';
 
 describe('parseRecordLabel', () => {
@@ -59,5 +60,28 @@ describe('groupByDay', () => {
       ['2026-12-20', [3]],
       [null, [4]],
     ]);
+  });
+});
+
+describe('splitEightDReferences', () => {
+  it('cuts the text around each 8D reference', () => {
+    expect(
+      splitEightDReferences('Saved 8D 8D-2026-017 (D4), see 8D-2026-019'),
+    ).toEqual([
+      { kind: 'text', text: 'Saved 8D ' },
+      { kind: '8D', reference: '8D-2026-017' },
+      { kind: 'text', text: ' (D4), see ' },
+      { kind: '8D', reference: '8D-2026-019' },
+    ]);
+  });
+
+  it('returns plain text unchanged and ignores look-alikes', () => {
+    expect(splitEightDReferences('Re-indexed PR-QA-15')).toEqual([
+      { kind: 'text', text: 'Re-indexed PR-QA-15' },
+    ]);
+    expect(splitEightDReferences('X8D-2026-017 and 8D-26-1')).toEqual([
+      { kind: 'text', text: 'X8D-2026-017 and 8D-26-1' },
+    ]);
+    expect(splitEightDReferences('')).toEqual([]);
   });
 });

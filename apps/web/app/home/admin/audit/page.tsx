@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import Link from 'next/link';
+
 import {
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
+  Download,
   FileSearch,
   FileUp,
   GitBranch,
@@ -42,6 +45,8 @@ import {
   Th,
   Tr,
 } from '~/components/quality/table';
+import pathsConfig from '~/config/paths.config';
+import { splitEightDReferences } from '~/lib/insight-records';
 
 interface AuditLog {
   id: string;
@@ -126,6 +131,11 @@ const ACTION_GROUPS: {
     },
   },
   {
+    label: 'Audit trail',
+    Icon: ScrollText,
+    actions: { audit_trail_export: 'Audit trail exported' },
+  },
+  {
     label: 'SharePoint',
     Icon: RefreshCw,
     actions: {
@@ -172,6 +182,27 @@ function ActionCell({ action }: { action: string }) {
   );
 }
 
+/** Details text with every 8D reference linked to its report. */
+function DetailsText({ text }: { text: string }) {
+  return (
+    <>
+      {splitEightDReferences(text).map((segment, i) =>
+        segment.kind === 'text' ? (
+          segment.text
+        ) : (
+          <Link
+            key={i}
+            href={`${pathsConfig.app.eightD}/by-reference/${encodeURIComponent(segment.reference)}`}
+            className="text-primary hover:underline focus-visible:underline"
+          >
+            {segment.reference}
+          </Link>
+        ),
+      )}
+    </>
+  );
+}
+
 function relative(iso: string, now: number): string {
   const minutes = Math.round((now - new Date(iso).getTime()) / 60_000);
   if (minutes < 1) return 'just now';
@@ -199,6 +230,28 @@ export default function AuditTrailPage() {
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [now, setNow] = useState(0);
 
+  /** The filters as query parameters, shared by the table and the CSV export. */
+  const filterParams = useCallback(() => {
+    const params = new URLSearchParams({ sort: direction });
+    if (action !== ALL) params.set('action', action);
+    if (person !== ALL) params.set('user_id', person);
+    const hours = PERIODS.find((p) => p.value === period)?.hours ?? 0;
+    if (hours > 0)
+      params.set(
+        'from',
+        new Date(Date.now() - hours * MS_PER_HOUR).toISOString(),
+      );
+    if (search.trim()) params.set('search', search.trim());
+    return params;
+  }, [action, direction, period, person, search]);
+
+  function exportCsv() {
+    const params = filterParams();
+    params.set('format', 'csv');
+    // The response is an attachment, so the page stays where it is.
+    window.location.assign(`/api/admin/audit?${params.toString()}`);
+  }
+
   // Each request gets a number; only the latest one may update the table.
   const requestRef = useRef(0);
   const fetchLogs = useCallback(
@@ -207,20 +260,9 @@ export default function AuditTrailPage() {
       const latest = () => requestRef.current === request;
       setLoading(true);
       setLoadError(null);
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: String(PAGE_SIZE),
-        sort: direction,
-      });
-      if (action !== ALL) params.set('action', action);
-      if (person !== ALL) params.set('user_id', person);
-      const hours = PERIODS.find((p) => p.value === period)?.hours ?? 0;
-      if (hours > 0)
-        params.set(
-          'from',
-          new Date(Date.now() - hours * MS_PER_HOUR).toISOString(),
-        );
-      if (search.trim()) params.set('search', search.trim());
+      const params = filterParams();
+      params.set('page', String(page));
+      params.set('limit', String(PAGE_SIZE));
       try {
         const res = await fetch(`/api/admin/audit?${params.toString()}`);
         const data = (await res.json().catch(() => ({}))) as {
@@ -249,7 +291,7 @@ export default function AuditTrailPage() {
         if (latest()) setLoading(false);
       }
     },
-    [action, direction, period, person, search],
+    [filterParams],
   );
 
   useEffect(() => {
@@ -287,7 +329,17 @@ export default function AuditTrailPage() {
       <PageHeader
         title="Audit trail"
         description="Every question asked and every change made, with who and when, for traceability."
-      />
+      >
+        <Button
+          variant="outline"
+          onClick={exportCsv}
+          disabled={pagination.total === 0}
+          title="Download every entry that matches the filters as CSV"
+        >
+          <Download className="mr-1.5 h-4 w-4" aria-hidden />
+          Export CSV
+        </Button>
+      </PageHeader>
       <PageBody>
         <div className="flex flex-col gap-3 pb-8">
           <form
@@ -456,7 +508,7 @@ export default function AuditTrailPage() {
                               .join(' ') || undefined
                           }
                         >
-                          {log.query ?? ''}
+                          <DetailsText text={log.query ?? ''} />
                           {log.document_title &&
                           !(log.query ?? '').includes(log.document_title) ? (
                             <span className="text-foreground">

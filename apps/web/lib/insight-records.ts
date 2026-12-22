@@ -52,3 +52,25 @@ export function groupByDay<T extends { created_at: string | null }>(
   }
   return groups;
 }
+
+const EIGHT_D_REFERENCE = /\b8D-\d{4}-\d{3}\b/g;
+
+export type TextSegment =
+  | { kind: 'text'; text: string }
+  | { kind: '8D'; reference: string };
+
+/** Splits free text around 8D references ("8D-2026-017") so each can be linked. */
+export function splitEightDReferences(text: string): TextSegment[] {
+  const segments: TextSegment[] = [];
+  let last = 0;
+  for (const match of text.matchAll(EIGHT_D_REFERENCE)) {
+    const start = match.index;
+    if (start > last)
+      segments.push({ kind: 'text', text: text.slice(last, start) });
+    segments.push({ kind: '8D', reference: match[0] });
+    last = start + match[0].length;
+  }
+  if (last < text.length)
+    segments.push({ kind: 'text', text: text.slice(last) });
+  return segments;
+}

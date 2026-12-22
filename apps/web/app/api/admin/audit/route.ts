@@ -10,6 +10,8 @@
  *   - search: full-text search on the `query` column
  *   - page / limit: pagination (default limit=50)
  *   - sort: 'asc' | 'desc' (default 'desc')
+ *   - format: 'csv' returns every matching entry (up to CSV_MAX_ROWS) as a
+ *     CSV download instead of a JSON page, and records the export itself
  *
  * Server-side admin check via verifyAdmin().
  * -------------------------------------------------------
@@ -19,6 +21,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
+
+import { recordAudit } from '~/lib/audit-trail';
+import { toCsv } from '~/lib/csv';
+
+/** Most entries one CSV export returns; the count header says when there were more. */
+const CSV_MAX_ROWS = 5000;
+const PAGE_MAX_ROWS = 100;
 
 // ---------------------------------------------------------------------------
 // Admin check helper (same pattern as other admin APIs)
@@ -58,11 +67,16 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
 
     // Pagination
-    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
-    const limit = Math.min(
-      100,
-      Math.max(1, parseInt(searchParams.get('limit') || '50', 10)),
-    );
+    const csv = searchParams.get('format') === 'csv';
+    const page = csv
+      ? 1
+      : Math.max(1, parseInt(searchParams.get('page') || '1', 10));
+    const limit = csv
+      ? CSV_MAX_ROWS
+      : Math.min(
+          PAGE_MAX_ROWS,
+          Math.max(1, parseInt(searchParams.get('limit') || '50', 10)),
+        );
     const offset = (page - 1) * limit;
 
     // Sort direction
@@ -169,6 +183,34 @@ export async function GET(request: NextRequest) {
         created_at: row.created_at,
       };
     });
+
+    if (csv) {
+      const body = toCsv(
+        ['Time (UTC)', 'Person', 'Email', 'Action', 'Details', 'Document'],
+        logs.map((l) => [
+          l.created_at,
+          l.user_name,
+          l.user_email,
+          l.action,
+          l.query,
+          l.document_title,
+        ]),
+      );
+      await recordAudit({
+        userId: user.id,
+        action: 'audit_trail_export',
+        summary: `Exported ${logs.length} of ${count ?? logs.length} audit trail entries as CSV`,
+      });
+      const day = new Date().toISOString().slice(0, 10);
+      return new NextResponse(body, {
+        headers: {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': `attachment; filename="audit-trail-${day}.csv"`,
+          'X-Total-Count': String(count ?? logs.length),
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
 
     return NextResponse.json({
       logs,
