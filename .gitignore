@@ -66,3 +66,6 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .coverage
+
+# Agent skills: restored from skills-lock.json with `npx skills install` (vendor files, not edited here)
+.claude/skills/
