@@ -21,6 +21,8 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  Check,
+  ChevronDown,
   Download,
   Plus,
   Save,
@@ -41,7 +43,7 @@ import { Input } from '@kit/ui/input';
 import { cn } from '@kit/ui/utils';
 
 import { ApBadge, apLabel } from '~/components/quality/ap-badge';
-import { formatTime } from '~/components/quality/format';
+import { formatDate } from '~/components/quality/format';
 import { AP_ORDER } from '~/lib/cockpit';
 import {
   type EditableRow,
@@ -80,7 +82,7 @@ type SortKey = 'processStep' | 'severity' | 'occurrence' | 'detection' | 'ap';
 type Sort = { key: SortKey; desc: boolean } | null;
 type Status =
   | { kind: 'idle' }
-  | { kind: 'saved'; at: Date }
+  | { kind: 'saved' }
   | { kind: 'error'; message: string }
   | { kind: 'deleted'; row: EditableRow; index: number };
 
@@ -125,6 +127,11 @@ const STEP6_TEXT: ReadonlySet<FreeTextField> = new Set([
 /** Borders of sticky cells in a collapsed table scroll away with it, so the edge is drawn inside the cell. */
 const STICKY_EDGE =
   'after:bg-border after:absolute after:inset-y-0 after:right-0 after:w-px';
+/** The last frozen column also casts a shadow over the cells scrolling beneath it. */
+const STICKY_SHADOW = 'shadow-[var(--qp-shadow-sticky-edge)]';
+/** Two lines of text at rest; the whole text while the cell is edited. */
+const CLAMPED_TEXT =
+  'max-h-[calc(2lh+0.5rem)] overflow-hidden focus-visible:max-h-none';
 
 const RATING_LABEL: Record<PfmeaRatingField, { short: string; long: string }> =
   {
@@ -168,8 +175,10 @@ function TextCell({
         required ? 'Required' : STEP6_TEXT.has(field) ? undefined : 'None'
       }
       rows={1}
+      title={row[field] || undefined}
       className={cn(
         'block [field-sizing:content] min-h-8 w-full resize-none rounded-sm border border-transparent bg-transparent px-1.5 py-1 text-sm leading-snug',
+        CLAMPED_TEXT,
         'hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none',
         missing && 'placeholder:text-danger bg-danger-subtle',
       )}
@@ -222,7 +231,7 @@ function RatingCell({
       aria-label={`${RATING_LABEL[field].long}, row ${number}, 1 to 10`}
       aria-invalid={invalid || undefined}
       className={cn(
-        'block h-8 w-full rounded-sm border border-transparent bg-transparent text-center font-mono text-base font-semibold tabular-nums',
+        'block h-8 w-full rounded-sm border border-transparent bg-transparent text-center text-base font-semibold tabular-nums',
         'hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none',
         invalid && 'bg-danger-subtle text-danger font-semibold',
       )}
@@ -243,17 +252,40 @@ function DateCell({
   onChange: (value: string) => void;
 }) {
   const invalid = rowProblems(row).targetDate !== undefined;
+  // The native date field shows a locale placeholder (mm/dd/yyyy) in every empty
+  // row; at rest the cell shows the date as written elsewhere, or a dash.
+  const [editing, setEditing] = useState(false);
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        onFocus={() => setEditing(true)}
+        aria-label={`Target date, row ${number}: ${row.targetDate ? formatDate(row.targetDate) : 'not set'}`}
+        className={cn(
+          cellInput,
+          'text-left tabular-nums',
+          !row.targetDate && 'text-muted-foreground',
+          invalid && 'bg-danger-subtle text-danger',
+        )}
+      >
+        {row.targetDate ? formatDate(row.targetDate) : '\u2014'}
+      </button>
+    );
+  }
   return (
     <input
       type="date"
+      // Mounted on click or focus, so focus moves straight into the field.
+      autoFocus
       value={row.targetDate}
       onChange={(e) => onChange(e.target.value)}
+      onBlur={() => setEditing(false)}
       aria-label={`Target date, row ${number}`}
       aria-invalid={invalid || undefined}
       className={cn(
         cellInput,
-        'font-mono text-xs tabular-nums',
-        !row.targetDate && 'text-muted-foreground',
+        'text-xs tabular-nums',
         invalid && 'bg-danger-subtle text-danger',
       )}
     />
@@ -269,20 +301,31 @@ function StatusCell({
   number: number;
   onChange: (value: string) => void;
 }) {
+  // The chevron appears on hover and focus only, so a column of unused selects reads as text.
   return (
-    <select
-      value={row.actionStatus}
-      onChange={(e) => onChange(e.target.value)}
-      aria-label={`Action status, row ${number}`}
-      className={cn(cellInput, !row.actionStatus && 'text-muted-foreground')}
-    >
-      <option value="">No action</option>
-      {PFMEA_ACTION_STATUSES.map((status) => (
-        <option key={status} value={status}>
-          {PFMEA_ACTION_STATUS_LABEL[status]}
-        </option>
-      ))}
-    </select>
+    <div className="group/status relative">
+      <select
+        value={row.actionStatus}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={`Action status, row ${number}`}
+        className={cn(
+          cellInput,
+          'appearance-none pr-6',
+          !row.actionStatus && 'text-muted-foreground',
+        )}
+      >
+        <option value="">No action</option>
+        {PFMEA_ACTION_STATUSES.map((status) => (
+          <option key={status} value={status}>
+            {PFMEA_ACTION_STATUS_LABEL[status]}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        className="text-muted-foreground pointer-events-none absolute top-2 right-1.5 h-4 w-4 opacity-0 group-focus-within/status:opacity-100 group-hover/status:opacity-100"
+        aria-hidden
+      />
+    </div>
   );
 }
 
@@ -347,6 +390,18 @@ export function PfmeaGrid({
   const [exporting, setExporting] = useState(false);
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
+  // A fade on the right edge says more columns are off screen; it goes once the table is scrolled to the end.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [moreRight, setMoreRight] = useState(false);
+  const updateMoreRight = useCallback(() => {
+    const el = scrollRef.current;
+    if (el) setMoreRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  }, []);
+  useEffect(() => {
+    updateMoreRight();
+    window.addEventListener('resize', updateMoreRight);
+    return () => window.removeEventListener('resize', updateMoreRight);
+  }, [updateMoreRight]);
 
   const apOf = useCallback(
     (row: EditableRow) => rowActionPriority(row, apTable),
@@ -483,7 +538,7 @@ export function PfmeaGrid({
           return;
         }
         setBaseline(serialize(snapshot));
-        setStatus({ kind: 'saved', at: new Date() });
+        setStatus({ kind: 'saved' });
       } catch {
         setStatus({
           kind: 'error',
@@ -787,19 +842,34 @@ export function PfmeaGrid({
             <Download className="mr-1.5 h-4 w-4" aria-hidden />
             {exporting ? 'Exporting...' : 'Export to Excel'}
           </Button>
-          <Button
-            size="sm"
-            onClick={save}
-            disabled={saving || !dirty}
-            title="Save (Ctrl+S)"
-          >
-            <Save className="mr-1.5 h-4 w-4" aria-hidden />
-            {saving ? 'Saving...' : 'Save'}
-          </Button>
+          {dirty || saving ? (
+            <Button
+              size="sm"
+              onClick={save}
+              disabled={saving}
+              title="Save (Ctrl+S)"
+            >
+              <Save className="mr-1.5 h-4 w-4" aria-hidden />
+              {saving ? 'Saving...' : 'Save'}
+            </Button>
+          ) : (
+            <span className="text-muted-foreground inline-flex h-8 items-center gap-1.5 px-1 text-sm">
+              <Check className="h-4 w-4" aria-hidden />
+              All changes saved
+            </span>
+          )}
         </div>
       </div>
 
-      <div className="bg-surface overflow-x-auto rounded-md border">
+      <div
+        ref={scrollRef}
+        onScroll={updateMoreRight}
+        className={cn(
+          'bg-surface overflow-x-auto rounded-md border',
+          moreRight &&
+            '[mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]',
+        )}
+      >
         <table className="w-full min-w-[2380px] table-fixed border-collapse text-sm">
           {/* A fixed layout takes widths from the first row, here the step groups; the colgroup sets them per column. */}
           <colgroup>
@@ -862,6 +932,7 @@ export function PfmeaGrid({
                           cn(
                             'bg-surface-sunken sticky left-10 z-20',
                             STICKY_EDGE,
+                            STICKY_SHADOW,
                           ),
                       )}
                     >
@@ -904,12 +975,12 @@ export function PfmeaGrid({
                   >
                     <td
                       className={cn(
-                        'text-muted-foreground bg-surface group-hover:bg-surface-sunken sticky left-0 z-10 px-2 pt-2 text-right font-mono text-xs tabular-nums',
+                        'text-muted-foreground bg-surface group-hover:bg-surface-sunken sticky left-0 z-10 px-2 pt-2 text-right text-xs tabular-nums',
                         STICKY_EDGE,
                       )}
                       title={ap ? `Action Priority ${apLabel(ap)}` : undefined}
                     >
-                      {ap ? (
+                      {ap === 'H' ? (
                         <span
                           className={cn(
                             'absolute inset-y-0 left-0 w-1',
@@ -929,6 +1000,7 @@ export function PfmeaGrid({
                             cn(
                               'bg-surface group-hover:bg-surface-sunken sticky left-10 z-10',
                               STICKY_EDGE,
+                              STICKY_SHADOW,
                             ),
                         )}
                       >
@@ -981,10 +1053,6 @@ export function PfmeaGrid({
             >
               Undo
             </button>
-          </span>
-        ) : status.kind === 'saved' && !dirty ? (
-          <span className="text-success font-medium">
-            Saved at {formatTime(status.at)}
           </span>
         ) : dirty ? (
           <span className="text-muted-foreground">

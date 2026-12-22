@@ -83,6 +83,8 @@
   --qp-radius-md: 6px;
   --qp-radius-lg: 8px;
   --qp-shadow-popover: 0 4px 16px rgb(15 15 13 / 0.12), 0 1px 3px rgb(15 15 13 / 0.08);
+  /* The right edge of frozen table columns, over the cells scrolling beneath. */
+  --qp-shadow-sticky-edge: 6px 0 6px -6px rgb(15 15 13 / 0.22);
   --qp-duration-fast: 120ms;
   --qp-duration-base: 180ms;
   --qp-duration-slow: 250ms;
@@ -125,6 +127,7 @@
   --qp-seq-2: #46443e;
   --qp-seq-3: #9b978d;
   --qp-seq-4: #dcd9d0;
+  --qp-shadow-sticky-edge: 6px 0 6px -6px rgb(0 0 0 / 0.6);
 }
 
 @media (prefers-reduced-motion: reduce) {
