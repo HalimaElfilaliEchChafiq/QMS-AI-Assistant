@@ -25,6 +25,11 @@ const bodySchema = z.object({
   report: EightDReportSchema,
 });
 
+function storedComplaintRef(report: unknown): string | null {
+  const ref = (report as { complaint?: { reference?: unknown } } | null)?.complaint?.reference;
+  return typeof ref === 'string' && ref.trim() ? ref : null;
+}
+
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: 'Unknown report.' }, { status: 404 });
@@ -46,7 +51,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
   const { data: stored } = await supabase
     .from('eight_d_reports')
-    .select('created_by, reference, customer, part, received_on')
+    .select('created_by, reference, customer, part, received_on, report')
     .eq('id', id)
     .maybeSingle();
   if (!stored) return NextResponse.json({ error: NOT_EDITABLE }, { status: 404 });
@@ -57,7 +62,13 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
   const report = {
     ...parsed.data.report,
-    complaint: { reference: stored.reference, customer: stored.customer, part: stored.part, receivedOn: stored.received_on },
+    // The complaint header is fixed at creation; the customer's complaint number lives only in the stored report.
+    complaint: {
+      reference: storedComplaintRef(stored.report) ?? stored.reference,
+      customer: stored.customer,
+      part: stored.part,
+      receivedOn: stored.received_on,
+    },
   };
   const checks = checkEightD(report);
   // A report is closed only when every discipline, D8 included, is complete.

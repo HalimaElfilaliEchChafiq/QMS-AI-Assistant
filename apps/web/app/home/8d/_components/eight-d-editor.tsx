@@ -106,6 +106,10 @@ export function EightDEditor({ id, initialTitle, initialReport, canEdit }: { id:
       <div className="bg-surface flex flex-wrap items-center justify-between gap-4 rounded-md border px-4 py-3">
         <dl className="flex flex-wrap gap-x-8 gap-y-1 text-sm">
           <div>
+            <dt className="text-muted-foreground text-xs">Customer complaint</dt>
+            <dd className="font-mono">{report.complaint.reference}</dd>
+          </div>
+          <div>
             <dt className="text-muted-foreground text-xs">Customer</dt>
             <dd>{report.complaint.customer}</dd>
           </div>

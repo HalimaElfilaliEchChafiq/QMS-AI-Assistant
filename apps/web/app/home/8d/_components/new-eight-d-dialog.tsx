@@ -28,8 +28,10 @@ const FIELDS: Array<{
   label: string;
   placeholder?: string;
   type?: string;
+  optional?: boolean;
 }> = [
-  { name: 'reference', label: 'Reference', placeholder: '8D-2026-020' },
+  { name: 'reference', label: '8D number', placeholder: '8D-2026-020' },
+  { name: 'complaintRef', label: 'Customer complaint number', placeholder: 'CC-2026-020', optional: true },
   { name: 'title', label: 'Complaint', placeholder: 'Burr on bracket edge' },
   { name: 'customer', label: 'Customer', placeholder: 'Northwind Motors' },
   { name: 'part', label: 'Part', placeholder: 'BR-100 mounting bracket' },
@@ -88,14 +90,17 @@ export function NewEightDDialog({ today }: { today: string }) {
         <form action={submit} className="grid gap-3" noValidate>
           {FIELDS.map((f) => (
             <div key={f.name} className="grid gap-1.5">
-              <Label htmlFor={`new-8d-${f.name}`}>{f.label}</Label>
+              <Label htmlFor={`new-8d-${f.name}`}>
+                {f.label}
+                {f.optional ? <span className="text-muted-foreground font-normal"> (optional, defaults to the 8D number)</span> : null}
+              </Label>
               <Input
                 id={`new-8d-${f.name}`}
                 name={f.name}
                 type={f.type ?? 'text'}
                 placeholder={f.placeholder}
                 defaultValue={f.name === 'receivedOn' ? today : undefined}
-                required
+                required={!f.optional}
               />
             </div>
           ))}

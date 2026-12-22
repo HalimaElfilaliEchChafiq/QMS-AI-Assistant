@@ -94,7 +94,14 @@ describe('PUT /api/qms/pfmea/:id', () => {
 });
 
 describe('PUT /api/qms/8d/reports/:id', () => {
-  const stored = { created_by: OWNER, reference: '8D-2026-019', customer: 'Northwind Motors', part: 'HSG-100', received_on: '2026-12-18' };
+  const stored = {
+    created_by: OWNER,
+    reference: '8D-2026-019',
+    customer: 'Northwind Motors',
+    part: 'HSG-100',
+    received_on: '2026-12-18',
+    report: { complaint: { reference: 'CC-2026-019' } },
+  };
   const report = {
     complaint: { reference: 'FORGED-1', customer: 'Forged customer', part: 'Forged part', receivedOn: '2020-01-01' },
     d1Team: { leader: 'Maya Okafor', members: [] },
@@ -132,9 +139,16 @@ describe('PUT /api/qms/8d/reports/:id', () => {
     state.rows.eight_d_reports = stored;
     expect((await put({ title: 'Bore diameter', report })).status).toBe(200);
     const values = adminWrites()[0]?.values as { report: { complaint: unknown }; customer?: unknown };
-    expect(values.report.complaint).toEqual({ reference: '8D-2026-019', customer: 'Northwind Motors', part: 'HSG-100', receivedOn: '2026-12-18' });
+    expect(values.report.complaint).toEqual({ reference: 'CC-2026-019', customer: 'Northwind Motors', part: 'HSG-100', receivedOn: '2026-12-18' });
     expect(values.customer).toBeUndefined();
     expect((auditEntries()[0]?.values as { query: string }).query).toBe('Saved 8D 8D-2026-019');
+  });
+
+  it('falls back to the 8D number when the stored report has no complaint number', async () => {
+    state.user = { id: OWNER };
+    state.rows.eight_d_reports = { ...stored, report: null };
+    expect((await put({ title: 'Bore diameter', report })).status).toBe(200);
+    expect((adminWrites()[0]?.values as { report: { complaint: { reference: string } } }).report.complaint.reference).toBe('8D-2026-019');
   });
 });
 
@@ -148,6 +162,18 @@ describe('POST /api/qms/8d/reports', () => {
     const [write] = adminWrites();
     expect(write).toMatchObject({ client: 'admin', op: 'insert', table: 'eight_d_reports' });
     expect((write?.values as { created_by: string }).created_by).toBe(OWNER);
+    expect((write?.values as { report: { complaint: { reference: string } } }).report.complaint.reference).toBe('8D-2026-020');
+  });
+
+  it('stores the customer complaint number apart from the 8D number', async () => {
+    state.user = { id: OWNER };
+    const res = await eightDCreateRoute.POST(
+      request('POST', { reference: '8D-2026-020', complaintRef: 'CC-2026-020', title: 'Burr on bracket edge', customer: 'Calder Trucks', part: 'BR-100', receivedOn: '2026-12-20' }),
+    );
+    expect(res.status).toBe(201);
+    const values = adminWrites()[0]?.values as { reference: string; report: { complaint: { reference: string } } };
+    expect(values.reference).toBe('8D-2026-020');
+    expect(values.report.complaint.reference).toBe('CC-2026-020');
   });
 
   it('refuses anonymous callers', async () => {

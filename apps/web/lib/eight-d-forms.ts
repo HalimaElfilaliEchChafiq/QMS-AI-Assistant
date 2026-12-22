@@ -10,6 +10,14 @@ export const newEightDSchema = z.object({
     .min(3, 'The reference needs at least 3 characters.')
     .max(40)
     .regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/, 'Use letters, digits and dashes, for example 8D-2026-020.'),
+  /** The customer's own complaint number; the 8D reference is used when it is left empty. */
+  complaintRef: z
+    .string()
+    .trim()
+    .max(40)
+    .regex(/^([A-Za-z0-9][A-Za-z0-9-]*)?$/, 'Use letters, digits and dashes, for example CC-2026-020.')
+    .optional()
+    .transform((v) => (v ? v : undefined)),
   title: z.string().trim().min(3, 'Describe the complaint in a few words.').max(200),
   customer: z.string().trim().min(1, 'Name the customer.').max(120),
   part: z.string().trim().min(1, 'Name the part.').max(120),

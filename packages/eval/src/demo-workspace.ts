@@ -52,9 +52,9 @@ export const DEMO_ACTIONS: readonly DemoAction[] = [
   { title: 'Error-proof label printer template selection by part number', process: 'Packaging', source: 'pfmea', sourceRef: 'PFMEA PKG-050 row 1', ap: 'M', owner: 'Lena Brandt', dueInDays: 30, status: 'open', step6: 'prevention' },
   { title: 'Visual standard for burr acceptance on bracket edges', process: 'Machining', source: 'pfmea', sourceRef: 'PFMEA BR-100 row 3', ap: 'L', owner: 'Lena Brandt', dueInDays: 45, status: 'open', step6: 'detection' },
   { title: 'Update the control plan reaction plan for leak-rate drift', process: 'Leak test', source: 'pfmea', sourceRef: 'PFMEA HSG-100 row 10', ap: 'M', owner: 'Priya Nair', dueInDays: -20, status: 'done', completedInDays: -24, step6: 'detection' },
-  { title: 'Containment: 100 % leak re-test of housings in stock and in transit', process: 'Leak test', source: '8d', sourceRef: 'CC-2026-017 D3', owner: 'Maya Okafor', dueInDays: -9, status: 'done', completedInDays: -10 },
-  { title: 'Replace worn O-ring insertion tool and add tool-life counter', process: 'Assembly', source: '8d', sourceRef: 'CC-2026-017 D5', owner: 'Tomas Reyes', dueInDays: 5, status: 'in_progress' },
-  { title: 'Add leak-test master part verification at shift start', process: 'Leak test', source: '8d', sourceRef: 'CC-2026-017 D5', owner: 'Priya Nair', dueInDays: 9, status: 'open' },
+  { title: 'Containment: 100 % leak re-test of housings in stock and in transit', process: 'Leak test', source: '8d', sourceRef: '8D-2026-017 D3', owner: 'Maya Okafor', dueInDays: -9, status: 'done', completedInDays: -10 },
+  { title: 'Replace worn O-ring insertion tool and add tool-life counter', process: 'Assembly', source: '8d', sourceRef: '8D-2026-017 D5', owner: 'Tomas Reyes', dueInDays: 5, status: 'in_progress' },
+  { title: 'Add leak-test master part verification at shift start', process: 'Leak test', source: '8d', sourceRef: '8D-2026-017 D5', owner: 'Priya Nair', dueInDays: 9, status: 'open' },
   { title: 'Sort bore diameters of lot 26-1182 with air gauge', process: 'Machining', source: '8d', sourceRef: '8D-2026-019 D3', owner: 'Jonas Weber', dueInDays: -1, status: 'in_progress' },
   { title: 'Calibration records for two torque wrenches missing in the system', process: 'Assembly', source: 'audit', sourceRef: 'IAR-2026-03 finding 2', owner: 'Maya Okafor', dueInDays: -14, status: 'open' },
   { title: 'Train new machining operators on the reaction plan', process: 'Machining', source: 'audit', sourceRef: 'IAR-2026-03 finding 1', owner: 'Jonas Weber', dueInDays: 18, status: 'open' },
@@ -78,7 +78,7 @@ const team = [
 
 export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
   {
-    reference: 'CC-2026-017',
+    reference: '8D-2026-017',
     title: 'Housing leak at customer end-of-line test',
     receivedInDays: -16,
     report: (b) => ({
@@ -139,7 +139,7 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
     title: 'Bore diameter above tolerance on lot 26-1182',
     receivedInDays: -4,
     report: (b) => ({
-      complaint: { reference: '8D-2026-019', customer: 'Northwind Motors', part: 'HSG-100 pump housing', receivedOn: isoDay(b, -4) },
+      complaint: { reference: 'CC-2026-019', customer: 'Northwind Motors', part: 'HSG-100 pump housing', receivedOn: isoDay(b, -4) },
       d1Team: { leader: 'Tomas Reyes', members: [team[1]!, { name: 'Jonas Weber', role: 'Machining supervisor' }] },
       d2Problem: {
         what: 'Bore diameter 32.031 mm measured, tolerance 32.000 to 32.025 mm',
@@ -162,7 +162,7 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
     receivedInDays: -62,
     closedInDays: -15,
     report: (b) => ({
-      complaint: { reference: '8D-2026-011', customer: 'Calder Trucks', part: 'BR-100 mounting bracket', receivedOn: isoDay(b, -62) },
+      complaint: { reference: 'CC-2026-011', customer: 'Calder Trucks', part: 'BR-100 mounting bracket', receivedOn: isoDay(b, -62) },
       d1Team: { leader: 'Lena Brandt', members: [{ name: 'Lena Brandt', role: 'Logistics lead' }, team[1]!] },
       d2Problem: {
         what: 'Pallet labels showed BR-110 for BR-100 brackets',
@@ -205,6 +205,85 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
       ],
       d7Prevention: { pfmeaReviewed: true, controlPlanReviewed: true, lessonsLearned: 'Printers must be linked to the order system before release', similarProducts: 'All brackets shipped from the Riverton plant' },
       d8Closure: { closedOn: isoDay(b, -15), teamRecognised: true },
+    }),
+  },
+  {
+    reference: '8D-2026-021',
+    title: 'Burr on bracket mounting hole',
+    receivedInDays: -1,
+    report: (b) => ({
+      complaint: { reference: 'CC-2026-021', customer: 'Calder Trucks', part: 'BR-100 mounting bracket', receivedOn: isoDay(b, -1) },
+      d1Team: { leader: 'Priya Nair', members: [team[2]!, { name: 'Lena Brandt', role: 'Logistics lead' }] },
+      d2Problem: { what: '', where: '', when: '', howMany: '', howDetected: '' },
+      d3Containment: [],
+      d4RootCause: null,
+      d5Actions: [],
+      d6Implementation: [],
+      d7Prevention: { pfmeaReviewed: false, controlPlanReviewed: false, lessonsLearned: '', similarProducts: '' },
+      d8Closure: { closedOn: null, teamRecognised: false },
+    }),
+  },
+  {
+    reference: '8D-2026-014',
+    title: 'Missing cover screw on pump assembly',
+    receivedInDays: -48,
+    closedInDays: -6,
+    report: (b) => ({
+      complaint: { reference: 'CC-2026-014', customer: 'Northwind Motors', part: 'ASM-210 pump assembly', receivedOn: isoDay(b, -48) },
+      d1Team: { leader: 'Tomas Reyes', members: [team[1]!, team[2]!] },
+      d2Problem: {
+        what: 'One of four cover screws missing',
+        where: 'Customer line, station 12',
+        when: 'One delivery, week 44',
+        howMany: '1 assembly out of 1,150',
+        howDetected: 'Operator at the customer line',
+      },
+      d3Containment: [{ action: 'Visual check of all four screws on assemblies in stock', owner: 'Tomas Reyes', due: isoDay(b, -46), verified: true }],
+      d4RootCause: {
+        occurrence: {
+          problem: 'The screwdriver cycle ended after three screws',
+          steps: [
+            { why: 'Why did the cycle end after three screws?', because: 'The operator restarted the program after a fault' },
+            { why: 'Why did a restart skip a screw?', because: 'The program counts screws from the restart, not per part' },
+            { why: 'Why is it counted that way?', because: 'Part tracking was not enabled on station 30' },
+          ],
+        },
+        escape: {
+          problem: 'The station released the part with three screws',
+          steps: [
+            { why: 'Why was the part released?', because: 'Release only checks the last tightening result' },
+            { why: 'Why only the last result?', because: 'The screw count check was not part of the release logic' },
+            { why: 'Why was it left out?', because: 'The release logic was copied from a three-screw variant' },
+          ],
+        },
+        ishikawa: {
+          effect: 'Missing cover screw at the customer',
+          causes: {
+            man: ['Restart after a fault without supervisor'],
+            machine: ['Screw count reset on restart'],
+            method: ['Release logic copied from another variant'],
+            material: [],
+            measurement: ['No screw count check at release'],
+            environment: [],
+          },
+        },
+        verifiedBy: 'Reproduced on station 30 with a forced fault and restart',
+      },
+      d5Actions: [
+        { action: 'Count screws per part serial number on station 30', owner: 'Priya Nair', due: isoDay(b, -30), addresses: 'occurrence' },
+        { action: 'Block release unless four tightening results are OK', owner: 'Priya Nair', due: isoDay(b, -28), addresses: 'escape' },
+      ],
+      d6Implementation: [
+        { actionIndex: 0, implementedOn: isoDay(b, -29), effectiveness: 'Ten forced restarts, four screws on every part' },
+        { actionIndex: 1, implementedOn: isoDay(b, -27), effectiveness: 'Parts with three screws blocked in the validation test' },
+      ],
+      d7Prevention: {
+        pfmeaReviewed: true,
+        controlPlanReviewed: true,
+        lessonsLearned: 'Release logic is validated per variant, never copied',
+        similarProducts: 'Station 30 programs for all pump assemblies',
+      },
+      d8Closure: { closedOn: isoDay(b, -6), teamRecognised: true },
     }),
   },
 ];

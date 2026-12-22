@@ -25,10 +25,10 @@ export async function POST(request: NextRequest) {
 
   const parsed = newEightDSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request.' }, { status: 400 });
-  const { reference, title, customer, part, receivedOn } = parsed.data;
+  const { reference, complaintRef, title, customer, part, receivedOn } = parsed.data;
 
   const report = EightDReportSchema.parse({
-    complaint: { reference, customer, part, receivedOn },
+    complaint: { reference: complaintRef ?? reference, customer, part, receivedOn },
     d1Team: {},
     d2Problem: { what: title },
     d7Prevention: {},
