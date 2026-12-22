@@ -1,0 +1,1899 @@
+{
+  "context": {
+    "command": "pnpm --filter @kit/eval eval:embeddings",
+    "commit": "ba03684",
+    "dirty": false,
+    "diffHash": null,
+    "date": "2026-12-22T05:16:52.032Z",
+    "node": "v24.17.0",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "memoryGb": 32,
+    "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU, 621.47"
+  },
+  "vramLog": [
+    "nomic-embed-text-v1.5: base 2002 MiB, loaded 2472 MiB",
+    "qwen3-embedding-0.6b: base 1999 MiB, loaded 3282 MiB",
+    "bge-m3: base 1999 MiB, loaded 2811 MiB",
+    "embeddinggemma-300m: base 1999 MiB, loaded 2804 MiB"
+  ],
+  "vram": {
+    "nomic-embed-text-v1.5": 470,
+    "qwen3-embedding-0.6b": 1283,
+    "bge-m3": 812,
+    "embeddinggemma-300m": 805
+  },
+  "results": [
+    {
+      "label": "nomic-embed-text-v1.5",
+      "ollamaModel": "nomic-embed-text",
+      "dimension": 768,
+      "licence": "Apache-2.0",
+      "chunks": 169,
+      "summary": {
+        "questions": 83,
+        "recall": {
+          "@1": {
+            "mean": 0.8674698795180723,
+            "low": 0.7951807228915663,
+            "high": 0.9397590361445783
+          },
+          "@3": {
+            "mean": 0.9759036144578314,
+            "low": 0.9397590361445783,
+            "high": 1
+          },
+          "@5": {
+            "mean": 0.9879518072289156,
+            "low": 0.963855421686747,
+            "high": 1
+          },
+          "@10": {
+            "mean": 0.9879518072289156,
+            "low": 0.963855421686747,
+            "high": 1
+          }
+        },
+        "docRecallAt5": {
+          "mean": 0.9879518072289156,
+          "low": 0.963855421686747,
+          "high": 1
+        },
+        "mrr": {
+          "mean": 0.9186746987951807,
+          "low": 0.8674698795180723,
+          "high": 0.9608433734939759
+        },
+        "ndcg": {
+          "mean": 0.936340422644604,
+          "low": 0.8940010457401077,
+          "high": 0.9701652893287449
+        }
+      },
+      "outcomes": [
+        {
+          "id": "Q001",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q002",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q003",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q004",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q005",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q006",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q007",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q008",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q009",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q010",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q011",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q012",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q013",
+          "rank": 2,
+          "docRank": 2
+        },
+        {
+          "id": "Q014",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q015",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q016",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q017",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q018",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q019",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q020",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q021",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q022",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q023",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q024",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q025",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q026",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q027",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q028",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q029",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q030",
+          "rank": 3,
+          "docRank": 1
+        },
+        {
+          "id": "Q031",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q032",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q033",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q034",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q035",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q036",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q037",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q038",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q039",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q040",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q041",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q042",
+          "rank": 2,
+          "docRank": 2
+        },
+        {
+          "id": "Q043",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q044",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q045",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q046",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q047",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q048",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q049",
+          "rank": 2,
+          "docRank": 1
+        },
+        {
+          "id": "Q050",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q051",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q052",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q053",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q054",
+          "rank": 2,
+          "docRank": 1
+        },
+        {
+          "id": "Q055",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q056",
+          "rank": 2,
+          "docRank": 1
+        },
+        {
+          "id": "Q057",
+          "rank": 2,
+          "docRank": 1
+        },
+        {
+          "id": "Q058",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q059",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q060",
+          "rank": 3,
+          "docRank": 1
+        },
+        {
+          "id": "Q061",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q062",
+          "rank": null,
+          "docRank": null
+        },
+        {
+          "id": "Q063",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q064",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q065",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q066",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q067",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q068",
+          "rank": 3,
+          "docRank": 3
+        },
+        {
+          "id": "Q069",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q070",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q071",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q072",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q073",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q074",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q075",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q076",
+          "rank": 4,
+          "docRank": 4
+        },
+        {
+          "id": "Q077",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q078",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q079",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q080",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q081",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q082",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q083",
+          "rank": 1,
+          "docRank": 1
+        }
+      ],
+      "indexSeconds": 2.4268397000000004,
+      "chunksPerSecond": 69.63789161682165,
+      "queryMsP50": 46.86039999999957,
+      "queryMsP95": 67.0002999999997
+    },
+    {
+      "label": "qwen3-embedding-0.6b",
+      "ollamaModel": "qwen3-embedding:0.6b",
+      "dimension": 1024,
+      "licence": "Apache-2.0",
+      "chunks": 169,
+      "summary": {
+        "questions": 83,
+        "recall": {
+          "@1": {
+            "mean": 0.8072289156626506,
+            "low": 0.7228915662650602,
+            "high": 0.891566265060241
+          },
+          "@3": {
+            "mean": 0.9156626506024096,
+            "low": 0.8554216867469879,
+            "high": 0.9759036144578314
+          },
+          "@5": {
+            "mean": 0.9759036144578314,
+            "low": 0.9397590361445783,
+            "high": 1
+          },
+          "@10": {
+            "mean": 0.9759036144578314,
+            "low": 0.9397590361445783,
+            "high": 1
+          }
+        },
+        "docRecallAt5": {
+          "mean": 0.9759036144578314,
+          "low": 0.9397590361445783,
+          "high": 1
+        },
+        "mrr": {
+          "mean": 0.8678714859437753,
+          "low": 0.8064257028112451,
+          "high": 0.9261044176706826
+        },
+        "ndcg": {
+          "mean": 0.8947494916552456,
+          "low": 0.8428308818771058,
+          "high": 0.9430352402128575
+        }
+      },
+      "outcomes": [
+        {
+          "id": "Q001",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q002",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q003",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q004",
+          "rank": 4,
+          "docRank": 1
+        },
+        {
+          "id": "Q005",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q006",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q007",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q008",
+          "rank": 3,
+          "docRank": 3
+        },
+        {
+          "id": "Q009",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q010",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q011",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q012",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q013",
+          "rank": 3,
+          "docRank": 2
+        },
+        {
+          "id": "Q014",
+          "rank": null,
+          "docRank": 10
+        },
+        {
+          "id": "Q015",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q016",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q017",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q018",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q019",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q020",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q021",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q022",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q023",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q024",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q025",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q026",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q027",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q028",
+          "rank": 3,
+          "docRank": 1
+        },
+        {
+          "id": "Q029",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q030",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q031",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q032",
+          "rank": 4,
+          "docRank": 1
+        },
+        {
+          "id": "Q033",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q034",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q035",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q036",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q037",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q038",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q039",
+          "rank": 2,
+          "docRank": 2
+        },
+        {
+          "id": "Q040",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q041",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q042",
+          "rank": 2,
+          "docRank": 1
+        },
+        {
+          "id": "Q043",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q044",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q045",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q046",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q047",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q048",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q049",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q050",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q051",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q052",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q053",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q054",
+          "rank": 3,
+          "docRank": 1
+        },
+        {
+          "id": "Q055",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q056",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q057",
+          "rank": 2,
+          "docRank": 1
+        },
+        {
+          "id": "Q058",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q059",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q060",
+          "rank": 4,
+          "docRank": 1
+        },
+        {
+          "id": "Q061",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q062",
+          "rank": null,
+          "docRank": null
+        },
+        {
+          "id": "Q063",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q064",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q065",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q066",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q067",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q068",
+          "rank": 2,
+          "docRank": 2
+        },
+        {
+          "id": "Q069",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q070",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q071",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q072",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q073",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q074",
+          "rank": 2,
+          "docRank": 1
+        },
+        {
+          "id": "Q075",
+          "rank": 4,
+          "docRank": 1
+        },
+        {
+          "id": "Q076",
+          "rank": 5,
+          "docRank": 5
+        },
+        {
+          "id": "Q077",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q078",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q079",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q080",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q081",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q082",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q083",
+          "rank": 1,
+          "docRank": 1
+        }
+      ],
+      "indexSeconds": 3.3273270999999984,
+      "chunksPerSecond": 50.791519715630024,
+      "queryMsP50": 50.888999999999214,
+      "queryMsP95": 65.877199999999
+    },
+    {
+      "label": "bge-m3",
+      "ollamaModel": "bge-m3",
+      "dimension": 1024,
+      "licence": "MIT",
+      "chunks": 169,
+      "summary": {
+        "questions": 83,
+        "recall": {
+          "@1": {
+            "mean": 0.9036144578313253,
+            "low": 0.8433734939759037,
+            "high": 0.963855421686747
+          },
+          "@3": {
+            "mean": 0.9879518072289156,
+            "low": 0.963855421686747,
+            "high": 1
+          },
+          "@5": {
+            "mean": 1,
+            "low": 1,
+            "high": 1
+          },
+          "@10": {
+            "mean": 1,
+            "low": 1,
+            "high": 1
+          }
+        },
+        "docRecallAt5": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "mrr": {
+          "mean": 0.9467871485943774,
+          "low": 0.9106425702811246,
+          "high": 0.9779116465863454
+        },
+        "ndcg": {
+          "mean": 0.9604368081867726,
+          "low": 0.9334712600800606,
+          "high": 0.9835051777538729
+        }
+      },
+      "outcomes": [
+        {
+          "id": "Q001",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q002",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q003",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q004",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q005",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q006",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q007",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q008",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q009",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q010",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q011",
+          "rank": 2,
+          "docRank": 1
+        },
+        {
+          "id": "Q012",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q013",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q014",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q015",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q016",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q017",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q018",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q019",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q020",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q021",
+          "rank": 2,
+          "docRank": 2
+        },
+        {
+          "id": "Q022",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q023",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q024",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q025",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q026",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q027",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q028",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q029",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q030",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q031",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q032",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q033",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q034",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q035",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q036",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q037",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q038",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q039",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q040",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q041",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q042",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q043",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q044",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q045",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q046",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q047",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q048",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q049",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q050",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q051",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q052",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q053",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q054",
+          "rank": 2,
+          "docRank": 1
+        },
+        {
+          "id": "Q055",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q056",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q057",
+          "rank": 2,
+          "docRank": 1
+        },
+        {
+          "id": "Q058",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q059",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q060",
+          "rank": 2,
+          "docRank": 1
+        },
+        {
+          "id": "Q061",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q062",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q063",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q064",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q065",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q066",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q067",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q068",
+          "rank": 2,
+          "docRank": 2
+        },
+        {
+          "id": "Q069",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q070",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q071",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q072",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q073",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q074",
+          "rank": 4,
+          "docRank": 1
+        },
+        {
+          "id": "Q075",
+          "rank": 3,
+          "docRank": 1
+        },
+        {
+          "id": "Q076",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q077",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q078",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q079",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q080",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q081",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q082",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q083",
+          "rank": 1,
+          "docRank": 1
+        }
+      ],
+      "indexSeconds": 3.6129338999999963,
+      "chunksPerSecond": 46.77638857439384,
+      "queryMsP50": 52.533000000003085,
+      "queryMsP95": 72.56839999999647
+    },
+    {
+      "label": "embeddinggemma-300m",
+      "ollamaModel": "embeddinggemma:300m",
+      "dimension": 768,
+      "licence": "Gemma Terms of Use",
+      "chunks": 169,
+      "summary": {
+        "questions": 83,
+        "recall": {
+          "@1": {
+            "mean": 0.8674698795180723,
+            "low": 0.7951807228915663,
+            "high": 0.9397590361445783
+          },
+          "@3": {
+            "mean": 0.963855421686747,
+            "low": 0.9156626506024096,
+            "high": 1
+          },
+          "@5": {
+            "mean": 0.9879518072289156,
+            "low": 0.963855421686747,
+            "high": 1
+          },
+          "@10": {
+            "mean": 0.9879518072289156,
+            "low": 0.963855421686747,
+            "high": 1
+          }
+        },
+        "docRecallAt5": {
+          "mean": 0.9879518072289156,
+          "low": 0.963855421686747,
+          "high": 1
+        },
+        "mrr": {
+          "mean": 0.9150602409638553,
+          "low": 0.8660642570281125,
+          "high": 0.9602409638554217
+        },
+        "ndcg": {
+          "mean": 0.9333997365441592,
+          "low": 0.891951852626604,
+          "high": 0.9693300671368579
+        }
+      },
+      "outcomes": [
+        {
+          "id": "Q001",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q002",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q003",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q004",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q005",
+          "rank": 5,
+          "docRank": 5
+        },
+        {
+          "id": "Q006",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q007",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q008",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q009",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q010",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q011",
+          "rank": 2,
+          "docRank": 1
+        },
+        {
+          "id": "Q012",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q013",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q014",
+          "rank": 4,
+          "docRank": 4
+        },
+        {
+          "id": "Q015",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q016",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q017",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q018",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q019",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q020",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q021",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q022",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q023",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q024",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q025",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q026",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q027",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q028",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q029",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q030",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q031",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q032",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q033",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q034",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q035",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q036",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q037",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q038",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q039",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q040",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q041",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q042",
+          "rank": 2,
+          "docRank": 1
+        },
+        {
+          "id": "Q043",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q044",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q045",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q046",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q047",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q048",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q049",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q050",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q051",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q052",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q053",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q054",
+          "rank": 2,
+          "docRank": 1
+        },
+        {
+          "id": "Q055",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q056",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q057",
+          "rank": 2,
+          "docRank": 1
+        },
+        {
+          "id": "Q058",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q059",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q060",
+          "rank": 3,
+          "docRank": 1
+        },
+        {
+          "id": "Q061",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q062",
+          "rank": null,
+          "docRank": null
+        },
+        {
+          "id": "Q063",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q064",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q065",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q066",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q067",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q068",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q069",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q070",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q071",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q072",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q073",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q074",
+          "rank": 3,
+          "docRank": 1
+        },
+        {
+          "id": "Q075",
+          "rank": 3,
+          "docRank": 1
+        },
+        {
+          "id": "Q076",
+          "rank": 2,
+          "docRank": 2
+        },
+        {
+          "id": "Q077",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q078",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q079",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q080",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q081",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q082",
+          "rank": 1,
+          "docRank": 1
+        },
+        {
+          "id": "Q083",
+          "rank": 1,
+          "docRank": 1
+        }
+      ],
+      "indexSeconds": 2.8459169000000037,
+      "chunksPerSecond": 59.38332212019254,
+      "queryMsP50": 48.44690000000264,
+      "queryMsP95": 68.08660000000236
+    }
+  ]
+}
