@@ -10,10 +10,10 @@ const SUGGESTIONS = [
 
 export function ChatEmptyState({ onSuggestionClick }: { onSuggestionClick: (text: string) => void }) {
   return (
-    <div className="mx-auto flex h-full max-w-2xl flex-col justify-center gap-6 px-2">
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 pt-6">
       <div>
         <h2 className="text-base font-semibold">Ask the QMS</h2>
-        <p className="text-muted-foreground mt-1 text-sm">
+        <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
           Answers come only from the documents you are cleared to read. Each statement cites its passage; hover a citation to read it. When the documents do not answer, the assistant says so.
         </p>
       </div>

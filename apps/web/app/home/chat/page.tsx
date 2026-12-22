@@ -8,7 +8,7 @@ import { readChatStream } from '@kit/llm/chat-stream';
 import { Skeleton } from '@kit/ui/skeleton';
 
 import { ChatEmptyState } from '~/components/chat/chat-empty-state';
-import { ChatInput } from '~/components/chat/chat-input';
+import { ChatInput, MAX_ATTACHMENTS } from '~/components/chat/chat-input';
 import { ChatSidebar } from '~/components/chat/chat-sidebar';
 import type { AttachedFile } from '~/components/chat/file-upload-button';
 import { MessageBubble } from '~/components/chat/message-bubble';
@@ -19,7 +19,6 @@ import type { ChatMessage, ChatSession, Source } from '~/components/chat/types';
  * hover-cards, voice input and per-question file attachments.
  */
 
-const MAX_ATTACHMENTS = 10;
 const MESSAGE_SKELETONS = 3;
 
 export default function ChatPage() {

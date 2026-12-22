@@ -91,12 +91,12 @@ export function CitationChip({ source, label }: { source: Source; label: string 
   );
 }
 
-/** Compact list of the passages an answer cites, each with the same hover-card as the inline chips. */
+/** Compact list of the passages an answer cites, in source order, each with the same hover-card as the inline chips. */
 export function SourceList({ sources, cited }: { sources: Source[]; cited: number[] }) {
   if (cited.length === 0) return null;
   return (
     <ul className="flex flex-col gap-1" aria-label="Cited sources">
-      {cited.map((index) => {
+      {[...cited].sort((a, b) => a - b).map((index) => {
         const source = sources[index]!;
         const label = source.label ?? `S${index + 1}`;
         return (

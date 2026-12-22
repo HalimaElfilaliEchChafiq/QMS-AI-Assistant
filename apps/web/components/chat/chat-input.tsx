@@ -13,19 +13,15 @@ import { AudioRecorder } from './audio-recorder';
 import type { AttachedFile } from './file-upload-button';
 import { FileUploadButton, AttachmentPreview } from './file-upload-button';
 
-/**
- * -------------------------------------------------------
- * Chat Input Component
- *
- * Features:
- *   - Auto-resize textarea (grows with content, max 120px)
- *   - Enter to send, Shift+Enter for newline
- *   - Disabled state while sending
- *   - [Phase 6] Audio recorder (voice input → transcription)
- *   - [Phase 6] File upload (image/PDF/DOCX → context)
- * -------------------------------------------------------
- */
+/** Tallest the question box grows before it scrolls. */
+const MAX_TEXTAREA_PX = 160;
+export const MAX_ATTACHMENTS = 10;
 
+/**
+ * The question composer: one bordered unit with the text on top and the tools
+ * below. Enter sends, Shift+Enter adds a line; voice input and per-question
+ * attachments sit in the toolbar.
+ */
 export function ChatInput({
   value,
   onChange,
@@ -53,7 +49,9 @@ export function ChatInput({
     const ta = textareaRef.current;
     if (!ta) return;
     ta.style.height = 'auto';
-    ta.style.height = `${Math.min(ta.scrollHeight, 120)}px`;
+    // scrollHeight excludes the border, so the box only scrolls once it reaches its maximum.
+    ta.style.height = `${Math.min(ta.scrollHeight, MAX_TEXTAREA_PX)}px`;
+    ta.style.overflowY = ta.scrollHeight > MAX_TEXTAREA_PX ? 'auto' : 'hidden';
   }, []);
 
   useEffect(() => {
@@ -74,82 +72,51 @@ export function ChatInput({
     [value, onChange],
   );
 
+  const extracting = attachments.filter((a) => a.extracting);
+
   return (
-    <div className="bg-surface border-t p-4">
-      {/* Attachment indicators (above input when files are being extracted) */}
-      {attachments.length > 0 && attachments.some(a => a.extracting) && (
-        <div className="mx-auto mb-2 max-w-3xl">
-          <span className="text-xs text-muted-foreground">
-            Extracting text from{' '}
-            <span className="font-medium">
-              {attachments.filter(a => a.extracting).map(a => a.name).join(', ')}
-            </span>…
-          </span>
-        </div>
-      )}
+    <div className="bg-surface border-t px-4 pt-3 pb-4">
+      <div className="focus-within:border-ring focus-within:ring-ring/30 bg-background mx-auto max-w-3xl rounded-md border focus-within:ring-2">
+        {attachments.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+            {attachments.map((att) => (
+              <AttachmentPreview key={att.name} attachment={att} onRemove={() => onRemoveAttachment(att.name)} extracting={att.extracting} />
+            ))}
+            <span className="text-muted-foreground text-xs">
+              {extracting.length > 0
+                ? `Reading ${extracting.map((a) => a.name).join(', ')}...`
+                : 'Context for this question only; not added to the document base.'}
+            </span>
+          </div>
+        ) : null}
 
-      {/* Render file attachments above the input */}
-      {attachments.length > 0 && (
-        <div className="mx-auto mb-3 flex max-w-3xl flex-wrap items-center gap-2">
-          {attachments.map((att) => (
-            <AttachmentPreview
-              key={att.name}
-              attachment={att}
-              onRemove={() => onRemoveAttachment(att.name)}
-              extracting={att.extracting}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Ephemeral context notice when files are attached */}
-      {attachments.length > 0 && !attachments.some(a => a.extracting) && (
-        <div className="mx-auto mb-2 max-w-3xl">
-          <span className="text-muted-foreground text-xs">
-            {attachments.length === 1 ? 'The attached file is' : `The ${attachments.length} attached files are`} context for this question only; they are not added to the document base.
-          </span>
-        </div>
-      )}
-
-      <div className="mx-auto flex max-w-3xl items-end gap-2">
-        {/* File Upload (Phase 6) */}
-        <FileUploadButton
-          attachments={attachments}
-          onFileAttached={onFileAttached}
-          disabled={disabled || attachments.length >= 10}
+        <textarea
+          ref={textareaRef}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Ask about your QMS documents"
+          aria-label="Question"
+          rows={1}
+          className="block w-full resize-none overflow-hidden bg-transparent px-3 pt-3 pb-1 text-sm outline-none"
         />
 
-        {/* Text input */}
-        <div className="relative flex-1">
-          <textarea
-            ref={textareaRef}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Ask about your QMS documents"
-            aria-label="Question"
-            rows={1}
-            className="bg-background focus-visible:border-ring focus-visible:ring-ring/30 block max-h-30 w-full resize-none rounded-md border px-3 py-2.5 text-sm outline-none focus-visible:ring-2"
-          />
+        <div className="flex items-center gap-1 px-1.5 pb-1.5">
+          <FileUploadButton attachments={attachments} onFileAttached={onFileAttached} disabled={disabled || attachments.length >= MAX_ATTACHMENTS} />
+          <AudioRecorder onTranscribed={handleTranscribed} disabled={disabled} />
+          <span className="text-muted-foreground ml-auto hidden pr-2 text-xs sm:inline">
+            <kbd className="font-sans">Enter</kbd> to send, <kbd className="font-sans">Shift+Enter</kbd> for a new line
+          </span>
+          <button
+            type="button"
+            onClick={onSend}
+            disabled={!value.trim() || disabled}
+            aria-label="Send question"
+            className="bg-primary text-primary-foreground focus-visible:ring-ring ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 sm:ml-0"
+          >
+            <Send className="h-4 w-4" aria-hidden />
+          </button>
         </div>
-
-        {/* Audio recorder */}
-        <AudioRecorder
-          onTranscribed={handleTranscribed}
-          disabled={disabled}
-        />
-
-        {/* Send button */}
-        <button
-          type="button"
-          onClick={onSend}
-          disabled={!value.trim() || disabled}
-          aria-label="Send question"
-          title="Send (Enter)"
-          className="bg-primary text-primary-foreground focus-visible:ring-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-md hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <Send className="h-4 w-4" aria-hidden />
-        </button>
       </div>
     </div>
   );
