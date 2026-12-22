@@ -65,6 +65,17 @@ describe('summarizeVerifier', () => {
     expect(s.partialRecall).toBeNaN();
   });
 
+  it('reports latency percentiles over the cases that called the model', () => {
+    const s = summarizeVerifier([
+      record({ id: 'A', latencyMs: 100 }),
+      record({ id: 'B', latencyMs: 200 }),
+      record({ id: 'C', latencyMs: 900 }),
+      record({ id: 'D', llmCalls: 0, latencyMs: 0 }),
+    ]);
+    expect(s.latencyMsP50).toBe(200);
+    expect(s.latencyMsP95).toBe(900);
+  });
+
   it('scores partial cases strictly', () => {
     const s = summarizeVerifier([
       record({ id: 'P1', expected: 'partial', status: 'partial' }),

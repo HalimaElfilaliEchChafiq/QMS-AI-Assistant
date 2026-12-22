@@ -173,7 +173,9 @@ export interface AnswerSummary {
   };
 }
 
+/** Nearest-rank percentile; `p` is a fraction between 0 and 1 (0.95 for p95). */
 export function percentile(values: number[], p: number): number {
+  if (!(p >= 0 && p <= 1)) throw new RangeError(`percentile expects a fraction between 0 and 1, got ${p}`);
   if (values.length === 0) return Number.NaN;
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1))]!;

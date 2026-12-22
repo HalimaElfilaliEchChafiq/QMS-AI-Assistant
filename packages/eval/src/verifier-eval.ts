@@ -81,7 +81,8 @@ export function summarizeVerifier(records: VerifierRecord[]): VerifierSummary {
   const gaps = records.filter((r) => r.expected === 'missing');
   const reportedMissing = records.filter((r) => r.status === 'missing');
   const rate = (n: number, d: number) => (d === 0 ? Number.NaN : n / d);
-  const latencies = records.map((r) => r.latencyMs);
+  // Latency of the cases that called the model; keyword-screen decisions take about 0 ms.
+  const latencies = records.filter((r) => r.llmCalls > 0).map((r) => r.latencyMs);
   return {
     cases: records.length,
     accuracy: bootstrapMean(records.map((r) => (r.correct ? 1 : 0))),
@@ -97,8 +98,8 @@ export function summarizeVerifier(records: VerifierRecord[]): VerifierSummary {
     needsReviewRate: rate(records.filter((r) => r.status === 'needs-review').length, records.length),
     repairRate: rate(records.filter((r) => r.repairRequested).length, records.filter((r) => r.llmCalls > 0).length),
     decidedWithoutModel: records.filter((r) => r.llmCalls === 0).length,
-    latencyMsP50: percentile(latencies, 50),
-    latencyMsP95: percentile(latencies, 95),
+    latencyMsP50: percentile(latencies, 0.5),
+    latencyMsP95: percentile(latencies, 0.95),
   };
 }
 

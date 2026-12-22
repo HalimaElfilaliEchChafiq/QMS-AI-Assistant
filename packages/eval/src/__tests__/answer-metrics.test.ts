@@ -135,6 +135,7 @@ describe('percentile', () => {
     expect(percentile([5, 1, 3, 2, 4], 0.95)).toBe(5);
     expect(percentile([7], 0)).toBe(7);
     expect(percentile([], 0.5)).toBeNaN();
+    expect(() => percentile([1, 2], 95)).toThrow(RangeError);
   });
 });
 

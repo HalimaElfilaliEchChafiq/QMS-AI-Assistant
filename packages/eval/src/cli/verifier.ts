@@ -27,6 +27,8 @@ const corpus = loadCorpus();
 const cases = loadVerifierCases(undefined, corpus);
 const llm = new OllamaProvider({ model: values.model, baseUrl: process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434', timeoutMs: LLM_TIMEOUT_MS, think: values.think === undefined ? undefined : values.think === 'on' });
 const context = runContext(`pnpm --filter @kit/eval eval:verifier ${process.argv.slice(2).join(' ')}`);
+// Load the model before timing, so the first case does not carry the load time.
+await llm.chat([{ role: 'user', content: 'Reply OK.' }], { maxTokens: 4 });
 const result = await runVerifierEval(llm, cases, corpus, (line) => process.stdout.write(`${line}\n`));
 
 const dir = join(REPO_ROOT, 'reports', 'eval');
