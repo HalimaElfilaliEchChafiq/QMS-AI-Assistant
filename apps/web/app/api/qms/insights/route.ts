@@ -56,7 +56,7 @@ export async function POST() {
       db.rpc('open_quality_actions').limit(OPEN_ACTIONS),
       db
         .from('pfmea_reports')
-        .select('process, product, rows')
+        .select('id, process, product, rows')
         .order('created_at', { ascending: false })
         .limit(RECENT_PFMEA),
     ]);
@@ -101,7 +101,10 @@ export async function POST() {
             theme: i.theme,
             recurring_finding: i.finding,
             recommendation: i.recommendation,
-            linked_documents: i.linked,
+            // A PFMEA record keeps its report id next to the label; see linkedRecords().
+            linked_documents: i.linked.map((label) =>
+              i.pfmeaIds[label] ? { label, pfmeaId: i.pfmeaIds[label] } : label,
+            ),
           })),
         )
         .select(

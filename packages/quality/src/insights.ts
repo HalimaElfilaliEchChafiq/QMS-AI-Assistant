@@ -45,6 +45,8 @@ export interface Evidence {
   kind: EvidenceKind;
   /** Stored with the insight so a reviewer can find the record. */
   label: string;
+  /** Id of the PFMEA report a PFMEA record comes from, so the link never depends on the label. */
+  pfmeaId?: string;
   /** One line of facts sent to the model. */
   text: string;
 }
@@ -66,6 +68,7 @@ export interface ActionSource {
 }
 
 export interface PfmeaSource {
+  id?: string;
   process: string;
   product: string;
   rows: unknown;
@@ -142,6 +145,7 @@ export function buildEvidence(sources: {
       items.push({
         kind: 'pfmea',
         label: `PFMEA ${clip(report.process)}, ${clip(r.processStep)}`,
+        ...(report.id ? { pfmeaId: report.id } : {}),
         text: `PFMEA AP High (${clip(report.process)}, ${clip(report.product)}), step ${clip(r.processStep)}: ${clip(r.failureMode)} caused by ${clip(r.failureCause)}, S${r.severity} O${r.occurrence} D${r.detection}`,
       });
       pfmeaCount += 1;
@@ -385,6 +389,8 @@ export interface InsightResult {
     finding: string;
     recommendation: string;
     linked: string[];
+    /** Label of each linked PFMEA record -> its report id. */
+    pfmeaIds: Record<string, string>;
   }[];
   dropped: number;
   repairRequested: boolean;
@@ -394,13 +400,19 @@ function withLabels(
   drafts: InsightDraft[],
   evidence: Evidence[],
 ): InsightResult['insights'] {
-  const byId = new Map(evidence.map((e) => [e.id, e.label]));
-  return drafts.map((d) => ({
-    theme: d.theme,
-    finding: d.finding,
-    recommendation: d.recommendation,
-    linked: d.evidence.map((id) => byId.get(id)!),
-  }));
+  const byId = new Map(evidence.map((e) => [e.id, e]));
+  return drafts.map((d) => {
+    const cited = d.evidence.map((id) => byId.get(id)!);
+    return {
+      theme: d.theme,
+      finding: d.finding,
+      recommendation: d.recommendation,
+      linked: cited.map((e) => e.label),
+      pfmeaIds: Object.fromEntries(
+        cited.flatMap((e) => (e.pfmeaId ? [[e.label, e.pfmeaId]] : [])),
+      ),
+    };
+  });
 }
 
 /**

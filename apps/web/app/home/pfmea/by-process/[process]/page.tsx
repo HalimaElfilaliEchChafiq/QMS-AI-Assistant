@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import pathsConfig from '~/config/paths.config';
+import { decodeRouteParam } from '~/lib/route-param';
 
 /**
  * Opens the latest PFMEA of a process ("HSG-100 housing line"), the form in
@@ -13,11 +14,12 @@ export default async function PfmeaByProcessPage({
 }: {
   params: Promise<{ process: string }>;
 }) {
-  const { process } = await params;
+  const process = decodeRouteParam((await params).process);
+  if (process === null) notFound();
   const { data, error } = await getSupabaseServerClient()
     .from('pfmea_reports')
     .select('id')
-    .eq('process', decodeURIComponent(process))
+    .eq('process', process)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();

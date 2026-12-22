@@ -16,9 +16,9 @@ import pathsConfig from '~/config/paths.config';
 import {
   type RecordKind,
   groupByDay,
-  linkedRecords,
   parseRecordLabel,
   repeatedAction,
+  storedRecords,
 } from '~/lib/insight-records';
 
 interface Insight {
@@ -55,7 +55,8 @@ function InsightRow({
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const linked = linkedRecords(insight.linked_documents);
+  const records = storedRecords(insight.linked_documents);
+  const linked = records.map((r) => r.label);
   const restates = repeatedAction(insight.recommendation, linked);
 
   async function remove() {
@@ -144,8 +145,12 @@ function InsightRow({
               className="flex flex-wrap gap-1.5"
               aria-label="Supporting records"
             >
-              {linked.map((label) => (
-                <RecordChip key={label} label={label} />
+              {records.map((record) => (
+                <RecordChip
+                  key={record.label}
+                  label={record.label}
+                  pfmeaId={record.pfmeaId}
+                />
               ))}
             </ul>
           </div>
@@ -166,12 +171,21 @@ const KIND_LABEL: Record<RecordKind, string> = {
   PFMEA: 'PFMEA',
 };
 
-/** Where a record chip leads: the 8D by reference, the PFMEA by process, an action to the cockpit's full action list. */
-function recordHref(kind: RecordKind | null, text: string): string | null {
+/**
+ * Where a record chip leads: the 8D by reference, the PFMEA by its stored id
+ * (by process for insights saved before ids were stored), an action to the
+ * cockpit's full action list.
+ */
+function recordHref(
+  kind: RecordKind | null,
+  text: string,
+  pfmeaId?: string,
+): string | null {
   if (kind === '8D')
     return `${pathsConfig.app.eightD}/by-reference/${encodeURIComponent(text)}`;
   if (kind === 'Action') return `${pathsConfig.app.home}?actions=all`;
   if (kind === 'PFMEA') {
+    if (pfmeaId) return `${pathsConfig.app.pfmea}/${pfmeaId}`;
     // "HSG-100 housing line, OP 20 Boring": the process comes before the step.
     const process = text.split(', ')[0]?.trim();
     return process
@@ -181,9 +195,9 @@ function recordHref(kind: RecordKind | null, text: string): string | null {
   return null;
 }
 
-function RecordChip({ label }: { label: string }) {
+function RecordChip({ label, pfmeaId }: { label: string; pfmeaId?: string }) {
   const { kind, text } = parseRecordLabel(label);
-  const href = recordHref(kind, text);
+  const href = recordHref(kind, text, pfmeaId);
   const body = (
     <>
       {kind && kind !== '8D' ? (

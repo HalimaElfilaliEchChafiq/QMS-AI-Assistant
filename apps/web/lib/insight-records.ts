@@ -22,8 +22,13 @@ export function parseRecordLabel(label: string): LinkedRecord {
   return { kind: null, text: label };
 }
 
-/** Older rows stored the list as a JSON string; newer rows store a JSON array. */
-export function linkedRecords(value: unknown): string[] {
+export interface StoredRecord {
+  label: string;
+  /** Set for a PFMEA record saved since report ids were stored. */
+  pfmeaId?: string;
+}
+
+function storedList(value: unknown): unknown[] {
   let list = value;
   if (typeof value === 'string') {
     try {
@@ -32,9 +37,28 @@ export function linkedRecords(value: unknown): string[] {
       return [];
     }
   }
-  return Array.isArray(list)
-    ? list.filter((v): v is string => typeof v === 'string')
-    : [];
+  return Array.isArray(list) ? list : [];
+}
+
+/**
+ * The records an insight cites. Older rows stored the list as a JSON string;
+ * entries are labels, or `{ label, pfmeaId }` for a PFMEA record.
+ */
+export function storedRecords(value: unknown): StoredRecord[] {
+  return storedList(value).flatMap((v): StoredRecord[] => {
+    if (typeof v === 'string') return [{ label: v }];
+    if (v && typeof v === 'object' && 'label' in v) {
+      const { label, pfmeaId } = v as { label: unknown; pfmeaId?: unknown };
+      if (typeof label !== 'string') return [];
+      return typeof pfmeaId === 'string' ? [{ label, pfmeaId }] : [{ label }];
+    }
+    return [];
+  });
+}
+
+/** The labels of the records an insight cites. */
+export function linkedRecords(value: unknown): string[] {
+  return storedRecords(value).map((r) => r.label);
 }
 
 /** Groups items by the plant's calendar day of `created_at`, keeping their order. */

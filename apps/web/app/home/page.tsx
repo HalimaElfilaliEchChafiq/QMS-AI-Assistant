@@ -18,6 +18,7 @@ import {
   type ComplaintStatus,
   type ReviewRecord,
   actionsByOwner,
+  compareComplaints,
   complaintStatus,
   coverageHeatmap,
   daysBetween,
@@ -53,40 +54,57 @@ const CHAPTER_TITLE: Record<string, string> = {
 const ACTION_ROWS = 6;
 /** Complaints listed: open first, then the most recently received. */
 const COMPLAINT_ROWS = 4;
+/** Read a few more than listed, so a report skipped for a schema problem leaves no gap. */
+const COMPLAINT_FETCH = COMPLAINT_ROWS * 2;
 
 async function loadCockpit() {
   const client = getSupabaseServerClient();
-  const [actions, complaints, openReports, programs, documents, auth] =
-    await Promise.all([
-      // Open actions with the AP of the PFMEA row each one cites, read at query time (migration 20261222001000).
-      client.rpc('open_quality_actions'),
-      client
-        .from('eight_d_reports')
-        .select(
-          'id, reference, title, customer, received_on, closed_on, report',
-        )
-        .order('received_on', { ascending: false })
-        .limit(COMPLAINT_ROWS * 4),
-      // Counted on their own: the list above is capped, the KPI must not be.
-      client
-        .from('eight_d_reports')
-        .select('received_on')
-        .is('closed_on', null)
-        .order('received_on', { ascending: true }),
-      client
-        .from('audit_programs')
-        .select('title, request, program, created_at')
-        .order('created_at', { ascending: false })
-        .limit(1),
-      client
-        .from('documents')
-        .select('id, title, review_due, owner')
-        .not('review_due', 'is', null),
-      client.auth.getUser(),
-    ]);
+  const complaintColumns =
+    'id, reference, title, customer, received_on, closed_on, report';
+  const [
+    actions,
+    openComplaints,
+    recentComplaints,
+    openReports,
+    programs,
+    documents,
+    auth,
+  ] = await Promise.all([
+    // Open actions with the AP of the PFMEA row each one cites, read at query time (migration 20261222001100).
+    client.rpc('open_quality_actions'),
+    // Open complaints come first however old they are, so they are read on their own.
+    client
+      .from('eight_d_reports')
+      .select(complaintColumns)
+      .is('closed_on', null)
+      .order('received_on', { ascending: false })
+      .limit(COMPLAINT_FETCH),
+    client
+      .from('eight_d_reports')
+      .select(complaintColumns)
+      .order('received_on', { ascending: false })
+      .limit(COMPLAINT_FETCH),
+    // Counted on their own: the list above is capped, the KPI must not be.
+    client
+      .from('eight_d_reports')
+      .select('received_on')
+      .is('closed_on', null)
+      .order('received_on', { ascending: true }),
+    client
+      .from('audit_programs')
+      .select('title, request, program, created_at')
+      .order('created_at', { ascending: false })
+      .limit(1),
+    client
+      .from('documents')
+      .select('id, title, review_due, owner')
+      .not('review_due', 'is', null),
+    client.auth.getUser(),
+  ]);
   for (const result of [
     actions,
-    complaints,
+    openComplaints,
+    recentComplaints,
     openReports,
     programs,
     documents,
@@ -105,7 +123,13 @@ async function loadCockpit() {
     isAdmin: account?.role === 'admin',
     openReports: openReports.data ?? [],
     actions: (actions.data ?? []) as ActionRecord[],
-    complaints: complaints.data ?? [],
+    complaints: [
+      ...new Map(
+        [...(openComplaints.data ?? []), ...(recentComplaints.data ?? [])].map(
+          (c) => [c.id, c],
+        ),
+      ).values(),
+    ],
     program: programs.data?.[0] as
       | {
           title: string;
@@ -137,11 +161,7 @@ export default async function CockpitPage({
         ? [complaintStatus({ ...c, report: report.data }, today)]
         : [];
     })
-    .sort(
-      (a, b) =>
-        Number(a.closed) - Number(b.closed) ||
-        b.receivedOn.localeCompare(a.receivedOn),
-    )
+    .sort(compareComplaints)
     .slice(0, COMPLAINT_ROWS);
   const oldestOpen = data.openReports[0];
   const processNames = Object.fromEntries(

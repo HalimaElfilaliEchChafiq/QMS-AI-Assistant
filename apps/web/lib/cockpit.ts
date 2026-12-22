@@ -308,3 +308,14 @@ export function complaintStatus(
     completedSteps: checks.filter((c) => c.complete).length,
   };
 }
+
+/** Cockpit order of complaints: open ones first, then the most recently received. */
+export function compareComplaints(
+  a: Pick<ComplaintStatus, 'closed' | 'receivedOn'>,
+  b: Pick<ComplaintStatus, 'closed' | 'receivedOn'>,
+): number {
+  return (
+    Number(a.closed) - Number(b.closed) ||
+    b.receivedOn.localeCompare(a.receivedOn)
+  );
+}

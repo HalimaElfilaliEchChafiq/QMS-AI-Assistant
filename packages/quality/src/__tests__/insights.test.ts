@@ -124,6 +124,7 @@ const evidence: Evidence[] = [
     id: 'E3',
     kind: 'pfmea',
     label: 'PFMEA Water pump, Press',
+    pfmeaId: 'pfmea-1',
     text: 'PFMEA AP High, step Press: bearing too shallow caused by stop blocks wearing',
   },
   {
@@ -159,6 +160,7 @@ describe('buildEvidence', () => {
       ],
       pfmea: [
         {
+          id: 'pfmea-1',
           process: 'Water pump',
           product: 'WP-220',
           rows: [pfmeaRow('Press', 'H'), pfmeaRow('Wash', 'M')],
@@ -175,6 +177,8 @@ describe('buildEvidence', () => {
     );
     expect(items[1]!.text).toContain('from eight_d CC-2026-014');
     expect(items[2]!.label).toBe('PFMEA Water pump, Press');
+    expect(items[2]!.pfmeaId).toBe('pfmea-1');
+    expect(items[0]!.pfmeaId).toBeUndefined();
     expect(items[2]!.text).toContain('S8 O5 D6');
   });
 
@@ -429,6 +433,7 @@ describe('draftInsights', () => {
           finding: 'Worn stop blocks',
           recommendation: 'Add to TPM',
           linked: ['8D CC-2026-014', 'PFMEA Water pump, Press'],
+          pfmeaIds: { 'PFMEA Water pump, Press': 'pfmea-1' },
         },
       ],
       dropped: 0,

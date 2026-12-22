@@ -6,6 +6,7 @@ import {
   parseRecordLabel,
   repeatedAction,
   splitEightDReferences,
+  storedRecords,
 } from '~/lib/insight-records';
 
 describe('parseRecordLabel', () => {
@@ -32,6 +33,28 @@ describe('parseRecordLabel', () => {
       kind: null,
       text: 'Audit finding 3',
     });
+  });
+});
+
+describe('storedRecords', () => {
+  it('keeps the PFMEA id stored next to a label', () => {
+    const value = [
+      '8D-2026-017',
+      { label: 'PFMEA HSG-100 housing line, OP 20 Boring', pfmeaId: 'p-1' },
+      { label: 'Action: Check the master part' },
+      { label: 42 },
+      7,
+    ];
+    expect(storedRecords(value)).toEqual([
+      { label: '8D-2026-017' },
+      { label: 'PFMEA HSG-100 housing line, OP 20 Boring', pfmeaId: 'p-1' },
+      { label: 'Action: Check the master part' },
+    ]);
+    expect(linkedRecords(value)).toEqual([
+      '8D-2026-017',
+      'PFMEA HSG-100 housing line, OP 20 Boring',
+      'Action: Check the master part',
+    ]);
   });
 });
 

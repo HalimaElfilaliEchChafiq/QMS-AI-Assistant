@@ -8,6 +8,7 @@ import {
   type CoverageHeatmap,
   actionsByOwner,
   clauseChapter,
+  compareComplaints,
   complaintStatus,
   coverageHeatmap,
   daysBetween,
@@ -325,5 +326,22 @@ describe('actionsByOwner', () => {
     expect(
       actionsByOwner([action({ due_date: TODAY })], TODAY)[0]!.overdue,
     ).toBe(0);
+  });
+});
+
+describe('compareComplaints', () => {
+  it('lists open complaints first, however old, then the newest', () => {
+    const list = [
+      { id: 'closed-new', closed: true, receivedOn: '2026-12-20' },
+      { id: 'open-old', closed: false, receivedOn: '2026-03-01' },
+      { id: 'open-new', closed: false, receivedOn: '2026-12-10' },
+      { id: 'closed-old', closed: true, receivedOn: '2026-01-05' },
+    ];
+    expect([...list].sort(compareComplaints).map((c) => c.id)).toEqual([
+      'open-new',
+      'open-old',
+      'closed-new',
+      'closed-old',
+    ]);
   });
 });

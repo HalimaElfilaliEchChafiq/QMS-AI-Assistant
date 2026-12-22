@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import pathsConfig from '~/config/paths.config';
+import { decodeRouteParam } from '~/lib/route-param';
 
 /**
  * Opens an 8D report from its reference ("8D-2026-017"), the form in which
@@ -14,11 +15,12 @@ export default async function EightDByReferencePage({
 }: {
   params: Promise<{ reference: string }>;
 }) {
-  const { reference } = await params;
+  const reference = decodeRouteParam((await params).reference);
+  if (reference === null) notFound();
   const { data, error } = await getSupabaseServerClient()
     .from('eight_d_reports')
     .select('id')
-    .eq('reference', decodeURIComponent(reference))
+    .eq('reference', reference)
     .limit(1)
     .maybeSingle();
   if (error)
