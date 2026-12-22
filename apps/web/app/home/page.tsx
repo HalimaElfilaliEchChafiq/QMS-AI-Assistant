@@ -53,7 +53,7 @@ const CHAPTER_TITLE: Record<string, string> = {
 /** Open actions shown on the cockpit; the rest are counted. */
 const ACTION_ROWS = 6;
 /** Complaints listed: open first, then the most recently received. */
-const COMPLAINT_ROWS = 4;
+const COMPLAINT_ROWS = 3;
 /** Read a few more than listed, so a report skipped for a schema problem leaves no gap. */
 const COMPLAINT_FETCH = COMPLAINT_ROWS * 2;
 

@@ -98,7 +98,10 @@ export function IshikawaDiagram({ data }: { data: Ishikawa }) {
               />
               <text
                 x={cx + 20}
-                y={cy + 4 - ((lines.length - 1) * LINE_HEIGHT) / 2}
+                // A bone leans right as it nears the spine from above and left
+                // from below, so wrapped lines grow away from it: upwards on
+                // the top bones, downwards on the bottom ones.
+                y={cy + 4 - (above ? (lines.length - 1) * LINE_HEIGHT : 0)}
                 className="fill-foreground text-[13px]"
               >
                 <title>{cause}</title>

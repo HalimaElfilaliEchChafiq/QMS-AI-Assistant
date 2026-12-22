@@ -21,6 +21,15 @@ const SETTLE_MS = 600;
 /** The chat question of the storyboard, answered by the local model. */
 const CHAT_QUESTION =
   'What does our procedure require for measurement-system analysis?';
+/**
+ * Earlier questions, each asked in its own conversation so the history list
+ * shows real sessions answered by the model, not seeded text.
+ */
+const HISTORY_QUESTIONS = [
+  'Who decides the disposition of quarantined product?',
+  'When may product that misses a customer specification be shipped?',
+  'Who approves the closure of an 8D, and by when?',
+];
 const ANSWER_TIMEOUT_MS = 2 * 60 * 1000;
 /** The document check asks the local model about three requirements. */
 const CHECK_TIMEOUT_MS = 4 * 60 * 1000;
@@ -58,16 +67,19 @@ test('capture key screens', async ({ page }) => {
   await page.goto('/home');
   await shot(page, 'cockpit');
 
-  await page.goto('/home/chat');
-  await settle(page);
-  // The storyboard question (CLAUDE.md A.4), typed rather than picked from the
-  // suggestions, which change with the corpus.
-  const box = page.getByPlaceholder('Ask about your QMS documents');
-  await box.fill(CHAT_QUESTION);
-  await box.press('Enter');
-  await expect(page.getByText(/retrieved passages cited/)).toBeVisible({
-    timeout: ANSWER_TIMEOUT_MS,
-  });
+  // The storyboard question (CLAUDE.md A.4) comes last, so it is the newest
+  // conversation; it is typed rather than picked from the suggestions, which
+  // change with the corpus.
+  for (const question of [...HISTORY_QUESTIONS, CHAT_QUESTION]) {
+    await page.goto('/home/chat');
+    await settle(page);
+    const box = page.getByPlaceholder('Ask about your QMS documents');
+    await box.fill(question);
+    await box.press('Enter');
+    await expect(page.getByText(/retrieved passages cited/)).toBeVisible({
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+  }
   await shot(page, 'chat');
 
   await page.goto('/home/pfmea');

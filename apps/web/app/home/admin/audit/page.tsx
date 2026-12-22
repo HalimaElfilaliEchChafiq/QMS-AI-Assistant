@@ -229,6 +229,16 @@ export default function AuditTrailPage() {
   const [people, setPeople] = useState<Person[]>([]);
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [now, setNow] = useState(0);
+  // Times are shown in the viewer's zone; the header names it once loaded, so
+  // the server render and the first client render agree.
+  const [zone, setZone] = useState<string | null>(null);
+  useEffect(() => {
+    setZone(
+      new Intl.DateTimeFormat('en-GB', { timeZoneName: 'short' })
+        .formatToParts(new Date())
+        .find((part) => part.type === 'timeZoneName')?.value ?? null,
+    );
+  }, []);
 
   /** The filters as query parameters, shared by the table and the CSV export. */
   const filterParams = useCallback(() => {
@@ -434,7 +444,7 @@ export default function AuditTrailPage() {
             <DataTable>
               <HeadRow>
                 <SortTh
-                  label="Time"
+                  label={zone ? `Time (${zone})` : 'Time'}
                   direction={direction}
                   onSort={() =>
                     setDirection((d) => (d === 'desc' ? 'asc' : 'desc'))

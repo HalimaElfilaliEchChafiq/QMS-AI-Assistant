@@ -14,6 +14,7 @@ import { Button } from '@kit/ui/button';
 import { cn } from '@kit/ui/utils';
 
 import { formatDate } from '~/components/quality/format';
+import { StatusPill } from '~/components/quality/pills';
 import {
   issueLabel,
   orphanImplementations,
@@ -283,8 +284,18 @@ export function EightDEditor({
         >
           <header className="flex items-start justify-between gap-4 border-b px-4 py-3">
             <div>
-              <h2 id="discipline-title" className="text-sm font-semibold">
+              <h2
+                id="discipline-title"
+                className="flex items-center gap-2 text-sm font-semibold"
+              >
                 {selected} {NAMES[selected]}
+                {selected === 'D4' ? (
+                  report.d4RootCause?.verifiedBy.trim() ? (
+                    <StatusPill tone="success">Verified</StatusPill>
+                  ) : (
+                    <StatusPill tone="warning">Not verified</StatusPill>
+                  )
+                ) : null}
               </h2>
               <p className="text-muted-foreground mt-0.5 text-xs">
                 {PURPOSE[selected]}

@@ -108,7 +108,7 @@ export function PlanProgramDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm">
+        <Button size="sm" variant={replan ? 'outline' : 'default'}>
           <CalendarPlus className="mr-1.5 h-4 w-4" aria-hidden />
           {replan ? 'Re-plan programme' : 'Plan programme'}
         </Button>
@@ -121,6 +121,9 @@ export function PlanProgramDialog({
             auditor from outside the process owner&apos;s department, respects
             monthly limits and builds a checklist per clause. The same input
             always gives the same programme.
+            {replan
+              ? ' Saving adds a new version; the current programme stays in the history.'
+              : ''}
           </DialogDescription>
         </DialogHeader>
 

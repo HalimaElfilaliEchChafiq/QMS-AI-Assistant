@@ -63,11 +63,11 @@ export function ProgramSummary({
         : 'Every clause in scope',
     },
     {
-      label: 'Without an auditor',
-      value: String(unassigned),
+      label: 'Auditors assigned',
+      value: `${program.audits.length - unassigned} / ${program.audits.length}`,
       note: unassigned
-        ? 'No independent, qualified auditor free'
-        : 'Every audit is assigned',
+        ? `${unassigned} without an independent, qualified auditor`
+        : 'Independent and qualified for each audit',
       warn: unassigned > 0,
     },
   ];
@@ -226,7 +226,7 @@ export function ProgramCalendar({
                       return (
                         <td
                           key={m}
-                          className="bg-surface-sunken h-8 rounded-sm"
+                          className="border-border/60 h-8 rounded-sm border border-dashed"
                         />
                       );
                     const auditor = audit.auditorId
@@ -243,7 +243,7 @@ export function ProgramCalendar({
                               ? 'border-warning/40 bg-warning-subtle text-warning'
                               : past
                                 ? 'bg-surface text-muted-foreground border-dashed'
-                                : 'border-border-strong bg-muted text-foreground hover:bg-surface-sunken',
+                                : 'bg-seq-1 text-foreground hover:bg-seq-2 border-transparent',
                           )}
                           title={`${p.name}, ${formatMonth(m)}: ${auditor ? auditor.name : 'no auditor available'}, ${audit.clauses.length} clauses`}
                         >
@@ -259,7 +259,7 @@ export function ProgramCalendar({
         <p className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
           <span className="flex items-center gap-1.5">
             <span
-              className="border-border-strong bg-muted inline-block h-3 w-4 rounded-sm border"
+              className="bg-seq-1 inline-block h-3 w-4 rounded-sm"
               aria-hidden
             />{' '}
             planned, auditor assigned
@@ -284,7 +284,7 @@ export function ProgramCalendar({
           ) : null}
           <span className="flex items-center gap-1.5">
             <span
-              className="bg-surface-sunken inline-block h-3 w-4 rounded-sm"
+              className="border-border/60 inline-block h-3 w-4 rounded-sm border border-dashed"
               aria-hidden
             />{' '}
             no audit

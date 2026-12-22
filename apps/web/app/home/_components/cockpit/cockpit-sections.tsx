@@ -117,7 +117,8 @@ export function ActionsByOwner({ owners }: { owners: OwnerLoad[] }) {
 
 const STATUS_LABEL: Record<ActionStatus, string> = {
   open: 'Open',
-  in_progress: 'In progress',
+  // The AIAG-VDA status the PFMEA grid uses for the same stage.
+  in_progress: 'Implementation pending',
   done: 'Done',
 };
 const STATUS_TONE: Record<ActionStatus, StatusTone> = {

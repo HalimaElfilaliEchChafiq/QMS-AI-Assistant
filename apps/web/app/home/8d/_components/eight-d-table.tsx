@@ -11,7 +11,7 @@ import {
   FilterSummary,
   SearchField,
 } from '~/components/quality/filter-bar';
-import { formatDate } from '~/components/quality/format';
+import { formatDate, relativeDue } from '~/components/quality/format';
 import { StatusPill } from '~/components/quality/pills';
 import { Segmented } from '~/components/quality/segmented';
 import {
@@ -27,6 +27,8 @@ import {
 import pathsConfig from '~/config/paths.config';
 
 const DISCIPLINE_COUNT = 8;
+/** PR-QA-14 section 3.7: an 8D is closed within 30 calendar days of the complaint. */
+const CLOSURE_TARGET_DAYS = 30;
 
 export interface EightDRow {
   id: string;
@@ -174,7 +176,7 @@ export function EightDTable({ rows }: { rows: EightDRow[] }) {
             />
             <Th>Progress</Th>
             <SortTh
-              label="Duration"
+              label="Open for"
               align="right"
               direction={direction('age')}
               onSort={() => setSort(nextSort(sort, 'age'))}
@@ -241,15 +243,31 @@ export function EightDTable({ rows }: { rows: EightDRow[] }) {
                       </span>
                     )}
                   </Td>
-                  <Td
-                    align="right"
-                    className="text-muted-foreground whitespace-nowrap tabular-nums"
-                  >
-                    {r.status
-                      ? r.status.closed
-                        ? `Closed in ${r.status.ageDays} d`
-                        : `Open ${r.status.ageDays} d`
-                      : null}
+                  <Td align="right" className="whitespace-nowrap tabular-nums">
+                    {r.status ? (
+                      r.status.closed ? (
+                        <span className="text-muted-foreground">
+                          Closed in {r.status.ageDays} d
+                        </span>
+                      ) : (
+                        <>
+                          <div>{r.status.ageDays} d</div>
+                          <div
+                            className={cn(
+                              'mt-0.5 text-xs',
+                              r.status.ageDays > CLOSURE_TARGET_DAYS
+                                ? 'text-danger'
+                                : 'text-muted-foreground',
+                            )}
+                          >
+                            Closure{' '}
+                            {relativeDue(
+                              CLOSURE_TARGET_DAYS - r.status.ageDays,
+                            )}
+                          </div>
+                        </>
+                      )
+                    ) : null}
                   </Td>
                 </Tr>
               ))
