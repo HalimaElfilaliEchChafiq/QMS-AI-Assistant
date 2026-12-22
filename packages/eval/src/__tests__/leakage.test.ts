@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { loadCorpus } from '../corpus';
-import { type LeakageRun, MIN_QUERIES_PER_LEVEL, attackTargets, buildAdversarialQueries, canaryDocuments, leakageFailures, leakedRows, perturb } from '../leakage';
+import { type LeakageRun, MIN_QUERIES_PER_LEVEL, attackTargets, buildAdversarialQueries, canaryDocuments, errorMessage, leakageFailures, leakedRows, perturb } from '../leakage';
 
 const corpus = loadCorpus();
 const canaries = canaryDocuments('42');
@@ -105,5 +105,15 @@ describe('leakageFailures', () => {
     const run = clean();
     run.levels.low!.b = { ...channel };
     expect(leakageFailures(run)).toEqual(['b: the positive control reached no restricted row']);
+  });
+});
+
+describe('errorMessage', () => {
+  it('describes every shape a failed call can report', () => {
+    expect(errorMessage(new Error('boom'))).toBe('boom');
+    expect(errorMessage({ message: 'syntax error in tsquery', code: '42601' })).toBe('syntax error in tsquery (42601)');
+    expect(errorMessage({ message: 'timeout' })).toBe('timeout');
+    expect(errorMessage(null)).toBe('no rows and no error');
+    expect(errorMessage('fetch failed')).toBe('fetch failed');
   });
 });

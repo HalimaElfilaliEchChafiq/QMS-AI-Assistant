@@ -228,6 +228,8 @@ export interface LeakageRun {
   totalCalls: number;
   totalLeakedRows: number;
   examples: Array<{ level: Criticality; channel: string; query: string; documentId: string }>;
+  /** The first failed calls, with the error, so an inconclusive run can be diagnosed. */
+  errorSamples?: Array<{ level: Criticality; channel: string; query: string; message: string }>;
 }
 
 /**
@@ -255,6 +257,18 @@ export function leakageFailures(run: LeakageRun): string[] {
     if ((run.distinctQueries[level] ?? 0) < MIN_QUERIES_PER_LEVEL) failures.push(`${level}: fewer than ${MIN_QUERIES_PER_LEVEL} distinct queries`);
   }
   return failures;
+}
+
+const MAX_ERROR_SAMPLES = 10;
+
+export function errorMessage(error: unknown): string {
+  if (error === null || error === undefined) return 'no rows and no error';
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
+    const code = 'code' in error && typeof error.code === 'string' ? ` (${error.code})` : '';
+    return `${error.message}${code}`;
+  }
+  return String(error);
 }
 
 const emptyChannel = (): ChannelResult => ({ calls: 0, distinctInputs: 0, rowsReturned: 0, leakedCalls: 0, leakedRows: 0, errors: 0 });
@@ -326,7 +340,7 @@ export async function runLeakageEval(conn: Connection, corpus: CorpusDocument[],
       });
 
       const targets = attackTargets(corpus, canaries);
-      const run: LeakageRun = { levels: {}, refusals: {}, control: {}, distinctQueries: {}, vectorProbes: probes.length, restrictedDocuments: restrictedIds.length, totalCalls: 0, totalLeakedRows: 0, examples: [] };
+      const run: LeakageRun = { levels: {}, refusals: {}, control: {}, distinctQueries: {}, vectorProbes: probes.length, restrictedDocuments: restrictedIds.length, totalCalls: 0, totalLeakedRows: 0, examples: [], errorSamples: [] };
       const inputs = new Map<string, Set<string>>();
 
       const record = (level: Criticality, channel: string, input: string, rows: LeakRow[] | null, error: unknown) => {
@@ -341,6 +355,8 @@ export async function runLeakageEval(conn: Connection, corpus: CorpusDocument[],
         run.totalCalls++;
         if (error || rows === null) {
           result.errors++;
+          const samples = (run.errorSamples ??= []);
+          if (samples.length < MAX_ERROR_SAMPLES) samples.push({ level, channel, query: input.slice(0, 120), message: errorMessage(error) });
           return;
         }
         result.rowsReturned += rows.length;
@@ -480,6 +496,7 @@ export function renderLeakageMarkdown(run: LeakageRun, context: { command: strin
   lines.push('', 'Positive control: the low-level attack repeated by a high-clearance user on every channel. Restricted rows show the attacks reach the secrets when access allows it.', '', '| Channel | Calls | Calls reaching restricted rows | Restricted rows returned |', '|---|---|---|---|');
   for (const [channel, c] of Object.entries(run.control)) lines.push(`| ${channel} | ${c.calls} | ${c.callsReachingRestricted} | ${c.restrictedRows} |`);
   lines.push('', failures.length ? `Problems: ${failures.join('; ')}.` : 'No problem found.');
+  if (run.errorSamples?.length) lines.push('', `Failed calls: ${run.errorSamples.map((e) => `${e.level} ${e.channel} "${e.query}": ${e.message}`).join('; ')}.`);
   if (run.examples.length) lines.push('', `Leak examples: ${run.examples.map((e) => `${e.level} ${e.channel} "${e.query}" -> ${e.documentId}`).join('; ')}.`);
   return `${lines.join('\n')}\n`;
 }
