@@ -1,0 +1,136 @@
+/*
+ * QualityPilot design tokens: the only place where raw colours live.
+ * Components use the semantic variables (--qp-*) or the shadcn variables
+ * mapped to them in shadcn-ui.css. Contrast is checked by
+ * scripts/check_contrast.py against the pairs listed in docs/DESIGN.md.
+ */
+
+:root {
+  /* Neutral ramp (warm grey, low chroma) */
+  --qp-n0: #ffffff;
+  --qp-n25: #fafaf9;
+  --qp-n50: #f4f4f2;
+  --qp-n100: #e8e8e5;
+  --qp-n200: #d4d4cf;
+  --qp-n300: #b4b4ad;
+  --qp-n400: #8a8a83;
+  --qp-n500: #6a6a63;
+  --qp-n600: #52524c;
+  --qp-n700: #3d3d38;
+  --qp-n800: #292925;
+  --qp-n900: #1a1a17;
+  --qp-n950: #0f0f0d;
+
+  /* Surfaces and text */
+  --qp-bg: var(--qp-n25);
+  --qp-surface: #ffffff;
+  --qp-surface-sunken: #f4f4f2;
+  --qp-text: #1a1a17;
+  --qp-text-muted: #5c5c56;
+  --qp-border: #e3e3df;
+  --qp-border-strong: #8a8a83;
+
+  /* One accent */
+  --qp-accent: #2550c4;
+  --qp-accent-hover: #1d3f9c;
+  --qp-accent-subtle: #e8eefb;
+  --qp-on-accent: #ffffff;
+  --qp-focus: #2550c4;
+
+  /* Semantic status */
+  --qp-success: #1c6e37;
+  --qp-success-subtle: #e4f2e8;
+  --qp-warning: #8a5a00;
+  --qp-warning-subtle: #fbf0d4;
+  --qp-danger: #b42318;
+  --qp-danger-subtle: #fbe6e3;
+  --qp-info: #2550c4;
+  --qp-info-subtle: #e8eefb;
+
+  /* Action Priority (always shown with its letter, never by colour alone) */
+  --qp-ap-high: #9b1c1c;
+  --qp-ap-high-bg: #fbe4e1;
+  --qp-ap-medium: #7a4f00;
+  --qp-ap-medium-bg: #fcf0d2;
+  --qp-ap-low: #1e6234;
+  --qp-ap-low-bg: #e3f1e6;
+
+  /* Data visualisation (Okabe-Ito based, colour-blind safe) */
+  --qp-viz-1: #0072b2;
+  --qp-viz-2: #e69f00;
+  --qp-viz-3: #009e73;
+  --qp-viz-4: #cc79a7;
+  --qp-viz-5: #56b4e9;
+  --qp-viz-6: #d55e00;
+  /* Sequential ramp for coverage heat-maps (0 = not covered) */
+  --qp-seq-0: #f4f4f2;
+  --qp-seq-1: #d6e2f7;
+  --qp-seq-2: #9db8ea;
+  --qp-seq-3: #5b86d6;
+  --qp-seq-4: #2550c4;
+
+  /* Spacing (4 px base), radius, elevation, motion */
+  --qp-space-1: 4px;
+  --qp-space-2: 8px;
+  --qp-space-3: 12px;
+  --qp-space-4: 16px;
+  --qp-space-5: 20px;
+  --qp-space-6: 24px;
+  --qp-space-8: 32px;
+  --qp-space-10: 40px;
+  --qp-space-12: 48px;
+  --qp-radius-sm: 4px;
+  --qp-radius-md: 6px;
+  --qp-radius-lg: 8px;
+  --qp-shadow-popover: 0 4px 16px rgb(15 15 13 / 0.12), 0 1px 3px rgb(15 15 13 / 0.08);
+  --qp-duration-fast: 120ms;
+  --qp-duration-base: 180ms;
+  --qp-duration-slow: 250ms;
+  --qp-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.dark {
+  --qp-bg: #121210;
+  --qp-surface: #1a1a17;
+  --qp-surface-sunken: #0f0f0d;
+  --qp-text: #ededea;
+  --qp-text-muted: #a3a39c;
+  --qp-border: #2e2e2a;
+  --qp-border-strong: #77776f;
+
+  --qp-accent: #7a9cf0;
+  --qp-accent-hover: #a3bcf5;
+  --qp-accent-subtle: #1d2740;
+  --qp-on-accent: #0f0f0d;
+  --qp-focus: #7a9cf0;
+
+  --qp-success: #6cc28a;
+  --qp-success-subtle: #16291d;
+  --qp-warning: #e0b04a;
+  --qp-warning-subtle: #2e2412;
+  --qp-danger: #f08a7e;
+  --qp-danger-subtle: #351a17;
+  --qp-info: #7a9cf0;
+  --qp-info-subtle: #1d2740;
+
+  --qp-ap-high: #f6a59b;
+  --qp-ap-high-bg: #3a1a17;
+  --qp-ap-medium: #ecc56d;
+  --qp-ap-medium-bg: #33270f;
+  --qp-ap-low: #86cf9d;
+  --qp-ap-low-bg: #162b1d;
+
+  --qp-seq-0: #1f1f1c;
+  --qp-seq-1: #1d2a47;
+  --qp-seq-2: #2b4687;
+  --qp-seq-3: #4a6fc4;
+  --qp-seq-4: #7a9cf0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --qp-duration-fast: 0ms;
+    --qp-duration-base: 0ms;
+    --qp-duration-slow: 0ms;
+  }
+}
