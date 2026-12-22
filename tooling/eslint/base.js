@@ -66,6 +66,8 @@ export default tsEsLint.config(
       '**/node_modules',
       '**/database.types.ts',
       '**/.next',
+      // The production build used for screen captures (NEXT_DIST_DIR=.next-prod).
+      '**/.next-prod',
       '**/public',
       'dist',
       'pnpm-lock.yaml',
