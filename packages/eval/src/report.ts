@@ -59,7 +59,7 @@ export function renderMarkdown(runs: SavedRun[]): string {
       '',
       ...(run.note ? [run.note, ''] : []),
       `- Command: \`${context.command}\``,
-      `- Commit: \`${context.commit}\`${context.dirty ? ' (with uncommitted changes)' : ''}; date ${context.date}`,
+      `- Commit: \`${context.commit}\`${context.dirty ? ` (with uncommitted changes, diff ${context.diffHash ?? 'not recorded'})` : ''}; date ${context.date}`,
       `- Hardware: ${context.cpu}, ${context.memoryGb} GB RAM, GPU ${context.gpu}; Node ${context.node}`,
       `- Subset: ${subset}; chunker \`${run.chunker}\`; embedding model \`${run.embeddingModel}\`${run.rerankModel ? `; reranker \`${run.rerankModel}\`` : ''}`,
       `- Corpus: ${run.corpus.documents} documents, ${run.corpus.chunks} chunks, ingested in ${run.corpus.ingestSeconds.toFixed(1)} s`,

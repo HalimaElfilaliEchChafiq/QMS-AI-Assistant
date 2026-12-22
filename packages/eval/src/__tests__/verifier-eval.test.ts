@@ -120,7 +120,7 @@ describe('runVerifierEval', () => {
 
 describe('verifier report', () => {
   it('renders saved runs with their errors and is empty without runs', () => {
-    const run = { context: { command: 'c', commit: 'abc1234', dirty: false, date: '2026-12-22', node: 'v24', cpu: 'cpu', memoryGb: 32, gpu: 'gpu' }, label: 'fake', model: 'm', think: 'off', summary: summarizeVerifier([record({}), record({ id: 'V2', status: 'missing', correct: false })]), records: [record({}), record({ id: 'V2', status: 'missing', correct: false })] };
+    const run = { context: { command: 'c', commit: 'abc1234', dirty: false, diffHash: null, date: '2026-12-22', node: 'v24', cpu: 'cpu', memoryGb: 32, gpu: 'gpu' }, label: 'fake', model: 'm', think: 'off', summary: summarizeVerifier([record({}), record({ id: 'V2', status: 'missing', correct: false })]), records: [record({}), record({ id: 'V2', status: 'missing', correct: false })] };
     const md = renderVerifierMarkdown([run]);
     expect(md).toContain('| fake | `m` | 2 | 0.500');
     expect(md).toContain('Errors: V2 (7.2, d.md: missing, expected addressed).');

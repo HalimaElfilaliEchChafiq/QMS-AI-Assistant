@@ -97,7 +97,7 @@ export function renderAnswerMarkdown(runs: SavedAnswerRun[]): string {
       `### ${run.label}`,
       '',
       `- Command: \`${context.command}\``,
-      `- Commit: \`${context.commit}\`${context.dirty ? ' (with uncommitted changes)' : ''}; date ${context.date}`,
+      `- Commit: \`${context.commit}\`${context.dirty ? ` (with uncommitted changes, diff ${context.diffHash ?? 'not recorded'})` : ''}; date ${context.date}`,
       `- Hardware: ${context.cpu}, ${context.memoryGb} GB RAM, GPU ${context.gpu}; Node ${context.node}`,
       `- Model \`${run.model}\` via ${run.provider}, thinking ${think}; reranker ${run.rerankModel ? `\`${run.rerankModel}\`` : 'none'}; subset ${subset}`,
       `- ${run.questions} questions, ${run.summary.records} answers; answer rate ${run.summary.answerRate.toFixed(3)}, refusal rate ${run.summary.refusalRate.toFixed(3)}, citation coverage ${run.summary.citationCoverage.toFixed(3)}, invalid citations ${run.summary.invalidCitations}`,

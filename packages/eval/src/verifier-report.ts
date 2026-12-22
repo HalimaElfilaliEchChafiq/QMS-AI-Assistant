@@ -52,7 +52,7 @@ export function renderVerifierMarkdown(runs: SavedVerifierRun[]): string {
     );
   }
   for (const r of runs) {
-    lines.push('', `## ${r.label}`, '', `- Command: \`${r.context.command}\``, `- Commit: \`${r.context.commit}\`${r.context.dirty ? ' (with uncommitted changes)' : ''}; date ${r.context.date}`, `- Hardware: ${r.context.cpu}, GPU ${r.context.gpu}; thinking ${r.think}`, '');
+    lines.push('', `## ${r.label}`, '', `- Command: \`${r.context.command}\``, `- Commit: \`${r.context.commit}\`${r.context.dirty ? ` (with uncommitted changes, diff ${r.context.diffHash ?? 'not recorded'})` : ''}; date ${r.context.date}`, `- Hardware: ${r.context.cpu}, GPU ${r.context.gpu}; thinking ${r.think}`, '');
     const c = r.summary.confusion;
     if (c) {
       lines.push('| Expected \\ reported | met | partial | missing | needs review |', '|---|---|---|---|---|');
