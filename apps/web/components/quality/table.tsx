@@ -101,14 +101,19 @@ export function SortTh({
         type="button"
         onClick={onSort}
         className={cn(
-          'hover:text-foreground focus-visible:ring-ring inline-flex items-center gap-1 rounded-sm focus-visible:ring-1 focus-visible:outline-hidden',
+          'hover:text-foreground focus-visible:ring-ring relative inline-flex items-center gap-1 rounded-sm focus-visible:ring-1 focus-visible:outline-hidden',
           direction ? 'text-foreground' : null,
-          align === 'right' ? 'flex-row-reverse' : null,
         )}
       >
         {label}
+        {/* The icon always trails the label; in right-aligned columns it hangs
+            into the cell padding so the label stays flush with the numbers. */}
         <Icon
-          className={cn('h-3 w-3', direction ? null : 'opacity-40')}
+          className={cn(
+            'h-3 w-3 shrink-0',
+            direction ? null : 'opacity-40',
+            align === 'right' ? 'absolute left-full ml-0.5' : null,
+          )}
           aria-hidden
         />
       </button>

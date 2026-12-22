@@ -111,6 +111,8 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
 
   const direction = (key: SortKey) =>
     sort?.key === key ? sort.direction : null;
+  // A review column of zeros is noise: it appears only when a PFMEA has rows to fix.
+  const showReview = reports.some((r) => r.review > 0);
   const totals = AP_ORDER.map(
     (ap) => [ap, reports.reduce((n, r) => n + r.counts[ap], 0)] as const,
   );
@@ -179,9 +181,9 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
             Low
           </Th>
           <Th className="w-40">
-            <span className="sr-only">Priority profile</span>
+            <span title="Share of rows at AP High, Medium and Low">AP mix</span>
           </Th>
-          <Th align="right">Needs review</Th>
+          {showReview ? <Th align="right">Needs review</Th> : null}
           <SortTh
             label="Created"
             align="right"
@@ -193,7 +195,7 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
           {visible.length === 0 ? (
             <tr>
               <td
-                colSpan={9}
+                colSpan={showReview ? 9 : 8}
                 className="text-muted-foreground px-4 py-6 text-sm"
               >
                 No PFMEA matches these filters.
@@ -219,7 +221,7 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
                     key={ap}
                     align="right"
                     className={cn(
-                      'font-mono tabular-nums',
+                      'tabular-nums',
                       r.counts[ap] > 0
                         ? cn('font-semibold', COUNT_TEXT[ap])
                         : 'text-muted-foreground',
@@ -231,17 +233,19 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
                 <Td>
                   <ApProfile counts={r.counts} total={r.rowCount} />
                 </Td>
-                <Td
-                  align="right"
-                  className={cn(
-                    'tabular-nums',
-                    r.review > 0
-                      ? 'text-warning font-medium'
-                      : 'text-muted-foreground',
-                  )}
-                >
-                  {r.review}
-                </Td>
+                {showReview ? (
+                  <Td
+                    align="right"
+                    className={cn(
+                      'tabular-nums',
+                      r.review > 0
+                        ? 'text-warning font-medium'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    {r.review}
+                  </Td>
+                ) : null}
                 <Td align="right" className="whitespace-nowrap tabular-nums">
                   {formatDate(r.createdOn)}
                 </Td>
