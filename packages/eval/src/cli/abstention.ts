@@ -158,4 +158,10 @@ const report = [
   '',
 ];
 writeFileSync(join(REPO_ROOT, values.report), report.join('\n'));
+// Machine-readable copy for docs/RESULTS.md, with the same provenance.
+const jsonPath = join(REPO_ROOT, 'reports', 'eval', `abstention-${values.run}.json`);
+writeFileSync(
+  jsonPath,
+  `${JSON.stringify({ context, run: values.run, mode, embeddingModel: saved.run.embeddingModel, samples: samples.length, calibrated: calibratedMetrics, legacy: legacyMetrics, brier: brierScore(cv, y), ece: expectedCalibrationError(cv, y) }, null, 2)}\n`,
+);
 process.stdout.write(`${report.slice(11, 15).join('\n')}\nWrote ${values.report} and ${values.out}\n`);

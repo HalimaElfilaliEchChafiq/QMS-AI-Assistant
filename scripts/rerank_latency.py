@@ -18,6 +18,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from provenance import provenance
+
 ROOT = Path(__file__).resolve().parent.parent
 #: Candidates per request in the bake-off rule; production reranks 30 (DEFAULT_RERANK_CANDIDATES).
 PASSAGES = 50
@@ -108,6 +110,7 @@ def main() -> None:
         "round_trip_ms": {"p50": round(percentile(round_trip, 0.5), 1), "p95": round(percentile(round_trip, 0.95), 1)},
         "peak_gpu_memory_mb": health_after["peak_gpu_memory_mb"],
         "date": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "context": provenance(),
     }
     Path(args.out).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result))

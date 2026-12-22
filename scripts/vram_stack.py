@@ -23,6 +23,8 @@ import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 
+from provenance import provenance
+
 OLLAMA = "http://127.0.0.1:11434"
 #: Models of another project on the same Ollama server, never unloaded here.
 OTHER_PROJECT_PREFIX = "helpdesk"
@@ -116,6 +118,7 @@ def main() -> None:
         "all_resident": {args.llm.removesuffix(":latest"), args.embedder.removesuffix(":latest")} <= names,
         "ollama_ps": loaded,
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
+        "context": provenance(),
     }
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
