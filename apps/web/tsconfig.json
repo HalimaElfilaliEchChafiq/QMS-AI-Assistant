@@ -23,7 +23,9 @@
     "./config/**/*.ts",
     "components/**/*",
     "lib/**/*.ts",
-    "app"
+    "app",
+    "tests/unit/**/*.ts",
+    "vitest.config.ts"
   ],
   "exclude": ["node_modules", ".next"]
 }
