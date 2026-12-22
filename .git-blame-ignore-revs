@@ -1,0 +1,3 @@
+# Formatting-only commits, skipped by git blame (git config blame.ignoreRevsFile .git-blame-ignore-revs).
+# style: format every package with the repository Prettier config
+1bc56e61aeddb65d3cd49da2f8bc3ac408e34fed

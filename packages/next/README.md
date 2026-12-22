@@ -13,9 +13,9 @@ export const myServerAction = enhanceAction(async (data, user) => {
   // "data" has been parsed with the schema
   // and will correctly be typed as the schema type
   // in the case below, data will be of type { id: number }
-  
+
   // "user" is the user object from the session
-  
+
   // if "captcha" is true, the action will require a captcha
 }, {
   captcha: true,
@@ -69,7 +69,7 @@ export const POST = enhanceRouteHandler(({ request, body, user }) => {
   // in the case below, data will be of type { id: number }
 
   // "user" is the user object from the session
-  
+
   // "request" is the raw request object passed by POST
   // if "captcha" is true, the action will require a captcha
   // if "captureException" is true, the action will capture exceptions and report them to the configured provider
