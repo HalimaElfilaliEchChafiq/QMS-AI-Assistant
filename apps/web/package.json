@@ -90,7 +90,7 @@
     "tailwindcss-animate": "^1.0.7",
     "tsx": "4.23.16",
     "typescript": "^5.9.3",
-    "vitest": "3.2.6"
+    "vitest": "^3.2.4"
   },
   "prettier": "@kit/prettier-config",
   "browserslist": [
