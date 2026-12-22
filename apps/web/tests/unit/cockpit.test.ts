@@ -6,6 +6,7 @@ import { EightDReportSchema } from '@kit/quality/eight-d';
 import {
   type ActionRecord,
   type CoverageHeatmap,
+  actionsByOwner,
   clauseChapter,
   complaintStatus,
   coverageHeatmap,
@@ -293,5 +294,36 @@ describe('complaintStatus', () => {
     );
     expect(status.ageDays).toBe(10);
     expect(status.closed).toBe(true);
+  });
+});
+
+describe('actionsByOwner', () => {
+  it('counts open and overdue actions per owner, most overdue first, ignoring done ones', () => {
+    const owners = actionsByOwner(
+      [
+        action({ title: 'a', owner_name: 'Priya', due_date: '2027-01-05' }),
+        action({ title: 'b', owner_name: 'Tomas', due_date: '2026-12-16' }),
+        action({ title: 'c', owner_name: 'Tomas', due_date: '2026-12-20' }),
+        action({ title: 'd', owner_name: 'Jonas', due_date: '2026-12-21' }),
+        action({
+          title: 'e',
+          owner_name: 'Priya',
+          due_date: '2026-12-01',
+          status: 'done',
+        }),
+      ],
+      TODAY,
+    );
+    expect(owners).toEqual([
+      { owner: 'Tomas', open: 2, overdue: 2, oldestOverdueDays: 6 },
+      { owner: 'Jonas', open: 1, overdue: 1, oldestOverdueDays: 1 },
+      { owner: 'Priya', open: 1, overdue: 0, oldestOverdueDays: 0 },
+    ]);
+  });
+
+  it('does not count an action due today as overdue', () => {
+    expect(
+      actionsByOwner([action({ due_date: TODAY })], TODAY)[0]!.overdue,
+    ).toBe(0);
   });
 });

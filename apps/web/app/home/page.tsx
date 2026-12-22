@@ -17,6 +17,7 @@ import {
   type ActionRecord,
   type ComplaintStatus,
   type ReviewRecord,
+  actionsByOwner,
   complaintStatus,
   coverageHeatmap,
   daysBetween,
@@ -27,7 +28,7 @@ import {
 
 import { NewEightDDialog } from './8d/_components/new-eight-d-dialog';
 import {
-  ActionsByPriority,
+  ActionsByOwner,
   ComplaintList,
   CoverageHeatmapView,
   KpiStrip,
@@ -49,9 +50,9 @@ const CHAPTER_TITLE: Record<string, string> = {
 };
 
 /** Open actions shown on the cockpit; the rest are counted. */
-const ACTION_ROWS = 10;
+const ACTION_ROWS = 6;
 /** Complaints listed: open first, then the most recently received. */
-const COMPLAINT_ROWS = 5;
+const COMPLAINT_ROWS = 4;
 
 async function loadCockpit() {
   const client = getSupabaseServerClient();
@@ -117,7 +118,12 @@ async function loadCockpit() {
   };
 }
 
-export default async function CockpitPage() {
+export default async function CockpitPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ actions?: string }>;
+}) {
+  const showAllActions = (await searchParams).actions === 'all';
   const today = todayIso();
   const data = await loadCockpit();
 
@@ -192,42 +198,23 @@ export default async function CockpitPage() {
             ]}
           />
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-            <div id="open-actions" className="xl:col-span-8">
+          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
+            <div className="flex flex-col gap-4 xl:col-span-8">
+              <div id="open-actions">
+                <Panel
+                  title="Open actions"
+                  description="Highest Action Priority first, then by due date. AP is computed from S, O and D, never by the model."
+                >
+                  <OpenActionsTable
+                    actions={actions.list}
+                    today={today}
+                    limit={showAllActions ? null : ACTION_ROWS}
+                    showAllHref="?actions=all#open-actions"
+                    showFewerHref="?#open-actions"
+                  />
+                </Panel>
+              </div>
               <Panel
-                className="h-full"
-                title="Open actions"
-                description="Highest Action Priority first, then by due date. AP is computed from S, O and D, never by the model."
-              >
-                <OpenActionsTable
-                  actions={actions.list}
-                  today={today}
-                  limit={ACTION_ROWS}
-                />
-              </Panel>
-            </div>
-            <div className="flex flex-col gap-4 xl:col-span-4">
-              <Panel title="Open actions by Action Priority">
-                <ActionsByPriority summary={actions} />
-              </Panel>
-              <Panel
-                className="flex-1"
-                title="Customer complaints"
-                href={pathsConfig.app.eightD}
-                hrefLabel="All 8D reports"
-              >
-                <ComplaintList
-                  items={complaints}
-                  href={(id) => `${pathsConfig.app.eightD}/${id}`}
-                />
-              </Panel>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-            <div className="xl:col-span-8">
-              <Panel
-                className="h-full"
                 title="Audit coverage"
                 description={
                   data.program
@@ -262,20 +249,37 @@ export default async function CockpitPage() {
                 )}
               </Panel>
             </div>
-            <div id="reviews" className="xl:col-span-4">
+            <div className="flex flex-col gap-4 xl:col-span-4">
               <Panel
-                className="h-full"
-                title="Document reviews due"
-                description="Overdue and due within 30 days"
-                {...(data.isAdmin
-                  ? {
-                      href: pathsConfig.app.adminDocuments,
-                      hrefLabel: 'Documents',
-                    }
-                  : {})}
+                title="Open actions by owner"
+                description="Most overdue first."
               >
-                <ReviewsDueList items={reviews} />
+                <ActionsByOwner owners={actionsByOwner(actions.list, today)} />
               </Panel>
+              <Panel
+                title="Customer complaints"
+                href={pathsConfig.app.eightD}
+                hrefLabel="All 8D reports"
+              >
+                <ComplaintList
+                  items={complaints}
+                  href={(id) => `${pathsConfig.app.eightD}/${id}`}
+                />
+              </Panel>
+              <div id="reviews">
+                <Panel
+                  title="Document reviews due"
+                  description="Overdue and due within 30 days"
+                  {...(data.isAdmin
+                    ? {
+                        href: pathsConfig.app.adminDocuments,
+                        hrefLabel: 'Documents',
+                      }
+                    : {})}
+                >
+                  <ReviewsDueList items={reviews} />
+                </Panel>
+              </div>
             </div>
           </div>
         </div>

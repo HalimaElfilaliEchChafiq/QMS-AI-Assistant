@@ -52,6 +52,48 @@ export interface ActionSummary {
 
 const AP_RANK: Record<ActionPriority, number> = { H: 0, M: 1, L: 2 };
 
+export interface OwnerLoad {
+  owner: string;
+  open: number;
+  overdue: number;
+  /** Days past due of the owner's oldest overdue action; 0 when none is overdue. */
+  oldestOverdueDays: number;
+}
+
+/**
+ * Open actions per owner, most overdue first: who the quality manager has to
+ * chase. Done actions are ignored.
+ */
+export function actionsByOwner(
+  actions: readonly ActionRecord[],
+  today: string,
+): OwnerLoad[] {
+  const byOwner = new Map<string, OwnerLoad>();
+  for (const a of actions) {
+    if (a.status === 'done') continue;
+    const load = byOwner.get(a.owner_name) ?? {
+      owner: a.owner_name,
+      open: 0,
+      overdue: 0,
+      oldestOverdueDays: 0,
+    };
+    load.open++;
+    const late = daysBetween(a.due_date, today);
+    if (late > 0) {
+      load.overdue++;
+      load.oldestOverdueDays = Math.max(load.oldestOverdueDays, late);
+    }
+    byOwner.set(a.owner_name, load);
+  }
+  return [...byOwner.values()].sort(
+    (a, b) =>
+      b.overdue - a.overdue ||
+      b.oldestOverdueDays - a.oldestOverdueDays ||
+      b.open - a.open ||
+      a.owner.localeCompare(b.owner),
+  );
+}
+
 export function summarizeActions(
   actions: ActionRecord[],
   today: string,

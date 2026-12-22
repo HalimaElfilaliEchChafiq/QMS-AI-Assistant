@@ -11,12 +11,11 @@ import {
 import { PanelEmpty } from '~/components/quality/panel';
 import { StatusPill, type StatusTone } from '~/components/quality/pills';
 import {
-  AP_ORDER,
   type ActionRecord,
   type ActionStatus,
-  type ActionSummary,
   type ComplaintStatus,
   type CoverageHeatmap,
+  type OwnerLoad,
   type ReviewDue,
   daysBetween,
 } from '~/lib/cockpit';
@@ -64,27 +63,10 @@ export function KpiStrip({ items }: { items: Kpi[] }) {
   );
 }
 
-/* ------------------------------------------------------- actions by AP */
+/* --------------------------------------------------- actions by owner */
 
-const AP_BAR: Record<
-  (typeof AP_ORDER)[number],
-  { solid: string; name: string }
-> = {
-  H: { solid: 'bg-ap-high', name: 'High' },
-  M: { solid: 'bg-ap-medium', name: 'Medium' },
-  L: { solid: 'bg-ap-low', name: 'Low' },
-};
-
-export function ActionsByPriority({ summary }: { summary: ActionSummary }) {
-  const rows = AP_ORDER.map((ap) => ({
-    key: ap,
-    label: `AP ${AP_BAR[ap].name}`,
-    ...summary.byPriority[ap],
-    solid: AP_BAR[ap].solid,
-  }));
-  const other = summary.withoutPriority;
-  const max = Math.max(1, ...rows.map((r) => r.open));
-  if (summary.open === 0)
+export function ActionsByOwner({ owners }: { owners: OwnerLoad[] }) {
+  if (owners.length === 0)
     return (
       <PanelEmpty>
         No open actions. New actions come from PFMEA rows, 8D reports and audit
@@ -92,49 +74,42 @@ export function ActionsByPriority({ summary }: { summary: ActionSummary }) {
       </PanelEmpty>
     );
   return (
-    <div className="px-4 py-4">
-      <ul className="space-y-3">
-        {rows.map((r) => (
-          <li
-            key={r.key}
-            className="grid grid-cols-[6.5rem_1fr_5.5rem] items-center gap-3 text-sm"
-          >
-            <span>{r.label}</span>
-            <span
-              className="bg-surface-sunken flex h-2.5 overflow-hidden rounded-sm"
-              role="img"
-              aria-label={`${r.open} open, ${r.overdue} overdue`}
-            >
-              <span
-                className={r.solid}
-                style={{ width: `${(r.open / max) * 100}%` }}
-              />
-            </span>
-            <span className="text-right tabular-nums">
-              <span className="font-semibold">{r.open}</span>
-              {r.overdue > 0 ? (
-                <span className="text-danger text-xs">
-                  {' '}
-                  {r.overdue} overdue
+    <table className="w-full text-sm">
+      <thead>
+        <tr className="text-muted-foreground border-b text-left text-xs">
+          <th scope="col" className="py-2 pr-4 pl-4 font-medium">
+            Owner
+          </th>
+          <th scope="col" className="py-2 pr-4 text-right font-medium">
+            Open
+          </th>
+          <th scope="col" className="py-2 pr-4 text-right font-medium">
+            Overdue
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {owners.map((o) => (
+          <tr key={o.owner} className="border-b last:border-b-0">
+            <td className="py-2 pr-4 pl-4">{o.owner}</td>
+            <td className="py-2 pr-4 text-right tabular-nums">{o.open}</td>
+            <td className="py-2 pr-4 text-right tabular-nums">
+              {o.overdue > 0 ? (
+                <span className="text-danger font-medium">
+                  {o.overdue}
+                  <span className="text-xs font-normal">
+                    {' '}
+                    (oldest {o.oldestOverdueDays} d)
+                  </span>
                 </span>
-              ) : null}
-            </span>
-          </li>
+              ) : (
+                <span className="text-muted-foreground">0</span>
+              )}
+            </td>
+          </tr>
         ))}
-      </ul>
-      {other.open > 0 ? (
-        <p className="text-muted-foreground mt-4 border-t pt-3 text-xs tabular-nums">
-          Plus {other.open} 8D and audit action{other.open === 1 ? '' : 's'}{' '}
-          without an AP
-          {other.overdue > 0 ? (
-            <span className="text-danger font-medium">
-              , {other.overdue} overdue
-            </span>
-          ) : null}
-          .
-        </p>
-      ) : null}
-    </div>
+      </tbody>
+    </table>
   );
 }
 
@@ -160,13 +135,18 @@ export function OpenActionsTable({
   actions,
   today,
   limit,
+  showAllHref,
+  showFewerHref,
 }: {
   actions: ActionRecord[];
   today: string;
-  limit: number;
+  /** Rows shown; null shows every open action. */
+  limit: number | null;
+  showAllHref: string;
+  showFewerHref: string;
 }) {
   if (actions.length === 0) return <PanelEmpty>No open actions.</PanelEmpty>;
-  const shown = actions.slice(0, limit);
+  const shown = limit === null ? actions : actions.slice(0, limit);
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
@@ -252,10 +232,25 @@ export function OpenActionsTable({
           })}
         </tbody>
       </table>
-      {actions.length > limit ? (
-        <p className="text-muted-foreground border-t px-4 py-2 text-xs">
-          Showing {limit} of {actions.length} open actions, highest Action
-          Priority and earliest due date first.
+      {limit !== null && actions.length > limit ? (
+        <p className="border-t px-4 py-2 text-xs">
+          <Link
+            href={showAllHref}
+            scroll={false}
+            className="text-primary font-medium hover:underline"
+          >
+            Show all {actions.length} open actions
+          </Link>
+        </p>
+      ) : limit === null && actions.length > 0 ? (
+        <p className="border-t px-4 py-2 text-xs">
+          <Link
+            href={showFewerHref}
+            scroll={false}
+            className="text-primary font-medium hover:underline"
+          >
+            Show fewer
+          </Link>
         </p>
       ) : null}
     </div>
@@ -485,25 +480,8 @@ export function ComplaintList({
               </span>
             </div>
             <div className="mt-0.5 truncate text-sm">{c.title}</div>
-            <div className="mt-1.5 flex items-center gap-3">
-              <span className="text-muted-foreground min-w-0 flex-1 truncate text-xs">
-                {c.customer}
-              </span>
-              <span
-                className="flex gap-0.5"
-                role="img"
-                aria-label={`${c.completedSteps} of 8 disciplines complete`}
-              >
-                {Array.from({ length: 8 }, (_, i) => (
-                  <span
-                    key={i}
-                    className={cn(
-                      'h-1.5 w-3 rounded-sm',
-                      i < c.completedSteps ? 'bg-foreground/70' : 'bg-border',
-                    )}
-                  />
-                ))}
-              </span>
+            <div className="text-muted-foreground mt-0.5 truncate text-xs">
+              {c.customer}
             </div>
           </Link>
         </li>
