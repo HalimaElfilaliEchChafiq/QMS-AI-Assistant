@@ -60,7 +60,7 @@ export function renderMarkdown(runs: SavedRun[]): string {
       ...(run.note ? [run.note, ''] : []),
       `- Command: \`${context.command}\``,
       `- Commit: \`${context.commit}\`${context.dirty ? ` (with uncommitted changes, diff ${context.diffHash ?? 'not recorded'})` : ''}; date ${context.date}`,
-      `- Hardware: ${context.cpu}, ${context.memoryGb} GB RAM, GPU ${context.gpu}; Node ${context.node}`,
+      `- Hardware: ${context.cpu}, ${context.memoryGb} GB RAM, GPU ${context.gpu}; Node ${context.node}${context.embeddingDevice ? `; embeddings on ${context.embeddingDevice}` : ''}`,
       `- Subset: ${subset}; chunker \`${run.chunker}\`; embedding model \`${run.embeddingModel}\`${run.rerankModel ? `; reranker \`${run.rerankModel}\`` : ''}`,
       `- Corpus: ${run.corpus.documents} documents, ${run.corpus.chunks} chunks, ingested in ${run.corpus.ingestSeconds.toFixed(1)} s`,
       `- Questions scored: ${run.questions.scored}; unanswerable: ${run.questions.unanswerable}; evidence split across chunks (unreachable): ${run.questions.unreachable.length ? run.questions.unreachable.join(', ') : 'none'}`,

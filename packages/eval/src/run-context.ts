@@ -3,6 +3,8 @@ import { execFileSync, execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpus, totalmem } from 'node:os';
 
+import { type EmbeddingDevice, embeddingDeviceFromEnv } from '@kit/ingestion/embeddings';
+
 import { REPO_ROOT } from './supabase';
 
 export interface RunContext {
@@ -21,6 +23,8 @@ export interface RunContext {
   cpu: string;
   memoryGb: number;
   gpu: string;
+  /** EMBEDDING_DEVICE the run's embedding calls used (cpu or gpu); absent in runs saved before it was recorded. */
+  embeddingDevice?: EmbeddingDevice;
 }
 
 /**
@@ -88,5 +92,6 @@ export function runContext(command: string): RunContext {
     cpu: cpus()[0]?.model.trim() ?? 'unknown',
     memoryGb: Math.round(totalmem() / 2 ** 30),
     gpu: gpuName(),
+    embeddingDevice: embeddingDeviceFromEnv(process.env),
   };
 }

@@ -98,7 +98,7 @@ export function renderAnswerMarkdown(runs: SavedAnswerRun[]): string {
       '',
       `- Command: \`${context.command}\``,
       `- Commit: \`${context.commit}\`${context.dirty ? ` (with uncommitted changes, diff ${context.diffHash ?? 'not recorded'})` : ''}; date ${context.date}`,
-      `- Hardware: ${context.cpu}, ${context.memoryGb} GB RAM, GPU ${context.gpu}; Node ${context.node}`,
+      `- Hardware: ${context.cpu}, ${context.memoryGb} GB RAM, GPU ${context.gpu}; Node ${context.node}${context.embeddingDevice ? `; embeddings on ${context.embeddingDevice}` : ''}`,
       `- Model \`${run.model}\` via ${run.provider}, thinking ${think}; reranker ${run.rerankModel ? `\`${run.rerankModel}\`` : 'none'}; subset ${subset}`,
       `- ${run.questions} questions, ${run.summary.records} answers; answer rate ${run.summary.answerRate.toFixed(3)}, refusal rate ${run.summary.refusalRate.toFixed(3)}, citation coverage ${run.summary.citationCoverage.toFixed(3)}, invalid citations ${run.summary.invalidCitations}`,
       `- Model time to first token p50 / p95: ${ms(run.summary.latencyMs.timeToFirstTokenP50)} / ${ms(run.summary.latencyMs.timeToFirstTokenP95)} ms; retrieval p50 ${ms(run.summary.latencyMs.retrievalP50)} ms`,

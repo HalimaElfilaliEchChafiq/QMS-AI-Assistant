@@ -47,7 +47,8 @@ export async function withEvalFixture<T>(
 
   const model = await getActiveEmbeddingModel(admin);
   if (!model) throw new Error('No active embedding model is registered.');
-  const provider = createEmbeddingProviderForModel(model, { OLLAMA_BASE_URL: options.ollamaUrl });
+  // EMBEDDING_DEVICE as in the app, so a run measures the configuration it reports (run-context.ts).
+  const provider = createEmbeddingProviderForModel(model, { OLLAMA_BASE_URL: options.ollamaUrl, EMBEDDING_DEVICE: process.env.EMBEDDING_DEVICE });
 
   const runId = `${Date.now()}`;
   const createdDocs: string[] = [];
