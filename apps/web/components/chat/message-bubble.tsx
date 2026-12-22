@@ -1,8 +1,8 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
-import { Paperclip } from 'lucide-react';
+import { Check, Copy, Paperclip } from 'lucide-react';
 
 import { cn } from '@kit/ui/utils';
 
@@ -10,9 +10,71 @@ import { formatTime } from '~/components/quality/format';
 import { nestItems, parseBlocks } from '~/lib/chat-markdown';
 import { citedSources, cleanAnswer, splitCitations } from '~/lib/citations';
 
-import { CitationChip, SourceList } from './citation-card';
+import { CitationChip, SourceList, sectionLine } from './citation-card';
 import { ConfidenceBadge } from './confidence-badge';
 import type { ChatMessage, Source } from './types';
+
+/** How long the copy button shows its confirmation. */
+const COPIED_NOTICE_MS = 2000;
+
+/** The answer as plain text with its cited sources listed below, for pasting into a report. */
+function answerForClipboard(
+  answer: string,
+  sources: Source[],
+  cited: number[],
+): string {
+  const lines = [...cited]
+    .sort((a, b) => a - b)
+    .map((i) => {
+      const s = sources[i]!;
+      const section = sectionLine(s);
+      return `[${s.label ?? `S${i + 1}`}] ${s.documentTitle}${section ? `, ${section}` : ''}`;
+    });
+  return lines.length > 0
+    ? `${answer}\n\nSources:\n${lines.join('\n')}`
+    : answer;
+}
+
+function CopyAnswerButton({ text }: { text: string }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setState('copied');
+    } catch {
+      setState('failed');
+    }
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setState('idle'), COPIED_NOTICE_MS);
+  };
+  return (
+    <button
+      type="button"
+      onClick={() => void copy()}
+      className="hover:text-foreground focus-visible:ring-ring inline-flex h-6 items-center gap-1 rounded-sm px-1 focus-visible:ring-2 focus-visible:outline-none"
+    >
+      {state === 'copied' ? (
+        <Check className="h-3.5 w-3.5" aria-hidden />
+      ) : (
+        <Copy className="h-3.5 w-3.5" aria-hidden />
+      )}
+      <span aria-live="polite">
+        {state === 'copied'
+          ? 'Copied'
+          : state === 'failed'
+            ? 'Copy failed'
+            : 'Copy with sources'}
+      </span>
+    </button>
+  );
+}
 
 /** Extra indent per nesting level of a list item. */
 const NESTED_INDENT_PX = 16;
@@ -202,6 +264,11 @@ export function MessageBubble({
             <time dateTime={msg.createdAt} className="tabular-nums">
               {formatTime(msg.createdAt)}
             </time>
+            <span className="ml-auto">
+              <CopyAnswerButton
+                text={answerForClipboard(answer, sources, cited)}
+              />
+            </span>
           </div>
         </div>
       ) : null}

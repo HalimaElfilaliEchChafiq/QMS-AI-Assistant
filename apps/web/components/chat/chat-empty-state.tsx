@@ -14,7 +14,7 @@ export function ChatEmptyState({
   onSuggestionClick: (text: string) => void;
 }) {
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 pt-6">
+    <div className="mx-auto flex max-w-4xl flex-col gap-6 pt-6">
       <div>
         <h2 className="text-base font-semibold">Ask the QMS</h2>
         <p className="text-muted-foreground mt-1 max-w-2xl text-sm">

@@ -82,7 +82,7 @@ export function ChatInput({
 
   return (
     <div className="bg-surface border-t px-4 pt-3 pb-4">
-      <div className="focus-within:border-ring focus-within:ring-ring/30 bg-background mx-auto max-w-3xl rounded-md border focus-within:ring-2">
+      <div className="focus-within:border-ring focus-within:ring-ring/30 bg-background mx-auto max-w-4xl rounded-md border focus-within:ring-2">
         {attachments.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
             {attachments.map((att) => (

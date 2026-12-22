@@ -306,7 +306,7 @@ export default function ChatPage() {
         <div className="flex-1 overflow-y-auto px-4 py-6">
           {loadingMessages ? (
             <div
-              className="mx-auto flex max-w-3xl flex-col gap-6"
+              className="mx-auto flex max-w-4xl flex-col gap-6"
               aria-label="Loading conversation"
             >
               {Array.from({ length: MESSAGE_SKELETONS }, (_, i) => (
@@ -320,7 +320,7 @@ export default function ChatPage() {
           ) : messages.length === 0 ? (
             <ChatEmptyState onSuggestionClick={setInputValue} />
           ) : (
-            <div className="mx-auto flex max-w-3xl flex-col gap-6">
+            <div className="mx-auto flex max-w-4xl flex-col gap-6">
               {messages.map((msg) => (
                 <MessageBubble
                   key={msg.id}

@@ -12,9 +12,19 @@ import type { Source } from './types';
 /** Delay before a hover-card closes, so the pointer can travel from the chip into the card. */
 const CLOSE_DELAY_MS = 150;
 
-function clauseLine(source: Source): string | null {
+/**
+ * "section 4.5 Gauge R&R": the numbered section of the company document the
+ * passage comes from. Standards are only referenced by clause number inside
+ * the documents, never quoted, so every citation points at a section.
+ */
+export function sectionLine(source: Source): string | null {
   if (!source.clause) return null;
-  return `Clause ${source.clause}${source.clauseTitle ? ` ${source.clauseTitle}` : ''}`;
+  return `section ${source.clause}${source.clauseTitle ? ` ${source.clauseTitle}` : ''}`;
+}
+
+function clauseLine(source: Source): string | null {
+  const line = sectionLine(source);
+  return line ? line.charAt(0).toUpperCase() + line.slice(1) : null;
 }
 
 /** The passage behind a citation: document, clause, version, clearance and the exact retrieved text. */
@@ -107,8 +117,8 @@ export function CitationChip({
           }}
           aria-label={`Source ${label}: ${source.documentTitle}${source.clause ? `, clause ${source.clause}` : ''}`}
           className={cn(
-            'border-border bg-surface-sunken text-muted-foreground ml-0.5 inline-flex h-4.5 items-center rounded-sm border px-1 align-baseline text-xs leading-none font-medium tabular-nums',
-            'hover:border-primary hover:text-primary focus-visible:border-primary focus-visible:text-primary focus-visible:outline-none',
+            'border-border bg-surface-sunken text-foreground/80 ml-0.5 inline-flex h-5 min-w-7 items-center justify-center rounded-sm border px-1.5 align-baseline text-xs leading-none font-medium tabular-nums',
+            'hover:border-primary hover:text-primary focus-visible:border-primary focus-visible:text-primary focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
             open && 'border-primary text-primary',
           )}
         >
@@ -152,11 +162,10 @@ export function SourceList({
                 className="text-muted-foreground h-3.5 w-3.5 shrink-0"
                 aria-hidden
               />
-              <span className="truncate">{source.documentTitle}</span>
+              <span className="shrink-0">{source.documentTitle}</span>
               {source.clause ? (
-                <span className="text-muted-foreground shrink-0 tabular-nums">
-                  {'\u00a7'}
-                  {source.clause}
+                <span className="text-muted-foreground truncate">
+                  {sectionLine(source)}
                 </span>
               ) : null}
             </li>
