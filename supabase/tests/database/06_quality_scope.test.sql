@@ -9,7 +9,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(27);
+select plan(29);
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
 values
@@ -134,6 +134,18 @@ reset role;
 select pg_temp.login('00000000-0000-0000-0000-0000000006a1');
 select is((select count(*)::int from public.open_quality_actions() where id = '62000000-0000-0000-0000-000000000003'), 1,
   'an admin sees every action');
+
+-- The service role has no user and no clearance: it gets no 8D action, so
+-- server code calls the function in the user's own session.
+reset role;
+select set_config('request.jwt.claims', '', true);
+set local role service_role;
+select is((select count(*)::int from public.open_quality_actions() where id = '62000000-0000-0000-0000-000000000003'), 0,
+  'the service role, which has no clearance, gets no action raised by an 8D');
+select throws_ok(
+  $$ insert into public.quality_actions (title, process, source, source_ref, owner_name, due_date)
+     values ('8D action without its report', 'Scope line', '8d', '8D-SCOPE-001 D5', 'Someone', '2027-02-01') $$,
+  '23514', null, 'an 8D action must name its report, so it can never be readable by everyone');
 
 reset role;
 set local role anon;

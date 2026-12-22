@@ -137,11 +137,13 @@ describe('GET /api/admin/audit', () => {
 
   it('matches search text literally and includes the whole end day', async () => {
     await GET(
-      request('search=100%25_done&from=2026-12-01T00:00:00.000Z&to=2026-12-22'),
+      request(
+        'search=100%25_done*&from=2026-12-01T00:00:00.000Z&to=2026-12-22',
+      ),
     );
     expect(db.filters).toEqual(
       expect.arrayContaining([
-        ['ilike', 'query', '%100\\%\\_done%'],
+        ['ilike', 'query', '%100\\%\\_done_%'],
         ['gte', 'created_at', '2026-12-01T00:00:00.000Z'],
         ['lt', 'created_at', '2026-12-23'],
       ]),

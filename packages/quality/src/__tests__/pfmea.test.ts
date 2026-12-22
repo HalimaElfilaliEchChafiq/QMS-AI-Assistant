@@ -229,9 +229,14 @@ describe('row ids', () => {
     expect(rows[0]?.id).toBe(ID);
   });
 
-  it('rejects an id that is not a UUID', () => {
-    const { invalid } = validatePfmeaRows([{ ...valid, id: 'row 1' }]);
-    expect(invalid[0]?.issues[0]?.path).toBe('id');
+  it('drops an id that is not a UUID instead of rejecting the row', () => {
+    const { rows, invalid, repairedIndexes } = validatePfmeaRows([
+      { ...valid, id: '1' },
+      { ...valid, id: 7 },
+    ]);
+    expect(invalid).toEqual([]);
+    expect(repairedIndexes).toEqual([0, 1]);
+    expect(rows.map((r) => r.id)).toEqual([undefined, undefined]);
   });
 
   it('keeps existing ids and gives new rows a fresh one', () => {
@@ -290,6 +295,22 @@ describe('step 6 dates', () => {
       message: COMPLETED_NEEDS_DATE,
     });
     expect(rows).toHaveLength(1);
+  });
+
+  it('reads stored rows saved before the cross-field and calendar rules', () => {
+    const legacy = {
+      ...valid,
+      actionStatus: 'completed',
+      targetDate: '2026-02-31',
+    };
+    expect(validatePfmeaRows([legacy]).invalid).toHaveLength(1);
+    const stored = validatePfmeaRows([legacy], undefined, 'stored');
+    expect(stored.invalid).toEqual([]);
+    expect(stored.rows[0]?.actionPriority).toBeDefined();
+    expect(
+      validatePfmeaRows([{ ...valid, severity: 11 }], undefined, 'stored')
+        .invalid,
+    ).toHaveLength(1);
   });
 
   it('reports completion dates after today', () => {

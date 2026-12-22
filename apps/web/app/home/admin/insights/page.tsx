@@ -145,9 +145,9 @@ function InsightRow({
               className="flex flex-wrap gap-1.5"
               aria-label="Supporting records"
             >
-              {records.map((record) => (
+              {records.map((record, i) => (
                 <RecordChip
-                  key={record.label}
+                  key={`${i}:${record.label}`}
                   label={record.label}
                   pfmeaId={record.pfmeaId}
                 />

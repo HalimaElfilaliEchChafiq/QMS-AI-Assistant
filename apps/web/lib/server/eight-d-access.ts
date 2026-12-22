@@ -45,16 +45,21 @@ export async function canEditEightD(
  * from a High procedure makes the report High, so readers without that
  * clearance stop seeing it (migration 20261222001000).
  *
- * Returns the level now stored and the report's `updated_at` (the touch trigger
- * moves it on a raise, and the editor's next save is checked against it), or
- * null when the report is not editable by the caller.
+ * Returns the level now stored and, when the caller's copy was current
+ * (`expectedUpdatedAt` matched), the report's new `updated_at` for the
+ * editor's next save. When someone saved in between, `updatedAt` is null: the
+ * editor keeps its old version, so its next save is refused as stale instead
+ * of overwriting the other save. The raise itself always happens, so drafted
+ * text never sits in a report below its clearance. Null when the report is
+ * not editable by the caller.
  */
 export async function raiseEightDCriticality(
   supabase: SupabaseClient<Database>,
   userId: string,
   reportId: string,
   level: Criticality,
-): Promise<{ criticality: Criticality; updatedAt: string } | null> {
+  expectedUpdatedAt: string,
+): Promise<{ criticality: Criticality; updatedAt: string | null } | null> {
   const { data: stored } = await supabase
     .from('eight_d_reports')
     .select('created_by, criticality, updated_at')
@@ -62,15 +67,38 @@ export async function raiseEightDCriticality(
     .maybeSingle();
   if (!stored || !(await canEditEightD(supabase, userId, stored.created_by)))
     return null;
+  const current =
+    Date.parse(expectedUpdatedAt) === Date.parse(stored.updated_at);
   if (ORDER[level] <= ORDER[stored.criticality])
-    return { criticality: stored.criticality, updatedAt: stored.updated_at };
-  const { data: raised, error } = await getSupabaseServerAdminClient()
+    return {
+      criticality: stored.criticality,
+      updatedAt: current ? stored.updated_at : null,
+    };
+  const admin = getSupabaseServerAdminClient();
+  // Conditional on the version read above, so a save that lands in between is noticed.
+  const { data: inPlace, error } = await admin
     .from('eight_d_reports')
     .update({ criticality: level })
     .eq('id', reportId)
+    .eq('updated_at', stored.updated_at)
     .select('criticality, updated_at')
-    .single();
+    .maybeSingle();
   if (error)
     throw new Error(`Could not raise the report criticality: ${error.message}`);
-  return { criticality: raised.criticality, updatedAt: raised.updated_at };
+  if (inPlace)
+    return {
+      criticality: inPlace.criticality,
+      updatedAt: current ? inPlace.updated_at : null,
+    };
+  const { data: raised, error: retryError } = await admin
+    .from('eight_d_reports')
+    .update({ criticality: level })
+    .eq('id', reportId)
+    .select('criticality')
+    .single();
+  if (retryError)
+    throw new Error(
+      `Could not raise the report criticality: ${retryError.message}`,
+    );
+  return { criticality: raised.criticality, updatedAt: null };
 }

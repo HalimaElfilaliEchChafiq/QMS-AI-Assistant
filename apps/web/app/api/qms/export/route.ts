@@ -756,6 +756,7 @@ export async function POST(request: NextRequest) {
       const validation = validatePfmeaRows(
         Array.isArray(record.rows) ? record.rows : [],
         apTable,
+        'stored',
       );
       if (validation.rows.length === 0 && validation.invalid.length === 0) {
         return NextResponse.json(

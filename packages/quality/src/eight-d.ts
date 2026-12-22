@@ -16,6 +16,8 @@ import {
   parseJsonAnswer,
 } from '@kit/llm/providers';
 
+import { isCalendarDate } from './dates';
+
 export const MIN_WHYS = 3;
 export const MAX_WHYS = 7;
 export const MIN_TEAM = 2;
@@ -30,13 +32,7 @@ const text = z.string().trim().min(1).max(MAX_TEXT);
 export const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'use YYYY-MM-DD')
-  .refine((value) => {
-    const parsed = new Date(`${value}T00:00:00Z`);
-    return (
-      !Number.isNaN(parsed.getTime()) &&
-      parsed.toISOString().slice(0, 10) === value
-    );
-  }, 'not a calendar date');
+  .refine(isCalendarDate, 'not a calendar date');
 
 export const ISHIKAWA_CATEGORIES = [
   'man',

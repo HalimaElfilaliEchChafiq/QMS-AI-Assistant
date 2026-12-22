@@ -27,6 +27,7 @@ export default async function PfmeaListPage() {
     const validation = validatePfmeaRows(
       Array.isArray(r.rows) ? r.rows : [],
       apTable,
+      'stored',
     );
     const review =
       validation.invalid.length +

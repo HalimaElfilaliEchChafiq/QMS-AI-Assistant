@@ -16,20 +16,21 @@ import {
   RATING_MIN,
   computeActionPriority,
 } from './action-priority';
+import { isCalendarDate } from './dates';
 
 const rating = z.number().int().min(RATING_MIN).max(RATING_MAX);
 /** Longest text accepted in one PFMEA cell; keeps stored rows and exports bounded. */
 export const PFMEA_MAX_TEXT = 1000;
 const text = z.string().trim().min(1).max(PFMEA_MAX_TEXT);
 const optionalText = z.string().trim().max(PFMEA_MAX_TEXT).optional();
-/** True for a real calendar date written YYYY-MM-DD ("2026-02-31" is not one). */
-export function isCalendarDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return (
-    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
-  );
-}
+export { isCalendarDate };
+/** Dates as stored before calendar dates were checked: the format only. */
+const storedIsoDate = z
+  .union([
+    z.literal(''),
+    z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
+  ])
+  .optional();
 const isoDate = z
   .union([
     z.literal(''),
@@ -60,7 +61,8 @@ export const PFMEA_ACTION_STATUS_LABEL: Record<PfmeaActionStatus, string> = {
 /** One failure chain, without the cross-field rules (extend this one). */
 export const pfmeaDraftRowObject = z.object({
   // Stable row id, kept across saves so an action can cite the row even after
-  // rows are added, deleted or reordered. Assigned by the server (withRowIds).
+  // rows are added, deleted or reordered. Assigned by the server (withRowIds);
+  // repairDraftRow drops one that is not a UUID (a model may number its rows).
   id: z.string().uuid().optional(),
   processStep: text,
   processFunction: text,
@@ -151,6 +153,7 @@ export interface PfmeaValidationResult {
   firstPassValidRate: number;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RATING_FIELDS = ['severity', 'occurrence', 'detection'] as const;
 const TEXT_FIELDS = [
   'processStep',
@@ -181,6 +184,8 @@ export function repairDraftRow(raw: unknown): unknown {
   for (const field of TEXT_FIELDS) {
     if (typeof out[field] === 'number') out[field] = String(out[field]);
   }
+  if ('id' in out && !(typeof out.id === 'string' && UUID.test(out.id)))
+    delete out.id;
   return out;
 }
 
@@ -208,24 +213,39 @@ function finalize(row: PfmeaDraftRow, table: ApTable): PfmeaRow {
   };
 }
 
+/**
+ * Rows already stored are read with the field rules only: a report saved
+ * before a cross-field or calendar rule existed still shows its Action
+ * Priorities and still exports. The full rules apply when rows are generated
+ * or saved.
+ */
+const storedRowSchema = pfmeaDraftRowObject.extend({
+  targetDate: storedIsoDate,
+  completionDate: storedIsoDate,
+});
+
+export type PfmeaRowRules = 'save' | 'stored';
+
 /** Validate model output rows, repairing what can be repaired safely. */
 export function validatePfmeaRows(
   rawRows: readonly unknown[],
   table: ApTable = DEFAULT_AP_TABLE,
+  rules: PfmeaRowRules = 'save',
 ): PfmeaValidationResult {
+  const schema = rules === 'stored' ? storedRowSchema : pfmeaDraftRowSchema;
   const rows: PfmeaRow[] = [];
   const invalid: PfmeaValidationResult['invalid'] = [];
   const repairedIndexes: number[] = [];
   let firstPass = 0;
 
   rawRows.forEach((raw, index) => {
-    const direct = pfmeaDraftRowSchema.safeParse(raw);
+    const direct = schema.safeParse(raw);
     if (direct.success) {
       firstPass++;
       rows.push(finalize(direct.data, table));
       return;
     }
-    const repaired = pfmeaDraftRowSchema.safeParse(repairDraftRow(raw));
+    const repaired = schema.safeParse(repairDraftRow(raw));
     if (repaired.success) {
       repairedIndexes.push(index);
       rows.push(finalize(repaired.data, table));

@@ -60,6 +60,7 @@ const post = (body: object) =>
   );
 const body = {
   reportId: REPORT,
+  expectedUpdatedAt: '2026-12-01T00:00:00Z',
   title: 'Housing leak at the customer',
   part: 'HSG-100 pump housing',
   problem: 'Leak at end-of-line test',
@@ -131,5 +132,33 @@ describe('POST /api/qms/8d/root-cause', () => {
     expect(json.criticality).toBe('low');
     expect(json.updatedAt).toBe('2026-12-01T00:00:00Z');
     expect(state.writes.filter((w) => w.op === 'update')).toEqual([]);
+  });
+
+  it('gives a stale editor no new version, so its next save is refused', async () => {
+    calls.references = [passage('low')];
+    const stale = (await (
+      await post({ ...body, expectedUpdatedAt: '2026-11-30T00:00:00Z' })
+    ).json()) as { updatedAt: string | null };
+    expect(stale.updatedAt).toBeNull();
+  });
+
+  it('still raises the level when a save landed between the read and the raise', async () => {
+    calls.references = [passage('high')];
+    state.updatedRows = 0;
+    const json = (await (await post(body)).json()) as {
+      criticality: string;
+      updatedAt: string | null;
+    };
+    expect(json.criticality).toBe('high');
+    expect(json.updatedAt).toBeNull();
+    const raises = state.writes.filter(
+      (w) => w.table === 'eight_d_reports' && w.op === 'update',
+    );
+    expect(raises).toHaveLength(2);
+    expect(state.filters).toContainEqual({
+      table: 'eight_d_reports',
+      column: 'updated_at',
+      value: '2026-12-01T00:00:00Z',
+    });
   });
 });

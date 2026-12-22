@@ -41,7 +41,8 @@ export async function GET() {
       auth.users.map((u) => [u.id, u.last_sign_in_at ?? null]),
     );
     // Sessions last for weeks, so the latest audited action says more about
-    // activity than the sign-in alone; one grouped query for every account.
+    // activity than the sign-in alone; one grouped query (a scan of the
+    // trail, fine at a plant's size) for every account.
     const { data: activity, error: trailError } = await adminClient.rpc(
       'last_audit_activity',
     );

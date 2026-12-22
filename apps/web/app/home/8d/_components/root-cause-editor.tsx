@@ -181,12 +181,15 @@ export const DISCIPLINE_ACTIONS_ID = 'discipline-actions';
 
 export function RootCauseEditor({
   reportId,
+  updatedAt,
   report,
   onChange,
   onUpdatedAt,
   disabled,
 }: {
   reportId: string;
+  /** updated_at of the version open in the editor. */
+  updatedAt: string;
   report: EightDReport;
   onChange: (d4: D4 | null) => void;
   /** Called with the report's new updated_at, so the next save is not refused as stale. */
@@ -230,6 +233,7 @@ export function RootCauseEditor({
           where: report.d2Problem.where || undefined,
           howDetected: report.d2Problem.howDetected || undefined,
           reportId,
+          expectedUpdatedAt: updatedAt,
         }),
       });
       const body = (await response.json().catch(() => ({}))) as DraftResponse;

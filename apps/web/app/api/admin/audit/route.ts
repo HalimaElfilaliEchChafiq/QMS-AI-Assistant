@@ -99,7 +99,8 @@ export async function GET(request: NextRequest) {
     const actionFilter = q.action;
     const userIdFilter = q.user_id;
     const fromDate = q.from;
-    // A bare date as the end of the range includes that whole day.
+    // A bare date as the end of the range includes that whole day. Bare dates
+    // are UTC days; the audit-trail page sends timestamps, never bare dates.
     const toDate =
       q.to && DATE_ONLY.test(q.to) ? { before: nextDay(q.to) } : q.to;
     const searchQuery = q.search;

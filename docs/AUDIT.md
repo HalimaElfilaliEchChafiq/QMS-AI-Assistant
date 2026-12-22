@@ -183,14 +183,28 @@ Independent code review of the phase 6 diff (score 7/10, 16 findings). Commits a
 | 9 | Low | Three definitions of "today" | `todayIso()` in the plant time zone everywhere (6f2c12c, tests) |
 | 10 | Low | Old open complaints could be missing from the cockpit list | Open complaints read on their own (742413b, test) |
 | 11 | Low | Possible double URL decoding; insight PFMEA links built from clipped labels | Checked against the running build: Next.js 15 passes these params encoded, so one decode is right; a malformed sequence now gives 404. Insights store the PFMEA id (742413b, tests) |
-| 12 | Low | Audit route accepted NaN paging, any date text, and LIKE wildcards in search | Zod query schema; wildcards escaped; a bare end date includes the whole day (tests) |
-| 13 | Low | Provider errors named environment variables to any user; the 8D 409 echoed the number | One helper sends generic messages and logs the detail; transcription and list errors no longer leak settings or SQL text. Inherent limit: 8D numbers are unique plant-wide, so a taken number is refused even when its report is hidden; the answer says nothing else about it (tests) |
+| 12 | Low | Audit route accepted NaN paging, any date text, and LIKE wildcards in search | Zod query schema; `%`, `_` escaped and PostgREST's `*` reduced to a one-character match; a bare end date includes the whole day (bare dates are UTC days; the page sends timestamps) (4a92d56 and the second pass, tests) |
+| 13 | Low | Provider errors named environment variables to any user; the 8D 409 echoed the number | One helper sends generic messages and logs the detail; transcription, list and save errors no longer leak settings or SQL text. Inherent limit: 8D numbers are unique plant-wide, so a taken number is refused even when its report is hidden; the answer says nothing else about it (tests) |
 | 14 | Low | PFMEA dates: 2026-02-31, future completion and "completed" without a date were accepted | Calendar check, completed needs a date, no completion after today, in the grid and the save route (6f2c12c, tests) |
 | 15 | Low | Duplicated admin checks and `daysUntil`; stale comments; demo removal paged while deleting | Shared `adminOrResponse()`; `daysBetween` reused; comments fixed; demo users collected before deletion (test with 450 users) |
 | 16 | Low | Missing tests | Added with each fix above |
 
+Second pass by a fresh reviewer (7.5/10): 14 findings closed, 12 and 13 partly closed (finished above), and six new findings:
+
+| # | Sev. | Finding | Resolution |
+|---|---|---|---|
+| A | Medium | Insights called `open_quality_actions` as the service role, which has no clearance, so every 8D action was dropped | Called in the admin's own session; pgTAP states that the service role gets no 8D action |
+| B | Medium | Migration 20261222001100 aborts on a database holding an action that cites a row deleted before the upgrade (the backfill finds no id) | Not changed: committed migrations are not edited, and the only databases that exist are local ones where it already ran. Upgrading such a database needs those actions fixed first; recorded under open issues |
+| C | Medium | A draft returned the stored version even when the editor's copy was stale, so the next save could overwrite another user's save | The draft request carries the editor's version; a new version is returned only when it matched, and the raise is conditional on the version read (tests) |
+| D | Medium | Reports saved before the stricter date rules showed no AP counts and could not be exported | Stored rows are read with field rules only (`'stored'`); the full rules apply on generation and save (tests) |
+| E | Low | A model-supplied non-UUID `id` invalidated the whole row | Dropped by the repair step (test) |
+| F | Low | An unmatched 8D action stayed readable by everyone | Migration 20261222001400: an 8D action must name its report; the migration refuses to apply while one does not (pgTAP) |
+
+Also fixed: duplicated calendar-date check moved to `packages/quality/src/dates.ts`; duplicate React keys when two PFMEA records share a label; the "indexed pass" comment.
+
 ## Open issues
 
+- Upgrade path: migration 20261222001100 cannot backfill an action whose cited PFMEA row was deleted before the upgrade, and fails. No such database exists; before upgrading one, point those actions at an existing row or clear their PFMEA link.
 - Phase 3 remainder: per-document text-search configuration (the corpus is English only), and measuring the streamed answer path end to end in the browser.
 - Reranker latency: bge-reranker-v2-m3 needs 271 ms p50 for 50 candidates, against the 150 ms budget (ONNX Runtime or TensorRT, fewer candidates and the GPU performance mode not yet tried).
 - When the client disconnects during a streamed answer, the question is stored without an answer.

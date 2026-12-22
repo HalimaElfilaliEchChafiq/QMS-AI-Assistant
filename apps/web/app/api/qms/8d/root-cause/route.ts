@@ -42,6 +42,8 @@ const requestSchema = z.object({
    * that clearance.
    */
   reportId: z.string().uuid(),
+  /** updated_at of the version open in the editor; see raiseEightDCriticality. */
+  expectedUpdatedAt: z.string().min(1),
 });
 
 export async function POST(request: NextRequest) {
@@ -121,11 +123,13 @@ export async function POST(request: NextRequest) {
       user.id,
       parsed.data.reportId,
       level ?? 'low',
+      parsed.data.expectedUpdatedAt,
     );
     return NextResponse.json({
       analysis: draft.analysis,
       criticality: raised?.criticality ?? null,
-      // The raise moves updated_at; the editor saves against this value.
+      // The raise moves updated_at; the editor saves against this value. Null
+      // when the editor's copy was already stale: its next save gets the 409.
       updatedAt: raised?.updatedAt ?? null,
       repairRequested: draft.repairRequested,
       model: llm.model,

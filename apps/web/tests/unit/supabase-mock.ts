@@ -98,6 +98,18 @@ function query(table: string, client: Client) {
               },
               error: null,
             }),
+            // Null when the conditional update matched no row (updatedRows = 0).
+            maybeSingle: async () => ({
+              data:
+                state.updatedRows === 0
+                  ? null
+                  : {
+                      ...(state.rows[table] ?? {}),
+                      ...(values as object),
+                      updated_at: UPDATED_AT,
+                    },
+              error: null,
+            }),
           };
         },
       };

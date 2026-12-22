@@ -425,6 +425,7 @@ export function EightDEditor({
             {selected === 'D4' ? (
               <RootCauseEditor
                 reportId={id}
+                updatedAt={updatedAt}
                 report={report}
                 onChange={(d4) => set('d4RootCause', d4)}
                 onUpdatedAt={setUpdatedAt}

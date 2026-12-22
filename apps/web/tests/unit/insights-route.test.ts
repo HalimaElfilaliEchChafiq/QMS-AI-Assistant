@@ -58,9 +58,10 @@ vi.mock('@kit/llm/client', () => ({
     },
   }),
 }));
-vi.mock('@kit/supabase/server-admin-client', () => ({
-  getSupabaseServerAdminClient: () => ({
-    // open_quality_actions() returns the open actions with the AP of their PFMEA row.
+// open_quality_actions() applies the caller's clearance, so it is called in the
+// admin's own session; the service-role client has no rpc here on purpose.
+vi.mock('@kit/supabase/server-client', () => ({
+  getSupabaseServerClient: () => ({
     rpc: (fn: string) => ({
       limit: async () => ({
         data:
@@ -68,6 +69,10 @@ vi.mock('@kit/supabase/server-admin-client', () => ({
         error: null,
       }),
     }),
+  }),
+}));
+vi.mock('@kit/supabase/server-admin-client', () => ({
+  getSupabaseServerAdminClient: () => ({
     from: (table: string) => {
       const list = { data: db.lists[table] ?? [], error: null };
       const reader = {

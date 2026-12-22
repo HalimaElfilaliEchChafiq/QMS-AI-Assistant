@@ -389,7 +389,7 @@ export interface InsightResult {
     finding: string;
     recommendation: string;
     linked: string[];
-    /** Label of each linked PFMEA record -> its report id. */
+    /** Label of each linked PFMEA record -> its report id (the first, if two reports share a label). */
     pfmeaIds: Record<string, string>;
   }[];
   dropped: number;
@@ -409,7 +409,9 @@ function withLabels(
       recommendation: d.recommendation,
       linked: cited.map((e) => e.label),
       pfmeaIds: Object.fromEntries(
-        cited.flatMap((e) => (e.pfmeaId ? [[e.label, e.pfmeaId]] : [])),
+        cited
+          .flatMap((e) => (e.pfmeaId ? [[e.label, e.pfmeaId] as const] : []))
+          .reverse(),
       ),
     };
   });

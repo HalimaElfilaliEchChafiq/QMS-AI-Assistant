@@ -148,8 +148,12 @@ ${checklistJson}
       .single();
 
     if (insertError) {
+      (await getLogger()).error(
+        { error: insertError },
+        'Saving an audit plan failed',
+      );
       return NextResponse.json(
-        { error: `Failed to save plan: ${insertError.message}` },
+        { error: 'The audit plan could not be saved. Try again.' },
         { status: 500 },
       );
     }

@@ -156,8 +156,12 @@ Please provide a complete, structured audit checklist.`;
       .single();
 
     if (insertError) {
+      (await getLogger()).error(
+        { error: insertError },
+        'Saving a checklist failed',
+      );
       return NextResponse.json(
-        { error: `Failed to save checklist: ${insertError.message}` },
+        { error: 'The checklist could not be saved. Try again.' },
         { status: 500 },
       );
     }

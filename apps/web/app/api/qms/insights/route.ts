@@ -18,6 +18,7 @@ import {
 } from '@kit/quality/insights';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
+import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import { recordAudit } from '~/lib/audit-trail';
 import { llmUnavailableResponse } from '~/lib/server/llm-errors';
@@ -48,8 +49,10 @@ export async function POST() {
         .select('reference, title, part, report')
         .order('received_on', { ascending: false })
         .limit(RECENT_8D),
-      // Ordered by due date; the AP comes from the cited PFMEA row.
-      db.rpc('open_quality_actions').limit(OPEN_ACTIONS),
+      // Ordered by due date; the AP comes from the cited PFMEA row. Called in
+      // the admin's own session: the function applies the caller's clearance,
+      // and the service role has none, so it would drop every 8D action.
+      getSupabaseServerClient().rpc('open_quality_actions').limit(OPEN_ACTIONS),
       db
         .from('pfmea_reports')
         .select('id, process, product, rows')
