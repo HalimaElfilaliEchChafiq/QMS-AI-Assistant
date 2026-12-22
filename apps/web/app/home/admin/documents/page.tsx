@@ -235,6 +235,14 @@ function UploadDialog({
   );
 }
 
+/** Document types that are records: kept as evidence, never revised on a review cycle. */
+const RECORD_TYPES = new Set([
+  'complaint',
+  'audit_report',
+  'management_review',
+  'agreement',
+]);
+
 function EditDialog({
   doc,
   onClose,
@@ -641,11 +649,11 @@ export default function AdminDocumentsPage() {
                       ? daysUntil(doc.review_due, today)
                       : null;
                     return (
-                      <Tr key={doc.id}>
+                      <Tr key={doc.id} className="group/row">
                         <Td>
                           <span className="flex min-w-0 items-baseline gap-2">
                             {code ? (
-                              <span className="text-muted-foreground w-24 shrink-0 font-mono text-xs">
+                              <span className="text-muted-foreground w-24 shrink-0 text-xs tabular-nums">
                                 {code}
                               </span>
                             ) : null}
@@ -660,7 +668,7 @@ export default function AdminDocumentsPage() {
                         </Td>
                         <Td
                           align="right"
-                          className="font-mono text-xs tabular-nums"
+                          className="text-muted-foreground tabular-nums"
                         >
                           {doc.version ?? ''}
                         </Td>
@@ -686,10 +694,18 @@ export default function AdminDocumentsPage() {
                                 {relativeDue(left)}
                               </span>
                             </span>
-                          ) : (
-                            <span className="text-muted-foreground">
-                              Not scheduled
+                          ) : RECORD_TYPES.has(doc.doc_type ?? '') ? (
+                            <span
+                              className="text-muted-foreground pl-1"
+                              title="Records are kept as evidence, not revised on a review cycle"
+                            >
+                              <span aria-hidden>{'\u2014'}</span>
+                              <span className="sr-only">
+                                Record, no review cycle
+                              </span>
                             </span>
+                          ) : (
+                            <span className="text-warning">Not scheduled</span>
                           )}
                         </Td>
                         <Td>
@@ -703,7 +719,7 @@ export default function AdminDocumentsPage() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="h-7"
+                            className="h-7 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
                             onClick={() => setEditing(doc)}
                             aria-label={`Edit ${doc.title}`}
                           >
