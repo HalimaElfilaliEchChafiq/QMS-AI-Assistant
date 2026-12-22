@@ -13,6 +13,9 @@ import {
   X,
 } from 'lucide-react';
 
+import { PageBody, PageHeader } from '@kit/ui/page';
+import { Skeleton } from '@kit/ui/skeleton';
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 type AppRole = 'admin' | 'user';
 type CriticalityLevel = 'low' | 'medium' | 'high';
@@ -28,16 +31,14 @@ interface UserAccount {
 
 // ─── Badge helpers ───────────────────────────────────────────────────────────
 const criticalityColors: Record<CriticalityLevel, string> = {
-  low: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30',
-  medium:
-    'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30',
-  high: 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30',
+  low: 'bg-success-subtle text-success  border-success/30',
+  medium: 'bg-warning-subtle text-warning  border-warning/30',
+  high: 'bg-danger-subtle text-danger  border-danger/30',
 };
 
 const roleColors: Record<AppRole, string> = {
-  admin:
-    'bg-violet-500/15 text-violet-700 dark:text-violet-400 border-violet-500/30',
-  user: 'bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/30',
+  admin: 'bg-primary/10 text-primary  border-primary/30',
+  user: 'bg-info-subtle text-info  border-info/30',
 };
 
 function Badge({
@@ -49,7 +50,7 @@ function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${className}`}
+      className={`inline-flex items-center rounded-sm px-1.5 py-0.5 text-xs font-medium capitalize ${className}`}
     >
       {children}
     </span>
@@ -106,32 +107,30 @@ function ChangeCriticalityDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-      <div className="mx-4 w-full max-w-md rounded-xl border border-border/60 bg-card p-6 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <div className="border-border/60 bg-card mx-4 w-full max-w-md rounded-md border p-6 shadow-2xl">
         <div className="mb-5 flex items-center justify-between">
-          <h3 className="text-lg font-semibold">Change Criticality Level</h3>
+          <h3 className="text-lg font-semibold">Change clearance</h3>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-lg p-1.5 transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="mb-4 rounded-lg bg-muted/40 p-3">
+        <div className="bg-muted/40 mb-4 rounded-lg p-3">
           <p className="text-sm">
             <span className="font-medium">{targetUser.name}</span>
             <br />
-            <span className="text-muted-foreground">
-              {targetUser.email}
-            </span>
+            <span className="text-muted-foreground">{targetUser.email}</span>
           </p>
         </div>
 
         {(isSelf || isChangingAdmin) && (
-          <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <p className="text-sm text-amber-700 dark:text-amber-300">
+          <div className="border-warning/30 bg-warning-subtle mb-4 flex items-start gap-2 rounded-lg border p-3">
+            <AlertTriangle className="text-warning mt-0.5 h-4 w-4 shrink-0" />
+            <p className="text-warning text-sm">
               {isSelf
                 ? 'Warning: You are modifying your own account.'
                 : 'Warning: You are modifying another admin account.'}
@@ -140,16 +139,16 @@ function ChangeCriticalityDialog({
         )}
 
         <div className="mb-5 space-y-2">
-          <label className="text-sm font-medium">New Criticality Level</label>
+          <label className="text-sm font-medium">New clearance</label>
           <div className="flex gap-3">
             {(['low', 'medium', 'high'] as const).map((level) => (
               <button
                 key={level}
                 type="button"
                 onClick={() => setNewLevel(level)}
-                className={`flex-1 rounded-lg border-2 px-4 py-2.5 text-sm font-semibold uppercase tracking-wider transition-all ${
+                className={`flex-1 rounded-lg border-2 px-4 py-2.5 text-sm font-medium capitalize transition-all ${
                   newLevel === level
-                    ? `${criticalityColors[level]} border-current shadow-sm`
+                    ? `${criticalityColors[level]} border-current`
                     : 'border-border/40 text-muted-foreground hover:border-border'
                 }`}
               >
@@ -165,14 +164,14 @@ function ChangeCriticalityDialog({
               type="checkbox"
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
-              className="rounded border-border"
+              className="border-border rounded"
             />
             I confirm I want to change my own permissions
           </label>
         )}
 
         {error && (
-          <p className="mb-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <p className="bg-destructive/10 text-destructive mb-4 rounded-lg px-3 py-2 text-sm">
             {error}
           </p>
         )}
@@ -180,14 +179,14 @@ function ChangeCriticalityDialog({
         <div className="flex justify-end gap-3">
           <button
             onClick={onClose}
-            className="rounded-lg border border-border/60 px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted"
+            className="border-border/60 text-muted-foreground hover:bg-muted rounded-lg border px-4 py-2 text-sm font-medium transition-colors"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
             disabled={isPending || newLevel === targetUser.criticality_level}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 disabled:opacity-50"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-5 py-2 text-sm font-semibold transition-all disabled:opacity-50"
           >
             {isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -241,173 +240,191 @@ export default function AdminUsersPage() {
   );
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">User Management</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Manage user roles and document criticality clearance levels.
-        </p>
-      </div>
-
-      {/* Stats */}
-      <div className="grid gap-4 sm:grid-cols-5">
-        {[
-          {
-            label: 'Total Users',
-            value: users.length,
-            icon: Users,
-            color: 'text-foreground',
-          },
-          {
-            label: 'Admins',
-            value: users.filter((u) => u.role === 'admin').length,
-            icon: Shield,
-            color: 'text-violet-600 dark:text-violet-400',
-          },
-          {
-            label: 'LOW',
-            value: users.filter((u) => u.criticality_level === 'low').length,
-            color: 'text-emerald-600 dark:text-emerald-400',
-          },
-          {
-            label: 'MEDIUM',
-            value: users.filter((u) => u.criticality_level === 'medium')
-              .length,
-            color: 'text-amber-600 dark:text-amber-400',
-          },
-          {
-            label: 'HIGH',
-            value: users.filter((u) => u.criticality_level === 'high').length,
-            color: 'text-rose-600 dark:text-rose-400',
-          },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            className="rounded-xl border border-border/40 bg-card/50 p-4 shadow-sm backdrop-blur-sm"
-          >
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              {stat.label}
-            </p>
-            <p className={`mt-1 text-2xl font-bold ${stat.color}`}>
-              {stat.value}
-            </p>
+    <>
+      <PageHeader
+        title="Users"
+        description="Roles and the document criticality each person is cleared to read."
+      ></PageHeader>
+      <PageBody>
+        <div className="mb-8 flex flex-col gap-4">
+          {/* Stats */}
+          <div className="grid gap-4 sm:grid-cols-5">
+            {[
+              {
+                label: 'Users',
+                value: users.length,
+                icon: Users,
+                color: 'text-foreground',
+              },
+              {
+                label: 'Admins',
+                value: users.filter((u) => u.role === 'admin').length,
+                icon: Shield,
+                color: 'text-primary ',
+              },
+              {
+                label: 'Low clearance',
+                value: users.filter((u) => u.criticality_level === 'low')
+                  .length,
+                color: 'text-success ',
+              },
+              {
+                label: 'Medium clearance',
+                value: users.filter((u) => u.criticality_level === 'medium')
+                  .length,
+                color: 'text-warning ',
+              },
+              {
+                label: 'High clearance',
+                value: users.filter((u) => u.criticality_level === 'high')
+                  .length,
+                color: 'text-danger ',
+              },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="border-border/40 bg-card/50 rounded-md border p-4"
+              >
+                <p className="text-muted-foreground text-xs font-medium">
+                  {stat.label}
+                </p>
+                <p className={`mt-1 text-2xl font-bold ${stat.color}`}>
+                  {stat.value}
+                </p>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <input
-          type="text"
-          placeholder="Search users by name or email…"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full rounded-lg border border-border/60 bg-background py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary/30"
-        />
-      </div>
+          {/* Search */}
+          <div className="relative">
+            <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search users by name or email…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="border-border/60 bg-background focus:border-primary focus:ring-primary/30 w-full rounded-lg border py-2.5 pr-4 pl-10 text-sm transition-colors outline-none focus:ring-1"
+            />
+          </div>
 
-      {/* Users table */}
-      <div className="overflow-hidden rounded-xl border border-border/40 bg-card shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border/40 bg-muted/30">
-                <th className="px-4 py-3 text-left font-semibold">Name</th>
-                <th className="px-4 py-3 text-left font-semibold">Email</th>
-                <th className="px-4 py-3 text-left font-semibold">Role</th>
-                <th className="px-4 py-3 text-left font-semibold">
-                  Criticality Level
-                </th>
-                <th className="hidden px-4 py-3 text-left font-semibold md:table-cell">
-                  Created
-                </th>
-                <th className="px-4 py-3 text-right font-semibold">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-12 text-center text-muted-foreground"
-                  >
-                    <Loader2 className="mx-auto h-6 w-6 animate-spin" />
-                    <p className="mt-2">Loading users…</p>
-                  </td>
-                </tr>
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-12 text-center text-muted-foreground"
-                  >
-                    <Users className="mx-auto h-8 w-8 opacity-40" />
-                    <p className="mt-2 font-medium">No users found</p>
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((user) => (
-                  <tr
-                    key={user.id}
-                    className="border-b border-border/20 transition-colors hover:bg-muted/20"
-                  >
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        {user.role === 'admin' && (
-                          <Shield className="h-4 w-4 text-violet-500" />
-                        )}
-                        <span className="font-medium">{user.name}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {user.email || '—'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge className={roleColors[user.role]}>
-                        {user.role}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge className={criticalityColors[user.criticality_level]}>
-                        {user.criticality_level}
-                      </Badge>
-                    </td>
-                    <td className="hidden px-4 py-3 text-xs text-muted-foreground md:table-cell">
-                      {user.created_at
-                        ? new Date(user.created_at).toLocaleDateString()
-                        : '—'}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => setEditingUser(user)}
-                        className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                      >
-                        <ChevronDown className="h-3.5 w-3.5" />
-                        Change Level
-                      </button>
-                    </td>
+          {/* Users table */}
+          <div className="border-border/40 bg-card overflow-hidden rounded-md border">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-border/40 bg-muted/30 border-b">
+                    <th className="px-4 py-3 text-left font-semibold">Name</th>
+                    <th className="px-4 py-3 text-left font-semibold">Email</th>
+                    <th className="px-4 py-3 text-left font-semibold">Role</th>
+                    <th className="px-4 py-3 text-left font-semibold">
+                      Clearance
+                    </th>
+                    <th className="hidden px-4 py-3 text-left font-semibold md:table-cell">
+                      Created
+                    </th>
+                    <th className="px-4 py-3 text-right font-semibold">
+                      Actions
+                    </th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                </thead>
+                <tbody>
+                  {loading ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-4">
+                        <div
+                          className="flex flex-col gap-2"
+                          aria-label="Loading"
+                        >
+                          <Skeleton className="h-6 w-full" />
+                          <Skeleton className="h-6 w-full" />
+                          <Skeleton className="h-6 w-4/5" />
+                        </div>
+                      </td>
+                    </tr>
+                  ) : filtered.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="text-muted-foreground px-4 py-12 text-center"
+                      >
+                        <Users className="mx-auto h-8 w-8 opacity-40" />
+                        <p className="mt-2 font-medium">No users found</p>
+                      </td>
+                    </tr>
+                  ) : (
+                    filtered.map((user) => (
+                      <tr
+                        key={user.id}
+                        className="border-border/20 hover:bg-muted/20 border-b transition-colors"
+                      >
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            {user.role === 'admin' && (
+                              <Shield className="text-primary h-4 w-4" />
+                            )}
+                            <span className="font-medium">{user.name}</span>
+                          </div>
+                        </td>
+                        <td className="text-muted-foreground px-4 py-3">
+                          {user.email || '—'}
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge className={roleColors[user.role]}>
+                            {user.role}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge
+                            className={
+                              criticalityColors[user.criticality_level]
+                            }
+                          >
+                            {user.criticality_level}
+                          </Badge>
+                        </td>
+                        <td className="text-muted-foreground hidden px-4 py-3 text-xs md:table-cell">
+                          {user.created_at
+                            ? new Date(user.created_at).toLocaleDateString(
+                                'en-GB',
+                                {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                },
+                              )
+                            : '—'}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            onClick={() => setEditingUser(user)}
+                            className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
+                          >
+                            <ChevronDown className="h-3.5 w-3.5" />
+                            Change clearance
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
 
-      {/* Change dialog */}
-      {editingUser && (
-        <ChangeCriticalityDialog
-          targetUser={editingUser}
-          currentAdminId={currentAdminId}
-          onClose={() => setEditingUser(null)}
-          onSaved={() => {
-            setEditingUser(null);
-            fetchUsers();
-          }}
-        />
-      )}
-    </div>
+          {/* Change dialog */}
+          {editingUser && (
+            <ChangeCriticalityDialog
+              targetUser={editingUser}
+              currentAdminId={currentAdminId}
+              onClose={() => setEditingUser(null)}
+              onSaved={() => {
+                setEditingUser(null);
+                fetchUsers();
+              }}
+            />
+          )}
+        </div>
+      </PageBody>
+    </>
   );
 }

@@ -11,10 +11,12 @@ import {
   Lightbulb,
   Loader2,
   RefreshCw,
-  Sparkles,
   Trash2,
   TrendingUp,
 } from 'lucide-react';
+
+import { PageBody, PageHeader } from '@kit/ui/page';
+import { Skeleton } from '@kit/ui/skeleton';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface Insight {
@@ -61,18 +63,18 @@ function InsightCard({
 
   const severityColor =
     index < 2
-      ? 'from-rose-500/20 to-rose-500/5 border-rose-500/30'
+      ? '  border-danger/30'
       : index < 5
-        ? 'from-amber-500/20 to-amber-500/5 border-amber-500/30'
-        : 'from-emerald-500/20 to-emerald-500/5 border-emerald-500/30';
+        ? '  border-warning/30'
+        : '  border-success/30';
 
   const severityIcon =
     index < 2 ? (
-      <AlertTriangle className="h-4 w-4 text-rose-500" />
+      <AlertTriangle className="text-danger h-4 w-4" />
     ) : index < 5 ? (
-      <TrendingUp className="h-4 w-4 text-amber-500" />
+      <TrendingUp className="text-warning h-4 w-4" />
     ) : (
-      <Lightbulb className="h-4 w-4 text-emerald-500" />
+      <Lightbulb className="text-success h-4 w-4" />
     );
 
   const handleDelete = async () => {
@@ -93,20 +95,24 @@ function InsightCard({
   };
 
   return (
-    <div
-      className={`rounded-xl border bg-gradient-to-br shadow-sm transition-all hover:shadow-md ${severityColor}`}
-    >
+    <div className={`bg-surface rounded-md border ${severityColor}`}>
       <div className="flex items-start justify-between gap-3 px-5 py-4">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-card/80 shadow-sm">
+          <div className="bg-card/80 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
             {severityIcon}
           </div>
           <div className="min-w-0 flex-1">
-            <h4 className="font-semibold leading-snug">
+            <h4 className="leading-snug font-semibold">
               {insight.recurring_finding}
             </h4>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {new Date(insight.created_at).toLocaleString()}
+            <p className="text-muted-foreground mt-0.5 text-xs">
+              {new Date(insight.created_at).toLocaleString('en-GB', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
               {linkedDocs.length > 0 && (
                 <span> · {linkedDocs.length} linked document(s)</span>
               )}
@@ -119,7 +125,7 @@ function InsightCard({
             onClick={handleDelete}
             disabled={deleting}
             title="Delete insight"
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive rounded-lg p-1.5 transition-colors"
           >
             {deleting ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -129,7 +135,7 @@ function InsightCard({
           </button>
           <button
             onClick={() => setExpanded(!expanded)}
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-lg p-1.5 transition-colors"
           >
             {expanded ? (
               <ChevronUp className="h-4 w-4" />
@@ -141,18 +147,18 @@ function InsightCard({
       </div>
 
       {expanded && (
-        <div className="border-t border-border/20 px-5 py-4 space-y-4">
+        <div className="border-border/20 space-y-4 border-t px-5 py-4">
           {/* Linked Documents */}
           {linkedDocs.length > 0 && (
             <div>
-              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-muted-foreground mb-1.5 text-xs font-semibold">
                 Linked Documents / Areas
               </p>
               <div className="flex flex-wrap gap-2">
                 {linkedDocs.map((doc, i) => (
                   <span
                     key={i}
-                    className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/5 px-2.5 py-0.5 text-xs font-medium text-primary"
+                    className="border-primary/20 bg-primary/5 text-primary inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium"
                   >
                     <FileText className="h-3 w-3" />
                     {doc}
@@ -164,10 +170,10 @@ function InsightCard({
 
           {/* Recommendation */}
           <div>
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-muted-foreground mb-1.5 text-xs font-semibold">
               Recommendation
             </p>
-            <div className="rounded-lg border border-border/30 bg-card/60 px-4 py-3">
+            <div className="border-border/30 bg-card/60 rounded-lg border px-4 py-3">
               <p className="text-sm leading-relaxed whitespace-pre-wrap">
                 {insight.recommendation}
               </p>
@@ -192,14 +198,14 @@ function ScopeCard({
   color: string;
 }) {
   return (
-    <div className={`rounded-xl border ${color} bg-gradient-to-br p-4`}>
+    <div className={`bg-surface rounded-md border p-4 ${color}`}>
       <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-card/80 shadow-sm">
+        <div className="bg-card/80 flex h-10 w-10 items-center justify-center rounded-lg">
           {icon}
         </div>
         <div>
           <p className="text-2xl font-bold">{count}</p>
-          <p className="text-xs text-muted-foreground">{label}</p>
+          <p className="text-muted-foreground text-xs">{label}</p>
         </div>
       </div>
     </div>
@@ -269,121 +275,110 @@ export default function InsightsPage() {
   };
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-600 shadow-md">
-              <BarChart3 className="h-5 w-5 text-white" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">
-                AI Insights — Continuous Improvement
-              </h1>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                AI-powered analysis of audit data to identify recurring
-                findings and improvement opportunities.
-              </p>
-            </div>
-          </div>
-        </div>
+    <>
+      <PageHeader
+        title="Insights"
+        description="Recurring themes in audit findings and questions, drafted by the local model for review."
+      >
         <button
           onClick={handleGenerate}
           disabled={generating}
-          className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:from-violet-700 hover:to-fuchsia-700 disabled:opacity-50"
+          className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-50"
         >
-          {generating ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Sparkles className="h-4 w-4" />
-          )}
-          {generating ? 'Analyzing…' : 'Generate New Insights'}
+          {generating ? 'Drafting insights...' : 'Draft insights'}
         </button>
-      </div>
-
-      {/* Error message */}
-      {genError && (
-        <div className="flex items-start gap-2 rounded-xl bg-destructive/10 px-5 py-4 text-sm text-destructive">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{genError}</span>
-        </div>
-      )}
-
-      {/* Last analysis scope */}
-      {lastScope && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          <ScopeCard
-            label="Checklists Analyzed"
-            count={lastScope.checklists}
-            icon={<BarChart3 className="h-5 w-5 text-sky-500" />}
-            color="from-sky-500/10 to-sky-500/5 border-sky-500/20"
-          />
-          <ScopeCard
-            label="Audit Plans Analyzed"
-            count={lastScope.plans}
-            icon={<FileText className="h-5 w-5 text-teal-500" />}
-            color="from-teal-500/10 to-teal-500/5 border-teal-500/20"
-          />
-          <ScopeCard
-            label="PFMEA Reports Analyzed"
-            count={lastScope.pfmeaReports}
-            icon={<TrendingUp className="h-5 w-5 text-violet-500" />}
-            color="from-violet-500/10 to-violet-500/5 border-violet-500/20"
-          />
-        </div>
-      )}
-
-      {/* Insights list */}
-      <div>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">
-            Improvement Insights
-            {!loading && (
-              <span className="ml-2 text-sm font-normal text-muted-foreground">
-                ({insights.length})
-              </span>
-            )}
-          </h2>
-          {!loading && insights.length > 0 && (
-            <button
-              onClick={fetchInsights}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Refresh
-            </button>
+      </PageHeader>
+      <PageBody>
+        <div className="mb-8 flex flex-col gap-4">
+          {/* Error message */}
+          {genError && (
+            <div className="bg-destructive/10 text-destructive flex items-start gap-2 rounded-md px-5 py-4 text-sm">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{genError}</span>
+            </div>
           )}
-        </div>
 
-        {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
-        ) : insights.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border/60 bg-muted/20 py-16 text-center">
-            <Sparkles className="mx-auto h-12 w-12 text-muted-foreground/30" />
-            <p className="mt-4 text-lg font-medium text-muted-foreground">
-              No insights generated yet
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground/70">
-              Click &quot;Generate New Insights&quot; to analyze your audit data
-              and identify improvement opportunities.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {insights.map((insight, i) => (
-              <InsightCard
-                key={insight.id}
-                insight={insight}
-                index={i}
-                onDelete={handleDelete}
+          {/* Last analysis scope */}
+          {lastScope && (
+            <div className="grid gap-3 sm:grid-cols-3">
+              <ScopeCard
+                label="Checklists Analyzed"
+                count={lastScope.checklists}
+                icon={<BarChart3 className="text-info h-5 w-5" />}
+                color="  border-info/30"
               />
-            ))}
+              <ScopeCard
+                label="Audit Plans Analyzed"
+                count={lastScope.plans}
+                icon={<FileText className="text-info h-5 w-5" />}
+                color="  border-info/30"
+              />
+              <ScopeCard
+                label="PFMEA Reports Analyzed"
+                count={lastScope.pfmeaReports}
+                icon={<TrendingUp className="text-primary h-5 w-5" />}
+                color="  border-primary/30"
+              />
+            </div>
+          )}
+
+          {/* Insights list */}
+          <div>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-lg font-semibold">
+                Improvement insights
+                {!loading && (
+                  <span className="text-muted-foreground ml-2 text-sm font-normal">
+                    ({insights.length})
+                  </span>
+                )}
+              </h2>
+              {!loading && insights.length > 0 && (
+                <button
+                  onClick={fetchInsights}
+                  className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Refresh
+                </button>
+              )}
+            </div>
+
+            {loading ? (
+              <div
+                className="flex flex-col gap-3"
+                aria-label="Loading insights"
+              >
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-24 w-full" />
+              </div>
+            ) : insights.length === 0 ? (
+              <div className="border-border/60 bg-muted/20 rounded-md border border-dashed py-16 text-center">
+                <Lightbulb
+                  className="text-muted-foreground mx-auto h-8 w-8"
+                  aria-hidden
+                />
+                <p className="mt-3 text-sm font-medium">No insights yet</p>
+                <p className="text-muted-foreground mt-1 text-sm">
+                  Select &quot;Draft insights&quot; to have the local model
+                  summarise recurring themes for your review.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {insights.map((insight, i) => (
+                  <InsightCard
+                    key={insight.id}
+                    insight={insight}
+                    index={i}
+                    onDelete={handleDelete}
+                  />
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </div>
-    </div>
+        </div>
+      </PageBody>
+    </>
   );
 }
