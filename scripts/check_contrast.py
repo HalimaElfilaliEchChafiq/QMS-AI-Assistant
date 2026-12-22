@@ -63,7 +63,9 @@ NON_TEXT_PAIRS = [
     ("viz-4", "surface"),
     ("viz-5", "surface"),
     ("viz-6", "surface"),
-    # Heat-map: the darkest step against the empty cell; cells also carry their value as text.
+    # Heat-map: the darkest step in use (seq-3, cockpit-sections.tsx) and the
+    # darkest token against the empty cell; cells also carry their value as text.
+    ("seq-3", "seq-0"),
     ("seq-4", "seq-0"),
 ]
 

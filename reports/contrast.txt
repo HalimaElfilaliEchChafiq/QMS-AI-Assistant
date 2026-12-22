@@ -37,6 +37,7 @@ light          viz-3 on surface          3.42:1  ok
 light          viz-4 on surface          3.06:1  ok
 light          viz-5 on surface          3.80:1  ok
 light          viz-6 on surface          3.87:1  ok
+light          seq-3 on seq-0            4.77:1  ok
 light          seq-4 on seq-0           11.80:1  ok
 dark            text on bg              15.99:1  ok
 dark            text on surface         14.87:1  ok
@@ -77,5 +78,6 @@ dark           viz-3 on surface          5.10:1  ok
 dark           viz-4 on surface          5.70:1  ok
 dark           viz-5 on surface          4.59:1  ok
 dark           viz-6 on surface          4.51:1  ok
+dark           seq-3 on seq-0            5.67:1  ok
 dark           seq-4 on seq-0           11.71:1  ok
 0 failing pair(s)

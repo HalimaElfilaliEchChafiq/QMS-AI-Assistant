@@ -46,7 +46,7 @@ All raw colours live in `apps/web/styles/tokens.css`. The shadcn variables are a
 - Action Priority: high, medium, low text and background pairs. AP is always shown as the letter H, M or L in a pill, so colour is never the only signal.
 - Data visualisation: Okabe-Ito categorical hues (`--qp-viz-1..6`), with orange and sky blue darkened (#B07800, #3189C6) so every mark reaches 3:1 on a surface, and a neutral warm-grey sequential ramp (`--qp-seq-0..4`) for the coverage heat-map, kept apart from the accent and status hues. Heat-map cells also show their value as text, so the ramp is never the only signal.
 
-Contrast is verified by `python scripts/check_contrast.py` (output saved in `reports/contrast.txt`): 80 of 80 pairs pass across the light and dark themes. The 60 text pairs need 4.5:1; the lowest is warning on its subtle background, 5.23:1. The 20 non-text pairs (input borders, focus rings, chart marks, the darkest heat-map step against an empty cell) need 3:1; the lowest is `--qp-viz-4` on a light surface, 3.06:1.
+Contrast is verified by `python scripts/check_contrast.py` (output saved in `reports/contrast.txt`): 82 of 82 pairs pass across the light and dark themes. The 60 text pairs need 4.5:1; the lowest is warning on its subtle background, 5.23:1. The 22 non-text pairs (input borders, focus rings, chart marks, the darkest heat-map step against an empty cell) need 3:1; the lowest is `--qp-viz-4` on a light surface, 3.06:1.
 
 ## Spacing, radius, elevation, motion
 - Spacing: 4 px base (`--qp-space-1` = 4 px up to `--qp-space-12` = 48 px).

@@ -259,7 +259,8 @@ export function OpenActionsTable({
 
 /* --------------------------------------------------- audit coverage map */
 
-const SEQ = ['bg-seq-1', 'bg-seq-2', 'bg-seq-3', 'bg-seq-4'] as const;
+// Capped at the mid-dark step: the heat-map must not outweigh the AP High actions above it.
+const SEQ = ['bg-seq-1', 'bg-seq-2', 'bg-seq-3'] as const;
 
 function cellClass(audits: number, max: number): string {
   const step = Math.min(
@@ -268,7 +269,7 @@ function cellClass(audits: number, max: number): string {
   );
   return cn(
     SEQ[step],
-    step >= 2 ? 'text-primary-foreground' : 'text-foreground',
+    step === SEQ.length - 1 ? 'text-primary-foreground' : 'text-foreground',
   );
 }
 
@@ -373,7 +374,8 @@ export function CoverageHeatmapView({
                         </span>
                       </span>
                     ) : (
-                      <span className="bg-surface-sunken block h-6 rounded-sm">
+                      <span className="bg-surface-sunken text-muted-foreground flex h-6 items-center justify-center rounded-sm">
+                        <span aria-hidden>–</span>
                         <span className="sr-only">Not in scope</span>
                       </span>
                     )}
@@ -400,9 +402,11 @@ export function CoverageHeatmapView({
         ))}
         <span className="flex items-center gap-1.5">
           <span
-            className="bg-surface-sunken inline-block h-2.5 w-4 rounded-sm border"
+            className="bg-surface-sunken text-muted-foreground inline-flex h-2.5 w-4 items-center justify-center rounded-sm border text-[10px] leading-none"
             aria-hidden
-          />{' '}
+          >
+            –
+          </span>{' '}
           {rows.header.toLowerCase()} not in the process scope
         </span>
       </p>
