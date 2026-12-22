@@ -13,11 +13,11 @@ export interface EvalGate {
 }
 
 /**
- * Measured on the CI subset (run `ci-subset` in reports/eval.md, 21 scored questions, 2026-12-22):
- * hybrid recall@5 1.000, MRR@10 0.940. One question falling out of the top 5 gives 0.952, so the
- * floors allow one such miss or a few one-rank slips, but not a broad regression.
+ * Measured on the CI subset of gold set v2 (run `ci-subset`, 38 scored questions, commit f4f0fe4,
+ * 2026-12-22): hybrid recall@5 0.947, MRR@10 0.838. One more question falling out of the top 5
+ * costs 0.026, so the floors allow one such miss or a few one-rank slips, but not a broad regression.
  */
-export const CI_GATE: EvalGate = { mode: 'hybrid', minRecallAt5: 0.95, minMrrAt10: 0.9 };
+export const CI_GATE: EvalGate = { mode: 'hybrid', minRecallAt5: 0.92, minMrrAt10: 0.8 };
 
 /** Returns one message per violated rule; an empty list means the gate passes. */
 export function gateFailures(run: RetrievalRun, gate: EvalGate): string[] {

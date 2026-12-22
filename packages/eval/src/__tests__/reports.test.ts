@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { loadAnswerRuns, renderAnswerMarkdown } from '../answer-report';
 import { loadGoldSet } from '../gold';
 import { loadSavedRuns, renderMarkdown } from '../report';
+import { MODES } from '../retrieval';
 import { runContext } from '../run-context';
 import { CI_SUBSET_STRIDE, subsetIds } from '../subset';
 
@@ -24,7 +25,8 @@ describe('retrieval report', () => {
     const md = renderMarkdown(saved);
     const rows = saved.reduce((n, r) => n + Object.keys(r.run.modes).length, 0);
     const summary = md.split('## Runs')[0]!;
-    expect(summary.split('\n').filter((l) => /^\| \S.* \| (rerank|hybrid|dense|bm25|tsrank) \|/.test(l))).toHaveLength(rows);
+    const modeRow = new RegExp(`^\\| \\S.* \\| (${MODES.join('|')}) \\|`);
+    expect(summary.split('\n').filter((l) => modeRow.test(l))).toHaveLength(rows);
     for (const { run } of saved) expect(md).toContain(`### ${run.label}`);
     expect(md).not.toMatch(/NaN|undefined/);
   });
