@@ -1,10 +1,18 @@
 'use client';
 
-import { useEffect, useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { FileSearch, FileText, Loader2, Upload, XCircle } from 'lucide-react';
+import { FileText, Upload, X } from 'lucide-react';
 
+import { Button } from '@kit/ui/button';
+import { Checkbox } from '@kit/ui/checkbox';
+import { Input } from '@kit/ui/input';
 import { PageBody, PageHeader } from '@kit/ui/page';
+import { Skeleton } from '@kit/ui/skeleton';
+import { cn } from '@kit/ui/utils';
+
+import { type StatusTone, StatusPill } from '~/components/quality/pills';
+import { DataTable, HeadRow, Td, Th, Tr } from '~/components/quality/table';
 
 interface CatalogueEntry {
   standard: 'ISO9001' | 'IATF16949';
@@ -13,6 +21,7 @@ interface CatalogueEntry {
   summary: string;
 }
 
+type Standard = CatalogueEntry['standard'];
 type FindingStatus = 'met' | 'partial' | 'missing' | 'needs-review';
 
 interface Finding {
@@ -35,308 +44,388 @@ interface VerifyResult {
   summary: Record<FindingStatus, number>;
 }
 
-const STATUS_LABEL: Record<FindingStatus, string> = {
-  met: 'Met',
-  partial: 'Partial',
-  missing: 'Missing',
-  'needs-review': 'Needs review',
+const STATUS: Record<FindingStatus, { label: string; tone: StatusTone }> = {
+  missing: { label: 'Missing', tone: 'danger' },
+  'needs-review': { label: 'Needs review', tone: 'info' },
+  partial: { label: 'Partial', tone: 'warning' },
+  met: { label: 'Met', tone: 'success' },
 };
-const STATUS_CLASS: Record<FindingStatus, string> = {
-  met: 'border-success/30 bg-success-subtle text-success ',
-  partial: 'border-warning/30 bg-warning-subtle text-warning ',
-  missing: 'border-destructive/30 bg-destructive/10 text-destructive',
-  'needs-review': 'border-border bg-muted text-foreground',
-};
-const STATUS_ORDER: FindingStatus[] = [
-  'missing',
-  'needs-review',
-  'partial',
-  'met',
+const STATUS_ORDER = Object.keys(STATUS) as FindingStatus[];
+
+const STANDARDS: { value: Standard; label: string; hint: string }[] = [
+  { value: 'IATF16949', label: 'IATF 16949', hint: 'Includes ISO 9001' },
+  { value: 'ISO9001', label: 'ISO 9001', hint: 'Base requirements only' },
 ];
 
-export default function VerifyPage() {
-  const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [standard, setStandard] = useState<'ISO9001' | 'IATF16949'>(
-    'IATF16949',
+/** Top-level clause headings shared by ISO 9001 and IATF 16949. */
+const CHAPTERS: Record<string, string> = {
+  '4': 'Context of the organization',
+  '5': 'Leadership',
+  '6': 'Planning',
+  '7': 'Support',
+  '8': 'Operation',
+  '9': 'Performance evaluation',
+  '10': 'Improvement',
+};
+
+const ACCEPTED = ['.pdf', '.docx', '.txt', '.md'];
+
+function chapterOf(clause: string) {
+  return clause.split('.')[0] ?? clause;
+}
+
+function useElapsedSeconds(running: boolean) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    setSeconds(0);
+    const started = Date.now();
+    const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, [running]);
+  return seconds;
+}
+
+function Dropzone({ file, onFile }: { file: File | null; onFile: (file: File | null, error?: string) => void }) {
+  const [dragging, setDragging] = useState(false);
+
+  function accept(candidate: File | undefined) {
+    if (!candidate) return;
+    const ok = ACCEPTED.some((ext) => candidate.name.toLowerCase().endsWith(ext));
+    onFile(ok ? candidate : null, ok ? undefined : `${candidate.name} is not a PDF, DOCX, TXT or MD file.`);
+  }
+
+  return (
+    <label
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        accept(e.dataTransfer.files[0]);
+      }}
+      className={cn(
+        'focus-within:ring-ring bg-background flex cursor-pointer items-center gap-3 rounded-md border-2 border-dashed px-4 py-4 transition-colors focus-within:ring-2',
+        dragging ? 'border-primary bg-muted/60' : file ? 'border-border border-solid' : 'border-border hover:border-muted-foreground/60',
+      )}
+    >
+      <span className="bg-muted flex h-9 w-9 shrink-0 items-center justify-center rounded-md" aria-hidden>
+        {file ? <FileText className="h-4 w-4" /> : <Upload className="text-muted-foreground h-4 w-4" />}
+      </span>
+      <span className="grid min-w-0 gap-0.5 text-sm">
+        <span className="truncate font-medium">{file ? file.name : 'Drop a procedure here, or browse'}</span>
+        <span className="text-muted-foreground text-xs tabular-nums">
+          {file ? `${(file.size / 1024).toFixed(1)} KB. Select to replace.` : 'PDF, DOCX, TXT or MD. Read in memory, not stored.'}
+        </span>
+      </span>
+      <input type="file" accept={ACCEPTED.join(',')} className="sr-only" onChange={(e) => accept(e.target.files?.[0])} />
+    </label>
   );
-  const [catalogue, setCatalogue] = useState<CatalogueEntry[]>([]);
+}
+
+function ResultsSkeleton({ count }: { count: number }) {
+  return (
+    <div className="bg-surface grid gap-3 rounded-md border p-4" aria-hidden>
+      <Skeleton className="h-5 w-72" />
+      {Array.from({ length: Math.min(count, 4) }, (_, i) => (
+        <Skeleton key={i} className="h-12 w-full" />
+      ))}
+    </div>
+  );
+}
+
+function Results({ result }: { result: VerifyResult }) {
+  const findings = [...result.findings].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
+  return (
+    <section aria-labelledby="results-title" className="bg-surface rounded-md border">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+        <div className="min-w-0">
+          <h2 id="results-title" className="truncate text-sm font-semibold">
+            {result.fileName}
+          </h2>
+          <p className="text-muted-foreground text-xs">
+            {result.findings.length} requirements against {result.passages} passages, checked by <span className="font-mono">{result.model}</span>
+          </p>
+        </div>
+        <ul className="flex flex-wrap gap-1.5" aria-label="Summary">
+          {STATUS_ORDER.map((s) => (
+            <li key={s}>
+              <StatusPill tone={result.summary[s] > 0 ? STATUS[s].tone : 'neutral'}>
+                <span className="tabular-nums">{result.summary[s]}</span>&nbsp;{STATUS[s].label.toLowerCase()}
+              </StatusPill>
+            </li>
+          ))}
+        </ul>
+      </header>
+      <DataTable>
+        <HeadRow>
+          <Th className="w-56">Requirement</Th>
+          <Th className="w-28">Status</Th>
+          <Th className="w-[40%]">Evidence in the procedure</Th>
+          <Th>Assessment</Th>
+        </HeadRow>
+        <tbody>
+          {findings.map((f) => (
+            <Tr key={f.clause} className="align-top">
+              <Td>
+                <span className="font-mono text-xs tabular-nums">{f.clause}</span>
+                <span className="block font-medium">{f.title}</span>
+              </Td>
+              <Td>
+                <StatusPill tone={STATUS[f.status].tone}>{STATUS[f.status].label}</StatusPill>
+              </Td>
+              <Td>
+                {f.quote ? (
+                  <blockquote className="border-l-2 pl-3">
+                    <p>&ldquo;{f.quote}&rdquo;</p>
+                    <footer className="text-muted-foreground mt-1 font-mono text-xs">
+                      {f.passageId}
+                      {f.heading ? `, ${f.heading}` : ''}
+                    </footer>
+                  </blockquote>
+                ) : (
+                  <span className="text-muted-foreground">No passage quoted</span>
+                )}
+              </Td>
+              <Td className="text-muted-foreground">{f.explanation}</Td>
+            </Tr>
+          ))}
+        </tbody>
+      </DataTable>
+    </section>
+  );
+}
+
+export default function VerifyPage() {
+  const [catalogue, setCatalogue] = useState<CatalogueEntry[] | null>(null);
+  const [catalogueError, setCatalogueError] = useState<string | null>(null);
   const [maxClauses, setMaxClauses] = useState(12);
+  const [file, setFile] = useState<File | null>(null);
+  const [standard, setStandard] = useState<Standard>('IATF16949');
   const [selected, setSelected] = useState<string[]>([]);
+  const [filter, setFilter] = useState('');
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<VerifyResult | null>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const elapsed = useElapsedSeconds(running);
 
   useEffect(() => {
+    let cancelled = false;
     fetch('/api/qms/verify')
-      .then((res) =>
-        res.ok ? res.json() : Promise.reject(new Error(String(res.status))),
-      )
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
       .then((data: { requirements: CatalogueEntry[]; maxClauses: number }) => {
+        if (cancelled) return;
         setCatalogue(data.requirements);
         setMaxClauses(data.maxClauses);
       })
-      .catch(() =>
-        setError('The requirement list could not be loaded. Reload the page.'),
-      );
+      .catch(() => !cancelled && setCatalogueError('The requirement list could not be loaded.'));
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const available = useMemo(
-    () =>
-      catalogue.filter(
-        (c) => standard === 'IATF16949' || c.standard === 'ISO9001',
-      ),
-    [catalogue, standard],
-  );
+  const available = useMemo(() => (catalogue ?? []).filter((c) => standard === 'IATF16949' || c.standard === 'ISO9001'), [catalogue, standard]);
+  const chosen = useMemo(() => available.filter((c) => selected.includes(c.clause)), [available, selected]);
 
-  const toggle = (clause: string) =>
-    setSelected((current) =>
-      current.includes(clause)
-        ? current.filter((c) => c !== clause)
-        : current.length >= maxClauses
-          ? current
-          : [...current, clause],
-    );
+  const groups = useMemo(() => {
+    const needle = filter.trim().toLowerCase();
+    const visible = needle ? available.filter((c) => `${c.clause} ${c.title} ${c.summary}`.toLowerCase().includes(needle)) : available;
+    const byChapter = new Map<string, CatalogueEntry[]>();
+    for (const entry of visible) byChapter.set(chapterOf(entry.clause), [...(byChapter.get(chapterOf(entry.clause)) ?? []), entry]);
+    return [...byChapter.entries()];
+  }, [available, filter]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const full = chosen.length >= maxClauses;
+
+  function toggle(clause: string) {
+    setSelected((current) => (current.includes(clause) ? current.filter((c) => c !== clause) : current.length >= maxClauses ? current : [...current, clause]));
+  }
+
+  async function check() {
     setError(null);
     setResult(null);
-    if (!file) return setError('Select the procedure to verify.');
-    const clauses = selected.filter((c) =>
-      available.some((a) => a.clause === c),
-    );
-    if (clauses.length === 0) return setError('Select at least one clause.');
-
-    startTransition(async () => {
-      try {
-        const formData = new FormData();
-        formData.set('file', file);
-        formData.set('standard', standard);
-        formData.set('clauses', clauses.join(','));
-        const res = await fetch('/api/qms/verify', {
-          method: 'POST',
-          body: formData,
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          setError(data.error || 'Verification failed.');
-          return;
-        }
-        setResult(data);
-      } catch {
-        setError(
-          'The server could not be reached. Check your connection and try again.',
-        );
-      }
-    });
-  };
-
-  const findings = result
-    ? [...result.findings].sort(
-        (a, b) =>
-          STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status),
-      )
-    : [];
+    if (!file) return setError('Add the procedure to check.');
+    if (chosen.length === 0) return setError('Select at least one requirement.');
+    setRunning(true);
+    requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    try {
+      const form = new FormData();
+      form.set('file', file);
+      form.set('standard', standard);
+      form.set('clauses', chosen.map((c) => c.clause).join(','));
+      const res = await fetch('/api/qms/verify', { method: 'POST', body: form });
+      const data = (await res.json().catch(() => ({}))) as VerifyResult & { error?: string };
+      if (!res.ok) return setError(data.error ?? 'The check failed. Try again.');
+      setResult(data);
+    } catch {
+      setError('The server could not be reached. Check your connection and try again.');
+    } finally {
+      setRunning(false);
+    }
+  }
 
   return (
     <>
       <PageHeader
         title="Document check"
-        description="Check a procedure against selected requirements. Each finding quotes the passage it relies on; the file is read in memory and not stored."
-      ></PageHeader>
+        description="Check a procedure against selected requirements. Every finding quotes the passage it relies on, or says that none was found."
+      />
       <PageBody>
-        <div className="mb-8 flex flex-col gap-4">
-          <p className="text-muted-foreground text-xs">
-            Requirements are short summaries for planning, identified by clause
-            number. Refer to the standards themselves for the normative text.
-          </p>
-
-          <form
-            onSubmit={handleSubmit}
-            className="bg-card grid gap-6 rounded-lg border p-6 lg:grid-cols-[1fr_1.4fr]"
-          >
-            <div className="space-y-4">
-              <label className="hover:bg-muted/40 focus-within:ring-ring flex cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed px-6 py-8 text-center focus-within:ring-2">
-                {file ? (
-                  <FileText className="text-foreground h-8 w-8" aria-hidden />
-                ) : (
-                  <Upload
-                    className="text-muted-foreground h-8 w-8"
-                    aria-hidden
-                  />
-                )}
-                <span className="text-sm font-medium">
-                  {file ? file.name : 'Select a PDF, DOCX, TXT or MD file'}
-                </span>
-                {file && (
-                  <span className="text-muted-foreground text-xs tabular-nums">
-                    {(file.size / 1024).toFixed(1)} KB, click to change
-                  </span>
-                )}
-                <input
-                  type="file"
-                  accept=".pdf,.docx,.txt,.md"
-                  className="sr-only"
-                  onChange={(e) => {
-                    setFile(e.target.files?.[0] ?? null);
-                    setResult(null);
-                  }}
-                />
-              </label>
-
-              <fieldset className="space-y-2">
-                <legend className="text-sm font-medium">Standard</legend>
-                <div className="flex gap-4 text-sm">
-                  {(['IATF16949', 'ISO9001'] as const).map((s) => (
-                    <label key={s} className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name="standard"
-                        value={s}
-                        checked={standard === s}
-                        onChange={() => setStandard(s)}
-                      />
-                      {s === 'IATF16949'
-                        ? 'IATF 16949 (includes ISO 9001)'
-                        : 'ISO 9001'}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-
-              {error && (
-                <p
-                  role="alert"
-                  className="bg-destructive/10 text-destructive flex items-start gap-2 rounded-md px-3 py-2 text-sm"
-                >
-                  <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                  {error}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={isPending || !file || selected.length === 0}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium disabled:opacity-50"
-              >
-                {isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                ) : (
-                  <FileSearch className="h-4 w-4" aria-hidden />
-                )}
-                {isPending
-                  ? `Checking ${selected.length} requirements`
-                  : 'Verify'}
-              </button>
+        <div className="grid items-start gap-4 pb-8 lg:grid-cols-[24rem_minmax(0,1fr)]">
+          <aside className="bg-surface grid gap-4 rounded-md border p-4 lg:sticky lg:top-4" aria-label="Check setup">
+            <div className="grid gap-1.5">
+              <h2 className="text-sm font-medium">Procedure</h2>
+              <Dropzone
+                file={file}
+                onFile={(next, problem) => {
+                  setFile(next);
+                  setResult(null);
+                  setError(problem ?? null);
+                }}
+              />
             </div>
 
-            <fieldset className="min-w-0">
-              <legend className="mb-2 text-sm font-medium">
-                Requirements{' '}
-                <span className="text-muted-foreground tabular-nums">
-                  ({selected.length} of at most {maxClauses})
-                </span>
-              </legend>
-              <div className="max-h-80 overflow-y-auto rounded-md border">
-                {available.map((c) => (
+            <fieldset className="grid gap-1.5">
+              <legend className="mb-1.5 text-sm font-medium">Standard</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {STANDARDS.map((s) => (
                   <label
-                    key={c.clause}
-                    className="hover:bg-muted/40 flex cursor-pointer items-start gap-3 border-b px-3 py-2 text-sm last:border-b-0"
+                    key={s.value}
+                    className="has-[:checked]:border-primary has-[:focus-visible]:ring-ring flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 has-[:focus-visible]:ring-1"
                   >
-                    <input
-                      type="checkbox"
-                      className="mt-1"
-                      checked={selected.includes(c.clause)}
-                      onChange={() => toggle(c.clause)}
-                      disabled={
-                        !selected.includes(c.clause) &&
-                        selected.length >= maxClauses
-                      }
-                    />
-                    <span className="w-20 shrink-0 font-mono text-xs leading-6 tabular-nums">
-                      {c.clause}
-                    </span>
-                    <span>
-                      <span className="font-medium">{c.title}</span>
-                      <span className="text-muted-foreground block text-xs">
-                        {c.summary}
-                      </span>
+                    <input type="radio" name="standard" value={s.value} checked={standard === s.value} onChange={() => setStandard(s.value)} className="accent-primary mt-1" />
+                    <span className="grid">
+                      <span className="text-sm font-medium">{s.label}</span>
+                      <span className="text-muted-foreground text-xs">{s.hint}</span>
                     </span>
                   </label>
                 ))}
               </div>
             </fieldset>
-          </form>
 
-          {result && (
-            <section
-              aria-labelledby="results"
-              className="bg-card rounded-lg border"
-            >
-              <header className="flex flex-wrap items-baseline justify-between gap-2 border-b px-6 py-4">
-                <h2 id="results" className="text-lg font-semibold">
-                  {result.fileName}
-                </h2>
-                <p className="text-muted-foreground text-sm tabular-nums">
-                  {STATUS_ORDER.map(
-                    (s) =>
-                      `${result.summary[s]} ${STATUS_LABEL[s].toLowerCase()}`,
-                  ).join(', ')}{' '}
-                  across {result.passages} passages, model {result.model}
-                </p>
-              </header>
-              <table className="w-full text-sm">
-                <thead className="text-muted-foreground text-left text-xs">
-                  <tr className="border-b">
-                    <th className="px-6 py-2 font-medium">Clause</th>
-                    <th className="px-3 py-2 font-medium">Status</th>
-                    <th className="px-3 py-2 font-medium">Evidence</th>
-                    <th className="px-6 py-2 font-medium">Assessment</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {findings.map((f) => (
-                    <tr
-                      key={f.clause}
-                      className="border-b align-top last:border-b-0"
-                    >
-                      <td className="px-6 py-3">
-                        <span className="font-mono text-xs tabular-nums">
-                          {f.clause}
-                        </span>
-                        <span className="block font-medium">{f.title}</span>
-                      </td>
-                      <td className="px-3 py-3">
-                        <span
-                          className={`inline-flex rounded border px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[f.status]}`}
-                        >
-                          {STATUS_LABEL[f.status]}
-                        </span>
-                      </td>
-                      <td className="max-w-md px-3 py-3">
-                        {f.quote ? (
-                          <blockquote className="border-l-2 pl-3">
-                            <p>{f.quote}</p>
-                            <footer className="text-muted-foreground mt-1 text-xs">
-                              {f.passageId}
-                              {f.heading ? `, ${f.heading}` : ''}
-                            </footer>
-                          </blockquote>
-                        ) : (
-                          <span className="text-muted-foreground">
-                            No passage
-                          </span>
-                        )}
-                      </td>
-                      <td className="text-muted-foreground px-6 py-3">
-                        {f.explanation}
-                      </td>
-                    </tr>
+            <div className="grid gap-1.5">
+              <div className="flex items-baseline justify-between">
+                <h2 className="text-sm font-medium">Requirements</h2>
+                <span className={cn('text-xs tabular-nums', full ? 'text-warning' : 'text-muted-foreground')}>
+                  {chosen.length} selected, up to {maxClauses}
+                </span>
+              </div>
+              {chosen.length === 0 ? (
+                <p className="text-muted-foreground text-xs">Select the clauses to check in the list.</p>
+              ) : (
+                <ul className="flex flex-wrap gap-1.5">
+                  {chosen.map((c) => (
+                    <li key={c.clause}>
+                      <button
+                        type="button"
+                        onClick={() => toggle(c.clause)}
+                        className="bg-muted hover:bg-accent focus-visible:ring-ring inline-flex h-6 items-center gap-1 rounded-sm px-1.5 font-mono text-xs focus-visible:ring-1 focus-visible:outline-hidden"
+                        aria-label={`Remove ${c.clause} ${c.title}`}
+                      >
+                        {c.clause}
+                        <X className="h-3 w-3" aria-hidden />
+                      </button>
+                    </li>
                   ))}
-                </tbody>
-              </table>
+                  <li>
+                    <button type="button" onClick={() => setSelected([])} className="text-muted-foreground hover:text-foreground h-6 px-1 text-xs underline-offset-2 hover:underline">
+                      Clear
+                    </button>
+                  </li>
+                </ul>
+              )}
+            </div>
+
+            {error ? (
+              <p role="alert" className="text-danger text-sm">
+                {error}
+              </p>
+            ) : null}
+
+            <div className="grid gap-1.5">
+              <Button onClick={() => void check()} disabled={running || !file || chosen.length === 0}>
+                {running ? `Checking ${chosen.length} requirements, ${elapsed} s` : chosen.length > 0 ? `Check ${chosen.length} requirements` : 'Check'}
+              </Button>
+              <p className="text-muted-foreground text-xs">
+                Requirements are short summaries identified by clause number, written for planning. The standards themselves hold the normative text.
+              </p>
+            </div>
+          </aside>
+
+          <div className="grid min-w-0 gap-4">
+            <div ref={resultsRef} className="scroll-mt-4" aria-live="polite">
+              {running ? <ResultsSkeleton count={chosen.length} /> : result ? <Results result={result} /> : null}
+            </div>
+
+            <section className="bg-surface rounded-md border" aria-labelledby="catalogue-title">
+              <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+                <h2 id="catalogue-title" className="text-sm font-semibold">
+                  {standard === 'IATF16949' ? 'IATF 16949 and ISO 9001 requirements' : 'ISO 9001 requirements'}
+                  <span className="text-muted-foreground ml-2 font-normal tabular-nums">{available.length}</span>
+                </h2>
+                <Input
+                  type="search"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                  placeholder="Filter by clause or topic"
+                  aria-label="Filter requirements"
+                  className="h-8 w-64 text-sm"
+                />
+              </header>
+              {catalogueError ? (
+                <div role="alert" className="grid gap-2 px-4 py-3">
+                  <p className="text-danger text-sm">{catalogueError}</p>
+                  <Button size="sm" variant="outline" className="justify-self-start" onClick={() => window.location.reload()}>
+                    Reload
+                  </Button>
+                </div>
+              ) : catalogue === null ? (
+                <div className="grid gap-2 p-4" aria-busy="true" aria-label="Loading requirements">
+                  {Array.from({ length: 6 }, (_, i) => (
+                    <Skeleton key={i} className="h-10 w-full" />
+                  ))}
+                </div>
+              ) : groups.length === 0 ? (
+                <p className="text-muted-foreground px-4 py-6 text-sm">No requirement matches &ldquo;{filter}&rdquo;.</p>
+              ) : (
+                groups.map(([chapter, entries]) => (
+                  <fieldset key={chapter} className="border-b last:border-b-0">
+                    <legend className="sr-only">
+                      {chapter} {CHAPTERS[chapter] ?? ''}
+                    </legend>
+                    <div className="bg-muted/40 text-muted-foreground border-b px-4 py-1.5 text-xs font-medium" aria-hidden>
+                      <span className="font-mono">{chapter}</span> {CHAPTERS[chapter] ?? ''}
+                    </div>
+                    <ul className="divide-y">
+                      {entries.map((c) => {
+                        const checked = selected.includes(c.clause);
+                        const id = `req-${c.clause}`;
+                        return (
+                          <li key={c.clause}>
+                            <label htmlFor={id} className={cn('hover:bg-muted/40 grid cursor-pointer grid-cols-[1rem_4.5rem_1fr] items-start gap-3 px-4 py-2', checked && 'bg-muted/40', !checked && full && 'cursor-not-allowed opacity-60')}>
+                              <Checkbox id={id} checked={checked} disabled={!checked && full} onCheckedChange={() => toggle(c.clause)} className="mt-0.5" />
+                              <span className="font-mono text-xs leading-5 tabular-nums">
+                                {c.clause}
+                                {c.standard === 'IATF16949' ? <span className="text-muted-foreground block text-xs">IATF</span> : null}
+                              </span>
+                              <span className="grid gap-0.5">
+                                <span className="text-sm font-medium">{c.title}</span>
+                                <span className="text-muted-foreground text-xs leading-5">{c.summary}</span>
+                              </span>
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </fieldset>
+                ))
+              )}
             </section>
-          )}
+          </div>
         </div>
       </PageBody>
     </>
