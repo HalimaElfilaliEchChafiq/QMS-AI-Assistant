@@ -132,7 +132,7 @@ export const DEMO_ACTIONS: readonly DemoAction[] = [
     step6: 'detection',
   },
   {
-    title: 'Update the control plan reaction plan for leak-rate drift',
+    title: 'Check the leak-test master part every shift instead of weekly',
     process: 'Leak test',
     source: 'pfmea',
     sourceRef: 'PFMEA HSG-100 row 10',
@@ -1346,7 +1346,7 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
   {
     who: 'maya.okafor',
     action: 'eight_d_edit',
-    detail: 'Saved 8D 8D-2026-017',
+    detail: 'Saved 8D-2026-017',
     daysAgo: 1,
     at: '14:30',
   },
@@ -1367,7 +1367,7 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
   {
     who: 'maya.okafor',
     action: 'eight_d_create',
-    detail: 'Opened 8D 8D-2026-021: Burr on bracket mounting hole',
+    detail: 'Opened 8D-2026-021: Burr on bracket mounting hole',
     daysAgo: 2,
     at: '08:55',
   },
@@ -1375,7 +1375,7 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     who: 'tomas.reyes',
     action: 'verify_document',
     detail:
-      'Verify WI-ASM-021-torque-verification.md against 7.1.5, 7.1.5.2, 8.5.1',
+      'Checked WI-ASM-021-torque-verification.md against 7.1.5, 7.1.5.2, 8.5.1',
     daysAgo: 3,
     at: '15:40',
   },
@@ -1428,7 +1428,7 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
   {
     who: 'tomas.reyes',
     action: 'eight_d_edit',
-    detail: 'Saved 8D 8D-2026-019',
+    detail: 'Saved 8D-2026-019',
     daysAgo: 7,
     at: '16:22',
   },
@@ -1451,7 +1451,7 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
   {
     who: 'maya.okafor',
     action: 'eight_d_edit',
-    detail: 'Saved 8D 8D-2026-014 (closed)',
+    detail: 'Saved 8D-2026-014 (closed)',
     daysAgo: 9,
     at: '15:51',
   },
@@ -1474,7 +1474,7 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     who: 'maya.okafor',
     action: 'document_upload',
     detail:
-      'Uploaded: MR-2026-09 Management Review Minutes, September 2026 (medium)',
+      'Uploaded: MR-2026-09 Management Review Minutes, September 2026 (High criticality)',
     daysAgo: 12,
     at: '10:20',
   },

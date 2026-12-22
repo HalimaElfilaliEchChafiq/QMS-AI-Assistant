@@ -178,7 +178,7 @@ export async function POST(request: NextRequest) {
       userId: user.id,
       action: 'document_upload',
       documentId: doc.id,
-      summary: `Uploaded: ${title} (${m.criticality})`,
+      summary: `Uploaded: ${title} (${m.criticality.charAt(0).toUpperCase()}${m.criticality.slice(1)} criticality)`,
     });
 
     try {

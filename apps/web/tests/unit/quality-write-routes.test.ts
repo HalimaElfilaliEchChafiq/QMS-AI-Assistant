@@ -180,7 +180,7 @@ describe('PUT /api/qms/8d/reports/:id', () => {
     });
     expect(values.customer).toBeUndefined();
     expect((auditEntries()[0]?.values as { query: string }).query).toBe(
-      'Saved 8D 8D-2026-019',
+      'Saved 8D-2026-019',
     );
   });
 

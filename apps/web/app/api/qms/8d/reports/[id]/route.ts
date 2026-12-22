@@ -18,6 +18,7 @@ import {
   checkEightD,
   futureDates,
 } from '@kit/quality/eight-d';
+import { eightDLabel } from '@kit/quality/insights';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
@@ -132,7 +133,7 @@ export async function PUT(
   await recordAudit({
     userId: user.id,
     action: 'eight_d_edit',
-    summary: `Saved 8D ${stored.reference}${closedOn ? ' (closed)' : ''}`,
+    summary: `Saved ${eightDLabel(stored.reference)}${closedOn ? ' (closed)' : ''}`,
   });
   return NextResponse.json({
     id,

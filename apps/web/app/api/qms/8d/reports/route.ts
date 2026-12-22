@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { EightDReportSchema, futureDates } from '@kit/quality/eight-d';
+import { eightDLabel } from '@kit/quality/insights';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
@@ -77,7 +78,7 @@ export async function POST(request: NextRequest) {
   await recordAudit({
     userId: user.id,
     action: 'eight_d_create',
-    summary: `Opened 8D ${reference}: ${title}`,
+    summary: `Opened ${eightDLabel(reference)}: ${title}`,
   });
   return NextResponse.json({ id: data.id }, { status: 201 });
 }

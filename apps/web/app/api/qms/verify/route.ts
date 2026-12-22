@@ -192,7 +192,7 @@ export async function POST(request: NextRequest) {
     await recordAudit({
       userId: user.id,
       action: 'verify_document',
-      summary: `Verify ${file.name} against ${clauses.join(', ')}`,
+      summary: `Checked ${file.name} against ${clauses.join(', ')}`,
     });
 
     return NextResponse.json({
