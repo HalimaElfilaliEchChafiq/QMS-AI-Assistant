@@ -22,7 +22,14 @@ const MAX_ECHOED_ANSWER = 3000;
 const MAX_REPAIR_ISSUES = 10;
 
 const text = z.string().trim().min(1).max(MAX_TEXT);
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'use YYYY-MM-DD');
+/** A real calendar date in YYYY-MM-DD form (rejects 2026-02-30). */
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'use YYYY-MM-DD')
+  .refine((value) => {
+    const parsed = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  }, 'not a calendar date');
 
 export const ISHIKAWA_CATEGORIES = ['man', 'machine', 'method', 'material', 'measurement', 'environment'] as const;
 export type IshikawaCategory = (typeof ISHIKAWA_CATEGORIES)[number];
@@ -118,6 +125,9 @@ export function checkEightD(report: EightDReport): DisciplineCheck[] {
 
   if (d3Containment.length === 0) gaps.D3.push('Add at least one containment action.');
   else if (!d3Containment.every((a) => a.verified)) gaps.D3.push('Verify the effectiveness of every containment action.');
+  d3Containment.forEach((a, i) => {
+    if (a.due < report.complaint.receivedOn) gaps.D3.push(`Containment action ${i + 1} is due before the complaint was received.`);
+  });
 
   if (!d4RootCause) gaps.D4.push('Analyse the occurrence and escape root causes.');
   else {
@@ -133,6 +143,11 @@ export function checkEightD(report: EightDReport): DisciplineCheck[] {
   for (const index of implemented) {
     if (index >= d5Actions.length) gaps.D6.push(`Implementation record refers to action ${index + 1}, which does not exist.`);
   }
+  d6Implementation.forEach((record) => {
+    if (record.implementedOn < report.complaint.receivedOn) {
+      gaps.D6.push(`Action ${record.actionIndex + 1} is recorded as implemented before the complaint was received.`);
+    }
+  });
   d5Actions.forEach((a, i) => {
     if (!implemented.has(i)) gaps.D6.push(`Record the implementation and effectiveness of action ${i + 1} (${a.action}).`);
   });

@@ -142,6 +142,26 @@ describe('checkEightD', () => {
     expect(checkEightD(draft({ ...complete, d8Closure: { closedOn: null } }))[7]!.gaps).toEqual(['Set the closure date.']);
     expect(checkEightD(draft({ ...complete, d8Closure: { closedOn: '2027-01-01' } }))[7]!.gaps).toEqual(['The closure date is before the complaint was received.']);
   });
+
+  it('rejects dates that are not on the calendar', () => {
+    const bad = { ...complete, complaint: { ...complete.complaint, receivedOn: '2027-02-30' } };
+    expect(EightDReportSchema.safeParse(bad).success).toBe(false);
+    expect(EightDReportSchema.safeParse({ ...complete, d8Closure: { closedOn: '2027-13-01' } }).success).toBe(false);
+  });
+
+  it('flags containment and implementation dates before the complaint', () => {
+    const early = draft({
+      ...complete,
+      d3Containment: [{ action: 'Sort stock', owner: 'Quality', due: '2027-01-30', verified: true }],
+      d6Implementation: [
+        { actionIndex: 0, implementedOn: '2027-01-10', effectiveness: 'No short parts' },
+        { actionIndex: 1, implementedOn: '2027-02-14', effectiveness: 'Window audit passed' },
+      ],
+    });
+    const checks = checkEightD(early);
+    expect(checks[2]!.gaps).toEqual(['Containment action 1 is due before the complaint was received.']);
+    expect(checks[5]!.gaps).toContain('Action 1 is recorded as implemented before the complaint was received.');
+  });
 });
 
 describe('draftRootCause', () => {

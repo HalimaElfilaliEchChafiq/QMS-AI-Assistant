@@ -31,10 +31,10 @@ describe('pfmeaSheet', () => {
     }
   });
 
-  it('colours the AP cell by priority', () => {
+  it('colours each AP cell with its priority fill (M amber, H red, L green)', () => {
     const apIndex = PFMEA_STEPS.slice(0, 4).flatMap((s) => s.columns).findIndex((c) => c.header === 'AP');
     const fills = sheet.slice(PFMEA_HEADER_ROW + 1).map((r) => (r[apIndex] as { backgroundColor?: string }).backgroundColor);
-    expect(new Set(fills).size).toBe(3);
+    expect(fills).toEqual(['#FCE8B2', '#F4C7C3', '#D9EAD3']);
   });
 });
 

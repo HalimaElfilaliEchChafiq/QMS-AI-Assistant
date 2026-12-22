@@ -35,6 +35,7 @@ import { getSupabaseServerClient } from '@kit/supabase/server-client';
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
+const MAX_HEADER_FIELD = 200;
 type ExportType = 'pfmea' | 'checklist' | 'plan';
 type ExportFormat = 'docx' | 'pdf' | 'xlsx';
 
@@ -484,11 +485,15 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { type, id, format } = body as {
+    const { type, id, format, header } = body as {
       type: ExportType;
       id: string;
       format: ExportFormat;
+      header?: { customer?: unknown; team?: unknown; responsibility?: unknown };
     };
+    // Optional planning-header fields the report itself does not store; blank when absent.
+    const headerField = (value: unknown): string | undefined =>
+      typeof value === 'string' && value.trim() ? sanitizeText(value.trim().slice(0, MAX_HEADER_FIELD)) : undefined;
 
     // Validate inputs
     if (!type || !['pfmea', 'checklist', 'plan'].includes(type)) {
@@ -603,6 +608,10 @@ export async function POST(request: NextRequest) {
           product: sanitizeText(record.product),
           pfmeaId: String(record.id),
           startDate: String(record.created_at).slice(0, 10),
+          revisionDate: new Date().toISOString().slice(0, 10),
+          customer: headerField(header?.customer),
+          team: headerField(header?.team),
+          responsibility: headerField(header?.responsibility),
           apStatement: apTable.statement,
         },
         rows,

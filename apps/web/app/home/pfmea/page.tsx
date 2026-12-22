@@ -304,6 +304,7 @@ function PFMEAForm({ onSuccess }: { onSuccess: () => void }) {
 // ─── Report Card Component ───────────────────────────────────────────────────
 function ReportCard({ report }: { report: PFMEAReport }) {
   const [expanded, setExpanded] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const templates: TemplateRef[] = (() => {
     try {
@@ -317,13 +318,18 @@ function ReportCard({ report }: { report: PFMEAReport }) {
   })();
 
   const handleExport = async (format: 'docx' | 'pdf' | 'xlsx') => {
+    setExportError(null);
     try {
       const res = await fetch('/api/qms/export', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'pfmea', id: report.id, format }),
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as { error?: string } | null;
+        setExportError(data?.error ?? `Export failed (HTTP ${res.status}).`);
+        return;
+      }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -332,7 +338,7 @@ function ReportCard({ report }: { report: PFMEAReport }) {
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      /* ignore */
+      setExportError('Export failed: the server could not be reached.');
     }
   };
 
@@ -371,6 +377,11 @@ function ReportCard({ report }: { report: PFMEAReport }) {
           </button>
         </div>
       </div>
+      {exportError && (
+        <p role="alert" className="px-5 pb-3 text-sm text-destructive">
+          {exportError}
+        </p>
+      )}
       {expanded && (
         <div className="border-t border-border/30 px-5 py-4">
           {/* Templates referenced */}

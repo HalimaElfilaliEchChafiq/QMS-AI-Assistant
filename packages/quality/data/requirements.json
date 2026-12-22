@@ -166,7 +166,7 @@
       "standard": "ISO9001",
       "clause": "8.7",
       "title": "Control of nonconforming outputs",
-      "summary": "Nonconforming outputs are identified and segregated to prevent unintended use or delivery, then corrected, quarantined, returned or accepted under concession, with records of the decision.",
+      "summary": "Bad or suspect parts are marked and kept apart so they cannot be used or shipped by mistake. Someone decides what happens to them (rework, scrap, return, or use with the customer's agreement) and that decision is recorded.",
       "evidenceQuestions": ["Where is suspect or nonconforming material held and how is it identified?", "Show the disposition record of a recent nonconformity."],
       "keywords": ["nonconforming", "quarantine", "segregation", "concession", "disposition", "scrap"]
     },
@@ -198,7 +198,7 @@
       "standard": "ISO9001",
       "clause": "9.1.2",
       "title": "Customer satisfaction",
-      "summary": "The organization monitors how customers perceive the degree to which their needs are met and acts on the results.",
+      "summary": "The company tracks what its customers think of its performance (scorecards, ratings, complaints, feedback) and follows up on weak results with actions.",
       "evidenceQuestions": ["Which customer scorecards or ratings are tracked, and what is the current status?", "Which actions followed the last negative feedback?"],
       "keywords": ["customer satisfaction", "scorecard", "customer rating", "feedback"]
     },
@@ -214,7 +214,7 @@
       "standard": "IATF16949",
       "clause": "9.2.2.3",
       "title": "Manufacturing process audit",
-      "summary": "Every manufacturing process is audited over each three-year period, on every shift where it runs, including the effective implementation of the PFMEA, control plan and associated documents.",
+      "summary": "Each manufacturing process gets a process audit within a three-year audit cycle, covering every shift that runs it. The audit compares what operators actually do with the PFMEA, the control plan and the related work documents.",
       "evidenceQuestions": ["Were all shifts covered by the last process audit?", "Did the audit check the PFMEA and control plan against what is done?"],
       "keywords": ["process audit", "manufacturing process audit", "shift", "pfmea", "layered process audit"]
     },
@@ -254,7 +254,7 @@
       "standard": "ISO9001",
       "clause": "10.3",
       "title": "Continual improvement",
-      "summary": "The organization continually improves the suitability and effectiveness of the quality system using the results of analysis, audits and reviews.",
+      "summary": "The company keeps making the quality system work better, choosing improvements from data analysis, audit findings and management reviews.",
       "evidenceQuestions": ["Which improvement projects came from this process this year?", "How are improvement results measured?"],
       "keywords": ["continual improvement", "kaizen", "improvement project", "lessons learned"]
     }

@@ -23,6 +23,7 @@ import { getSupabaseServerClient } from '@kit/supabase/server-client';
 /** One model call per clause (two with repair): keep a request within about a minute locally. */
 const MAX_CLAUSES = 12;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 
 const formSchema = z.object({
   standard: StandardSchema.default('IATF16949'),
@@ -50,6 +51,12 @@ export async function POST(request: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+  // Refuse oversized bodies before parsing them; the multipart overhead allowance keeps
+  // a file just under the limit acceptable.
+  const declaredLength = Number(request.headers.get('content-length') ?? '0');
+  if (declaredLength > MAX_FILE_BYTES + MULTIPART_OVERHEAD_BYTES) {
+    return NextResponse.json({ error: 'The file is larger than 10 MB.' }, { status: 413 });
+  }
   const formData = await request.formData();
   const file = formData.get('file');
   if (!(file instanceof File) || file.size === 0) {
