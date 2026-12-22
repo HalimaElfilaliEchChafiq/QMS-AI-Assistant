@@ -20,17 +20,27 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
 import { z } from 'zod';
 
 import { CRITICALITY_ORDER, type CorpusDocument } from './corpus';
 
-export const GOLD_PATH = resolve(fileURLToPath(new URL('.', import.meta.url)), '../gold/questions.json');
+export const GOLD_PATH = resolve(
+  fileURLToPath(new URL('.', import.meta.url)),
+  '../gold/questions.json',
+);
 
-export const GOLD_CATEGORIES = ['direct', 'paraphrase', 'multi-doc', 'near-duplicate'] as const;
+export const GOLD_CATEGORIES = [
+  'direct',
+  'paraphrase',
+  'multi-doc',
+  'near-duplicate',
+] as const;
 export type GoldCategory = (typeof GOLD_CATEGORIES)[number];
 
-const evidenceSchema = z.object({ doc: z.string().min(1), text: z.string().min(1) });
+const evidenceSchema = z.object({
+  doc: z.string().min(1),
+  text: z.string().min(1),
+});
 
 const questionSchema = z
   .object({
@@ -42,12 +52,22 @@ const questionSchema = z
     question: z.string().min(5),
     evidence: z.array(evidenceSchema),
   })
-  .refine((q) => (q.kind === 'unanswerable' ? q.evidence.length === 0 : q.evidence.length > 0), {
-    message: 'answerable and restricted questions need evidence; unanswerable questions must have none',
-  })
-  .refine((q) => q.match === 'any' || new Set(q.evidence.map((e) => e.doc)).size >= 2, {
-    message: "match 'all' needs evidence from at least two documents",
-  })
+  .refine(
+    (q) =>
+      q.kind === 'unanswerable'
+        ? q.evidence.length === 0
+        : q.evidence.length > 0,
+    {
+      message:
+        'answerable and restricted questions need evidence; unanswerable questions must have none',
+    },
+  )
+  .refine(
+    (q) => q.match === 'any' || new Set(q.evidence.map((e) => e.doc)).size >= 2,
+    {
+      message: "match 'all' needs evidence from at least two documents",
+    },
+  )
   .refine((q) => (q.category === 'multi-doc') === (q.match === 'all'), {
     message: "multi-doc questions, and only they, use match 'all'",
   });
@@ -86,7 +106,10 @@ export function normalizeText(text: string): string {
  * evidence document's criticality, or a restricted question whose evidence
  * is readable at low clearance. An empty list means the set is consistent.
  */
-export function goldSetProblems(gold: GoldSet, corpus: CorpusDocument[]): string[] {
+export function goldSetProblems(
+  gold: GoldSet,
+  corpus: CorpusDocument[],
+): string[] {
   const byId = new Map(corpus.map((d) => [d.id, d]));
   const problems: string[] = [];
   for (const q of gold.questions) {
@@ -96,11 +119,20 @@ export function goldSetProblems(gold: GoldSet, corpus: CorpusDocument[]): string
         problems.push(`${q.id}: unknown document ${ev.doc}`);
         continue;
       }
-      if (!normalizeText(doc.body).includes(normalizeText(ev.text))) problems.push(`${q.id}: evidence not found in ${ev.doc}`);
-      if (CRITICALITY_ORDER.indexOf(doc.criticality) > CRITICALITY_ORDER.indexOf(q.minClearance)) {
-        problems.push(`${q.id}: minClearance ${q.minClearance} is below ${ev.doc} (${doc.criticality})`);
+      if (!normalizeText(doc.body).includes(normalizeText(ev.text)))
+        problems.push(`${q.id}: evidence not found in ${ev.doc}`);
+      if (
+        CRITICALITY_ORDER.indexOf(doc.criticality) >
+        CRITICALITY_ORDER.indexOf(q.minClearance)
+      ) {
+        problems.push(
+          `${q.id}: minClearance ${q.minClearance} is below ${ev.doc} (${doc.criticality})`,
+        );
       }
-      if (q.kind === 'restricted' && doc.criticality === 'low') problems.push(`${q.id}: restricted question cites low document ${ev.doc}`);
+      if (q.kind === 'restricted' && doc.criticality === 'low')
+        problems.push(
+          `${q.id}: restricted question cites low document ${ev.doc}`,
+        );
     }
   }
   return problems;

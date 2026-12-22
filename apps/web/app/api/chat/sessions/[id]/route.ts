@@ -5,9 +5,9 @@
  *             DELETE /api/chat/sessions/[id]
  * -------------------------------------------------------
  */
-
 import { NextRequest, NextResponse } from 'next/server';
 
+import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 // GET — Retrieve messages for a session
@@ -31,7 +31,7 @@ export async function GET(
     // Fetch session (RLS enforces ownership)
     const { data: session, error: sessionError } = await supabase
       .from('chat_sessions')
-      .select('id, title, language_mode, created_at')
+      .select('id, title, created_at')
       .eq('id', id)
       .single();
 
@@ -47,19 +47,23 @@ export async function GET(
       .order('created_at', { ascending: true });
 
     if (msgError) {
-      return NextResponse.json({ error: msgError.message }, { status: 500 });
+      throw msgError; // Logged by the catch below; the client gets a fixed message.
     }
 
     // Parse sources JSON strings
     const parsedMessages = (messages ?? []).map((m) => ({
       ...m,
-      sources: typeof m.sources === 'string' ? JSON.parse(m.sources) : m.sources,
+      sources:
+        typeof m.sources === 'string' ? JSON.parse(m.sources) : m.sources,
     }));
 
     return NextResponse.json({ session, messages: parsedMessages });
   } catch (err) {
-    console.error('[API /api/chat/sessions/[id] GET] Error:', err);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    (await getLogger()).error({ err }, 'Reading the chat session failed');
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 },
+    );
   }
 }
 
@@ -87,12 +91,15 @@ export async function DELETE(
       .eq('id', id);
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      throw error; // Logged by the catch below; the client gets a fixed message.
     }
 
     return NextResponse.json({ success: true });
   } catch (err) {
-    console.error('[API /api/chat/sessions/[id] DELETE] Error:', err);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    (await getLogger()).error({ err }, 'Deleting the chat session failed');
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 },
+    );
   }
 }

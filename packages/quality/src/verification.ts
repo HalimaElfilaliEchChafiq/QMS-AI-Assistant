@@ -10,7 +10,11 @@
  */
 import { z } from 'zod';
 
-import { type ChatMessage, type LLMProvider, parseJsonAnswer } from '@kit/llm/providers';
+import {
+  type ChatMessage,
+  type LLMProvider,
+  parseJsonAnswer,
+} from '@kit/llm/providers';
 
 import { type Requirement } from './requirements';
 
@@ -75,13 +79,21 @@ export function containsInstruction(text: string): boolean {
 }
 
 /** Splits a document into passages of at most MAX_PASSAGE_CHARS, keeping the latest heading. */
-export function splitPassages(text: string, maxChars = MAX_PASSAGE_CHARS): Passage[] {
+export function splitPassages(
+  text: string,
+  maxChars = MAX_PASSAGE_CHARS,
+): Passage[] {
   const passages: Passage[] = [];
   let heading: string | null = null;
   let buffer = '';
   let bufferHeading: string | null = null;
   const flush = () => {
-    if (buffer.trim()) passages.push({ id: `P${passages.length + 1}`, heading: bufferHeading, text: buffer.trim() });
+    if (buffer.trim())
+      passages.push({
+        id: `P${passages.length + 1}`,
+        heading: bufferHeading,
+        text: buffer.trim(),
+      });
     buffer = '';
   };
   const pieces = (block: string) => {
@@ -103,7 +115,10 @@ export function splitPassages(text: string, maxChars = MAX_PASSAGE_CHARS): Passa
   };
 
   for (const rawBlock of text.replace(/\r\n?/g, '\n').split(/\n\s*\n/)) {
-    const lines = rawBlock.split('\n').map((l) => l.trim()).filter(Boolean);
+    const lines = rawBlock
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
     if (lines.length === 0) continue;
     if (HEADING.test(lines[0]!)) {
       flush();
@@ -112,7 +127,12 @@ export function splitPassages(text: string, maxChars = MAX_PASSAGE_CHARS): Passa
       if (lines.length === 0) continue;
     }
     for (const piece of pieces(lines.join(' '))) {
-      if (buffer && (bufferHeading !== heading || buffer.length + piece.length + 1 > maxChars)) flush();
+      if (
+        buffer &&
+        (bufferHeading !== heading ||
+          buffer.length + piece.length + 1 > maxChars)
+      )
+        flush();
       if (!buffer) bufferHeading = heading;
       buffer = buffer ? `${buffer} ${piece}` : piece;
     }
@@ -121,7 +141,44 @@ export function splitPassages(text: string, maxChars = MAX_PASSAGE_CHARS): Passa
   return passages;
 }
 
-const STOP_WORDS = new Set(['the', 'and', 'for', 'are', 'with', 'that', 'this', 'from', 'its', 'their', 'such', 'each', 'every', 'which', 'into', 'when', 'where', 'who', 'how', 'any', 'all', 'has', 'have', 'been', 'was', 'were', 'not', 'but', 'they', 'them', 'than', 'then', 'also', 'used', 'using', 'use']);
+const STOP_WORDS = new Set([
+  'the',
+  'and',
+  'for',
+  'are',
+  'with',
+  'that',
+  'this',
+  'from',
+  'its',
+  'their',
+  'such',
+  'each',
+  'every',
+  'which',
+  'into',
+  'when',
+  'where',
+  'who',
+  'how',
+  'any',
+  'all',
+  'has',
+  'have',
+  'been',
+  'was',
+  'were',
+  'not',
+  'but',
+  'they',
+  'them',
+  'than',
+  'then',
+  'also',
+  'used',
+  'using',
+  'use',
+]);
 
 function words(text: string): string[] {
   return text
@@ -135,15 +192,30 @@ function words(text: string): string[] {
  * KEYWORD_WEIGHT each, summary words add their inverse document frequency.
  * Passages without any overlap are not candidates.
  */
-export function rankPassages(requirement: Pick<Requirement, 'summary' | 'keywords' | 'title'>, passages: Passage[], limit = CANDIDATE_PASSAGES): Passage[] {
-  const docs = passages.map((p) => ({ passage: p, lower: `${p.heading ?? ''} ${p.text}`.toLowerCase(), words: new Set(words(`${p.heading ?? ''} ${p.text}`)) }));
+export function rankPassages(
+  requirement: Pick<Requirement, 'summary' | 'keywords' | 'title'>,
+  passages: Passage[],
+  limit = CANDIDATE_PASSAGES,
+): Passage[] {
+  const docs = passages.map((p) => ({
+    passage: p,
+    lower: `${p.heading ?? ''} ${p.text}`.toLowerCase(),
+    words: new Set(words(`${p.heading ?? ''} ${p.text}`)),
+  }));
   const df = new Map<string, number>();
-  for (const d of docs) for (const w of d.words) df.set(w, (df.get(w) ?? 0) + 1);
-  const queryWords = [...new Set(words(`${requirement.title} ${requirement.summary}`))];
+  for (const d of docs)
+    for (const w of d.words) df.set(w, (df.get(w) ?? 0) + 1);
+  const queryWords = [
+    ...new Set(words(`${requirement.title} ${requirement.summary}`)),
+  ];
   return docs
     .map((d, index) => {
-      const keywordScore = requirement.keywords.filter((k) => d.lower.includes(k.toLowerCase())).length * KEYWORD_WEIGHT;
-      const wordScore = queryWords.filter((w) => d.words.has(w)).reduce((s, w) => s + Math.log(1 + docs.length / (df.get(w) ?? 1)), 0);
+      const keywordScore =
+        requirement.keywords.filter((k) => d.lower.includes(k.toLowerCase()))
+          .length * KEYWORD_WEIGHT;
+      const wordScore = queryWords
+        .filter((w) => d.words.has(w))
+        .reduce((s, w) => s + Math.log(1 + docs.length / (df.get(w) ?? 1)), 0);
       return { passage: d.passage, index, score: keywordScore + wordScore };
     })
     .filter((s) => s.score > 0)
@@ -185,26 +257,43 @@ type Verdict = z.infer<typeof VerdictSchema>;
 
 /** True when `quote` occurs in `text` starting and ending on word boundaries. */
 export function containsWholeWords(text: string, quote: string): boolean {
-  const isWord = (c: string | undefined) => c !== undefined && /[\p{L}\p{N}]/u.test(c);
+  const isWord = (c: string | undefined) =>
+    c !== undefined && /[\p{L}\p{N}]/u.test(c);
   for (let i = text.indexOf(quote); i >= 0; i = text.indexOf(quote, i + 1)) {
     const end = i + quote.length;
     const startsOnBoundary = !isWord(quote[0]) || !isWord(text[i - 1]);
-    const endsOnBoundary = !isWord(quote[quote.length - 1]) || !isWord(text[end]);
+    const endsOnBoundary =
+      !isWord(quote[quote.length - 1]) || !isWord(text[end]);
     if (startsOnBoundary && endsOnBoundary) return true;
   }
   return false;
 }
 
 /** Problems with a verdict, checked against the candidate passages. Empty when it can be trusted. */
-export function verdictProblems(verdict: Verdict, candidates: Passage[]): string[] {
+export function verdictProblems(
+  verdict: Verdict,
+  candidates: Passage[],
+): string[] {
   if (verdict.status === 'missing') return [];
   const passage = candidates.find((p) => p.id === verdict.passage);
-  if (!passage) return [`"passage" must be one of ${candidates.map((p) => p.id).join(', ')} when the status is ${verdict.status}.`];
+  if (!passage)
+    return [
+      `"passage" must be one of ${candidates.map((p) => p.id).join(', ')} when the status is ${verdict.status}.`,
+    ];
   const quote = normalizeForQuote(verdict.quote ?? '');
-  if (quote.split(' ').filter((token) => /[\p{L}\p{N}]/u.test(token)).length < MIN_QUOTE_WORDS) return [`"quote" must copy at least ${MIN_QUOTE_WORDS} whole words of ${passage.id}.`];
+  if (
+    quote.split(' ').filter((token) => /[\p{L}\p{N}]/u.test(token)).length <
+    MIN_QUOTE_WORDS
+  )
+    return [
+      `"quote" must copy at least ${MIN_QUOTE_WORDS} whole words of ${passage.id}.`,
+    ];
   // The quote must come from the heading or from the body, not join the two.
   const sources = [passage.text, passage.heading ?? ''].map(normalizeForQuote);
-  if (!sources.some((source) => containsWholeWords(source, quote))) return [`"quote" does not appear word for word in ${passage.id}; copy the exact sentence, starting and ending on whole words.`];
+  if (!sources.some((source) => containsWholeWords(source, quote)))
+    return [
+      `"quote" does not appear word for word in ${passage.id}; copy the exact sentence, starting and ending on whole words.`,
+    ];
   return [];
 }
 
@@ -229,89 +318,197 @@ export function stripPassageTags(text: string): string {
   return current;
 }
 
-export function verificationMessages(requirement: Requirement, candidates: Passage[]): ChatMessage[] {
+export function verificationMessages(
+  requirement: Requirement,
+  candidates: Passage[],
+): ChatMessage[] {
   const passages = candidates
-    .map((p) => `<passage id="${p.id}"${p.heading ? ` heading="${stripPassageTags(p.heading).replace(/"/g, "'")}"` : ''}>\n${stripPassageTags(p.text)}\n</passage>`)
+    .map(
+      (p) =>
+        `<passage id="${p.id}"${p.heading ? ` heading="${stripPassageTags(p.heading).replace(/"/g, "'")}"` : ''}>\n${stripPassageTags(p.text)}\n</passage>`,
+    )
     .join('\n');
   return [
     { role: 'system', content: VERIFIER_SYSTEM_PROMPT },
-    { role: 'user', content: `Requirement ${requirement.clause} ${requirement.title}: ${requirement.summary}\n\nPassages:\n${passages}` },
+    {
+      role: 'user',
+      content: `Requirement ${requirement.clause} ${requirement.title}: ${requirement.summary}\n\nPassages:\n${passages}`,
+    },
   ];
 }
 
-async function ask(llm: LLMProvider, messages: ChatMessage[], signal?: AbortSignal): Promise<{ content: string; verdict: Verdict | null; problems: string[] }> {
-  const answer = await llm.chat(messages, { jsonSchema: VERDICT_JSON_SCHEMA, maxTokens: MAX_OUTPUT_TOKENS, temperature: 0, signal });
+async function ask(
+  llm: LLMProvider,
+  messages: ChatMessage[],
+  signal?: AbortSignal,
+): Promise<{ content: string; verdict: Verdict | null; problems: string[] }> {
+  const answer = await llm.chat(messages, {
+    jsonSchema: VERDICT_JSON_SCHEMA,
+    maxTokens: MAX_OUTPUT_TOKENS,
+    temperature: 0,
+    signal,
+  });
   let json: unknown;
   try {
     json = parseJsonAnswer(answer.content);
   } catch (error) {
-    return { content: answer.content, verdict: null, problems: [`Your answer was not valid JSON (${error instanceof Error ? error.message : 'parse error'}).`] };
+    return {
+      content: answer.content,
+      verdict: null,
+      problems: [
+        `Your answer was not valid JSON (${error instanceof Error ? error.message : 'parse error'}).`,
+      ],
+    };
   }
   const parsed = VerdictSchema.safeParse(json);
-  if (!parsed.success) return { content: answer.content, verdict: null, problems: parsed.error.issues.map((i) => `${i.path.join('.') || 'answer'}: ${i.message}`) };
+  if (!parsed.success)
+    return {
+      content: answer.content,
+      verdict: null,
+      problems: parsed.error.issues.map(
+        (i) => `${i.path.join('.') || 'answer'}: ${i.message}`,
+      ),
+    };
   return { content: answer.content, verdict: parsed.data, problems: [] };
 }
 
-export async function verifyRequirement(llm: LLMProvider, requirement: Requirement, passages: Passage[], signal?: AbortSignal): Promise<{ finding: VerificationFinding; llmCalls: number }> {
+export async function verifyRequirement(
+  llm: LLMProvider,
+  requirement: Requirement,
+  passages: Passage[],
+  signal?: AbortSignal,
+): Promise<{ finding: VerificationFinding; llmCalls: number }> {
   const candidates = rankPassages(requirement, passages);
-  const base = { clause: requirement.clause, title: requirement.title, requirement: requirement.summary, candidates: candidates.map((p) => p.id) };
+  const base = {
+    clause: requirement.clause,
+    title: requirement.title,
+    requirement: requirement.summary,
+    candidates: candidates.map((p) => p.id),
+  };
   if (candidates.length === 0) {
     return {
-      finding: { ...base, status: 'missing', passageId: null, heading: null, quote: null, explanation: 'No passage of the document mentions the topics of this requirement.', repairRequested: false },
+      finding: {
+        ...base,
+        status: 'missing',
+        passageId: null,
+        heading: null,
+        quote: null,
+        explanation:
+          'No passage of the document mentions the topics of this requirement.',
+        repairRequested: false,
+      },
       llmCalls: 0,
     };
   }
 
   // A candidate that addresses the reviewer could steer the verdict on any passage,
   // so the requirement goes to manual review and that text never reaches the model.
-  const injected = candidates.filter((p) => containsInstruction(`${p.heading ?? ''} ${p.text}`));
+  const injected = candidates.filter((p) =>
+    containsInstruction(`${p.heading ?? ''} ${p.text}`),
+  );
   if (injected.length > 0) {
     const ids = injected.map((p) => p.id).join(', ');
     return {
-      finding: { ...base, status: 'needs-review', passageId: injected[0]!.id, heading: injected[0]!.heading, quote: null, explanation: `${ids} contains text addressed to the reviewer rather than a description of the process, so this requirement was not sent to the model. Check the passages manually.`, repairRequested: false },
+      finding: {
+        ...base,
+        status: 'needs-review',
+        passageId: injected[0]!.id,
+        heading: injected[0]!.heading,
+        quote: null,
+        explanation: `${ids} contains text addressed to the reviewer rather than a description of the process, so this requirement was not sent to the model. Check the passages manually.`,
+        repairRequested: false,
+      },
       llmCalls: 0,
     };
   }
 
   const messages = verificationMessages(requirement, candidates);
   let attempt = await ask(llm, messages, signal);
-  let problems = attempt.verdict ? verdictProblems(attempt.verdict, candidates) : attempt.problems;
+  let problems = attempt.verdict
+    ? verdictProblems(attempt.verdict, candidates)
+    : attempt.problems;
   let repairRequested = false;
   if (problems.length > 0) {
     repairRequested = true;
     attempt = await ask(
       llm,
-      [...messages, { role: 'assistant', content: attempt.content.slice(0, MAX_ECHOED_ANSWER) }, { role: 'user', content: `Fix these problems and answer again with the complete JSON object:\n${problems.join('\n')}` }],
+      [
+        ...messages,
+        {
+          role: 'assistant',
+          content: attempt.content.slice(0, MAX_ECHOED_ANSWER),
+        },
+        {
+          role: 'user',
+          content: `Fix these problems and answer again with the complete JSON object:\n${problems.join('\n')}`,
+        },
+      ],
       signal,
     );
-    problems = attempt.verdict ? verdictProblems(attempt.verdict, candidates) : attempt.problems;
+    problems = attempt.verdict
+      ? verdictProblems(attempt.verdict, candidates)
+      : attempt.problems;
   }
 
   const verdict = attempt.verdict;
   if (!verdict || problems.length > 0) {
     return {
-      finding: { ...base, status: 'needs-review', passageId: null, heading: null, quote: null, explanation: `The model's evidence could not be verified (${problems.join(' ')}). Review the candidate passages manually.`, repairRequested },
+      finding: {
+        ...base,
+        status: 'needs-review',
+        passageId: null,
+        heading: null,
+        quote: null,
+        explanation: `The model's evidence could not be verified (${problems.join(' ')}). Review the candidate passages manually.`,
+        repairRequested,
+      },
       llmCalls: 2,
     };
   }
-  const passage = verdict.status === 'missing' ? undefined : candidates.find((p) => p.id === verdict.passage);
+  const passage =
+    verdict.status === 'missing'
+      ? undefined
+      : candidates.find((p) => p.id === verdict.passage);
   return {
-    finding: { ...base, status: verdict.status, passageId: passage?.id ?? null, heading: passage?.heading ?? null, quote: passage ? verdict.quote : null, explanation: verdict.explanation, repairRequested },
+    finding: {
+      ...base,
+      status: verdict.status,
+      passageId: passage?.id ?? null,
+      heading: passage?.heading ?? null,
+      quote: passage ? verdict.quote : null,
+      explanation: verdict.explanation,
+      repairRequested,
+    },
     llmCalls: repairRequested ? 2 : 1,
   };
 }
 
 /** Verifies a document against requirements, one requirement at a time (local models serve one request at once). */
-export async function verifyDocument(llm: LLMProvider, text: string, requirements: Requirement[], signal?: AbortSignal): Promise<VerificationResult> {
+export async function verifyDocument(
+  llm: LLMProvider,
+  text: string,
+  requirements: Requirement[],
+  signal?: AbortSignal,
+): Promise<VerificationResult> {
   const passages = splitPassages(text);
   const findings: VerificationFinding[] = [];
   let llmCalls = 0;
   for (const requirement of requirements) {
-    const { finding, llmCalls: calls } = await verifyRequirement(llm, requirement, passages, signal);
+    const { finding, llmCalls: calls } = await verifyRequirement(
+      llm,
+      requirement,
+      passages,
+      signal,
+    );
     findings.push(finding);
     llmCalls += calls;
   }
-  const summary: Record<FindingStatus, number> = { met: 0, partial: 0, missing: 0, 'needs-review': 0 };
+  const summary: Record<FindingStatus, number> = {
+    met: 0,
+    partial: 0,
+    missing: 0,
+    'needs-review': 0,
+  };
   for (const f of findings) summary[f.status] += 1;
   return { passages: passages.length, findings, summary, llmCalls };
 }

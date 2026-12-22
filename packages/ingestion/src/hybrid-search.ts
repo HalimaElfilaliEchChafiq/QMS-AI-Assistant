@@ -86,13 +86,18 @@ export class EmbeddingModelMismatchError extends Error {
 }
 
 /** Read the active registry model (null when none is active). */
-export async function getActiveEmbeddingModel(supabase: SupabaseClient): Promise<EmbeddingModelRow | null> {
+export async function getActiveEmbeddingModel(
+  supabase: SupabaseClient,
+): Promise<EmbeddingModelRow | null> {
   const { data, error } = await supabase
     .from('embedding_models')
     .select(EMBEDDING_MODEL_COLUMNS)
     .eq('is_active', true)
     .maybeSingle();
-  if (error) throw new Error(`Could not read the active embedding model: ${error.message}`);
+  if (error)
+    throw new Error(
+      `Could not read the active embedding model: ${error.message}`,
+    );
   return (data as EmbeddingModelRow | null) ?? null;
 }
 
@@ -100,9 +105,13 @@ export async function getActiveEmbeddingModel(supabase: SupabaseClient): Promise
  * Finding A.1.3: a query may only be compared with vectors produced by the
  * same model. Throws EmbeddingModelMismatchError otherwise; returns the active row.
  */
-export async function assertQueryModelMatchesIndex(supabase: SupabaseClient, queryModelId: string): Promise<EmbeddingModelRow> {
+export async function assertQueryModelMatchesIndex(
+  supabase: SupabaseClient,
+  queryModelId: string,
+): Promise<EmbeddingModelRow> {
   const active = await getActiveEmbeddingModel(supabase);
-  if (!active || active.id !== queryModelId) throw new EmbeddingModelMismatchError(queryModelId, active?.id ?? null);
+  if (!active || active.id !== queryModelId)
+    throw new EmbeddingModelMismatchError(queryModelId, active?.id ?? null);
   return active;
 }
 
@@ -117,7 +126,9 @@ export class EmbeddingDimensionMismatchError extends Error {
     readonly expected: number,
     readonly actual: number,
   ) {
-    super(`The embedder for "${modelId}" returned ${actual} dimensions; the registry expects ${expected}.`);
+    super(
+      `The embedder for "${modelId}" returned ${actual} dimensions; the registry expects ${expected}.`,
+    );
     this.name = 'EmbeddingDimensionMismatchError';
   }
 }
@@ -137,7 +148,8 @@ export class HybridSearch {
   constructor(
     private readonly supabase: SupabaseClient,
     private readonly embeddingProvider?: EmbeddingProvider,
-    private readonly providerFactory: ProviderFactory = (row) => createEmbeddingProviderForModel(row),
+    private readonly providerFactory: ProviderFactory = (row) =>
+      createEmbeddingProviderForModel(row),
     private readonly warn: WarnSink = () => undefined,
     private readonly reranker: Reranker | null = null,
   ) {}
@@ -157,30 +169,52 @@ export class HybridSearch {
     return this.reranked;
   }
 
-  private async queryEmbedding(query: string): Promise<{ modelId: string; vector: number[] } | null> {
+  private async queryEmbedding(
+    query: string,
+  ): Promise<{ modelId: string; vector: number[] } | null> {
     try {
       let provider = this.embeddingProvider;
       let active: EmbeddingModelRow | null;
       if (provider) {
-        active = await assertQueryModelMatchesIndex(this.supabase, provider.modelId);
+        active = await assertQueryModelMatchesIndex(
+          this.supabase,
+          provider.modelId,
+        );
       } else {
         active = await getActiveEmbeddingModel(this.supabase);
         if (!active) throw new EmbeddingModelMismatchError('none', null);
         provider = this.providerFactory(active);
       }
       const vector = await provider.embedQuery(query);
-      if (vector.length !== active.dimension) throw new EmbeddingDimensionMismatchError(active.id, active.dimension, vector.length);
+      if (vector.length !== active.dimension)
+        throw new EmbeddingDimensionMismatchError(
+          active.id,
+          active.dimension,
+          vector.length,
+        );
       return { modelId: provider.modelId, vector };
     } catch (error) {
-      this.warn('Dense retrieval unavailable; falling back to lexical search', error);
+      this.warn(
+        'Dense retrieval unavailable; falling back to lexical search',
+        error,
+      );
       return null;
     }
   }
 
-  async search(query: string, filters?: SearchFilters, options?: SearchOptions): Promise<SearchResult[]> {
+  async search(
+    query: string,
+    filters?: SearchFilters,
+    options?: SearchOptions,
+  ): Promise<SearchResult[]> {
     const limit = options?.limit ?? DEFAULT_LIMIT;
-    const firstStage = this.reranker ? Math.max(limit, options?.rerankCandidates ?? DEFAULT_RERANK_CANDIDATES) : limit;
-    const fetchCount = filters && Object.values(filters).some(Boolean) ? firstStage * FILTER_OVERFETCH : firstStage;
+    const firstStage = this.reranker
+      ? Math.max(limit, options?.rerankCandidates ?? DEFAULT_RERANK_CANDIDATES)
+      : limit;
+    const fetchCount =
+      filters && Object.values(filters).some(Boolean)
+        ? firstStage * FILTER_OVERFETCH
+        : firstStage;
     const embedded = await this.queryEmbedding(query);
     this.embeddingModelId = embedded?.modelId ?? null;
 
@@ -192,7 +226,8 @@ export class HybridSearch {
         query_model_id: embedded.modelId,
         search_query: query,
         match_count: fetchCount,
-        similarity_threshold: options?.similarityThreshold ?? DEFAULT_SIMILARITY_THRESHOLD,
+        similarity_threshold:
+          options?.similarityThreshold ?? DEFAULT_SIMILARITY_THRESHOLD,
         vector_weight: options?.vectorWeight ?? DEFAULT_VECTOR_WEIGHT,
         fulltext_weight: options?.fulltextWeight ?? DEFAULT_FULLTEXT_WEIGHT,
       });
@@ -202,26 +237,44 @@ export class HybridSearch {
       this.mode = 'lexical';
       rows = await this.lexicalSearch(query, fetchCount);
     }
-    const candidates = (filters ? applyFilters(rows, filters) : rows).slice(0, firstStage);
+    const candidates = (filters ? applyFilters(rows, filters) : rows).slice(
+      0,
+      firstStage,
+    );
     return (await this.rerank(query, candidates)).slice(0, limit);
   }
 
   /** Re-orders candidates with the cross-encoder; on failure keeps the first-stage order. */
-  private async rerank(query: string, candidates: SearchResult[]): Promise<SearchResult[]> {
+  private async rerank(
+    query: string,
+    candidates: SearchResult[],
+  ): Promise<SearchResult[]> {
     this.reranked = false;
     if (!this.reranker || candidates.length < 2) return candidates;
     try {
-      const scores = await this.reranker.score(query, candidates.map((c) => c.content));
+      const scores = await this.reranker.score(
+        query,
+        candidates.map((c) => c.content),
+      );
       this.reranked = true;
-      return orderByScore(scores).map((i) => ({ ...candidates[i]!, rerankScore: scores[i] }));
+      return orderByScore(scores).map((i) => ({
+        ...candidates[i]!,
+        rerankScore: scores[i],
+      }));
     } catch (error) {
       this.warn('Reranker unavailable; keeping the hybrid order', error);
       return candidates;
     }
   }
 
-  private async lexicalSearch(query: string, limit: number): Promise<SearchResult[]> {
-    const { data, error } = await this.supabase.rpc('search_chunks_bm25', { search_query: query, match_count: limit });
+  private async lexicalSearch(
+    query: string,
+    limit: number,
+  ): Promise<SearchResult[]> {
+    const { data, error } = await this.supabase.rpc('search_chunks_bm25', {
+      search_query: query,
+      match_count: limit,
+    });
     if (error) throw new Error(`BM25 search failed: ${error.message}`);
     const raw = (data ?? []) as RawFulltextResult[];
     if (raw.length === 0) return [];
@@ -231,7 +284,8 @@ export class HybridSearch {
       .from('documents')
       .select('id, title, criticality, doc_type, language, site, version')
       .in('id', ids);
-    if (docError) throw new Error(`Document lookup failed: ${docError.message}`);
+    if (docError)
+      throw new Error(`Document lookup failed: ${docError.message}`);
     const byId = new Map(((docs ?? []) as RawDocument[]).map((d) => [d.id, d]));
 
     // A chunk whose document is not visible to the caller is dropped (RLS on documents).
@@ -319,10 +373,17 @@ function mapHybrid(raw: RawHybridResult): SearchResult {
   };
 }
 
-export function applyFilters(results: SearchResult[], filters: SearchFilters): SearchResult[] {
-  const eq = (a: string | null, b: string | undefined) => !b || a?.toLowerCase() === b.toLowerCase();
+export function applyFilters(
+  results: SearchResult[],
+  filters: SearchFilters,
+): SearchResult[] {
+  const eq = (a: string | null, b: string | undefined) =>
+    !b || a?.toLowerCase() === b.toLowerCase();
   return results.filter(
-    (r) => eq(r.document.docType, filters.docType) && eq(r.document.site, filters.site) && eq(r.document.language, filters.language),
+    (r) =>
+      eq(r.document.docType, filters.docType) &&
+      eq(r.document.site, filters.site) &&
+      eq(r.document.language, filters.language),
   );
 }
 
@@ -334,7 +395,17 @@ export function applyFilters(results: SearchResult[], filters: SearchFilters): S
 export function createHybridSearch(
   supabase: SupabaseClient,
   env: Record<string, string | undefined> = process.env,
-  warn: WarnSink = (message, error) => console.warn(`[search] ${message}`, error instanceof Error ? error.message : error),
+  warn: WarnSink = (message, error) =>
+    console.warn(
+      `[search] ${message}`,
+      error instanceof Error ? error.message : error,
+    ),
 ): HybridSearch {
-  return new HybridSearch(supabase, undefined, undefined, warn, rerankerFromEnv(env));
+  return new HybridSearch(
+    supabase,
+    undefined,
+    undefined,
+    warn,
+    rerankerFromEnv(env),
+  );
 }

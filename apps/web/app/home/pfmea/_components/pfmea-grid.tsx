@@ -1,0 +1,1144 @@
+'use client';
+
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from 'react';
+
+import {
+  type ColumnDef,
+  type RowData,
+  flexRender,
+  getCoreRowModel,
+  useReactTable,
+} from '@tanstack/react-table';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Check,
+  ChevronDown,
+  Download,
+  Plus,
+  Save,
+  Search,
+  Trash2,
+} from 'lucide-react';
+
+import {
+  type ActionPriority,
+  type ApTable,
+} from '@kit/quality/action-priority';
+import {
+  PFMEA_ACTION_STATUSES,
+  PFMEA_ACTION_STATUS_LABEL,
+  type PfmeaActionStatus,
+} from '@kit/quality/pfmea';
+import { Button } from '@kit/ui/button';
+import { Input } from '@kit/ui/input';
+import { cn } from '@kit/ui/utils';
+
+import { ApBadge, apLabel } from '~/components/quality/ap-badge';
+import { formatDate } from '~/components/quality/format';
+import { type StatusTone, statusToneClass } from '~/components/quality/pills';
+import { AP_ORDER } from '~/lib/cockpit';
+import {
+  type EditableRow,
+  type PfmeaField,
+  type PfmeaRatingField,
+  type PfmeaTextField,
+  apCounts,
+  emptyRow,
+  fromRaw,
+  needsAction,
+  rowActionPriority,
+  rowProblems,
+  toDraft,
+} from '~/lib/pfmea-grid';
+import { useUnsavedChangesGuard } from '~/lib/unsaved-changes';
+
+declare module '@tanstack/react-table' {
+  interface TableMeta<TData extends RowData> {
+    update: (key: string, field: PfmeaField, value: string) => void;
+    remove: (key: string) => void;
+    apOf: (row: TData) => ActionPriority | null;
+    /** Stable 1-based row number in saved order, independent of sorting and filtering. */
+    numberOf: (key: string) => number;
+  }
+  // Declaration merging requires the library's own type parameter names, even unused.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  interface ColumnMeta<TData extends RowData, TValue> {
+    width?: string;
+    title?: string;
+    sortKey?: 'processStep' | 'severity' | 'occurrence' | 'detection' | 'ap';
+    /** Stays in view while the wide form scrolls sideways. */
+    sticky?: boolean;
+  }
+}
+
+type SortKey = 'processStep' | 'severity' | 'occurrence' | 'detection' | 'ap';
+type Sort = { key: SortKey; desc: boolean } | null;
+type Status =
+  | { kind: 'idle' }
+  | { kind: 'saved' }
+  | { kind: 'error'; message: string }
+  | { kind: 'deleted'; row: EditableRow; index: number };
+
+const TEXT_LABEL: Record<PfmeaTextField, string> = {
+  processStep: 'Process step',
+  processFunction: 'Function',
+  failureEffect: 'Failure effect',
+  failureMode: 'Failure mode',
+  failureCause: 'Failure cause',
+  preventionControl: 'Prevention control',
+  detectionControl: 'Detection control',
+};
+type FreeTextField =
+  | PfmeaTextField
+  | 'preventionAction'
+  | 'detectionAction'
+  | 'responsible';
+
+const FREE_TEXT_LABEL: Record<FreeTextField, string> = {
+  ...TEXT_LABEL,
+  preventionAction: 'Prevention action',
+  detectionAction: 'Detection action',
+  responsible: 'Responsible',
+};
+const OPTIONAL_TEXT: ReadonlySet<FreeTextField> = new Set([
+  'preventionControl',
+  'detectionControl',
+  'preventionAction',
+  'detectionAction',
+  'responsible',
+]);
+const AP_MARKER: Record<ActionPriority, string> = {
+  H: 'bg-ap-high',
+  M: 'bg-ap-medium',
+  L: 'bg-ap-low',
+};
+const STEP6_TEXT: ReadonlySet<FreeTextField> = new Set([
+  'preventionAction',
+  'detectionAction',
+  'responsible',
+]);
+/** Borders of sticky cells in a collapsed table scroll away with it, so the edge is drawn inside the cell. */
+const STICKY_EDGE =
+  'after:bg-border after:absolute after:inset-y-0 after:right-0 after:w-px';
+/** The last frozen column also casts a shadow over the cells scrolling beneath it. */
+const STICKY_SHADOW = 'shadow-[var(--qp-shadow-sticky-edge)]';
+/** Two lines of text at rest; the whole text while the cell is edited. */
+const CLAMPED_TEXT =
+  'max-h-[calc(2lh+0.5rem)] overflow-hidden focus-visible:max-h-none';
+
+const RATING_LABEL: Record<PfmeaRatingField, { short: string; long: string }> =
+  {
+    severity: { short: 'S', long: 'Severity' },
+    occurrence: { short: 'O', long: 'Occurrence' },
+    detection: { short: 'D', long: 'Detection' },
+  };
+const AP_RANK: Record<ActionPriority, number> = { H: 0, M: 1, L: 2 };
+
+/** How long an exported file's object URL lives before it is revoked. */
+const DOWNLOAD_URL_LIFETIME_MS = 60_000;
+
+const serialize = (rows: readonly EditableRow[]) =>
+  JSON.stringify(rows.map(({ key: _key, ...rest }) => rest));
+
+function matchesText(row: EditableRow, query: string): boolean {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
+  return (Object.keys(FREE_TEXT_LABEL) as FreeTextField[]).some((field) =>
+    row[field].toLowerCase().includes(needle),
+  );
+}
+
+function TextCell({
+  row,
+  field,
+  number,
+  onChange,
+}: {
+  row: EditableRow;
+  field: FreeTextField;
+  number: number;
+  onChange: (value: string) => void;
+}) {
+  const required = !OPTIONAL_TEXT.has(field);
+  const missing = required && row[field].trim() === '';
+  // At rest the textarea's own text is hidden under a two-line clamp that ends
+  // in an ellipsis (a textarea cannot); editing shows the whole text.
+  return (
+    <div className="group/text relative">
+      <textarea
+        value={row[field]}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={`${FREE_TEXT_LABEL[field]}, row ${number}`}
+        aria-invalid={missing || undefined}
+        placeholder={
+          required ? 'Required' : STEP6_TEXT.has(field) ? undefined : 'None'
+        }
+        rows={1}
+        title={row[field] || undefined}
+        className={cn(
+          'block [field-sizing:content] min-h-8 w-full resize-none rounded-sm border border-transparent bg-transparent px-1.5 py-1 text-sm leading-snug',
+          CLAMPED_TEXT,
+          'focus-visible:text-foreground text-transparent caret-current',
+          'hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none',
+          missing && 'placeholder:text-danger bg-danger-subtle',
+        )}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 border border-transparent px-1.5 py-1 text-sm leading-snug break-words group-focus-within/text:hidden"
+      >
+        <span className="line-clamp-2">{row[field]}</span>
+      </div>
+    </div>
+  );
+}
+
+function RatingCell({
+  row,
+  field,
+  index,
+  number,
+  onChange,
+}: {
+  row: EditableRow;
+  field: PfmeaRatingField;
+  /** Position in the visible order, for arrow-key navigation. */
+  index: number;
+  number: number;
+  onChange: (value: string) => void;
+}) {
+  const invalid = rowProblems(row)[field] !== undefined;
+  // Arrow keys and Enter move between rows in the same rating column, as in a spreadsheet.
+  function move(e: KeyboardEvent<HTMLInputElement>) {
+    const step =
+      e.key === 'ArrowUp'
+        ? -1
+        : e.key === 'ArrowDown' || e.key === 'Enter'
+          ? 1
+          : 0;
+    if (step === 0) return;
+    const target = document.querySelector<HTMLInputElement>(
+      `[data-rating="${field}-${index + step}"]`,
+    );
+    if (target) {
+      e.preventDefault();
+      target.focus();
+      target.select();
+    }
+  }
+  return (
+    <input
+      value={row[field]}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={move}
+      onFocus={(e) => e.target.select()}
+      inputMode="numeric"
+      maxLength={2}
+      data-rating={`${field}-${index}`}
+      aria-label={`${RATING_LABEL[field].long}, row ${number}, 1 to 10`}
+      aria-invalid={invalid || undefined}
+      className={cn(
+        'block h-8 w-full rounded-sm border border-transparent bg-transparent text-center text-base font-semibold tabular-nums',
+        'hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none',
+        invalid && 'bg-danger-subtle text-danger font-semibold',
+      )}
+    />
+  );
+}
+
+const cellInput =
+  'hover:border-border focus-visible:border-ring focus-visible:bg-background block h-8 w-full rounded-sm border border-transparent bg-transparent px-1.5 text-sm focus-visible:outline-none';
+
+function DateCell({
+  row,
+  number,
+  onChange,
+}: {
+  row: EditableRow;
+  number: number;
+  onChange: (value: string) => void;
+}) {
+  const invalid = rowProblems(row).targetDate !== undefined;
+  // The native date field shows a locale placeholder (mm/dd/yyyy) in every empty
+  // row; at rest the cell shows the date as written elsewhere, or stays blank
+  // like the other empty step-6 cells.
+  const [editing, setEditing] = useState(false);
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        onFocus={() => setEditing(true)}
+        aria-label={`Target date, row ${number}: ${row.targetDate ? formatDate(row.targetDate) : 'not set'}`}
+        className={cn(
+          cellInput,
+          'text-left tabular-nums',
+          !row.targetDate && 'text-muted-foreground',
+          invalid && 'bg-danger-subtle text-danger',
+        )}
+      >
+        {row.targetDate ? formatDate(row.targetDate) : ''}
+      </button>
+    );
+  }
+  return (
+    <input
+      type="date"
+      // Mounted on click or focus, so focus moves straight into the field.
+      autoFocus
+      value={row.targetDate}
+      onChange={(e) => onChange(e.target.value)}
+      onBlur={() => setEditing(false)}
+      aria-label={`Target date, row ${number}`}
+      aria-invalid={invalid || undefined}
+      className={cn(
+        cellInput,
+        'text-xs tabular-nums',
+        invalid && 'bg-danger-subtle text-danger',
+      )}
+    />
+  );
+}
+
+/** Step-6 status in the one status-pill vocabulary of the app. */
+const ACTION_STATUS_TONE: Record<PfmeaActionStatus, StatusTone> = {
+  open: 'info',
+  decision_pending: 'warning',
+  implementation_pending: 'info',
+  completed: 'success',
+  not_implemented: 'neutral',
+};
+
+/**
+ * The first column of the failure, risk and optimisation groups: a rule down
+ * the body continues the group dividers of the header, so the AIAG-VDA steps
+ * stay apart while the form scrolls.
+ */
+function startsGroup(column: {
+  id: string;
+  parent?: { id: string; columns: { id: string }[] };
+}): boolean {
+  const parent = column.parent;
+  return (
+    parent !== undefined &&
+    parent.id !== 'structure' &&
+    parent.id !== 'actions' &&
+    parent.columns[0]?.id === column.id
+  );
+}
+
+/** The row's status is free text until saved; an unknown value reads as neutral. */
+function actionStatusTone(status: string): StatusTone {
+  return (PFMEA_ACTION_STATUSES as readonly string[]).includes(status)
+    ? ACTION_STATUS_TONE[status as PfmeaActionStatus]
+    : 'neutral';
+}
+
+function StatusCell({
+  row,
+  number,
+  onChange,
+}: {
+  row: EditableRow;
+  number: number;
+  onChange: (value: string) => void;
+}) {
+  // The chevron appears on hover and focus only, so a column of unused selects reads as text.
+  return (
+    <div className="group/status relative">
+      <select
+        value={row.actionStatus}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={`Action status, row ${number}`}
+        className={cn(
+          'hover:border-border focus-visible:border-ring my-1.5 block [field-sizing:content] h-5 max-w-full appearance-none rounded-sm border border-transparent px-1.5 text-xs font-medium group-focus-within/status:pr-6 group-hover/status:pr-6 focus-visible:outline-none',
+          row.actionStatus
+            ? statusToneClass(actionStatusTone(row.actionStatus))
+            : 'text-muted-foreground bg-transparent',
+        )}
+      >
+        <option value="">No action</option>
+        {PFMEA_ACTION_STATUSES.map((status) => (
+          <option key={status} value={status}>
+            {PFMEA_ACTION_STATUS_LABEL[status]}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        className="text-muted-foreground pointer-events-none absolute top-2 right-1 h-4 w-4 opacity-0 group-focus-within/status:opacity-100 group-hover/status:opacity-100"
+        aria-hidden
+      />
+    </div>
+  );
+}
+
+function SortButton({
+  label,
+  sortKey,
+  sort,
+  onSort,
+}: {
+  label: string;
+  sortKey: SortKey;
+  sort: Sort;
+  onSort: (key: SortKey) => void;
+}) {
+  const active = sort?.key === sortKey;
+  const Icon = !active ? ArrowUpDown : sort.desc ? ArrowDown : ArrowUp;
+  return (
+    <button
+      type="button"
+      onClick={() => onSort(sortKey)}
+      className="hover:text-foreground focus-visible:text-foreground inline-flex items-center gap-1 rounded-sm focus-visible:underline focus-visible:outline-none"
+      aria-label={`Sort by ${label}${active ? (sort.desc ? ', currently descending' : ', currently ascending') : ''}`}
+    >
+      {label}
+      <Icon className={cn('h-3 w-3', !active && 'opacity-40')} aria-hidden />
+    </button>
+  );
+}
+
+export function PfmeaGrid({
+  reportId,
+  initialRows,
+  invalidRows,
+  apTable,
+}: {
+  reportId: string;
+  initialRows: unknown[];
+  invalidRows: unknown[];
+  apTable: ApTable;
+}) {
+  // Rows the model produced that failed validation are added to the grid, flagged, so nothing is lost.
+  // Keys come from the position at load, so server and client render the same markup.
+  const [rows, setRows] = useState<EditableRow[]>(() =>
+    [
+      ...initialRows,
+      ...invalidRows.map((item) =>
+        item !== null && typeof item === 'object' && 'raw' in item
+          ? item.raw
+          : item,
+      ),
+    ].map((raw, i) => fromRaw(raw, `row-${i}`)),
+  );
+  const keySeed = useRef(rows.length);
+  const [baseline, setBaseline] = useState(() => serialize(rows));
+  const [query, setQuery] = useState('');
+  const [apFilter, setApFilter] = useState<ActionPriority | 'all'>('all');
+  const [sort, setSort] = useState<Sort>(null);
+  // The sorted order is frozen when the user sorts, so a row does not jump away while its ratings are typed.
+  const [order, setOrder] = useState<string[] | null>(null);
+  const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const [saving, startSaving] = useTransition();
+  const [exporting, setExporting] = useState(false);
+  const rowsRef = useRef(rows);
+  useEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
+  // The row holding focus stays visible while it is edited, even if an edit makes it stop matching the filters.
+  const [pinnedKey, setPinnedKey] = useState<string | null>(null);
+  // A fade on the right edge says more columns are off screen; it goes once the table is scrolled to the end.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [moreRight, setMoreRight] = useState(false);
+  const updateMoreRight = useCallback(() => {
+    const el = scrollRef.current;
+    if (el) setMoreRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  }, []);
+  useEffect(() => {
+    updateMoreRight();
+    window.addEventListener('resize', updateMoreRight);
+    return () => window.removeEventListener('resize', updateMoreRight);
+  }, [updateMoreRight]);
+
+  const apOf = useCallback(
+    (row: EditableRow) => rowActionPriority(row, apTable),
+    [apTable],
+  );
+  const serialized = useMemo(() => serialize(rows), [rows]);
+  const dirty = serialized !== baseline;
+  const problemRows = rows.filter(
+    (r) => Object.keys(rowProblems(r)).length > 0,
+  ).length;
+  const counts = apCounts(rows.map(apOf));
+  const withoutAction = rows.filter((r) => needsAction(r, apOf(r))).length;
+  const numbers = useMemo(
+    () => new Map(rows.map((r, i) => [r.key, i + 1])),
+    [rows],
+  );
+  const numberOf = useCallback(
+    (key: string) => numbers.get(key) ?? 0,
+    [numbers],
+  );
+
+  const update = useCallback(
+    (key: string, field: PfmeaField, value: string) => {
+      setRows((current) =>
+        current.map((r) => (r.key === key ? { ...r, [field]: value } : r)),
+      );
+      // Any edit clears the last message: a save error described rows that have changed,
+      // and the live "N rows need attention" count takes over.
+      setStatus((s) => (s.kind === 'idle' ? s : { kind: 'idle' }));
+    },
+    [],
+  );
+
+  const remove = useCallback((key: string) => {
+    const index = rowsRef.current.findIndex((r) => r.key === key);
+    const row = rowsRef.current[index];
+    if (!row) return;
+    setRows((current) => current.filter((r) => r.key !== key));
+    setStatus({ kind: 'deleted', row, index });
+  }, []);
+
+  function undoDelete() {
+    if (status.kind !== 'deleted') return;
+    const { row, index } = status;
+    setRows((current) => [
+      ...current.slice(0, index),
+      row,
+      ...current.slice(index),
+    ]);
+    setStatus({ kind: 'idle' });
+  }
+
+  function addRow() {
+    const last = rowsRef.current.at(-1);
+    const row = emptyRow(`row-${keySeed.current++}`, last?.processStep ?? '');
+    setRows((current) => [...current, row]);
+    setOrder((current) => (current ? [...current, row.key] : current));
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLTextAreaElement>(`[data-row="${row.key}"] textarea`)
+        ?.focus(),
+    );
+  }
+
+  function applySort(key: SortKey) {
+    const next: Sort =
+      sort?.key === key
+        ? sort.desc
+          ? null
+          : { key, desc: true }
+        : { key, desc: false };
+    setSort(next);
+    if (!next) return setOrder(null);
+    const value = (r: EditableRow): number | string => {
+      if (key === 'processStep') return r.processStep.toLowerCase();
+      if (key === 'ap') {
+        const ap = apOf(r);
+        return ap === null ? 3 : AP_RANK[ap];
+      }
+      const n = Number(r[key]);
+      return Number.isFinite(n) && r[key].trim() !== '' ? -n : 1;
+    };
+    // Default direction puts the riskiest rows first: High AP, highest ratings.
+    const sorted = [...rowsRef.current].sort((a, b) => {
+      const va = value(a);
+      const vb = value(b);
+      const cmp = va < vb ? -1 : va > vb ? 1 : 0;
+      return next.desc ? -cmp : cmp;
+    });
+    setOrder(sorted.map((r) => r.key));
+  }
+
+  const ordered = useMemo(() => {
+    if (!order) return rows;
+    const position = new Map(order.map((key, i) => [key, i]));
+    return [...rows].sort(
+      (a, b) =>
+        (position.get(a.key) ?? Infinity) - (position.get(b.key) ?? Infinity),
+    );
+  }, [rows, order]);
+
+  const visible = useMemo(
+    () =>
+      ordered.filter(
+        (r) =>
+          r.key === pinnedKey ||
+          ((apFilter === 'all' || apOf(r) === apFilter) &&
+            matchesText(r, query)),
+      ),
+    [ordered, apFilter, apOf, query, pinnedKey],
+  );
+
+  const save = useCallback(() => {
+    if (problemRows > 0) {
+      setStatus({
+        kind: 'error',
+        message: `${problemRows} row${problemRows === 1 ? ' needs' : 's need'} attention before saving: fill the required cells and use whole ratings from 1 to 10.`,
+      });
+      return;
+    }
+    const snapshot = rowsRef.current;
+    startSaving(async () => {
+      try {
+        const response = await fetch(`/api/qms/pfmea/${reportId}`, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ rows: snapshot.map(toDraft) }),
+        });
+        const body = (await response.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        if (!response.ok) {
+          setStatus({
+            kind: 'error',
+            message: body.error ?? 'The PFMEA could not be saved. Try again.',
+          });
+          return;
+        }
+        setBaseline(serialize(snapshot));
+        setStatus({ kind: 'saved' });
+      } catch {
+        setStatus({
+          kind: 'error',
+          message:
+            'The server could not be reached. Your edits are still here; try again.',
+        });
+      }
+    });
+  }, [problemRows, reportId]);
+
+  // Ctrl+S must respect the same conditions as the Save button.
+  const canSave = dirty && !saving;
+  const canSaveRef = useRef(canSave);
+  useEffect(() => {
+    canSaveRef.current = canSave;
+  }, [canSave]);
+
+  async function exportExcel() {
+    setExporting(true);
+    try {
+      const response = await fetch('/api/qms/export', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ type: 'pfmea', id: reportId, format: 'xlsx' }),
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        setStatus({
+          kind: 'error',
+          message: body.error ?? 'The Excel export failed. Try again.',
+        });
+        return;
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download =
+        /filename="([^"]+)"/.exec(
+          response.headers.get('content-disposition') ?? '',
+        )?.[1] ?? `PFMEA_${reportId}.xlsx`;
+      link.click();
+      // Revoked later: some browsers cancel a download whose URL is revoked at once.
+      setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_LIFETIME_MS);
+    } catch {
+      setStatus({
+        kind: 'error',
+        message:
+          'The server could not be reached. The export did not run; try again.',
+      });
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  useEffect(() => {
+    function onKey(e: globalThis.KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (canSaveRef.current) save();
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [save]);
+
+  useUnsavedChangesGuard(dirty);
+
+  const columns = useMemo<ColumnDef<EditableRow>[]>(() => {
+    const text = (
+      field: FreeTextField,
+      width: string,
+    ): ColumnDef<EditableRow> => ({
+      id: field,
+      header: FREE_TEXT_LABEL[field],
+      meta: { width },
+      cell: ({ row, table }) => (
+        <TextCell
+          row={row.original}
+          field={field}
+          number={table.options.meta!.numberOf(row.original.key)}
+          onChange={(v) =>
+            table.options.meta!.update(row.original.key, field, v)
+          }
+        />
+      ),
+    });
+    const rating = (field: PfmeaRatingField): ColumnDef<EditableRow> => ({
+      id: field,
+      header: RATING_LABEL[field].short,
+      meta: { width: 'w-11', title: RATING_LABEL[field].long, sortKey: field },
+      cell: ({ row, table }) => (
+        <RatingCell
+          row={row.original}
+          field={field}
+          index={row.index}
+          number={table.options.meta!.numberOf(row.original.key)}
+          onChange={(v) =>
+            table.options.meta!.update(row.original.key, field, v)
+          }
+        />
+      ),
+    });
+    // Column order and grouping follow the AIAG-VDA PFMEA form (steps 2 to 6).
+    return [
+      {
+        id: 'structure',
+        header: 'Structure and function',
+        columns: [
+          {
+            ...text('processStep', 'w-32'),
+            meta: { width: 'w-32', sortKey: 'processStep', sticky: true },
+          },
+          text('processFunction', 'w-48'),
+        ],
+      },
+      {
+        id: 'failure',
+        header: 'Failure analysis',
+        columns: [
+          text('failureEffect', 'w-48'),
+          rating('severity'),
+          text('failureMode', 'w-48'),
+          text('failureCause', 'w-48'),
+        ],
+      },
+      {
+        id: 'risk',
+        header: 'Risk analysis',
+        columns: [
+          text('preventionControl', 'w-44'),
+          rating('occurrence'),
+          text('detectionControl', 'w-44'),
+          rating('detection'),
+          {
+            id: 'ap',
+            header: 'AP',
+            meta: { width: 'w-24', title: 'Action Priority', sortKey: 'ap' },
+            cell: ({ row, table }) => {
+              const ap = table.options.meta!.apOf(row.original);
+              return (
+                <div className="grid justify-items-start gap-1 px-1.5 pt-1.5">
+                  {ap ? (
+                    <ApBadge ap={ap} />
+                  ) : (
+                    <span
+                      className="text-muted-foreground text-xs"
+                      title="Enter S, O and D from 1 to 10"
+                    >
+                      Pending
+                    </span>
+                  )}
+                  {needsAction(row.original, ap) ? (
+                    <span className="text-ap-high text-xs font-medium">
+                      Action needed
+                    </span>
+                  ) : null}
+                </div>
+              );
+            },
+          },
+        ],
+      },
+      {
+        id: 'optimization',
+        header: 'Optimisation',
+        columns: [
+          text('preventionAction', 'w-44'),
+          text('detectionAction', 'w-44'),
+          text('responsible', 'w-28'),
+          {
+            id: 'targetDate',
+            header: 'Target date',
+            meta: { width: 'w-36' },
+            cell: ({ row, table }) => (
+              <DateCell
+                row={row.original}
+                number={table.options.meta!.numberOf(row.original.key)}
+                onChange={(v) =>
+                  table.options.meta!.update(row.original.key, 'targetDate', v)
+                }
+              />
+            ),
+          },
+          {
+            id: 'actionStatus',
+            header: 'Status',
+            meta: { width: 'w-52' },
+            cell: ({ row, table }) => (
+              <StatusCell
+                row={row.original}
+                number={table.options.meta!.numberOf(row.original.key)}
+                onChange={(v) =>
+                  table.options.meta!.update(
+                    row.original.key,
+                    'actionStatus',
+                    v,
+                  )
+                }
+              />
+            ),
+          },
+        ],
+      },
+      {
+        id: 'actions',
+        header: '',
+        columns: [
+          {
+            id: 'remove',
+            header: () => <span className="sr-only">Row actions</span>,
+            meta: { width: 'w-9' },
+            cell: ({ row, table }) => (
+              <button
+                type="button"
+                onClick={() => table.options.meta!.remove(row.original.key)}
+                className="text-muted-foreground hover:text-danger focus-visible:text-danger focus-visible:ring-ring flex h-8 w-8 items-center justify-center rounded-sm opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none pointer-coarse:opacity-100"
+                aria-label={`Delete row ${table.options.meta!.numberOf(row.original.key)}`}
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            ),
+          },
+        ],
+      },
+    ];
+  }, []);
+
+  const table = useReactTable({
+    data: visible,
+    columns,
+    getRowId: (row) => row.key,
+    getCoreRowModel: getCoreRowModel(),
+    meta: { update, remove, apOf, numberOf },
+  });
+  const shown = table.getRowModel().rows;
+
+  return (
+    <div className="mb-8 flex min-w-0 flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative">
+          <Search
+            className="text-muted-foreground pointer-events-none absolute top-2 left-2 h-4 w-4"
+            aria-hidden
+          />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter rows"
+            aria-label="Filter rows by text"
+            className="h-8 w-56 pl-8 text-sm"
+          />
+        </div>
+        <div
+          role="group"
+          aria-label="Filter by Action Priority"
+          className="flex rounded-md border p-0.5"
+        >
+          {(['all', ...AP_ORDER] as const).map((ap) => (
+            <button
+              key={ap}
+              type="button"
+              aria-pressed={apFilter === ap}
+              onClick={() => setApFilter(ap)}
+              className={cn(
+                'focus-visible:ring-ring h-7 rounded-sm px-2.5 text-xs font-medium tabular-nums focus-visible:ring-2 focus-visible:outline-none',
+                apFilter === ap
+                  ? 'bg-surface-sunken text-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {ap === 'all'
+                ? `All ${rows.length}`
+                : `${apLabel(ap)} ${counts[ap]}`}
+            </button>
+          ))}
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          <Button size="sm" variant="outline" onClick={addRow}>
+            <Plus className="mr-1.5 h-4 w-4" aria-hidden />
+            Add row
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={exportExcel}
+            disabled={
+              dirty || exporting || rows.length === 0 || problemRows > 0
+            }
+            title={
+              dirty
+                ? 'Save your changes before exporting'
+                : problemRows > 0
+                  ? 'Fix the flagged rows and save before exporting'
+                  : 'Download the AIAG-VDA form as an Excel workbook'
+            }
+          >
+            <Download className="mr-1.5 h-4 w-4" aria-hidden />
+            {exporting ? 'Exporting...' : 'Export to Excel'}
+          </Button>
+          {dirty || saving ? (
+            <Button
+              size="sm"
+              onClick={save}
+              disabled={saving}
+              title="Save (Ctrl+S)"
+            >
+              <Save className="mr-1.5 h-4 w-4" aria-hidden />
+              {saving ? 'Saving...' : 'Save'}
+            </Button>
+          ) : (
+            <span className="text-muted-foreground inline-flex h-8 items-center gap-1.5 px-1 text-sm">
+              <Check className="h-4 w-4" aria-hidden />
+              All changes saved
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div
+        ref={scrollRef}
+        onScroll={updateMoreRight}
+        className={cn(
+          // Hand scrolling settles on column edges just after the sticky row
+          // number and process step (2.5rem + 8rem).
+          'bg-surface snap-x snap-proximity scroll-pl-[10.5rem] overflow-x-auto rounded-md border',
+          moreRight &&
+            '[mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]',
+        )}
+      >
+        <table className="w-full min-w-[2380px] table-fixed border-collapse text-sm">
+          {/* A fixed layout takes widths from the first row, here the step groups; the colgroup sets them per column. */}
+          <colgroup>
+            <col className="w-10" />
+            {table.getVisibleLeafColumns().map((column) => (
+              <col key={column.id} className={column.columnDef.meta?.width} />
+            ))}
+          </colgroup>
+          <thead className="bg-surface-sunken">
+            {table.getHeaderGroups().map((group, depth) => (
+              <tr key={group.id} className="border-b">
+                {depth === 0 ? (
+                  <th
+                    scope="col"
+                    rowSpan={2}
+                    className={cn(
+                      'text-muted-foreground bg-surface-sunken sticky left-0 z-20 w-10 px-2 text-right text-xs font-medium',
+                      STICKY_EDGE,
+                    )}
+                  >
+                    #
+                  </th>
+                ) : null}
+                {group.headers.map((header) => {
+                  const meta = header.column.columnDef.meta;
+                  if (depth === 0) {
+                    return (
+                      <th
+                        key={header.id}
+                        scope="colgroup"
+                        colSpan={header.colSpan}
+                        className="text-muted-foreground border-r px-2 py-1.5 text-left text-xs font-medium last:border-r-0"
+                      >
+                        {flexRender(
+                          header.column.columnDef.header,
+                          header.getContext(),
+                        )}
+                      </th>
+                    );
+                  }
+                  const label = flexRender(
+                    header.column.columnDef.header,
+                    header.getContext(),
+                  );
+                  return (
+                    <th
+                      key={header.id}
+                      scope="col"
+                      title={meta?.title}
+                      className={cn(
+                        // Relative, so the visually hidden label of the last column stays inside the scroll area.
+                        'text-muted-foreground relative px-2 py-2 text-left align-bottom text-xs font-medium',
+                        meta?.width,
+                        !meta?.sticky && 'snap-start',
+                        startsGroup(header.column) && 'border-l',
+                        meta?.sortKey &&
+                          ['severity', 'occurrence', 'detection'].includes(
+                            meta.sortKey,
+                          ) &&
+                          'text-center',
+                        meta?.sticky &&
+                          cn(
+                            'bg-surface-sunken sticky left-10 z-20',
+                            STICKY_EDGE,
+                            STICKY_SHADOW,
+                          ),
+                      )}
+                    >
+                      {meta?.sortKey ? (
+                        <SortButton
+                          label={String(header.column.columnDef.header)}
+                          sortKey={meta.sortKey}
+                          sort={sort}
+                          onSort={applySort}
+                        />
+                      ) : (
+                        label
+                      )}
+                    </th>
+                  );
+                })}
+              </tr>
+            ))}
+          </thead>
+          <tbody
+            onFocus={(e) =>
+              setPinnedKey(
+                (e.target as HTMLElement).closest<HTMLElement>('[data-row]')
+                  ?.dataset.row ?? null,
+              )
+            }
+            onBlur={(e) => {
+              const next = (
+                e.relatedTarget as HTMLElement | null
+              )?.closest<HTMLElement>('[data-row]');
+              if (!next) setPinnedKey(null);
+            }}
+          >
+            {shown.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={table.getVisibleLeafColumns().length + 1}
+                  className="text-muted-foreground px-4 py-10 text-center text-sm"
+                >
+                  {rows.length === 0
+                    ? 'This PFMEA has no rows. Add the first failure chain.'
+                    : 'No row matches the filters.'}
+                </td>
+              </tr>
+            ) : (
+              shown.map((row) => {
+                const ap = apOf(row.original);
+                return (
+                  <tr
+                    key={row.id}
+                    data-row={row.original.key}
+                    className="group hover:bg-surface-sunken border-b align-top last:border-b-0"
+                  >
+                    <td
+                      className={cn(
+                        'text-muted-foreground bg-surface group-hover:bg-surface-sunken sticky left-0 z-10 px-2 pt-2 text-right text-xs tabular-nums',
+                        STICKY_EDGE,
+                      )}
+                      title={ap ? `Action Priority ${apLabel(ap)}` : undefined}
+                    >
+                      {ap === 'H' ? (
+                        <span
+                          className={cn(
+                            'absolute inset-y-0 left-0 w-1',
+                            AP_MARKER[ap],
+                          )}
+                          aria-hidden
+                        />
+                      ) : null}
+                      {numberOf(row.original.key)}
+                    </td>
+                    {row.getVisibleCells().map((cell) => (
+                      <td
+                        key={cell.id}
+                        className={cn(
+                          'px-0.5 py-0.5 align-top',
+                          startsGroup(cell.column) && 'border-l',
+                          cell.column.columnDef.meta?.sticky &&
+                            cn(
+                              'bg-surface group-hover:bg-surface-sunken sticky left-10 z-10',
+                              STICKY_EDGE,
+                              STICKY_SHADOW,
+                            ),
+                        )}
+                      >
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext(),
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div
+        className="flex min-h-6 flex-wrap items-center gap-x-4 gap-y-1 text-xs"
+        aria-live="polite"
+      >
+        <span className="text-muted-foreground tabular-nums">
+          {shown.length === rows.length
+            ? `${rows.length} rows`
+            : `${shown.length} of ${rows.length} rows shown`}
+          {counts.pending > 0 ? `, ${counts.pending} without AP` : ''}
+        </span>
+        {withoutAction > 0 ? (
+          <span className="text-ap-high font-medium">
+            {withoutAction} AP High row{withoutAction === 1 ? ' has' : 's have'}{' '}
+            no optimisation action
+          </span>
+        ) : null}
+        {problemRows > 0 && status.kind !== 'error' ? (
+          <span className="text-warning font-medium">
+            {problemRows} row{problemRows === 1 ? ' needs' : 's need'} attention
+          </span>
+        ) : null}
+        {status.kind === 'error' ? (
+          <span role="alert" className="text-danger font-medium">
+            {status.message}
+          </span>
+        ) : status.kind === 'deleted' ? (
+          <span>
+            Row deleted.{' '}
+            <button
+              type="button"
+              onClick={undoDelete}
+              className="text-primary font-medium hover:underline focus-visible:underline focus-visible:outline-none"
+            >
+              Undo
+            </button>
+          </span>
+        ) : dirty ? (
+          <span className="text-muted-foreground">
+            Unsaved changes. Ctrl+S saves.
+          </span>
+        ) : null}
+        <span className="text-muted-foreground ml-auto">
+          {apTable.statement}
+        </span>
+      </div>
+    </div>
+  );
+}

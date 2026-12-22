@@ -6,13 +6,14 @@
  * GET  /api/qms/audit/plan — List user's audit plans
  * -------------------------------------------------------
  */
-
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createLLMProvider } from '@kit/llm/client';
-
+import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
+
+import { recordAudit } from '~/lib/audit-trail';
 
 // ---------------------------------------------------------------------------
 // POST /api/qms/audit/plan
@@ -66,10 +67,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (checklist.user_id !== user.id && account?.role !== 'admin') {
-      return NextResponse.json(
-        { error: 'Forbidden' },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     // 2. Build prompt for audit plan
@@ -157,14 +155,11 @@ ${checklistJson}
     }
 
     // 6. Audit trail
-    adminClient
-      .from('audit_trail')
-      .insert({
-        user_id: user.id,
-        action: 'audit_plan_generation',
-        query: `Plan: ${standardLabel} — ${checklist.process_scope}`,
-      })
-      .then(() => {});
+    void recordAudit({
+      userId: user.id,
+      action: 'audit_plan_generation',
+      summary: `Plan: ${standardLabel} — ${checklist.process_scope}`,
+    });
 
     return NextResponse.json({
       success: true,
@@ -177,7 +172,7 @@ ${checklistJson}
       },
     });
   } catch (err) {
-    console.error('[API /api/qms/audit/plan POST] Error:', err);
+    (await getLogger()).error({ err }, 'Generating the audit plan failed');
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 },
@@ -231,7 +226,7 @@ export async function GET() {
 
     return NextResponse.json({ plans: filtered || [] });
   } catch (err) {
-    console.error('[API /api/qms/audit/plan GET] Error:', err);
+    (await getLogger()).error({ err }, 'Listing audit plans failed');
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 },

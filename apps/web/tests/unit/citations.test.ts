@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+
+import { citedSources, cleanAnswer, splitCitations } from '../../lib/citations';
+
+describe('splitCitations', () => {
+  it('turns known labels into citations and keeps the text around them', () => {
+    expect(splitCitations('Use 3 appraisers [S1][S3]. Done.', 3)).toEqual([
+      { kind: 'text', text: 'Use 3 appraisers ' },
+      { kind: 'cite', label: 'S1', index: 0 },
+      { kind: 'cite', label: 'S3', index: 2 },
+      { kind: 'text', text: '. Done.' },
+    ]);
+  });
+
+  it('leaves labels that name no passage as plain text', () => {
+    expect(splitCitations('Claim [S9] and [S0].', 2)).toEqual([
+      { kind: 'text', text: 'Claim [S9] and [S0].' },
+    ]);
+  });
+
+  it('pulls punctuation against a citation and drops blanks between citations', () => {
+    expect(
+      splitCitations('Weekly [S1] [S2] . Then daily [S1], always.', 2),
+    ).toEqual([
+      { kind: 'text', text: 'Weekly ' },
+      { kind: 'cite', label: 'S1', index: 0 },
+      { kind: 'cite', label: 'S2', index: 1 },
+      { kind: 'text', text: '. Then daily ' },
+      { kind: 'cite', label: 'S1', index: 0 },
+      { kind: 'text', text: ', always.' },
+    ]);
+  });
+
+  it('keeps the space before words that follow a citation', () => {
+    expect(splitCitations('Weekly [S1] then daily.', 1)).toEqual([
+      { kind: 'text', text: 'Weekly ' },
+      { kind: 'cite', label: 'S1', index: 0 },
+      { kind: 'text', text: ' then daily.' },
+    ]);
+  });
+
+  it('returns no segment for empty text and a single segment without labels', () => {
+    expect(splitCitations('', 2)).toEqual([]);
+    expect(splitCitations('No citation here.', 2)).toEqual([
+      { kind: 'text', text: 'No citation here.' },
+    ]);
+  });
+});
+
+describe('citedSources', () => {
+  it('lists each valid source once, in order of first citation', () => {
+    expect(citedSources('A [S2]. B [S1][S2]. C [S7].', 3)).toEqual([1, 0]);
+  });
+});
+
+describe('cleanAnswer', () => {
+  it('drops a trailing JSON source block and a SOURCES heading', () => {
+    expect(cleanAnswer('Answer [S1].\n```json:sources\n[{"a":1}]\n```')).toBe(
+      'Answer [S1].',
+    );
+    expect(cleanAnswer('Answer [S1].\n\n**SOURCES**\n[{"title":"x"}]')).toBe(
+      'Answer [S1].',
+    );
+    expect(cleanAnswer('Answer.\nDETAILED_SOURCES: [1]')).toBe('Answer.');
+  });
+
+  it('keeps an answer that only mentions sources in passing', () => {
+    expect(cleanAnswer('Check the sources of variation [S2].')).toBe(
+      'Check the sources of variation [S2].',
+    );
+    expect(cleanAnswer('It lists the sources [S2]')).toBe(
+      'It lists the sources [S2]',
+    );
+  });
+});

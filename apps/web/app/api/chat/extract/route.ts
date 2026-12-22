@@ -8,11 +8,10 @@
  *     (VISION_BASE_URL, VISION_MODEL, VISION_API_KEY); in local mode a short
  *     note explains that image analysis needs a vision model.
  */
-
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getDeploymentMode } from '@kit/llm/client';
 import { extractTextFromBuffer } from '@kit/ingestion/text-extractor';
+import { getDeploymentMode } from '@kit/llm/client';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
@@ -66,7 +65,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
     }
     if (file.size > MAX_FILE_BYTES) {
-      return NextResponse.json({ error: 'File too large (max 10 MB)' }, { status: 413 });
+      return NextResponse.json(
+        { error: 'File too large (max 10 MB)' },
+        { status: 413 },
+      );
     }
 
     const ext = extensionOf(file.name);
@@ -75,22 +77,38 @@ export async function POST(request: NextRequest) {
 
     if (imageType) {
       const text = await describeImage(buffer, imageType, logger);
-      return NextResponse.json({ text, fileType: 'image', fileName: file.name });
+      return NextResponse.json({
+        text,
+        fileType: 'image',
+        fileName: file.name,
+      });
     }
     if (DOCUMENT_EXTENSIONS.has(ext)) {
       const result = await extractTextFromBuffer(buffer, file.name);
-      return NextResponse.json({ text: result.text, fileType: result.format, fileName: file.name });
+      return NextResponse.json({
+        text: result.text,
+        fileType: result.format,
+        fileName: file.name,
+      });
     }
     return NextResponse.json(
-      { error: `Unsupported file type ${ext || '(none)'}. Supported: .pdf, .docx, .txt, .md, .png, .jpg, .jpeg, .webp` },
+      {
+        error: `Unsupported file type ${ext || '(none)'}. Supported: .pdf, .docx, .txt, .md, .png, .jpg, .jpeg, .webp`,
+      },
       { status: 400 },
     );
   } catch (error) {
     if (error instanceof ExtractionError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
     }
     logger.error({ error }, 'Text extraction failed');
-    return NextResponse.json({ error: 'Text extraction failed' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Text extraction failed' },
+      { status: 500 },
+    );
   }
 }
 
@@ -100,12 +118,16 @@ async function describeImage(
   logger: Awaited<ReturnType<typeof getLogger>>,
 ): Promise<string> {
   const apiKey = process.env.VISION_API_KEY;
-  if ((await getDeploymentMode()) !== 'cloud' || !apiKey) return LOCAL_IMAGE_NOTE;
+  if ((await getDeploymentMode()) !== 'cloud' || !apiKey)
+    return LOCAL_IMAGE_NOTE;
 
   const url = `${(process.env.VISION_BASE_URL || DEFAULT_VISION_BASE_URL).replace(/\/+$/, '')}/chat/completions`;
   const response = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
     body: JSON.stringify({
       model: process.env.VISION_MODEL || DEFAULT_VISION_MODEL,
       max_tokens: VISION_MAX_TOKENS,
@@ -114,7 +136,12 @@ async function describeImage(
           role: 'user',
           content: [
             { type: 'text', text: VISION_PROMPT },
-            { type: 'image_url', image_url: { url: `data:${mimeType};base64,${buffer.toString('base64')}` } },
+            {
+              type: 'image_url',
+              image_url: {
+                url: `data:${mimeType};base64,${buffer.toString('base64')}`,
+              },
+            },
           ],
         },
       ],
@@ -126,11 +153,23 @@ async function describeImage(
   });
 
   if (!response.ok) {
-    logger.error({ status: response.status, detail: await response.text() }, 'Vision service error');
-    throw new ExtractionError(`Image analysis service returned HTTP ${response.status}`, 502);
+    logger.error(
+      { status: response.status, detail: await response.text() },
+      'Vision service error',
+    );
+    throw new ExtractionError(
+      `Image analysis service returned HTTP ${response.status}`,
+      502,
+    );
   }
-  const data = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
+  const data = (await response.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
   const content = data.choices?.[0]?.message?.content;
-  if (!content) throw new ExtractionError('The image analysis service returned no text', 502);
+  if (!content)
+    throw new ExtractionError(
+      'The image analysis service returned no text',
+      502,
+    );
   return content;
 }

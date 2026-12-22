@@ -1,4 +1,17 @@
-import { ClipboardCheck, FileSearch, FileUp, Home, LineChart, MessageSquare, ScrollText, Settings, ShieldCheck, User, Users } from 'lucide-react';
+import {
+  ClipboardCheck,
+  FileSearch,
+  FileUp,
+  Gauge,
+  GitBranch,
+  LineChart,
+  MessageSquare,
+  ScrollText,
+  Settings,
+  ShieldCheck,
+  User,
+  Users,
+} from 'lucide-react';
 import { z } from 'zod';
 
 import { NavigationConfigSchema } from '@kit/ui/navigation-schema';
@@ -7,6 +20,9 @@ import pathsConfig from '~/config/paths.config';
 
 const iconClasses = 'w-4';
 
+/** The Administration group: shown to admins only (the admin routes refuse everyone else). */
+const ADMIN_GROUP = 'common:routes.admin';
+
 const routes = [
   {
     label: 'common:routes.application',
@@ -14,7 +30,7 @@ const routes = [
       {
         label: 'common:routes.home',
         path: pathsConfig.app.home,
-        Icon: <Home className={iconClasses} />,
+        Icon: <Gauge className={iconClasses} />,
         end: true,
       },
       {
@@ -40,6 +56,11 @@ const routes = [
         Icon: <FileSearch className={iconClasses} />,
       },
       {
+        label: 'common:routes.eightD',
+        path: pathsConfig.app.eightD,
+        Icon: <GitBranch className={iconClasses} />,
+      },
+      {
         label: 'common:routes.audit',
         path: pathsConfig.app.audit,
         Icon: <ClipboardCheck className={iconClasses} />,
@@ -57,7 +78,7 @@ const routes = [
     ],
   },
   {
-    label: 'common:routes.admin',
+    label: ADMIN_GROUP,
     collapsible: true,
     collapsed: false,
     children: [
@@ -82,7 +103,7 @@ const routes = [
         Icon: <LineChart className={iconClasses} />,
       },
       {
-        label: 'LLM Settings',
+        label: 'Model settings',
         path: pathsConfig.app.adminSettings,
         Icon: <Settings className={iconClasses} />,
       },
@@ -93,7 +114,17 @@ const routes = [
 export const navigationConfig = NavigationConfigSchema.parse({
   routes,
   style: process.env.NEXT_PUBLIC_NAVIGATION_STYLE,
-  sidebarCollapsed: process.env.NEXT_PUBLIC_HOME_SIDEBAR_COLLAPSED,
+  // Expanded unless NEXT_PUBLIC_HOME_SIDEBAR_COLLAPSED=true.
+  sidebarCollapsed: process.env.NEXT_PUBLIC_HOME_SIDEBAR_COLLAPSED ?? 'false',
 });
 
-
+/** The navigation a user sees: without the Administration group unless they are an admin. */
+export function navigationFor(isAdmin: boolean): typeof navigationConfig {
+  if (isAdmin) return navigationConfig;
+  return {
+    ...navigationConfig,
+    routes: navigationConfig.routes.filter(
+      (item) => !('label' in item && item.label === ADMIN_GROUP),
+    ),
+  };
+}

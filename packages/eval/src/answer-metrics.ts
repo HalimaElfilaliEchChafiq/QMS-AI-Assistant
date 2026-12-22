@@ -19,14 +19,22 @@
 import { extractCitations, isAbstention } from '@kit/llm/prompts';
 
 import { type GoldQuestion } from './gold';
-import { type RetrievedChunk, evidenceCovered, isRelevantChunk, isRelevantDocument, mean } from './metrics';
+import {
+  type RetrievedChunk,
+  evidenceCovered,
+  isRelevantChunk,
+  isRelevantDocument,
+  mean,
+} from './metrics';
 
 /** Share of a sentence's content words that must occur in its cited passages. */
 export const SUPPORT_THRESHOLD = 0.6;
 /** Words shorter than this, and stop words, are not content words. */
 const MIN_CONTENT_WORD = 3;
 const STOP_WORDS = new Set(
-  'the and for are but not you all any can had her was one our out has have this that with from they will what when your their which there been than then them these those into must shall should would could also each such only other more most some very'.split(' '),
+  'the and for are but not you all any can had her was one our out has have this that with from they will what when your their which there been than then them these those into must shall should would could also each such only other more most some very'.split(
+    ' ',
+  ),
 );
 
 const SUFFIXES = ['ing', 'ed', 'es', 's'] as const;
@@ -35,7 +43,11 @@ const SUFFIXES = ['ing', 'ed', 'es', 's'] as const;
 export function stem(word: string): string {
   if (/\d/.test(word)) return word;
   for (const suffix of SUFFIXES) {
-    if (word.endsWith(suffix) && word.length - suffix.length >= MIN_CONTENT_WORD) return word.slice(0, -suffix.length);
+    if (
+      word.endsWith(suffix) &&
+      word.length - suffix.length >= MIN_CONTENT_WORD
+    )
+      return word.slice(0, -suffix.length);
   }
   return word;
 }
@@ -50,7 +62,10 @@ export function contentWords(text: string): string[] {
     .replace(/\[s\d+\]/g, ' ')
     .split(/[^a-z0-9.%-]+/)
     .map((w) => w.replace(/^[.%-]+|[.%-]+$/g, ''))
-    .filter((w) => /\d/.test(w) || (w.length >= MIN_CONTENT_WORD && !STOP_WORDS.has(w)))
+    .filter(
+      (w) =>
+        /\d/.test(w) || (w.length >= MIN_CONTENT_WORD && !STOP_WORDS.has(w)),
+    )
     .map(stem);
 }
 
@@ -71,7 +86,10 @@ export interface SentenceSupport {
   uncited: number;
 }
 
-export function sentenceSupport(answer: string, passages: RetrievedChunk[]): SentenceSupport {
+export function sentenceSupport(
+  answer: string,
+  passages: RetrievedChunk[],
+): SentenceSupport {
   const result: SentenceSupport = { cited: 0, supported: 0, uncited: 0 };
   for (const sentence of sentences(answer)) {
     const { cited } = extractCitations(sentence, passages.length);
@@ -80,9 +98,15 @@ export function sentenceSupport(answer: string, passages: RetrievedChunk[]): Sen
       continue;
     }
     result.cited++;
-    const source = new Set(contentWords(cited.map((i) => passages[i]!.content).join(' ')));
+    const source = new Set(
+      contentWords(cited.map((i) => passages[i]!.content).join(' ')),
+    );
     const words = contentWords(sentence);
-    if (words.filter((w) => source.has(w)).length / words.length >= SUPPORT_THRESHOLD) result.supported++;
+    if (
+      words.filter((w) => source.has(w)).length / words.length >=
+      SUPPORT_THRESHOLD
+    )
+      result.supported++;
   }
   return result;
 }
@@ -122,9 +146,17 @@ export interface ScoreInput {
   passages: RetrievedChunk[];
 }
 
-export function scoreAnswer(input: ScoreInput): Pick<
+export function scoreAnswer(
+  input: ScoreInput,
+): Pick<
   AnswerRecord,
-  'abstained' | 'evidenceInContext' | 'cited' | 'citedPassageHits' | 'citedDocumentHits' | 'invalidCitations' | 'support'
+  | 'abstained'
+  | 'evidenceInContext'
+  | 'cited'
+  | 'citedPassageHits'
+  | 'citedDocumentHits'
+  | 'invalidCitations'
+  | 'support'
 > {
   const { question, answer, passages } = input;
   const abstained = isAbstention(answer);
@@ -134,10 +166,15 @@ export function scoreAnswer(input: ScoreInput): Pick<
     abstained,
     evidenceInContext: evidenceCovered(question, passages),
     cited: citedPassages.length,
-    citedPassageHits: citedPassages.filter((p) => isRelevantChunk(question, p)).length,
-    citedDocumentHits: citedPassages.filter((p) => isRelevantDocument(question, p)).length,
+    citedPassageHits: citedPassages.filter((p) => isRelevantChunk(question, p))
+      .length,
+    citedDocumentHits: citedPassages.filter((p) =>
+      isRelevantDocument(question, p),
+    ).length,
     invalidCitations: abstained ? 0 : invalid.length,
-    support: abstained ? { cited: 0, supported: 0, uncited: 0 } : sentenceSupport(answer, passages),
+    support: abstained
+      ? { cited: 0, supported: 0, uncited: 0 }
+      : sentenceSupport(answer, passages),
   };
 }
 
@@ -175,10 +212,15 @@ export interface AnswerSummary {
 
 /** Nearest-rank percentile; `p` is a fraction between 0 and 1 (0.95 for p95). */
 export function percentile(values: number[], p: number): number {
-  if (!(p >= 0 && p <= 1)) throw new RangeError(`percentile expects a fraction between 0 and 1, got ${p}`);
+  if (!(p >= 0 && p <= 1))
+    throw new RangeError(
+      `percentile expects a fraction between 0 and 1, got ${p}`,
+    );
   if (values.length === 0) return Number.NaN;
   const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1))]!;
+  return sorted[
+    Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1))
+  ]!;
 }
 
 function ratio(num: number, den: number): number {
@@ -192,28 +234,76 @@ export function summarizeAnswers(records: AnswerRecord[]): AnswerSummary {
   const answered = records.filter((r) => !r.abstained);
   const modelCalls = records.filter((r) => r.timeToFirstTokenMs !== null);
   const withEvidence = expected.filter((r) => r.evidenceInContext);
-  const sum = (rs: AnswerRecord[], f: (r: AnswerRecord) => number) => rs.reduce((a, r) => a + f(r), 0);
+  const sum = (rs: AnswerRecord[], f: (r: AnswerRecord) => number) =>
+    rs.reduce((a, r) => a + f(r), 0);
   return {
     records: records.length,
-    abstentionAccuracy: mean(records.map((r) => (r.abstained === !r.expectAnswer ? 1 : 0))),
+    abstentionAccuracy: mean(
+      records.map((r) => (r.abstained === !r.expectAnswer ? 1 : 0)),
+    ),
     answerRate: ratio(answeredExpected.length, expected.length),
-    refusalRate: ratio(refusable.filter((r) => r.abstained).length, refusable.length),
-    citationPrecisionPassage: ratio(sum(answeredExpected, (r) => r.citedPassageHits), sum(answeredExpected, (r) => r.cited)),
-    citationPrecisionDocument: ratio(sum(answeredExpected, (r) => r.citedDocumentHits), sum(answeredExpected, (r) => r.cited)),
-    citationCoverage: ratio(answeredExpected.filter((r) => r.cited > 0).length, answeredExpected.length),
-    groundedHitRate: ratio(expected.filter((r) => !r.abstained && r.citedPassageHits > 0).length, expected.length),
-    groundedHitRateGivenEvidence: ratio(withEvidence.filter((r) => !r.abstained && r.citedPassageHits > 0).length, withEvidence.length),
+    refusalRate: ratio(
+      refusable.filter((r) => r.abstained).length,
+      refusable.length,
+    ),
+    citationPrecisionPassage: ratio(
+      sum(answeredExpected, (r) => r.citedPassageHits),
+      sum(answeredExpected, (r) => r.cited),
+    ),
+    citationPrecisionDocument: ratio(
+      sum(answeredExpected, (r) => r.citedDocumentHits),
+      sum(answeredExpected, (r) => r.cited),
+    ),
+    citationCoverage: ratio(
+      answeredExpected.filter((r) => r.cited > 0).length,
+      answeredExpected.length,
+    ),
+    groundedHitRate: ratio(
+      expected.filter((r) => !r.abstained && r.citedPassageHits > 0).length,
+      expected.length,
+    ),
+    groundedHitRateGivenEvidence: ratio(
+      withEvidence.filter((r) => !r.abstained && r.citedPassageHits > 0).length,
+      withEvidence.length,
+    ),
     invalidCitations: sum(answered, (r) => r.invalidCitations),
-    supportedSentenceRate: ratio(sum(answered, (r) => r.support.supported), sum(answered, (r) => r.support.cited)),
-    uncitedSentenceRate: ratio(sum(answered, (r) => r.support.uncited), sum(answered, (r) => r.support.cited + r.support.uncited)),
+    supportedSentenceRate: ratio(
+      sum(answered, (r) => r.support.supported),
+      sum(answered, (r) => r.support.cited),
+    ),
+    uncitedSentenceRate: ratio(
+      sum(answered, (r) => r.support.uncited),
+      sum(answered, (r) => r.support.cited + r.support.uncited),
+    ),
     latencyMs: {
-      retrievalP50: percentile(records.map((r) => r.retrievalMs), 0.5),
-      timeToFirstTokenP50: percentile(modelCalls.map((r) => r.timeToFirstTokenMs!), 0.5),
-      timeToFirstTokenP95: percentile(modelCalls.map((r) => r.timeToFirstTokenMs!), 0.95),
-      firstTokenP50: percentile(modelCalls.map((r) => r.firstTokenMs), 0.5),
-      firstTokenP95: percentile(modelCalls.map((r) => r.firstTokenMs), 0.95),
-      totalP50: percentile(modelCalls.map((r) => r.totalMs), 0.5),
-      totalP95: percentile(modelCalls.map((r) => r.totalMs), 0.95),
+      retrievalP50: percentile(
+        records.map((r) => r.retrievalMs),
+        0.5,
+      ),
+      timeToFirstTokenP50: percentile(
+        modelCalls.map((r) => r.timeToFirstTokenMs!),
+        0.5,
+      ),
+      timeToFirstTokenP95: percentile(
+        modelCalls.map((r) => r.timeToFirstTokenMs!),
+        0.95,
+      ),
+      firstTokenP50: percentile(
+        modelCalls.map((r) => r.firstTokenMs),
+        0.5,
+      ),
+      firstTokenP95: percentile(
+        modelCalls.map((r) => r.firstTokenMs),
+        0.95,
+      ),
+      totalP50: percentile(
+        modelCalls.map((r) => r.totalMs),
+        0.5,
+      ),
+      totalP95: percentile(
+        modelCalls.map((r) => r.totalMs),
+        0.95,
+      ),
     },
   };
 }

@@ -47,6 +47,11 @@ export default tsEsLint.config(
         {
           paths: [
             {
+              name: '@radix-ui/react-icons',
+              message:
+                'Use lucide-react: the product uses one icon set (docs/DESIGN.md).',
+            },
+            {
               name: 'react-i18next',
               importNames: ['Trans'],
               message: 'Please use `@kit/ui/trans` instead',

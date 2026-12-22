@@ -41,7 +41,9 @@ function sequence(...responses: Array<() => Response>) {
   return { bodies, fetchImpl };
 }
 
-async function collect(stream: AsyncGenerator<StreamEvent, void, undefined>): Promise<StreamEvent[]> {
+async function collect(
+  stream: AsyncGenerator<StreamEvent, void, undefined>,
+): Promise<StreamEvent[]> {
   const events: StreamEvent[] = [];
   for await (const e of stream) events.push(e);
   return events;
@@ -60,16 +62,24 @@ function done(events: StreamEvent[]) {
 describe('frames', () => {
   const read = async (chunks: string[], framing: 'ndjson' | 'sse') => {
     const out: string[] = [];
-    for await (const f of frames(streamResponse(chunks).body!, framing)) out.push(f);
+    for await (const f of frames(streamResponse(chunks).body!, framing))
+      out.push(f);
     return out;
   };
 
   it('reassembles NDJSON lines split across chunks and skips blank lines', async () => {
-    expect(await read(['{"a":', '1}\n\n{"b"', ':2}\r\n{"c":3}'], 'ndjson')).toEqual(['{"a":1}', '{"b":2}', '{"c":3}']);
+    expect(
+      await read(['{"a":', '1}\n\n{"b"', ':2}\r\n{"c":3}'], 'ndjson'),
+    ).toEqual(['{"a":1}', '{"b":2}', '{"c":3}']);
   });
 
   it('keeps only SSE data payloads, ignoring event names and comments', async () => {
-    expect(await read(['event: ping\ndata: {"x":1}\n', '\n: comment\ndata:[DONE]\n'], 'sse')).toEqual(['{"x":1}', '[DONE]']);
+    expect(
+      await read(
+        ['event: ping\ndata: {"x":1}\n', '\n: comment\ndata:[DONE]\n'],
+        'sse',
+      ),
+    ).toEqual(['{"x":1}', '[DONE]']);
   });
 
   it('decodes multi-byte characters split between chunks', async () => {
@@ -97,39 +107,87 @@ describe('OllamaProvider.chatStream', () => {
   it('yields deltas, then the full answer with token counts and time to first token', async () => {
     const { bodies, fetchImpl } = sequence(() => streamResponse(lines));
     const metrics: CallMetrics[] = [];
-    const p = new OllamaProvider({ model: 'qwen', baseUrl: 'http://ollama:11434', fetchImpl, onMetrics: (m) => metrics.push(m) });
+    const p = new OllamaProvider({
+      model: 'qwen',
+      baseUrl: 'http://ollama:11434',
+      fetchImpl,
+      onMetrics: (m) => metrics.push(m),
+    });
     const events = await collect(p.chatStream(msgs));
     expect(texts(events)).toEqual(['Sev', 'erity 8']);
-    expect(done(events)).toMatchObject({ content: 'Severity 8', model: 'qwen', provider: 'ollama', inputTokens: 26, outputTokens: 2 });
+    expect(done(events)).toMatchObject({
+      content: 'Severity 8',
+      model: 'qwen',
+      provider: 'ollama',
+      inputTokens: 26,
+      outputTokens: 2,
+    });
     expect(bodies[0]).toMatchObject({ stream: true, model: 'qwen' });
     expect(metrics).toHaveLength(1);
-    expect(metrics[0]).toMatchObject({ ok: true, attempt: 1, inputTokens: 26, outputTokens: 2 });
+    expect(metrics[0]).toMatchObject({
+      ok: true,
+      attempt: 1,
+      inputTokens: 26,
+      outputTokens: 2,
+    });
     expect(metrics[0]!.timeToFirstTokenMs).toBeGreaterThanOrEqual(0);
-    expect(metrics[0]!.timeToFirstTokenMs!).toBeLessThanOrEqual(metrics[0]!.latencyMs);
+    expect(metrics[0]!.timeToFirstTokenMs!).toBeLessThanOrEqual(
+      metrics[0]!.latencyMs,
+    );
   });
 
   it('sends think only when it is configured', async () => {
     const done = '{"message":{"content":"ok"},"done":true}\n';
-    const { bodies, fetchImpl } = sequence(() => streamResponse([done]), () => streamResponse([done]));
-    await collect(new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl, think: false }).chatStream(msgs));
-    await collect(new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl }).chatStream(msgs));
+    const { bodies, fetchImpl } = sequence(
+      () => streamResponse([done]),
+      () => streamResponse([done]),
+    );
+    await collect(
+      new OllamaProvider({
+        model: 'm',
+        baseUrl: 'http://x',
+        fetchImpl,
+        think: false,
+      }).chatStream(msgs),
+    );
+    await collect(
+      new OllamaProvider({
+        model: 'm',
+        baseUrl: 'http://x',
+        fetchImpl,
+      }).chatStream(msgs),
+    );
     expect(bodies[0]).toMatchObject({ think: false });
     expect(bodies[1]).not.toHaveProperty('think');
   });
 
   it('raises an error line from the server as a stream error', async () => {
-    const { fetchImpl } = sequence(() => streamResponse(['{"error":"model not found"}\n']));
-    const p = new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl, sleep: noSleep });
-    await expect(collect(p.chatStream(msgs))).rejects.toThrow(/model not found/);
+    const { fetchImpl } = sequence(() =>
+      streamResponse(['{"error":"model not found"}\n']),
+    );
+    const p = new OllamaProvider({
+      model: 'm',
+      baseUrl: 'http://x',
+      fetchImpl,
+      sleep: noSleep,
+    });
+    await expect(collect(p.chatStream(msgs))).rejects.toThrow(
+      /model not found/,
+    );
   });
 
   it('treats a stream that stops before done as a failure', async () => {
     const { fetchImpl } = sequence(() => streamResponse([lines[0]!]));
-    const p = new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl });
+    const p = new OllamaProvider({
+      model: 'm',
+      baseUrl: 'http://x',
+      fetchImpl,
+    });
     const seen: string[] = [];
     await expect(
       (async () => {
-        for await (const e of p.chatStream(msgs)) if (e.type === 'delta') seen.push(e.text);
+        for await (const e of p.chatStream(msgs))
+          if (e.type === 'delta') seen.push(e.text);
       })(),
     ).rejects.toBeInstanceOf(ProviderStreamError);
     expect(seen).toEqual(['Sev']);
@@ -137,7 +195,11 @@ describe('OllamaProvider.chatStream', () => {
 
   it('rejects malformed JSON lines', async () => {
     const { fetchImpl } = sequence(() => streamResponse(['not json\n']));
-    const p = new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl });
+    const p = new OllamaProvider({
+      model: 'm',
+      baseUrl: 'http://x',
+      fetchImpl,
+    });
     await expect(collect(p.chatStream(msgs))).rejects.toThrow(/malformed/);
   });
 });
@@ -149,7 +211,13 @@ describe('retries', () => {
       () => streamResponse(['{"message":{"content":"ok"},"done":true}\n']),
     );
     const metrics: CallMetrics[] = [];
-    const p = new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl, sleep: noSleep, onMetrics: (m) => metrics.push(m) });
+    const p = new OllamaProvider({
+      model: 'm',
+      baseUrl: 'http://x',
+      fetchImpl,
+      sleep: noSleep,
+      onMetrics: (m) => metrics.push(m),
+    });
     expect(done(await collect(p.chatStream(msgs))).content).toBe('ok');
     expect(metrics.map((m) => [m.attempt, m.ok])).toEqual([
       [1, false],
@@ -159,8 +227,15 @@ describe('retries', () => {
 
   it('does not retry a client error', async () => {
     const { fetchImpl } = sequence(() => new Response('bad', { status: 400 }));
-    const p = new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl, sleep: noSleep });
-    await expect(collect(p.chatStream(msgs))).rejects.toBeInstanceOf(ProviderHttpError);
+    const p = new OllamaProvider({
+      model: 'm',
+      baseUrl: 'http://x',
+      fetchImpl,
+      sleep: noSleep,
+    });
+    await expect(collect(p.chatStream(msgs))).rejects.toBeInstanceOf(
+      ProviderHttpError,
+    );
   });
 
   /** A body that sends `before` and then breaks like a reset connection. */
@@ -188,8 +263,15 @@ describe('retries', () => {
       calls++;
       return brokenBody('{"message":{"content":"partial"},"done":false}\n');
     };
-    const p = new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl, sleep: noSleep });
-    await expect(collect(p.chatStream(msgs))).rejects.toBeInstanceOf(ProviderNetworkError);
+    const p = new OllamaProvider({
+      model: 'm',
+      baseUrl: 'http://x',
+      fetchImpl,
+      sleep: noSleep,
+    });
+    await expect(collect(p.chatStream(msgs))).rejects.toBeInstanceOf(
+      ProviderNetworkError,
+    );
     expect(calls).toBe(1);
   });
 
@@ -198,7 +280,12 @@ describe('retries', () => {
       () => brokenBody(''),
       () => streamResponse(['{"message":{"content":"ok"},"done":true}\n']),
     );
-    const p = new OllamaProvider({ model: 'm', baseUrl: 'http://x', fetchImpl, sleep: noSleep });
+    const p = new OllamaProvider({
+      model: 'm',
+      baseUrl: 'http://x',
+      fetchImpl,
+      sleep: noSleep,
+    });
     expect(done(await collect(p.chatStream(msgs))).content).toBe('ok');
   });
 });
@@ -213,16 +300,34 @@ describe('OpenAICompatibleProvider.chatStream', () => {
         'data: [DONE]\n\n',
       ]),
     );
-    const p = new OpenAICompatibleProvider({ model: 'gpt', apiKey: 'k', fetchImpl });
+    const p = new OpenAICompatibleProvider({
+      model: 'gpt',
+      apiKey: 'k',
+      fetchImpl,
+    });
     const events = await collect(p.chatStream(msgs));
     expect(texts(events)).toEqual(['Hel', 'lo']);
-    expect(done(events)).toMatchObject({ content: 'Hello', inputTokens: 9, outputTokens: 2, provider: 'openai_compatible' });
-    expect(bodies[0]).toMatchObject({ stream: true, stream_options: { include_usage: true } });
+    expect(done(events)).toMatchObject({
+      content: 'Hello',
+      inputTokens: 9,
+      outputTokens: 2,
+      provider: 'openai_compatible',
+    });
+    expect(bodies[0]).toMatchObject({
+      stream: true,
+      stream_options: { include_usage: true },
+    });
   });
 
   it('surfaces an error object sent inside the stream', async () => {
-    const { fetchImpl } = sequence(() => streamResponse(['data: {"error":{"message":"rate limited"}}\n\n']));
-    const p = new OpenAICompatibleProvider({ model: 'm', apiKey: 'k', fetchImpl });
+    const { fetchImpl } = sequence(() =>
+      streamResponse(['data: {"error":{"message":"rate limited"}}\n\n']),
+    );
+    const p = new OpenAICompatibleProvider({
+      model: 'm',
+      apiKey: 'k',
+      fetchImpl,
+    });
     await expect(collect(p.chatStream(msgs))).rejects.toThrow(/rate limited/);
   });
 });
@@ -241,18 +346,40 @@ describe('AnthropicProvider.chatStream', () => {
 
   it('reads text deltas, input tokens from message_start and output tokens from message_delta', async () => {
     const { bodies, fetchImpl } = sequence(() => streamResponse(events));
-    const p = new AnthropicProvider({ model: 'claude', apiKey: 'k', fetchImpl });
-    const out = await collect(p.chatStream([{ role: 'system', content: 'be brief' }, ...msgs]));
+    const p = new AnthropicProvider({
+      model: 'claude',
+      apiKey: 'k',
+      fetchImpl,
+    });
+    const out = await collect(
+      p.chatStream([{ role: 'system', content: 'be brief' }, ...msgs]),
+    );
     expect(texts(out)).toEqual(['Hello', ' there']);
-    expect(done(out)).toMatchObject({ content: 'Hello there', model: 'claude', inputTokens: 25, outputTokens: 15, provider: 'anthropic' });
-    expect(bodies[0]).toMatchObject({ stream: true, system: 'be brief', messages: msgs });
+    expect(done(out)).toMatchObject({
+      content: 'Hello there',
+      model: 'claude',
+      inputTokens: 25,
+      outputTokens: 15,
+      provider: 'anthropic',
+    });
+    expect(bodies[0]).toMatchObject({
+      stream: true,
+      system: 'be brief',
+      messages: msgs,
+    });
   });
 
   it('raises an error event', async () => {
     const { fetchImpl } = sequence(() =>
-      streamResponse(['event: error\ndata: {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}\n\n']),
+      streamResponse([
+        'event: error\ndata: {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}\n\n',
+      ]),
     );
-    const p: LLMProvider = new AnthropicProvider({ model: 'm', apiKey: 'k', fetchImpl });
+    const p: LLMProvider = new AnthropicProvider({
+      model: 'm',
+      apiKey: 'k',
+      fetchImpl,
+    });
     await expect(collect(p.chatStream(msgs))).rejects.toThrow(/Overloaded/);
   });
 });

@@ -19,13 +19,13 @@ A plant quality engineer or quality manager at an automotive supplier, working o
 | An industrial MES (for example Siemens Opcenter screens) | Status language operators already know: red/amber/green only for priority and state, always paired with a letter or word |
 
 ## Layout principles
-- App shell: a 232 px left sidebar (collapsible to icons), a 48 px top bar with breadcrumb and command palette trigger, content on a 12-column grid with 24 px gutters, max content width 1440 px for reading pages; grids and tables use the full width.
+- App shell: a 232 px left sidebar (collapsible to icons) whose header holds the logo and the command palette trigger ("Go to", Ctrl+K or Cmd+K: every page the role can see, every PFMEA and 8D report the user can read; words match as substrings, never as scattered letters). There is no separate top bar: the page header carries the title, a one-line description and the page's primary action. Detail pages (a PFMEA, an 8D report, procedure checklists) show a breadcrumb above the title back to their list. Content sits on a 12-column grid with 24 px gutters; grids and tables use the full width.
 - Left-aligned content; no centred hero blocks inside the app. One primary action per view, top right of the page header.
 - Density: 32 px table rows (28 px in the compact PFMEA grid), 36 px controls, 14 px body text. Whitespace separates groups; borders separate rows; shadows only on floating layers (popover, dialog, hover-card).
 - Every list and table: sortable columns, a filter bar, an empty state with one action, skeleton rows while loading.
 
 ## Type
-Inter (variable, SIL OFL 1.1) for the interface and JetBrains Mono (SIL OFL 1.1) for clause numbers, ratings, ids and code, both loaded with `next/font` (self-hosted, `font-display: swap`, size-adjusted fallback, so no layout shift). Both are loaded by `apps/web/lib/fonts.ts` (`--font-inter`, `--font-jetbrains-mono`) and mapped to Tailwind's `font-sans`, `font-heading` and `font-mono` in `theme.css`. Tabular numerals (`font-variant-numeric: tabular-nums`) on every metric and rating.
+Inter (variable, SIL OFL 1.1) for the interface, including clause numbers, ratings and document or report ids, which use tabular numerals (round 3: JetBrains Mono's slashed zero read as a glyph in dense tables). JetBrains Mono (SIL OFL 1.1) is kept for what is literally code: environment variable names, file and schema paths, model ids and code in answers. Both are loaded with `next/font` (self-hosted, `font-display: swap`, size-adjusted fallback, so no layout shift). Both are loaded by `apps/web/lib/fonts.ts` (`--font-inter`, `--font-jetbrains-mono`) and mapped to Tailwind's `font-sans`, `font-heading` and `font-mono` in `theme.css`. Tabular numerals (`font-variant-numeric: tabular-nums`) on every metric and rating.
 
 | Token | Size / line height | Weight | Use |
 |---|---|---|---|
@@ -42,11 +42,11 @@ All raw colours live in `apps/web/styles/tokens.css`. The shadcn variables are a
 
 - Neutral ramp: warm grey, `--qp-n0` to `--qp-n950`. Background `--qp-bg` (n25), surfaces white, borders `--qp-border`.
 - One accent: `--qp-accent` #2550C4 (light) / #7A9CF0 (dark) for primary actions, links, focus and selection.
-- Semantic: success, warning, danger, info, each with a subtle background.
+- Semantic: success, warning, danger, info, each with a subtle background. Info is teal (#0B6874 light, #5CC3CD dark), never the accent blue, so a status pill does not read as a link.
 - Action Priority: high, medium, low text and background pairs. AP is always shown as the letter H, M or L in a pill, so colour is never the only signal.
-- Data visualisation: Okabe-Ito categorical hues (`--qp-viz-1..6`), with orange and sky blue darkened (#B07800, #3189C6) so every mark reaches 3:1 on a surface, and a single-hue sequential ramp (`--qp-seq-0..4`) for the clause-by-process coverage heat-map. Heat-map cells also show their value as text, so the ramp is never the only signal.
+- Data visualisation: Okabe-Ito categorical hues (`--qp-viz-1..6`), with orange and sky blue darkened (#B07800, #3189C6) so every mark reaches 3:1 on a surface, and a neutral warm-grey sequential ramp (`--qp-seq-0..4`) for the coverage heat-map, kept apart from the accent and status hues. Heat-map cells also show their value as text, so the ramp is never the only signal.
 
-Contrast is verified by `python scripts/check_contrast.py` (output saved in `reports/contrast.txt`): 76 of 76 pairs pass across the light and dark themes. The 56 text pairs need 4.5:1; the lowest is warning on its subtle background, 5.23:1. The 20 non-text pairs (input borders, focus rings, chart marks, the darkest heat-map step against an empty cell) need 3:1; the lowest is `--qp-viz-4` on a light surface, 3.06:1.
+Contrast is verified by `python scripts/check_contrast.py` (output saved in `reports/contrast.txt`): 80 of 80 pairs pass across the light and dark themes. The 60 text pairs need 4.5:1; the lowest is warning on its subtle background, 5.23:1. The 20 non-text pairs (input borders, focus rings, chart marks, the darkest heat-map step against an empty cell) need 3:1; the lowest is `--qp-viz-4` on a light surface, 3.06:1.
 
 ## Spacing, radius, elevation, motion
 - Spacing: 4 px base (`--qp-space-1` = 4 px up to `--qp-space-12` = 48 px).
@@ -58,10 +58,105 @@ Contrast is verified by `python scripts/check_contrast.py` (output saved in `rep
 Lucide only, 16 px in tables and controls, 20 px in navigation, stroke width 1.75 everywhere.
 
 ## Copy
-Plain verbs, sentence case, no exclamation marks. Buttons say what happens ("Generate PFMEA", "Export to Excel"). Errors say what happened and what to do ("The file is larger than 10 MB. Split it or export the relevant section."). Numbers carry units. The product never claims a rating or citation it did not compute or check.
+Plain verbs, sentence case, no exclamation marks. British spelling in product copy (programme, optimisation, synchronise); names quoted from the standards keep their own spelling (ISO clause titles such as "Context of the organization", AIAG-VDA form headings in the Excel export). Buttons say what happens ("Generate PFMEA", "Export to Excel"). Errors say what happened and what to do ("The file is larger than 10 MB. Split it or export the relevant section."). Numbers carry units. The product never claims a rating or citation it did not compute or check.
 
 ## Review log
 Each screen is captured at 1920x1080 and reviewed twice (C.3), then graded by an independent reviewer. Findings and fixes are logged here.
 
 | Date | Screen | Reviewer | Score | Findings | Fixes |
 |---|---|---|---|---|---|
+| 2026-12-22 | Cockpit | Independent (round 1) | 7 | Weak page title; AP Low bar faint, no scale; heat-map ragged columns and white-on-blue contrast; status as plain text | Round 2 |
+| 2026-12-22 | Chat | Independent (round 1) | 5 | Empty state centred; stray stepper in composer; icons outside composer; washed-out disabled send; no cited answer captured | Round 2 |
+| 2026-12-22 | PFMEA list | Independent (round 1) | 5 | One row; AP pills as headers; mixed numeric alignment; "None" instead of 0 | Round 2 |
+| 2026-12-22 | PFMEA grid | Independent (round 1) | 7 | S/O/D columns too wide, ratings not mono; row marker ambiguous; heavy trash icons; no step 6 optimisation columns | Round 2 |
+| 2026-12-22 | Audit programme | Independent (round 1) | 7 | Month headers inconsistent; checklist link reads as a label; no status encoding in calendar; risk inline in red | Round 2 |
+| 2026-12-22 | Document check | Independent (round 1) | 5 | Native checkboxes; faint dropzone; two subtitles; nested scroll; empty left column | Round 2 |
+| 2026-12-22 | 8D list | Independent (round 1) | 6 | Mixed reference schemes; unlabelled progress dots; 12 px status; three rows | Round 2 |
+| 2026-12-22 | 8D root cause | Independent (round 1) | 7 | Root-cause highlight looks like focus; three label levels per why; "All changes saved" beside Save; unexplained step counts | Round 2 |
+| 2026-12-22 | 8D Ishikawa | Independent (round 1) | 6 | Truncated labels; placeholder overlaps a bone; diagram not scaled; card in card editor | Round 2 |
+| 2026-12-22 | Documents | Independent (round 1) | 5 | Different table style; red/green on criticality numbers; uninformative Source/Ingested columns; lowercase types | Round 2 |
+| 2026-12-22 | Users | Independent (round 1) | 5 | Empty Created column; red/green clearance; stat boxes for 3 users; accent role pills | Round 2 |
+| 2026-12-22 | Audit trail | Independent (round 1) | 3 | One entry; raw UUID in details; icon headers; relative time first | Round 2 |
+| 2026-12-22 | Insights | Independent (round 1) | 4 | Duplicate heading; empty screen; button size | Round 2 |
+| 2026-12-22 | SharePoint | Independent (round 1) | 5 | Half width; red "Missing" for an optional integration; four stacked cards | Round 2 |
+| 2026-12-22 | Model settings | Independent (round 1) | 5 | Stock tabs; free-text model; no status; embedding model not shown | Round 2 |
+| 2026-12-22 | Cockpit | Independent (round 2) | 8 | Source text in the AP column; "8D and audit" bar on the AP scale; gap between rows; heat-map ramp shares the link hue | Round 3 |
+| 2026-12-22 | Chat | Independent (round 2) | 7 | Hyphen bullets; bare locators; amber confidence pill; truncated title; trash always visible | Round 3 |
+| 2026-12-22 | PFMEA list | Independent (round 2) | 7 | Unlabelled AP mix bar; slashed mono zero; sort icon sides; all-zero Needs review | Round 3 |
+| 2026-12-22 | PFMEA grid | Independent (round 2) | 7 (6 on step 6) | Tall rows; cut-off columns; row stripe duplicates the AP pill; sticky-column bleed; native date placeholders; select on every row | Round 3 |
+| 2026-12-22 | Audit programme | Independent (round 2) | 7 | No status in calendar; process order differs between matrices; today pill; empty space under Auditors | Round 3 |
+| 2026-12-22 | Document check | Independent (round 2) | 6 | Empty left column; nested scroll; zero counts; tall full-width button; long assessments | Round 3 |
+| 2026-12-22 | 8D list | Independent (round 2) | 7 | No filter bar; repeated number; mixed status styles; blue progress dots | Round 3 |
+| 2026-12-22 | 8D root cause | Independent (round 2) | 7 | Wall of inputs; black root-cause bar; faint "Remove the last why"; heavy mono title | Round 3 |
+| 2026-12-22 | 8D Ishikawa | Independent (round 2) | 6 | 11 px labels; sparse diagram; editor duplicates diagram; single-line verification | Round 3 |
+| 2026-12-22 | Documents | Independent (round 2) | 7 | "Not scheduled" on records; "Sept"; roles as owners; repeated Edit | Round 3 |
+| 2026-12-22 | Users | Independent (round 2) | 6 | Mono emails; dead space; right-aligned search; no primary action | Round 3 |
+| 2026-12-22 | Audit trail | Independent (round 2) | 5 | Raw UUID; native select and date inputs; thin history; labelled filters | Round 3 |
+| 2026-12-22 | Insights | Independent (round 2) | 5 | Hedging model prose; half-width column; long record chips; small button | Round 3 |
+| 2026-12-22 | SharePoint | Independent (round 2) | 6 | Inconsistent disabled buttons; duplicate "Not configured"; padding | Round 3 |
+| 2026-12-22 | Model settings | Independent (round 2) | 6 | Cards in two thirds of the page; mono placeholder; two names for one model; small Save | Round 3 |
+| 2026-12-22 | Cockpit | Independent (round 3) | 8 | KPI tiles sparse; heat-map header wraps | Round 4 |
+| 2026-12-22 | Chat | Independent (round 3) | 7 | Space before full stops after citations; duplicate timestamp; confidence uses the criticality glyph | Round 4 |
+| 2026-12-22 | PFMEA list | Independent (round 3) | 7 | Filter bar missing; no open-action count | Round 4 |
+| 2026-12-22 | PFMEA grid | Independent (round 3) | 8 | "H High" stutter; no group dividers; clamped text without ellipsis | Round 4 |
+| 2026-12-22 | PFMEA grid, step 6 | Independent (round 3) | 6 | Status as plain text; mixed empty markers; sticky-column bleed | Round 4 |
+| 2026-12-22 | Document check | Independent (round 3) | 7 | Check button above the list it depends on | Round 4 |
+| 2026-12-22 | 8D list | Independent (round 3) | 8 | Progress shown twice; green dots for closed reports; no owner | Round 4 |
+| 2026-12-22 | 8D root cause | Independent (round 3) | 7 | Wall of inputs; black root-cause bar; subtitle repeats customer and part; D nav scrolls away | Round 4 |
+| 2026-12-22 | 8D Ishikawa | Independent (round 3) | 7 | Verified root causes not marked on the diagram | Round 4 (declined, see below) |
+| 2026-12-22 | Audit programme | Independent (round 3) | 7 | Initials not keyed; reason inside a numeric column; title says "2026-12"; risk uses the criticality glyph | Round 4 |
+| 2026-12-22 | Documents | Independent (round 3) | 8 | Segment order Low first; uneven row heights; no overdue filter; Type and Owner not sortable | Round 4 |
+| 2026-12-22 | Users | Independent (round 3) | 7 | Repeated "Change clearance"; no header action; no activity column | Round 4 |
+| 2026-12-22 | Audit trail | Independent (round 3) | 6 | Flat list of actions; long details wrap | Round 4 |
+| 2026-12-22 | Insights | Independent (round 3) | 6 | Model prose not labelled as such; chips not clickable | Round 4 |
+| 2026-12-22 | SharePoint | Independent (round 3) | 7 | Grid of "Not set"; no setup steps | Round 4 |
+| 2026-12-22 | Model settings | Independent (round 3) | 7 | Native selects; two names for one model; paths not in the code font | Round 4 |
+
+Round 1 cross-cutting findings, in the order they are fixed: admin screens rebuilt on the shared table, header and button styles; colour kept for AP and status only (criticality and clearance are neutral); page title on the display token; neutral disabled primary buttons; one primary button size; seeded data consistent across screens (people, PFMEAs, 8D reports, audit trail); all screens recaptured from one build.
+
+Round 2 cross-cutting findings: one primary button size; one date formatter ("Sep", never native placeholders); British spelling in all UI copy; accent blue used for status and the heat map (to be separated from the link hue); amber reused for confidence; monospace on emails and placeholders; filter bars placed differently; explicit Save versus autosave; nested scroll containers; people versus roles as owners; no top bar or breadcrumb pattern. No automatic-fail pattern found.
+
+Round 3 fixes (commits from c73340c to df50457), screen by screen:
+- Cockpit: unrated actions show a dash in the AP column, and the AP scale holds High, Medium and Low only, with the 8D and audit actions on a line below it; rows end level; "New 8D report" is the header action.
+- Chat: answers render real lists; locators read "§7.1.5" in tabular sans; session titles are kept to 120 characters.
+- PFMEA list: an "AP mix" header with a tooltip; counts in tabular sans; sort icons always trail the label; the review column shows only when a PFMEA needs review.
+- PFMEA grid: a sticky-column edge shadow; text clamped to two lines; formatted dates that become a date input on focus; the AP stripe only for High; save state shown in place of Save.
+- Audit programme: the coverage matrix follows the calendar's process order and runs full width; an idle auditor gets the reason next to the zero (for example "Not qualified for IATF 16949").
+- Document check: a one-column form beside a sticky result, with no nested scroll.
+- 8D list: a search box and an Open or Closed segment; one pill style; a sortable Age column; the customer's reference sits under the title.
+- 8D root cause and Ishikawa: the diagram is drawn at native size with 13 to 14 px labels; the editor folds away under the diagram.
+- 8D read mode: people who may read a report but not edit it see plain values ("Not recorded" when empty) instead of disabled inputs.
+- Documents: records (complaints, audit reports, minutes, agreements) show a dash for review due; Edit appears on row hover or focus, and always on touch screens. Owners stay as functions on purpose: a QMS assigns documents to a role, so ownership survives staff changes.
+- Users, Audit trail, Insights, SharePoint and Model settings: rebuilt as logged in round 2.
+
+Round 3 cross-cutting fixes:
+- The sidebar wrapper was a bare Tailwind `group`, so every unnamed `group-hover` control (chat delete, insight delete, PFMEA row tools) appeared wherever the mouse was. It is now `group/sidebar-wrapper`, guarded by a unit test.
+- One icon set: Radix icons in the shared primitives and the auth screens are replaced by Lucide and forbidden in lint.
+- One breadcrumb pattern above the title of every detail page.
+- A command palette replaces the promised top bar.
+- One filter-bar pattern (search on the left, then a segment control) on Documents, PFMEA and 8D.
+- Mono only for code.
+- Screens are captured by `apps/e2e/recording/screens.record.ts` from one build.
+
+Round 4 fixes (commits df985da to 34b2cd0), screen by screen:
+- PFMEA and 8D lists, Documents, Users and Audit trail share `components/quality/filter-bar.tsx`: search, segments, a right-aligned summary.
+- PFMEA list: an AP High filter, sortable AP counts, open actions, and High rows without an action called out.
+- 8D list: an Owner column from D1, progress shown once, neutral marks for closed reports, "Open 4 d" or "Closed in 42 d".
+- PFMEA grid: the AP badge shows the word only; clamped text ends in an ellipsis; a rule down the body separates the AIAG-VDA step groups; step-6 status is a status pill; empty target dates stay blank.
+- 8D root cause: quiet 5-Why fields that show a border on hover and focus; the last answer is labelled "Root cause" in a neutral box; the discipline list stays in view; the subtitle names the 8D lead.
+- Chat: citation chips sit against the punctuation after them; one timestamp per exchange; confidence is a plain tag.
+- Audit programme: the header gives the month span; the calendar legend keys the initials; an idle auditor's reason sits under the qualifications; risk is a plain tag.
+- Documents: High first in the segment, an Overdue filter, sortable Type and Owner, equal row heights.
+- Users: a Last active column (later of last sign-in and latest audited action), a "Copy sign-up link" header action, "Change clearance" on row hover.
+- Audit trail: actions grouped by product area with the sidebar icon; details on one line, full text on hover.
+- Insights: chips open the 8D or PFMEA they name; the list says the wording is the model's.
+- SharePoint: three setup steps with the missing settings on one line.
+- Model settings: the app's Select instead of native selects; model ids and paths in the code font; one name per model; the time of the connection check.
+- Document check: the selection and the Check button follow the list, pinned to the bottom of the view.
+- Cockpit: "overdue" instead of "late"; neutral closed marks; programme names without the start month.
+
+Round 4 cross-cutting fixes: the bar glyph means criticality or clearance only; IDs such as "8D-2026-017" drop tabular numerals; status colours come from one map (`statusToneClass`).
+
+Declined in round 4, with the reason:
+- Marking verified root causes on the Ishikawa diagram: causes are free text with no verified flag, and matching them to the 5-Why answers by text would mark the wrong bone. It needs a schema field, listed in docs/AUDIT.md under open issues.
+- Accept or dismiss on insights: an insight changes nothing until someone acts on it, and Delete already dismisses one. A workflow state would add a table for no decision the app takes.

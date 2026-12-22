@@ -41,16 +41,22 @@ describe('gateFailures', () => {
   });
 
   it('fails on leakage in any mode, not only the gated one', () => {
-    expect(gateFailures(run({ hybrid: mode(1, 1), bm25: mode(1, 1, 2) }), gate)).toEqual([
+    expect(
+      gateFailures(run({ hybrid: mode(1, 1), bm25: mode(1, 1, 2) }), gate),
+    ).toEqual([
       "bm25: 2 of 10 queries returned chunks above the asker's clearance",
     ]);
   });
 
   it('fails when the gated mode was not measured', () => {
-    expect(gateFailures(run({ bm25: mode(1, 1) }), gate)).toEqual(['hybrid: mode was not measured']);
+    expect(gateFailures(run({ bm25: mode(1, 1) }), gate)).toEqual([
+      'hybrid: mode was not measured',
+    ]);
   });
 
   it('treats a missing or NaN metric as a failure', () => {
-    expect(gateFailures(run({ hybrid: mode(Number.NaN, 1) }), gate)).toEqual(['hybrid: recall@5 NaN below 0.9']);
+    expect(gateFailures(run({ hybrid: mode(Number.NaN, 1) }), gate)).toEqual([
+      'hybrid: recall@5 NaN below 0.9',
+    ]);
   });
 });

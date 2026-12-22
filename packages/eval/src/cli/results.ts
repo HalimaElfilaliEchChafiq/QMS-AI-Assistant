@@ -15,28 +15,41 @@ import { RESULT_SPECS } from '../results-specs';
 import { REPO_ROOT } from '../supabase';
 
 const argv = process.argv.slice(2).filter((a, i) => !(i === 0 && a === '--'));
-const { values } = parseArgs({ args: argv, options: { check: { type: 'boolean', default: false } } });
+const { values } = parseArgs({
+  args: argv,
+  options: { check: { type: 'boolean', default: false } },
+});
 
 const read = (source: string): unknown => {
   const file = join(REPO_ROOT, source);
-  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as unknown) : undefined;
+  return existsSync(file)
+    ? (JSON.parse(readFileSync(file, 'utf8')) as unknown)
+    : undefined;
 };
 
 const { rows, problems } = resolveResults(RESULT_SPECS, read);
 if (problems.length) {
-  process.stderr.write(`docs/RESULTS.md not written; ${problems.length} problem(s):\n${problems.map((p) => `- ${p}`).join('\n')}\n`);
+  process.stderr.write(
+    `docs/RESULTS.md not written; ${problems.length} problem(s):\n${problems.map((p) => `- ${p}`).join('\n')}\n`,
+  );
   process.exit(1);
 }
 
 const target = join(REPO_ROOT, 'docs', 'RESULTS.md');
 const markdown = renderResults(rows);
 if (values.check) {
-  const current = existsSync(target) ? readFileSync(target, 'utf8').replace(/\r\n/g, '\n') : '';
+  const current = existsSync(target)
+    ? readFileSync(target, 'utf8').replace(/\r\n/g, '\n')
+    : '';
   if (current !== markdown) {
-    process.stderr.write('docs/RESULTS.md is out of date; run pnpm --filter @kit/eval results.\n');
+    process.stderr.write(
+      'docs/RESULTS.md is out of date; run pnpm --filter @kit/eval results.\n',
+    );
     process.exit(1);
   }
-  process.stdout.write(`docs/RESULTS.md is up to date (${rows.length} numbers).\n`);
+  process.stdout.write(
+    `docs/RESULTS.md is up to date (${rows.length} numbers).\n`,
+  );
 } else {
   writeFileSync(target, markdown);
   process.stdout.write(`Wrote docs/RESULTS.md (${rows.length} numbers).\n`);

@@ -16,7 +16,6 @@ export function SignUpMethodsContainer(props: {
     password: boolean;
     magicLink: boolean;
   };
-
 }) {
   const redirectUrl = getCallbackUrl(props);
   const defaultValues = getDefaultValues();
@@ -37,7 +36,6 @@ export function SignUpMethodsContainer(props: {
           defaultValues={defaultValues}
         />
       </If>
-
     </>
   );
 }

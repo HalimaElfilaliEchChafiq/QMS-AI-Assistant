@@ -1,0 +1,297 @@
+import { describe, expect, it } from 'vitest';
+
+import { type AuditProgram } from '@kit/quality/audit-program';
+import { EightDReportSchema } from '@kit/quality/eight-d';
+
+import {
+  type ActionRecord,
+  type CoverageHeatmap,
+  clauseChapter,
+  complaintStatus,
+  coverageHeatmap,
+  daysBetween,
+  heatmapByChapter,
+  reviewsDue,
+  summarizeActions,
+} from '../../lib/cockpit';
+
+const TODAY = '2026-12-22';
+
+const action = (over: Partial<ActionRecord>): ActionRecord => ({
+  id: over.title ?? 'a',
+  title: 'Action',
+  process: 'Machining',
+  source: 'pfmea',
+  source_ref: null,
+  action_priority: 'M',
+  owner_name: 'Owner',
+  due_date: '2027-01-10',
+  status: 'open',
+  ...over,
+});
+
+describe('daysBetween', () => {
+  it('counts whole days in both directions', () => {
+    expect(daysBetween('2026-12-22', '2027-01-01')).toBe(10);
+    expect(daysBetween('2026-12-22', '2026-12-20')).toBe(-2);
+  });
+});
+
+describe('summarizeActions', () => {
+  const actions = [
+    action({
+      title: 'late high',
+      action_priority: 'H',
+      due_date: '2026-12-01',
+    }),
+    action({ title: 'high', action_priority: 'H', due_date: '2027-01-05' }),
+    action({ title: 'low', action_priority: 'L' }),
+    action({
+      title: 'done high',
+      action_priority: 'H',
+      status: 'done',
+      due_date: '2026-11-01',
+    }),
+    action({
+      title: 'audit late',
+      source: 'audit',
+      action_priority: null,
+      due_date: '2026-12-21',
+    }),
+    action({ title: 'due today', action_priority: 'M', due_date: TODAY }),
+  ];
+  const summary = summarizeActions(actions, TODAY);
+
+  it('counts open and overdue actions, ignoring done ones; due today is not overdue', () => {
+    expect(summary.open).toBe(5);
+    expect(summary.overdue).toBe(2);
+    expect(summary.byPriority.H).toEqual({ open: 2, overdue: 1 });
+    expect(summary.byPriority.M).toEqual({ open: 1, overdue: 0 });
+    expect(summary.byPriority.L).toEqual({ open: 1, overdue: 0 });
+    expect(summary.withoutPriority).toEqual({ open: 1, overdue: 1 });
+  });
+
+  it('lists AP High first, then by due date, actions without AP last', () => {
+    expect(summary.list.map((a) => a.title)).toEqual([
+      'late high',
+      'high',
+      'due today',
+      'low',
+      'audit late',
+    ]);
+  });
+
+  it('handles no actions', () => {
+    const empty = summarizeActions([], TODAY);
+    expect(empty.open).toBe(0);
+    expect(empty.list).toEqual([]);
+  });
+});
+
+describe('coverageHeatmap', () => {
+  const program = {
+    standard: 'IATF16949',
+    months: ['2026-12', '2027-01'],
+    coverage: {
+      clauses: ['8.5.1', '9.2', '10.2'],
+      processIds: ['MCH', 'QA'],
+      cells: {},
+      uncovered: ['9.2'],
+    },
+    audits: [
+      {
+        id: 'A1',
+        processId: 'MCH',
+        month: '2027-01',
+        auditorId: 'x',
+        clauses: ['8.5.1'],
+        checklist: [],
+      },
+      {
+        id: 'A2',
+        processId: 'MCH',
+        month: '2026-12',
+        auditorId: 'x',
+        clauses: ['8.5.1'],
+        checklist: [],
+      },
+      {
+        id: 'A3',
+        processId: 'QA',
+        month: '2026-12',
+        auditorId: 'y',
+        clauses: ['10.2'],
+        checklist: [],
+      },
+    ],
+    issues: [],
+  } as unknown as AuditProgram;
+  const map = coverageHeatmap(program, { MCH: 'Machining' });
+
+  it('counts audits per clause and process with their months in order', () => {
+    expect(map.cells['8.5.1']!.MCH).toEqual({
+      audits: 2,
+      months: ['2026-12', '2027-01'],
+    });
+    expect(map.cells['10.2']!.QA!.audits).toBe(1);
+    expect(map.cells['9.2']).toEqual({});
+    expect(map.maxAudits).toBe(2);
+  });
+
+  it('orders processes like the programme request, not by id', () => {
+    const ordered = coverageHeatmap(program, {
+      QA: 'Quality assurance',
+      MCH: 'Machining',
+    });
+    expect(ordered.processes.map((p) => p.id)).toEqual(['QA', 'MCH']);
+  });
+
+  it('names processes and falls back to the id', () => {
+    expect(map.processes).toEqual([
+      { id: 'MCH', name: 'Machining' },
+      { id: 'QA', name: 'QA' },
+    ]);
+    expect(map.uncovered).toEqual(['9.2']);
+  });
+});
+
+describe('heatmapByChapter', () => {
+  const map: CoverageHeatmap = {
+    clauses: ['7.1.5', '7.2', '8.3', '8.5.1'],
+    processes: [
+      { id: 'MCH', name: 'Machining' },
+      { id: 'ENG', name: 'Engineering' },
+    ],
+    cells: {
+      '7.1.5': { MCH: { audits: 2, months: ['2027-01', '2027-07'] } },
+      '7.2': {
+        MCH: { audits: 2, months: ['2027-01', '2027-07'] },
+        ENG: { audits: 1, months: ['2027-03'] },
+      },
+      '8.3': {},
+      '8.5.1': { MCH: { audits: 1, months: ['2027-04'] } },
+    },
+    uncovered: ['8.3'],
+    maxAudits: 2,
+  };
+  const rolled = heatmapByChapter(map);
+
+  it('takes the chapter from the first number of the clause', () => {
+    expect(clauseChapter('8.5.1.1')).toBe('8');
+    expect(clauseChapter('10')).toBe('10');
+  });
+
+  it('keeps chapters in clause order and counts their clauses', () => {
+    expect(rolled.map.clauses).toEqual(['7', '8']);
+    expect(rolled.clauseCount).toEqual({ '7': 2, '8': 2 });
+    expect(rolled.uncoveredCount).toEqual({ '7': 0, '8': 1 });
+    expect(rolled.map.uncovered).toEqual(['8']);
+  });
+
+  it('counts distinct audit months, not the sum of clause cells', () => {
+    expect(rolled.map.cells['7']!.MCH).toEqual({
+      audits: 2,
+      months: ['2027-01', '2027-07'],
+    });
+    expect(rolled.map.cells['7']!.ENG).toEqual({
+      audits: 1,
+      months: ['2027-03'],
+    });
+    expect(rolled.map.cells['8']!.MCH).toEqual({
+      audits: 1,
+      months: ['2027-04'],
+    });
+    expect(rolled.map.cells['8']!.ENG).toBeUndefined();
+    expect(rolled.map.maxAudits).toBe(2);
+  });
+});
+
+describe('reviewsDue', () => {
+  const docs = [
+    { id: '1', title: 'B overdue', review_due: '2026-12-10', owner: null },
+    { id: '2', title: 'soon', review_due: '2027-01-05', owner: 'QA' },
+    { id: '3', title: 'far', review_due: '2027-06-01', owner: null },
+    { id: '4', title: 'A overdue', review_due: '2026-12-10', owner: null },
+  ];
+
+  it('keeps overdue and due-soon documents, most urgent first', () => {
+    const due = reviewsDue(docs, TODAY);
+    expect(due.map((d) => d.title)).toEqual(['A overdue', 'B overdue', 'soon']);
+    expect(due[0]!.daysLeft).toBe(-12);
+    expect(due[2]!.daysLeft).toBe(14);
+  });
+
+  it('respects the horizon', () => {
+    expect(reviewsDue(docs, TODAY, 0).map((d) => d.title)).toEqual([
+      'A overdue',
+      'B overdue',
+    ]);
+  });
+});
+
+describe('complaintStatus', () => {
+  const report = EightDReportSchema.parse({
+    complaint: {
+      reference: 'CC-1',
+      customer: 'Customer',
+      part: 'Part',
+      receivedOn: '2026-12-01',
+    },
+    d1Team: {
+      leader: 'Lead',
+      members: [
+        { name: 'A', role: 'QE' },
+        { name: 'B', role: 'PE' },
+      ],
+    },
+    d2Problem: {
+      what: 'w',
+      where: 'w',
+      when: 'w',
+      howMany: '3',
+      howDetected: 'test',
+    },
+    d3Containment: [
+      { action: 'Sort stock', owner: 'A', due: '2026-12-03', verified: true },
+    ],
+    d4RootCause: null,
+    d7Prevention: {},
+    d8Closure: {},
+  });
+
+  it('reports the first incomplete discipline and the age of an open complaint', () => {
+    const status = complaintStatus(
+      {
+        id: 'x',
+        reference: 'CC-1',
+        title: 't',
+        customer: 'Customer',
+        received_on: '2026-12-01',
+        closed_on: null,
+        report,
+      },
+      TODAY,
+    );
+    expect(status.currentStep).toBe('D4');
+    expect(status.completedSteps).toBe(3);
+    expect(status.ageDays).toBe(21);
+    expect(status.closed).toBe(false);
+  });
+
+  it('measures the age of a closed complaint up to its closure', () => {
+    const status = complaintStatus(
+      {
+        id: 'x',
+        reference: 'CC-1',
+        title: 't',
+        customer: 'Customer',
+        received_on: '2026-12-01',
+        closed_on: '2026-12-11',
+        report,
+      },
+      TODAY,
+    );
+    expect(status.ageDays).toBe(10);
+    expect(status.closed).toBe(true);
+  });
+});

@@ -1,413 +1,481 @@
 'use client';
 
-import { useCallback, useEffect, useState, useTransition } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+} from 'react';
+
+import { AlertTriangle, Link2 } from 'lucide-react';
+
+import { Button } from '@kit/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@kit/ui/dialog';
+import { PageBody, PageHeader } from '@kit/ui/page';
+import { Skeleton } from '@kit/ui/skeleton';
+import { cn } from '@kit/ui/utils';
 
 import {
-  AlertTriangle,
-  CheckCircle2,
-  ChevronDown,
-  Loader2,
-  Search,
-  Shield,
-  Users,
-  X,
-} from 'lucide-react';
+  FilterBar,
+  FilterSummary,
+  SearchField,
+} from '~/components/quality/filter-bar';
+import { formatDate } from '~/components/quality/format';
+import { LevelPill, Tag } from '~/components/quality/pills';
+import {
+  DataTable,
+  HeadRow,
+  SortTh,
+  SpanRow,
+  Td,
+  Th,
+  Tr,
+  nextSort,
+} from '~/components/quality/table';
+import pathsConfig from '~/config/paths.config';
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 type AppRole = 'admin' | 'user';
-type CriticalityLevel = 'low' | 'medium' | 'high';
+type Clearance = 'low' | 'medium' | 'high';
 
 interface UserAccount {
   id: string;
   name: string;
   email: string | null;
   role: AppRole;
-  criticality_level: CriticalityLevel;
-  created_at: string | null;
+  criticality_level: Clearance;
+  last_active_at: string | null;
 }
 
-// ─── Badge helpers ───────────────────────────────────────────────────────────
-const criticalityColors: Record<CriticalityLevel, string> = {
-  low: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30',
-  medium:
-    'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30',
-  high: 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30',
-};
+/** How long "Link copied" stays on the header button. */
+const COPIED_NOTICE_MS = 2000;
 
-const roleColors: Record<AppRole, string> = {
-  admin:
-    'bg-violet-500/15 text-violet-700 dark:text-violet-400 border-violet-500/30',
-  user: 'bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/30',
-};
+const CLEARANCES: { value: Clearance; label: string; reads: string }[] = [
+  { value: 'low', label: 'Low', reads: 'Low-criticality documents only' },
+  { value: 'medium', label: 'Medium', reads: 'Low and medium documents' },
+  {
+    value: 'high',
+    label: 'High',
+    reads: 'Every document, including high criticality',
+  },
+];
 
-function Badge({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className: string;
-}) {
-  return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${className}`}
-    >
-      {children}
-    </span>
-  );
-}
+const RANK: Record<Clearance, number> = { low: 0, medium: 1, high: 2 };
 
-// ─── Change Dialog ───────────────────────────────────────────────────────────
-function ChangeCriticalityDialog({
-  targetUser,
-  currentAdminId,
+type SortKey = 'name' | 'clearance';
+
+function ChangeClearanceDialog({
+  target,
+  isSelf,
   onClose,
   onSaved,
 }: {
-  targetUser: UserAccount;
-  currentAdminId: string | null;
+  target: UserAccount;
+  isSelf: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [isPending, startTransition] = useTransition();
+  const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [newLevel, setNewLevel] = useState<CriticalityLevel>(
-    targetUser.criticality_level,
-  );
+  const [level, setLevel] = useState<Clearance>(target.criticality_level);
   const [confirmed, setConfirmed] = useState(false);
 
-  const isSelf = targetUser.id === currentAdminId;
-  const isChangingAdmin = targetUser.role === 'admin';
-
-  const handleSubmit = () => {
+  function submit() {
+    if (isSelf && !confirmed)
+      return setError('Confirm that you want to change your own clearance.');
     setError(null);
-
-    if (isSelf && !confirmed) {
-      setError('Please confirm you want to change your own permissions.');
-      return;
-    }
-
     startTransition(async () => {
       try {
-        const res = await fetch(`/api/admin/users/${targetUser.id}`, {
+        const res = await fetch(`/api/admin/users/${target.id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ criticality_level: newLevel }),
+          body: JSON.stringify({ criticality_level: level }),
         });
-        const data = await res.json();
-        if (!res.ok) {
-          setError(data.error || 'Update failed');
-          return;
-        }
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        if (!res.ok)
+          return setError(data.error ?? 'The clearance could not be changed.');
         onSaved();
       } catch {
-        setError('Network error');
+        setError('The server could not be reached. Try again.');
       }
     });
-  };
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-      <div className="mx-4 w-full max-w-md rounded-xl border border-border/60 bg-card p-6 shadow-2xl">
-        <div className="mb-5 flex items-center justify-between">
-          <h3 className="text-lg font-semibold">Change Criticality Level</h3>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+    <Dialog open onOpenChange={(open) => (open ? null : onClose())}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Change clearance</DialogTitle>
+          <DialogDescription>
+            {target.name}
+            {target.email ? (
+              <span className="block text-xs">{target.email}</span>
+            ) : null}
+          </DialogDescription>
+        </DialogHeader>
 
-        <div className="mb-4 rounded-lg bg-muted/40 p-3">
-          <p className="text-sm">
-            <span className="font-medium">{targetUser.name}</span>
-            <br />
-            <span className="text-muted-foreground">
-              {targetUser.email}
-            </span>
+        {isSelf || target.role === 'admin' ? (
+          <p className="border-warning/40 bg-warning-subtle text-warning flex items-start gap-2 rounded-md border px-3 py-2 text-sm">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            {isSelf
+              ? 'This is your own account.'
+              : 'This is another administrator.'}{' '}
+            The change is recorded in the audit trail.
           </p>
-        </div>
+        ) : null}
 
-        {(isSelf || isChangingAdmin) && (
-          <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <p className="text-sm text-amber-700 dark:text-amber-300">
-              {isSelf
-                ? 'Warning: You are modifying your own account.'
-                : 'Warning: You are modifying another admin account.'}
-            </p>
-          </div>
-        )}
+        <fieldset className="grid gap-2">
+          <legend className="mb-2 text-sm font-medium">Clearance</legend>
+          {CLEARANCES.map((c) => (
+            <label
+              key={c.value}
+              className="has-[:checked]:border-primary has-[:focus-visible]:ring-ring flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2 has-[:focus-visible]:ring-1"
+            >
+              <input
+                type="radio"
+                name="clearance"
+                value={c.value}
+                checked={level === c.value}
+                onChange={() => setLevel(c.value)}
+                className="accent-primary mt-1"
+              />
+              <span className="grid gap-0.5">
+                <span className="text-sm font-medium">{c.label}</span>
+                <span className="text-muted-foreground text-xs">{c.reads}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
 
-        <div className="mb-5 space-y-2">
-          <label className="text-sm font-medium">New Criticality Level</label>
-          <div className="flex gap-3">
-            {(['low', 'medium', 'high'] as const).map((level) => (
-              <button
-                key={level}
-                type="button"
-                onClick={() => setNewLevel(level)}
-                className={`flex-1 rounded-lg border-2 px-4 py-2.5 text-sm font-semibold uppercase tracking-wider transition-all ${
-                  newLevel === level
-                    ? `${criticalityColors[level]} border-current shadow-sm`
-                    : 'border-border/40 text-muted-foreground hover:border-border'
-                }`}
-              >
-                {level}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {isSelf && (
-          <label className="mb-4 flex items-center gap-2 text-sm">
+        {isSelf ? (
+          <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
-              className="rounded border-border"
+              className="accent-primary"
             />
-            I confirm I want to change my own permissions
+            I want to change my own clearance
           </label>
-        )}
+        ) : null}
 
-        {error && (
-          <p className="mb-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        {error ? (
+          <p role="alert" className="text-danger text-sm">
             {error}
           </p>
-        )}
+        ) : null}
 
-        <div className="flex justify-end gap-3">
-          <button
-            onClick={onClose}
-            className="rounded-lg border border-border/60 px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted"
-          >
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
             Cancel
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={isPending || newLevel === targetUser.criticality_level}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 disabled:opacity-50"
+          </Button>
+          <Button
+            onClick={submit}
+            disabled={pending || level === target.criticality_level}
           >
-            {isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <CheckCircle2 className="h-4 w-4" />
-            )}
-            Apply Change
-          </button>
-        </div>
-      </div>
-    </div>
+            {pending ? 'Saving...' : 'Apply'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
-// ─── Main Page Component ─────────────────────────────────────────────────────
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<UserAccount[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [editingUser, setEditingUser] = useState<UserAccount | null>(null);
-  const [currentAdminId, setCurrentAdminId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<{
+    key: SortKey;
+    direction: 'asc' | 'desc';
+  } | null>({ key: 'name', direction: 'asc' });
+  const [editing, setEditing] = useState<UserAccount | null>(null);
+  const [copied, setCopied] = useState<'yes' | 'failed' | null>(null);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(null), COPIED_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const copySignUpLink = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        new URL(pathsConfig.auth.signUp, window.location.origin).toString(),
+      );
+      setCopied('yes');
+    } catch {
+      setCopied('failed');
+    }
+  };
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await fetch('/api/admin/users');
-      const data = await res.json();
-      if (res.ok) {
-        setUsers(data.users || []);
-        // Find the admin user to know self
-        const adminUser = data.users?.find(
-          (u: UserAccount) => u.role === 'admin',
-        );
-        if (adminUser) setCurrentAdminId(adminUser.id);
-      }
+      const data = (await res.json().catch(() => ({}))) as {
+        users?: UserAccount[];
+        currentUserId?: string;
+        error?: string;
+      };
+      if (!res.ok)
+        return setLoadError(data.error ?? 'Users could not be loaded.');
+      setUsers(data.users ?? []);
+      setCurrentUserId(data.currentUserId ?? null);
     } catch {
-      /* ignore */
+      setLoadError('The server could not be reached.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchUsers();
+    void fetchUsers();
   }, [fetchUsers]);
 
-  const filtered = users.filter(
-    (u) =>
-      (u.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (u.email || '').toLowerCase().includes(searchQuery.toLowerCase()),
-  );
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const filtered = users.filter(
+      (u) =>
+        !q ||
+        u.name.toLowerCase().includes(q) ||
+        (u.email ?? '').toLowerCase().includes(q),
+    );
+    if (!sort) return filtered;
+    const factor = sort.direction === 'asc' ? 1 : -1;
+    return [...filtered].sort((a, b) =>
+      sort.key === 'name'
+        ? factor * a.name.localeCompare(b.name)
+        : factor * (RANK[a.criticality_level] - RANK[b.criticality_level]) ||
+          a.name.localeCompare(b.name),
+    );
+  }, [users, query, sort]);
+
+  const summary = useMemo(() => {
+    const count = (level: Clearance) =>
+      users.filter((u) => u.criticality_level === level).length;
+    const admins = users.filter((u) => u.role === 'admin').length;
+    return `${users.length} people, ${admins} admin${admins === 1 ? '' : 's'}. Clearance: ${count('high')} high, ${count('medium')} medium, ${count('low')} low.`;
+  }, [users]);
+
+  const directionOf = (key: SortKey) =>
+    sort?.key === key ? sort.direction : null;
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">User Management</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Manage user roles and document criticality clearance levels.
-        </p>
-      </div>
+    <>
+      <PageHeader
+        title="Users"
+        description="Roles and the document criticality each person is cleared to read."
+      >
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => void copySignUpLink()}
+        >
+          <Link2 className="mr-1.5 h-4 w-4" aria-hidden />
+          <span aria-live="polite">
+            {copied === 'yes'
+              ? 'Link copied'
+              : copied === 'failed'
+                ? 'Copy failed'
+                : 'Copy sign-up link'}
+          </span>
+        </Button>
+      </PageHeader>
+      <PageBody>
+        <div className="flex flex-col gap-3 pb-8">
+          <FilterBar>
+            <SearchField
+              label="Search users"
+              placeholder="Search by name or email"
+              value={query}
+              onChange={setQuery}
+            />
+            <FilterSummary>{loading ? ' ' : summary}</FilterSummary>
+          </FilterBar>
 
-      {/* Stats */}
-      <div className="grid gap-4 sm:grid-cols-5">
-        {[
-          {
-            label: 'Total Users',
-            value: users.length,
-            icon: Users,
-            color: 'text-foreground',
-          },
-          {
-            label: 'Admins',
-            value: users.filter((u) => u.role === 'admin').length,
-            icon: Shield,
-            color: 'text-violet-600 dark:text-violet-400',
-          },
-          {
-            label: 'LOW',
-            value: users.filter((u) => u.criticality_level === 'low').length,
-            color: 'text-emerald-600 dark:text-emerald-400',
-          },
-          {
-            label: 'MEDIUM',
-            value: users.filter((u) => u.criticality_level === 'medium')
-              .length,
-            color: 'text-amber-600 dark:text-amber-400',
-          },
-          {
-            label: 'HIGH',
-            value: users.filter((u) => u.criticality_level === 'high').length,
-            color: 'text-rose-600 dark:text-rose-400',
-          },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            className="rounded-xl border border-border/40 bg-card/50 p-4 shadow-sm backdrop-blur-sm"
-          >
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              {stat.label}
-            </p>
-            <p className={`mt-1 text-2xl font-bold ${stat.color}`}>
-              {stat.value}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <input
-          type="text"
-          placeholder="Search users by name or email…"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full rounded-lg border border-border/60 bg-background py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary/30"
-        />
-      </div>
-
-      {/* Users table */}
-      <div className="overflow-hidden rounded-xl border border-border/40 bg-card shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border/40 bg-muted/30">
-                <th className="px-4 py-3 text-left font-semibold">Name</th>
-                <th className="px-4 py-3 text-left font-semibold">Email</th>
-                <th className="px-4 py-3 text-left font-semibold">Role</th>
-                <th className="px-4 py-3 text-left font-semibold">
-                  Criticality Level
-                </th>
-                <th className="hidden px-4 py-3 text-left font-semibold md:table-cell">
-                  Created
-                </th>
-                <th className="px-4 py-3 text-right font-semibold">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-12 text-center text-muted-foreground"
-                  >
-                    <Loader2 className="mx-auto h-6 w-6 animate-spin" />
-                    <p className="mt-2">Loading users…</p>
-                  </td>
-                </tr>
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-12 text-center text-muted-foreground"
-                  >
-                    <Users className="mx-auto h-8 w-8 opacity-40" />
-                    <p className="mt-2 font-medium">No users found</p>
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((user) => (
-                  <tr
-                    key={user.id}
-                    className="border-b border-border/20 transition-colors hover:bg-muted/20"
-                  >
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        {user.role === 'admin' && (
-                          <Shield className="h-4 w-4 text-violet-500" />
-                        )}
-                        <span className="font-medium">{user.name}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {user.email || '—'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge className={roleColors[user.role]}>
-                        {user.role}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge className={criticalityColors[user.criticality_level]}>
-                        {user.criticality_level}
-                      </Badge>
-                    </td>
-                    <td className="hidden px-4 py-3 text-xs text-muted-foreground md:table-cell">
-                      {user.created_at
-                        ? new Date(user.created_at).toLocaleDateString()
-                        : '—'}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => setEditingUser(user)}
-                        className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <section
+              className="bg-surface rounded-md border"
+              aria-label="Users"
+            >
+              <DataTable className="table-fixed">
+                <colgroup>
+                  <col className="w-56" />
+                  <col />
+                  <col className="w-24" />
+                  <col className="w-32" />
+                  <col className="w-36" />
+                  <col className="w-44" />
+                </colgroup>
+                <HeadRow>
+                  <SortTh
+                    label="Name"
+                    direction={directionOf('name')}
+                    onSort={() => setSort((s) => nextSort(s, 'name'))}
+                  />
+                  <Th>Email</Th>
+                  <Th>Role</Th>
+                  <SortTh
+                    label="Clearance"
+                    direction={directionOf('clearance')}
+                    onSort={() => setSort((s) => nextSort(s, 'clearance'))}
+                  />
+                  <Th>Last active</Th>
+                  <Th align="right">
+                    <span className="sr-only">Actions</span>
+                  </Th>
+                </HeadRow>
+                <tbody>
+                  {loading ? (
+                    <SpanRow colSpan={6}>
+                      <div
+                        className="grid gap-2"
+                        aria-busy="true"
+                        aria-label="Loading users"
                       >
-                        <ChevronDown className="h-3.5 w-3.5" />
-                        Change Level
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                        {[0, 1, 2, 3].map((i) => (
+                          <Skeleton key={i} className="h-6 w-full" />
+                        ))}
+                      </div>
+                    </SpanRow>
+                  ) : loadError ? (
+                    <SpanRow colSpan={6}>
+                      <div
+                        role="alert"
+                        className="flex items-center justify-between gap-3 text-sm"
+                      >
+                        <span className="text-danger">{loadError}</span>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void fetchUsers()}
+                        >
+                          Retry
+                        </Button>
+                      </div>
+                    </SpanRow>
+                  ) : rows.length === 0 ? (
+                    <SpanRow colSpan={6}>
+                      <p className="text-muted-foreground py-6 text-center text-sm">
+                        No user matches &ldquo;{query}&rdquo;.
+                      </p>
+                    </SpanRow>
+                  ) : (
+                    rows.map((user) => (
+                      <Tr key={user.id} className="group/row">
+                        <Td className="font-medium">
+                          {user.name}
+                          {user.id === currentUserId ? (
+                            <span className="text-muted-foreground ml-2 text-xs font-normal">
+                              (you)
+                            </span>
+                          ) : null}
+                        </Td>
+                        <Td className="text-muted-foreground">
+                          <span
+                            className="block truncate"
+                            title={user.email ?? undefined}
+                          >
+                            {user.email ?? 'No email'}
+                          </span>
+                        </Td>
+                        <Td>
+                          <Tag
+                            className={
+                              user.role === 'admin'
+                                ? 'text-foreground'
+                                : undefined
+                            }
+                          >
+                            {user.role === 'admin' ? 'Admin' : 'User'}
+                          </Tag>
+                        </Td>
+                        <Td>
+                          <LevelPill level={user.criticality_level} />
+                        </Td>
+                        <Td
+                          className={cn(
+                            'whitespace-nowrap tabular-nums',
+                            !user.last_active_at && 'text-muted-foreground',
+                          )}
+                        >
+                          {user.last_active_at
+                            ? formatDate(user.last_active_at)
+                            : 'Never'}
+                        </Td>
+                        <Td align="right">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                            aria-label={`Change clearance of ${user.name}`}
+                            onClick={() => setEditing(user)}
+                          >
+                            Change clearance
+                          </Button>
+                        </Td>
+                      </Tr>
+                    ))
+                  )}
+                </tbody>
+              </DataTable>
+            </section>
 
-      {/* Change dialog */}
-      {editingUser && (
-        <ChangeCriticalityDialog
-          targetUser={editingUser}
-          currentAdminId={currentAdminId}
-          onClose={() => setEditingUser(null)}
-          onSaved={() => {
-            setEditingUser(null);
-            fetchUsers();
-          }}
-        />
-      )}
-    </div>
+            <aside
+              className="bg-surface grid gap-3 rounded-md border p-4 text-sm"
+              aria-labelledby="clearance-guide"
+            >
+              <h2 id="clearance-guide" className="font-semibold">
+                What each clearance reads
+              </h2>
+              <dl className="grid gap-2">
+                {CLEARANCES.slice()
+                  .reverse()
+                  .map((c) => (
+                    <div
+                      key={c.value}
+                      className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2"
+                    >
+                      <dt>
+                        <LevelPill level={c.value} />
+                      </dt>
+                      <dd className="text-muted-foreground">{c.reads}</dd>
+                    </div>
+                  ))}
+              </dl>
+              <p className="text-muted-foreground border-t pt-3">
+                People join by signing up with their work email. New accounts
+                start as User with Low clearance; an admin raises it here.
+                Answers, search results and citations never include a document
+                above the reader&rsquo;s clearance.
+              </p>
+            </aside>
+          </div>
+        </div>
+
+        {editing ? (
+          <ChangeClearanceDialog
+            target={editing}
+            isSelf={editing.id === currentUserId}
+            onClose={() => setEditing(null)}
+            onSaved={() => {
+              setEditing(null);
+              void fetchUsers();
+            }}
+          />
+        ) : null}
+      </PageBody>
+    </>
   );
 }

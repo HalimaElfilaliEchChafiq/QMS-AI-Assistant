@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest';
 
 import { type GoldQuestion } from '../gold';
 import {
+  MRR_AT_10,
+  RECALL_AT_5,
   bootstrapMean,
   evidenceCovered,
   firstRelevantRank,
   hitAtK,
   isRelevantChunk,
   isRelevantDocument,
-  MRR_AT_10,
-  RECALL_AT_5,
   mean,
-  pairedDifference,
   mulberry32,
   ndcgFirstRelevant,
+  pairedDifference,
   reciprocalRank,
   summarize,
 } from '../metrics';
@@ -30,10 +30,27 @@ const q: GoldQuestion = {
 
 describe('relevance', () => {
   it('needs the evidence document and the passage, ignoring wrapping and case', () => {
-    expect(isRelevantChunk(q, { docId: 'PR-QA-07', content: 'uses Three appraisers,\nten  parts and' })).toBe(true);
-    expect(isRelevantChunk(q, { docId: 'PR-QA-08', content: 'three appraisers, ten parts' })).toBe(false);
-    expect(isRelevantChunk(q, { docId: 'PR-QA-07', content: 'three appraisers only' })).toBe(false);
-    expect(isRelevantDocument(q, { docId: 'PR-QA-07', content: 'anything' })).toBe(true);
+    expect(
+      isRelevantChunk(q, {
+        docId: 'PR-QA-07',
+        content: 'uses Three appraisers,\nten  parts and',
+      }),
+    ).toBe(true);
+    expect(
+      isRelevantChunk(q, {
+        docId: 'PR-QA-08',
+        content: 'three appraisers, ten parts',
+      }),
+    ).toBe(false);
+    expect(
+      isRelevantChunk(q, {
+        docId: 'PR-QA-07',
+        content: 'three appraisers only',
+      }),
+    ).toBe(false);
+    expect(
+      isRelevantDocument(q, { docId: 'PR-QA-07', content: 'anything' }),
+    ).toBe(true);
   });
 
   it('ranks from 1 and returns null when nothing is relevant', () => {
@@ -91,7 +108,9 @@ describe('bootstrapMean', () => {
   it('keeps every interval inside [min, max] of the data (property)', () => {
     const rand = mulberry32(7);
     for (let trial = 0; trial < 50; trial++) {
-      const values = Array.from({ length: 1 + Math.floor(rand() * 40) }, () => rand());
+      const values = Array.from({ length: 1 + Math.floor(rand() * 40) }, () =>
+        rand(),
+      );
       const { low, high } = bootstrapMean(values, 200, trial);
       expect(low).toBeGreaterThanOrEqual(Math.min(...values) - 1e-12);
       expect(high).toBeLessThanOrEqual(Math.max(...values) + 1e-12);
@@ -159,7 +178,10 @@ describe("match 'all' (two-document questions)", () => {
     ],
   };
   const a = { docId: 'PR-QA-07', content: 'Use three appraisers.' };
-  const b = { docId: 'PR-QA-08', content: 'The calibration interval is one year.' };
+  const b = {
+    docId: 'PR-QA-08',
+    content: 'The calibration interval is one year.',
+  };
   const other = { docId: 'QM-001', content: 'Unrelated.' };
 
   it('is found at the rank where the last evidence passage appears', () => {
@@ -174,17 +196,28 @@ describe("match 'all' (two-document questions)", () => {
   });
 
   it('keeps any-match questions at their first relevant rank', () => {
-    expect(firstRelevantRank({ ...both, category: 'direct', match: 'any' }, [other, b, a])).toBe(2);
+    expect(
+      firstRelevantRank({ ...both, category: 'direct', match: 'any' }, [
+        other,
+        b,
+        a,
+      ]),
+    ).toBe(2);
   });
 
   it('applies the document-level judge per evidence document', () => {
-    const docOnly = [{ docId: 'PR-QA-08', content: 'x' }, other, { docId: 'PR-QA-07', content: 'y' }];
+    const docOnly = [
+      { docId: 'PR-QA-08', content: 'x' },
+      other,
+      { docId: 'PR-QA-07', content: 'y' },
+    ];
     expect(firstRelevantRank(both, docOnly, isRelevantDocument)).toBe(3);
   });
 });
 
 describe('pairedDifference', () => {
-  const run = (ranks: Array<number | null>) => ranks.map((rank, i) => ({ id: `Q${i}`, rank, docRank: rank }));
+  const run = (ranks: Array<number | null>) =>
+    ranks.map((rank, i) => ({ id: `Q${i}`, rank, docRank: rank }));
 
   it('is zero and not significant for identical runs', () => {
     const a = run([1, 2, null, 1]);
@@ -212,11 +245,15 @@ describe('pairedDifference', () => {
 
   it('calls a consistent edge significant', () => {
     const a = run(Array.from({ length: 60 }, () => 1));
-    const b = run(Array.from({ length: 60 }, (_, i) => (i % 3 === 0 ? null : 1)));
+    const b = run(
+      Array.from({ length: 60 }, (_, i) => (i % 3 === 0 ? null : 1)),
+    );
     expect(pairedDifference(a, b, RECALL_AT_5).significant).toBe(true);
   });
 
   it('ignores questions only one run scored', () => {
-    expect(pairedDifference(run([1, 1]), run([1]), RECALL_AT_5).questions).toBe(1);
+    expect(pairedDifference(run([1, 1]), run([1]), RECALL_AT_5).questions).toBe(
+      1,
+    );
   });
 });

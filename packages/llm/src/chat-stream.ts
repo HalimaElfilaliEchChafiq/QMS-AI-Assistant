@@ -47,7 +47,9 @@ export class ChatStreamProtocolError extends Error {
  * separated block carries an `event:` name and a JSON `data:` payload.
  * Throws when a block is malformed or the stream ends without `done` or `error`.
  */
-export async function* readChatStream(body: ReadableStream<Uint8Array>): AsyncGenerator<ChatStreamEvent, void, undefined> {
+export async function* readChatStream(
+  body: ReadableStream<Uint8Array>,
+): AsyncGenerator<ChatStreamEvent, void, undefined> {
   const decoder = new TextDecoder();
   const reader = body.getReader();
   let buffer = '';
@@ -61,7 +63,12 @@ export async function* readChatStream(body: ReadableStream<Uint8Array>): AsyncGe
       else if (line.startsWith('data:')) data = line.slice(5).trimStart();
     }
     if (name === undefined && data === undefined) return null;
-    if (name !== 'meta' && name !== 'delta' && name !== 'done' && name !== 'error') {
+    if (
+      name !== 'meta' &&
+      name !== 'delta' &&
+      name !== 'done' &&
+      name !== 'error'
+    ) {
       throw new ChatStreamProtocolError(`unknown event "${name ?? ''}"`);
     }
     let payload: unknown;
@@ -70,7 +77,8 @@ export async function* readChatStream(body: ReadableStream<Uint8Array>): AsyncGe
     } catch {
       throw new ChatStreamProtocolError(`malformed ${name} payload`);
     }
-    if (!payload || typeof payload !== 'object') throw new ChatStreamProtocolError(`malformed ${name} payload`);
+    if (!payload || typeof payload !== 'object')
+      throw new ChatStreamProtocolError(`malformed ${name} payload`);
     return { event: name, data: payload } as ChatStreamEvent;
   };
   try {
@@ -78,7 +86,10 @@ export async function* readChatStream(body: ReadableStream<Uint8Array>): AsyncGe
       const { done, value } = await reader.read();
       if (done) break;
       // Normalise on the whole buffer so a CRLF split across two chunks is still joined.
-      buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\r\n/g, '\n');
+      buffer = (buffer + decoder.decode(value, { stream: true })).replace(
+        /\r\n/g,
+        '\n',
+      );
       let end: number;
       while ((end = buffer.indexOf('\n\n')) >= 0) {
         const e = parse(buffer.slice(0, end));
@@ -97,5 +108,8 @@ export async function* readChatStream(body: ReadableStream<Uint8Array>): AsyncGe
   } finally {
     reader.releaseLock();
   }
-  if (!ended) throw new ChatStreamProtocolError('the answer stream ended before completion');
+  if (!ended)
+    throw new ChatStreamProtocolError(
+      'the answer stream ended before completion',
+    );
 }

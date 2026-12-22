@@ -1,22 +1,11 @@
 'use client';
 
-import { MessageSquare } from 'lucide-react';
-
-/**
- * -------------------------------------------------------
- * Chat Empty State Component
- * Phase 4 — Welcome screen with suggested questions
- *
- * Shown when no messages exist in the current session.
- * Clicking a suggestion pre-fills the input.
- * -------------------------------------------------------
- */
-
+/** Questions the demo corpus answers, taken from the evaluation gold set (packages/eval/gold/questions.json). */
 const SUGGESTIONS = [
-  'What are the main procedures for ISO 9001 compliance?',
-  'Show me the PFMEA templates available',
-  'What are the quality control steps for assembly?',
-  'Summarize the audit findings from the last review',
+  'How many appraisers, parts and trials do we use for a gauge R&R study?',
+  'What do we do when a gauge turns out to be out of tolerance?',
+  'If bad parts may already have been shipped, how fast must the customer be told?',
+  'How often must each process be audited internally?',
 ];
 
 export function ChatEmptyState({
@@ -25,29 +14,32 @@ export function ChatEmptyState({
   onSuggestionClick: (text: string) => void;
 }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-4 text-muted-foreground">
-      <div className="rounded-full bg-gradient-to-br from-violet-500/20 to-indigo-600/20 p-6">
-        <MessageSquare className="h-10 w-10 text-violet-500" />
-      </div>
-      <div className="text-center">
-        <p className="text-lg font-semibold text-foreground">
-          QMS AI Assistant
-        </p>
-        <p className="mt-1 max-w-sm text-sm">
-          Ask questions about your quality documents. Responses include
-          source citations and confidence scoring.
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 pt-6">
+      <div>
+        <h2 className="text-base font-semibold">Ask the QMS</h2>
+        <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
+          Answers come only from the documents you are cleared to read. Each
+          statement cites its passage; hover a citation to read it. When the
+          documents do not answer, the assistant says so.
         </p>
       </div>
-      <div className="mt-2 grid gap-2 sm:grid-cols-2">
-        {SUGGESTIONS.map((q) => (
-          <button
-            key={q}
-            onClick={() => onSuggestionClick(q)}
-            className="rounded-lg border border-border/40 px-3 py-2 text-left text-xs transition-all hover:bg-muted hover:border-border/60 hover:shadow-sm"
-          >
-            {q}
-          </button>
-        ))}
+      <div>
+        <p className="text-muted-foreground mb-2 text-xs font-medium">
+          Try one of these
+        </p>
+        <ul className="divide-y rounded-md border">
+          {SUGGESTIONS.map((q) => (
+            <li key={q}>
+              <button
+                type="button"
+                onClick={() => onSuggestionClick(q)}
+                className="hover:bg-surface-sunken focus-visible:bg-surface-sunken w-full px-3 py-2.5 text-left text-sm focus-visible:outline-none"
+              >
+                {q}
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );

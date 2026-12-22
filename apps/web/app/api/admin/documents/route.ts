@@ -16,13 +16,20 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { z } from 'zod';
 
-import { ingestDocumentText, safeIngestionMessage } from '@kit/ingestion/pipeline';
+import {
+  ingestDocumentText,
+  safeIngestionMessage,
+} from '@kit/ingestion/pipeline';
 import { extractTextFromBuffer } from '@kit/ingestion/text-extractor';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 
+import { recordAudit } from '~/lib/audit-trail';
 import { DOCUMENTS_BUCKET } from '~/lib/server/documents';
-import { AdminAuthError, verifyAdminForApi } from '~/lib/server/verify-admin-api';
+import {
+  AdminAuthError,
+  verifyAdminForApi,
+} from '~/lib/server/verify-admin-api';
 
 const SUPPORTED_EXTENSIONS = ['.pdf', '.docx', '.txt', '.md'] as const;
 /** Largest accepted upload: procedures and manuals, not scanned archives. */
@@ -31,7 +38,9 @@ const STORAGE_BUCKET = DOCUMENTS_BUCKET;
 
 const metadataSchema = z.object({
   criticality: z.enum(['low', 'medium', 'high'], {
-    errorMap: () => ({ message: 'Criticality is required and must be one of: low, medium, high' }),
+    errorMap: () => ({
+      message: 'Criticality is required and must be one of: low, medium, high',
+    }),
   }),
   title: z.string().trim().max(300).optional(),
   doc_type: z.string().trim().max(100).optional(),
@@ -48,12 +57,18 @@ function field(form: FormData, name: string): string | undefined {
 
 /** Keep letters, digits, dot, dash and underscore; never trust a client file name in a storage path. */
 function safeStorageName(name: string): string {
-  const cleaned = name.normalize('NFKD').replace(/[^\w.-]+/g, '_').replace(/_+/g, '_').replace(/^[._]+/, '');
+  const cleaned = name
+    .normalize('NFKD')
+    .replace(/[^\w.-]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^[._]+/, '');
   return cleaned.slice(-120) || 'document';
 }
 
 function authError(error: unknown) {
-  return error instanceof AdminAuthError ? NextResponse.json({ error: error.message }, { status: error.status }) : null;
+  return error instanceof AdminAuthError
+    ? NextResponse.json({ error: error.message }, { status: error.status })
+    : null;
 }
 
 export async function POST(request: NextRequest) {
@@ -73,17 +88,33 @@ export async function POST(request: NextRequest) {
       language: field(form, 'language'),
     });
     if (!meta.success) {
-      return NextResponse.json({ error: meta.error.issues[0]?.message ?? 'Invalid metadata' }, { status: 400 });
+      return NextResponse.json(
+        { error: meta.error.issues[0]?.message ?? 'Invalid metadata' },
+        { status: 400 },
+      );
     }
     if (!(file instanceof File) || file.size === 0) {
-      return NextResponse.json({ error: 'A document file is required' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'A document file is required' },
+        { status: 400 },
+      );
     }
     if (file.size > MAX_UPLOAD_BYTES) {
-      return NextResponse.json({ error: `The file is larger than ${MAX_UPLOAD_BYTES / 1024 / 1024} MB` }, { status: 413 });
+      return NextResponse.json(
+        {
+          error: `The file is larger than ${MAX_UPLOAD_BYTES / 1024 / 1024} MB`,
+        },
+        { status: 413 },
+      );
     }
     const ext = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
     if (!(SUPPORTED_EXTENSIONS as readonly string[]).includes(ext)) {
-      return NextResponse.json({ error: `Unsupported file type. Allowed: ${SUPPORTED_EXTENSIONS.join(', ')}` }, { status: 400 });
+      return NextResponse.json(
+        {
+          error: `Unsupported file type. Allowed: ${SUPPORTED_EXTENSIONS.join(', ')}`,
+        },
+        { status: 400 },
+      );
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -92,17 +123,29 @@ export async function POST(request: NextRequest) {
     try {
       text = (await extractTextFromBuffer(buffer, file.name)).text;
     } catch {
-      return NextResponse.json({ error: 'The file could not be read. Check that it is a valid PDF, DOCX, TXT or MD file.' }, { status: 422 });
+      return NextResponse.json(
+        {
+          error:
+            'The file could not be read. Check that it is a valid PDF, DOCX, TXT or MD file.',
+        },
+        { status: 422 },
+      );
     }
 
     const db = getSupabaseServerAdminClient();
     const storagePath = `uploads/${Date.now()}_${safeStorageName(file.name)}`;
     const { error: uploadError } = await db.storage
       .from(STORAGE_BUCKET)
-      .upload(storagePath, buffer, { contentType: file.type || 'application/octet-stream', upsert: false });
+      .upload(storagePath, buffer, {
+        contentType: file.type || 'application/octet-stream',
+        upsert: false,
+      });
     if (uploadError) {
       logger.error({ err: uploadError }, 'Document storage upload failed');
-      return NextResponse.json({ error: 'The file could not be stored. Try again.' }, { status: 500 });
+      return NextResponse.json(
+        { error: 'The file could not be stored. Try again.' },
+        { status: 500 },
+      );
     }
 
     const m = meta.data;
@@ -125,28 +168,45 @@ export async function POST(request: NextRequest) {
     if (docError || !doc) {
       await db.storage.from(STORAGE_BUCKET).remove([storagePath]);
       logger.error({ err: docError }, 'Document insert failed');
-      return NextResponse.json({ error: 'The document could not be saved. Try again.' }, { status: 500 });
+      return NextResponse.json(
+        { error: 'The document could not be saved. Try again.' },
+        { status: 500 },
+      );
     }
 
-    await db.from('audit_trail').insert({
-      user_id: user.id,
+    await recordAudit({
+      userId: user.id,
       action: 'document_upload',
-      document_id: doc.id,
-      query: `Uploaded: ${title} (${m.criticality})`,
+      documentId: doc.id,
+      summary: `Uploaded: ${title} (${m.criticality})`,
     });
 
     try {
       const result = await ingestDocumentText(db, doc.id, text);
       return NextResponse.json({
         success: true,
-        document: { id: doc.id, title, criticality: m.criticality, ingestion_status: 'indexed', chunk_count: result.chunkCount },
+        document: {
+          id: doc.id,
+          title,
+          criticality: m.criticality,
+          ingestion_status: 'indexed',
+          chunk_count: result.chunkCount,
+        },
       });
     } catch (error) {
-      logger.warn({ err: error, documentId: doc.id }, 'Document stored but indexing failed');
+      logger.warn(
+        { err: error, documentId: doc.id },
+        'Document stored but indexing failed',
+      );
       return NextResponse.json(
         {
           success: false,
-          document: { id: doc.id, title, criticality: m.criticality, ingestion_status: 'failed' },
+          document: {
+            id: doc.id,
+            title,
+            criticality: m.criticality,
+            ingestion_status: 'failed',
+          },
           error: `The document was saved but could not be indexed: ${safeIngestionMessage(error)} Fix the cause, then re-index it (POST /api/admin/documents/${doc.id}/reindex).`,
         },
         { status: 502 },
@@ -156,7 +216,10 @@ export async function POST(request: NextRequest) {
     const auth = authError(error);
     if (auth) return auth;
     logger.error({ err: error }, 'Document upload failed');
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 },
+    );
   }
 }
 
@@ -165,13 +228,18 @@ export async function GET() {
     await verifyAdminForApi();
     const { data, error } = await getSupabaseServerAdminClient()
       .from('documents')
-      .select('id, title, criticality, doc_type, version, owner, site, language, source, ingested_at, updated_at, ingestion_status, chunk_count, ingestion_error, indexed_at')
+      .select(
+        'id, title, criticality, doc_type, version, owner, site, language, source, ingested_at, updated_at, ingestion_status, chunk_count, ingestion_error, indexed_at, review_due',
+      )
       .order('ingested_at', { ascending: false });
     if (error) throw error;
     return NextResponse.json({ documents: data });
   } catch (error) {
     const auth = authError(error);
     if (auth) return auth;
-    return NextResponse.json({ error: 'Could not list documents' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Could not list documents' },
+      { status: 500 },
+    );
   }
 }

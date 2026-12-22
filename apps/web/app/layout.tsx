@@ -36,14 +36,13 @@ function getClassName(theme?: string) {
   const dark = theme === 'dark';
   const light = !dark;
 
-  const font = [sans.variable, heading.variable, mono.variable].reduce<string[]>(
-    (acc, curr) => {
-      if (acc.includes(curr)) return acc;
+  const font = [sans.variable, heading.variable, mono.variable].reduce<
+    string[]
+  >((acc, curr) => {
+    if (acc.includes(curr)) return acc;
 
-      return [...acc, curr];
-    },
-    [],
-  );
+    return [...acc, curr];
+  }, []);
 
   return cn('bg-background min-h-screen antialiased', ...font, {
     dark,

@@ -3,8 +3,7 @@
 import Link from 'next/link';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckIcon, ExclamationTriangleIcon } from '@radix-ui/react-icons';
-import { ArrowRightIcon } from 'lucide-react';
+import { ArrowRightIcon, Check, TriangleAlert } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 
@@ -115,7 +114,7 @@ function SuccessState(props: { redirectTo: string }) {
   return (
     <div className={'flex flex-col space-y-4'}>
       <Alert variant={'success'}>
-        <CheckIcon className={'s-6'} />
+        <Check className={'s-6'} />
 
         <AlertTitle>
           <Trans i18nKey={'account:updatePasswordSuccess'} />
@@ -143,7 +142,7 @@ function ErrorState(props: { onRetry: () => void }) {
   return (
     <div className={'flex flex-col space-y-4'}>
       <Alert variant={'destructive'}>
-        <ExclamationTriangleIcon className={'s-6'} />
+        <TriangleAlert className={'s-6'} />
 
         <AlertTitle>
           <Trans i18nKey={'common:genericError'} />

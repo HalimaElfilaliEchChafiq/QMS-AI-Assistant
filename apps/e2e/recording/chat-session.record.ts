@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// Demo account from packages/eval/src/demo-seed.ts (local only).
-const EMAIL = 'quality.manager@atlas-components.example';
-const PASSWORD = process.env.DEMO_PASSWORD ?? 'QualityPilot-demo-2026';
+import { signIn } from './sign-in';
 
 const QUESTIONS = [
   'What does our procedure require for measurement-system analysis?',
@@ -16,18 +14,18 @@ const TYPING_DELAY_MS = 40;
 const READ_PAUSE_MS = 1500;
 
 test('full chat session', async ({ page }) => {
-  await page.goto('/auth/sign-in');
-  await page.fill('input[name="email"]', EMAIL);
-  await page.fill('input[name="password"]', PASSWORD);
-  await page.click('button[type="submit"]');
-  await page.waitForURL('**/home**');
+  await signIn(page);
 
   await page.goto('/home/chat');
   const input = page.getByPlaceholder('Ask about your QMS documents');
   for (const question of QUESTIONS) {
     await input.click();
     await input.pressSequentially(question, { delay: TYPING_DELAY_MS });
-    const answer = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/chat' && r.request().method() === 'POST');
+    const answer = page.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname === '/api/chat' &&
+        r.request().method() === 'POST',
+    );
     await input.press('Enter');
     const response = await answer;
     expect(response.status()).toBe(200);

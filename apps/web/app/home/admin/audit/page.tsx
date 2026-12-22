@@ -1,25 +1,48 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
-  AlertTriangle,
-  ArrowDownUp,
-  Calendar,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  FileText,
-  Filter,
-  Loader2,
-  Search,
-  Shield,
-  Upload,
-  User,
-  X,
+  ClipboardCheck,
+  FileSearch,
+  FileUp,
+  GitBranch,
+  LineChart,
+  type LucideIcon,
+  MessageSquare,
+  RefreshCw,
+  ScrollText,
+  ShieldCheck,
 } from 'lucide-react';
 
-// ─── Types ───────────────────────────────────────────────────────────────────
+import { Button } from '@kit/ui/button';
+import { PageBody, PageHeader } from '@kit/ui/page';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '@kit/ui/select';
+import { Skeleton } from '@kit/ui/skeleton';
+
+import { FilterBar, SearchField } from '~/components/quality/filter-bar';
+import { formatDateTime } from '~/components/quality/format';
+import { humanise } from '~/components/quality/pills';
+import {
+  DataTable,
+  HeadRow,
+  SortTh,
+  SpanRow,
+  Td,
+  Th,
+  Tr,
+} from '~/components/quality/table';
+
 interface AuditLog {
   id: string;
   user_id: string | null;
@@ -27,6 +50,7 @@ interface AuditLog {
   user_email: string | null;
   action: string;
   document_id: string | null;
+  document_title: string | null;
   query: string | null;
   created_at: string;
 }
@@ -38,568 +62,447 @@ interface Pagination {
   totalPages: number;
 }
 
-// ─── Action badge colors ─────────────────────────────────────────────────────
-const actionConfig: Record<
-  string,
-  { label: string; color: string; icon: typeof Shield }
-> = {
-  document_upload: {
-    label: 'Upload',
-    color:
-      'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30',
-    icon: Upload,
-  },
-  document_edit: {
-    label: 'Edit',
-    color:
-      'bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/30',
-    icon: FileText,
-  },
-  role_change: {
-    label: 'Role Change',
-    color:
-      'bg-violet-500/15 text-violet-700 dark:text-violet-400 border-violet-500/30',
-    icon: Shield,
-  },
-  search: {
-    label: 'Search',
-    color:
-      'bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30',
-    icon: Search,
-  },
-  document_view: {
-    label: 'View',
-    color:
-      'bg-slate-500/15 text-slate-700 dark:text-slate-400 border-slate-500/30',
-    icon: FileText,
-  },
-  ingestion: {
-    label: 'Ingestion',
-    color:
-      'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30',
-    icon: Upload,
-  },
-};
+const PAGE_SIZE = 50;
 
-function getActionConfig(action: string) {
-  return (
-    actionConfig[action] || {
-      label: action,
-      color:
-        'bg-gray-500/15 text-gray-700 dark:text-gray-400 border-gray-500/30',
-      icon: AlertTriangle,
-    }
-  );
+/**
+ * Every action the API routes write (grep "action: '" under app/api), grouped
+ * by the area of the product it belongs to. The icon matches that area's
+ * sidebar entry, so a row reads at a glance.
+ */
+const ACTION_GROUPS: {
+  label: string;
+  Icon: LucideIcon;
+  actions: Record<string, string>;
+}[] = [
+  {
+    label: 'Questions',
+    Icon: MessageSquare,
+    actions: { chat_query: 'Question' },
+  },
+  {
+    label: 'Documents',
+    Icon: FileUp,
+    actions: {
+      document_upload: 'Upload',
+      document_edit: 'Document edit',
+      document_reindex: 'Re-index',
+      export_document: 'Export',
+    },
+  },
+  {
+    label: 'PFMEA',
+    Icon: ShieldCheck,
+    actions: { pfmea_generation: 'PFMEA drafted', pfmea_edit: 'PFMEA saved' },
+  },
+  {
+    label: 'Document check',
+    Icon: FileSearch,
+    actions: { verify_document: 'Document check' },
+  },
+  {
+    label: '8D reports',
+    Icon: GitBranch,
+    actions: {
+      eight_d_create: '8D opened',
+      eight_d_edit: '8D saved',
+      '8d_root_cause': '8D root cause drafted',
+    },
+  },
+  {
+    label: 'Audit programme',
+    Icon: ClipboardCheck,
+    actions: {
+      audit_program_plan: 'Programme planned',
+      audit_plan_generation: 'Audit plan',
+      checklist_generation: 'Checklist',
+    },
+  },
+  {
+    label: 'Insights',
+    Icon: LineChart,
+    actions: {
+      insights_generation: 'Insights drafted',
+      insight_deleted: 'Insight deleted',
+    },
+  },
+  {
+    label: 'SharePoint',
+    Icon: RefreshCw,
+    actions: {
+      sharepoint_sync: 'SharePoint sync',
+      sharepoint_sync_complete: 'SharePoint sync finished',
+    },
+  },
+];
+
+const ACTION_INFO = new Map(
+  ACTION_GROUPS.flatMap(({ Icon, actions }) =>
+    Object.entries(actions).map(([value, label]) => [value, { label, Icon }]),
+  ),
+);
+
+const ALL = 'all';
+const MS_PER_HOUR = 3_600_000;
+
+/** Period presets: hours back from now (an audit question is "what happened this week", not a date pair). */
+const PERIODS = [
+  { value: ALL, label: 'All time', hours: 0 },
+  { value: '24h', label: 'Last 24 hours', hours: 24 },
+  { value: '7d', label: 'Last 7 days', hours: 24 * 7 },
+  { value: '30d', label: 'Last 30 days', hours: 24 * 30 },
+  { value: '90d', label: 'Last 90 days', hours: 24 * 90 },
+] as const;
+
+type PeriodValue = (typeof PERIODS)[number]['value'];
+
+interface Person {
+  id: string;
+  name: string | null;
+  email: string | null;
 }
 
-function ActionBadge({ action }: { action: string }) {
-  const config = getActionConfig(action);
-  const Icon = config.icon;
+function ActionCell({ action }: { action: string }) {
+  const info = ACTION_INFO.get(action);
+  const Icon = info?.Icon ?? ScrollText;
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wider ${config.color}`}
-    >
-      <Icon className="h-3 w-3" />
-      {config.label}
+    <span className="flex items-center gap-2 whitespace-nowrap">
+      <Icon className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
+      {info?.label ?? humanise(action)}
     </span>
   );
 }
 
-// ─── Filter Panel ────────────────────────────────────────────────────────────
-function FilterPanel({
-  actionFilter,
-  setActionFilter,
-  fromDate,
-  setFromDate,
-  toDate,
-  setToDate,
-  onClose,
-}: {
-  actionFilter: string;
-  setActionFilter: (v: string) => void;
-  fromDate: string;
-  setFromDate: (v: string) => void;
-  toDate: string;
-  setToDate: (v: string) => void;
-  onClose: () => void;
-}) {
-  const actionOptions = [
-    { value: '', label: 'All Actions' },
-    { value: 'document_upload', label: 'Document Upload' },
-    { value: 'document_edit', label: 'Document Edit' },
-    { value: 'role_change', label: 'Role Change' },
-    { value: 'search', label: 'Search' },
-    { value: 'document_view', label: 'Document View' },
-    { value: 'ingestion', label: 'Ingestion' },
-  ];
-
-  return (
-    <div className="rounded-xl border border-border/60 bg-card p-5 shadow-lg">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <Filter className="h-4 w-4" />
-          Filters
-        </h3>
-        <button
-          onClick={onClose}
-          className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        {/* Action type filter */}
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
-            Action Type
-          </label>
-          <select
-            value={actionFilter}
-            onChange={(e) => setActionFilter(e.target.value)}
-            className="w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary/30"
-          >
-            {actionOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Date from */}
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
-            From Date
-          </label>
-          <div className="relative">
-            <Calendar className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="date"
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className="w-full rounded-lg border border-border/60 bg-background py-2 pl-9 pr-3 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary/30"
-            />
-          </div>
-        </div>
-
-        {/* Date to */}
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
-            To Date
-          </label>
-          <div className="relative">
-            <Calendar className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="date"
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className="w-full rounded-lg border border-border/60 bg-background py-2 pl-9 pr-3 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary/30"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Active filter indicator */}
-      {(actionFilter || fromDate || toDate) && (
-        <div className="mt-3 flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Active:</span>
-          {actionFilter && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-              {actionOptions.find((o) => o.value === actionFilter)?.label}
-              <button
-                onClick={() => setActionFilter('')}
-                className="hover:text-destructive"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          )}
-          {fromDate && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-              From: {fromDate}
-              <button
-                onClick={() => setFromDate('')}
-                className="hover:text-destructive"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          )}
-          {toDate && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-              To: {toDate}
-              <button
-                onClick={() => setToDate('')}
-                className="hover:text-destructive"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          )}
-          <button
-            onClick={() => {
-              setActionFilter('');
-              setFromDate('');
-              setToDate('');
-            }}
-            className="text-xs text-muted-foreground underline hover:text-foreground"
-          >
-            Clear all
-          </button>
-        </div>
-      )}
-    </div>
-  );
+function relative(iso: string, now: number): string {
+  const minutes = Math.round((now - new Date(iso).getTime()) / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return `${Math.round(hours / 24)} d ago`;
 }
 
-// ─── Main Page Component ─────────────────────────────────────────────────────
-export default function AdminAuditPage() {
+export default function AuditTrailPage() {
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [pagination, setPagination] = useState<Pagination>({
     page: 1,
-    limit: 50,
+    limit: PAGE_SIZE,
     total: 0,
     totalPages: 0,
   });
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [action, setAction] = useState<string>(ALL);
+  const [person, setPerson] = useState<string>(ALL);
+  const [period, setPeriod] = useState<PeriodValue>(ALL);
+  const [people, setPeople] = useState<Person[]>([]);
+  const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
+  const [now, setNow] = useState(0);
 
-  // Filters
-  const [actionFilter, setActionFilter] = useState('');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
-
+  // Each request gets a number; only the latest one may update the table.
+  const requestRef = useRef(0);
   const fetchLogs = useCallback(
-    async (page = 1) => {
+    async (page: number) => {
+      const request = ++requestRef.current;
+      const latest = () => requestRef.current === request;
       setLoading(true);
+      setLoadError(null);
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(PAGE_SIZE),
+        sort: direction,
+      });
+      if (action !== ALL) params.set('action', action);
+      if (person !== ALL) params.set('user_id', person);
+      const hours = PERIODS.find((p) => p.value === period)?.hours ?? 0;
+      if (hours > 0)
+        params.set(
+          'from',
+          new Date(Date.now() - hours * MS_PER_HOUR).toISOString(),
+        );
+      if (search.trim()) params.set('search', search.trim());
       try {
-        const params = new URLSearchParams();
-        params.set('page', String(page));
-        params.set('limit', '50');
-        params.set('sort', sortDirection);
-
-        if (actionFilter) params.set('action', actionFilter);
-        if (fromDate) params.set('from', fromDate);
-        if (toDate) params.set('to', toDate);
-        if (searchQuery.trim()) params.set('search', searchQuery.trim());
-
         const res = await fetch(`/api/admin/audit?${params.toString()}`);
-        const data = await res.json();
-
-        if (res.ok) {
-          setLogs(data.logs || []);
-          setPagination(
-            data.pagination || {
-              page: 1,
-              limit: 50,
-              total: 0,
-              totalPages: 0,
-            },
+        const data = (await res.json().catch(() => ({}))) as {
+          logs?: AuditLog[];
+          pagination?: Pagination;
+          error?: string;
+        };
+        if (!latest()) return;
+        if (!res.ok)
+          return setLoadError(
+            data.error ?? 'The audit trail could not be loaded.',
           );
-        }
+        setLogs(data.logs ?? []);
+        setPagination(
+          data.pagination ?? {
+            page: 1,
+            limit: PAGE_SIZE,
+            total: 0,
+            totalPages: 0,
+          },
+        );
+        setNow(Date.now());
       } catch {
-        /* ignore */
+        if (latest()) setLoadError('The server could not be reached.');
       } finally {
-        setLoading(false);
+        if (latest()) setLoading(false);
       }
     },
-    [actionFilter, fromDate, toDate, searchQuery, sortDirection],
+    [action, direction, period, person, search],
   );
 
   useEffect(() => {
-    fetchLogs(1);
+    // The person filter lists every account; without it the trail still works.
+    fetch('/api/admin/users')
+      .then((res) =>
+        res.ok ? (res.json() as Promise<{ users?: Person[] }>) : { users: [] },
+      )
+      .then((data) =>
+        setPeople(
+          [...(data.users ?? [])].sort((a, b) =>
+            (a.name ?? '').localeCompare(b.name ?? ''),
+          ),
+        ),
+      )
+      .catch(() => setPeople([]));
+  }, []);
+
+  useEffect(() => {
+    // Every filter change waits 250 ms, so typing in the search box sends one request.
+    const timer = setTimeout(() => void fetchLogs(1), 250);
+    return () => clearTimeout(timer);
   }, [fetchLogs]);
 
-  // Compute stats from current data
-  const actionCounts = logs.reduce(
-    (acc, log) => {
-      acc[log.action] = (acc[log.action] || 0) + 1;
-      return acc;
-    },
-    {} as Record<string, number>,
-  );
-
-  const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString('fr-FR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  };
-
-  const formatTime = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return d.toLocaleTimeString('fr-FR', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
-  };
-
-  const formatRelativeTime = (dateStr: string) => {
-    const now = new Date();
-    const d = new Date(dateStr);
-    const diffMs = now.getTime() - d.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-
-    if (diffMins < 1) return 'Just now';
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return formatDate(dateStr);
-  };
+  const filtered =
+    action !== ALL ||
+    person !== ALL ||
+    period !== ALL ||
+    Boolean(search.trim());
+  const first = (pagination.page - 1) * pagination.limit + 1;
+  const last = Math.min(pagination.page * pagination.limit, pagination.total);
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Audit Trail</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Complete log of all administrative actions for compliance and
-            traceability.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setSortDirection(sortDirection === 'desc' ? 'asc' : 'desc')}
-            className="inline-flex items-center gap-2 rounded-lg border border-border/60 px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+    <>
+      <PageHeader
+        title="Audit trail"
+        description="Every question asked and every change made, with who and when, for traceability."
+      />
+      <PageBody>
+        <div className="flex flex-col gap-3 pb-8">
+          <form
+            onSubmit={(e) => e.preventDefault()}
+            aria-label="Filter the audit trail"
           >
-            <ArrowDownUp className="h-4 w-4" />
-            {sortDirection === 'desc' ? 'Newest first' : 'Oldest first'}
-          </button>
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-              showFilters || actionFilter || fromDate || toDate
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'border border-border/60 text-muted-foreground hover:bg-muted hover:text-foreground'
-            }`}
-          >
-            <Filter className="h-4 w-4" />
-            Filters
-            {(actionFilter || fromDate || toDate) && (
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-foreground/20 text-[10px] font-bold">
-                {[actionFilter, fromDate, toDate].filter(Boolean).length}
-              </span>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Filter panel */}
-      {showFilters && (
-        <FilterPanel
-          actionFilter={actionFilter}
-          setActionFilter={setActionFilter}
-          fromDate={fromDate}
-          setFromDate={setFromDate}
-          toDate={toDate}
-          setToDate={setToDate}
-          onClose={() => setShowFilters(false)}
-        />
-      )}
-
-      {/* Stats */}
-      <div className="grid gap-4 sm:grid-cols-4">
-        <div className="rounded-xl border border-border/40 bg-card/50 p-4 shadow-sm backdrop-blur-sm">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Total Logs
-          </p>
-          <p className="mt-1 text-2xl font-bold">{pagination.total}</p>
-        </div>
-        {Object.entries(actionCounts)
-          .slice(0, 3)
-          .map(([action, count]) => {
-            const config = getActionConfig(action);
-            return (
-              <div
-                key={action}
-                className="rounded-xl border border-border/40 bg-card/50 p-4 shadow-sm backdrop-blur-sm"
+            <FilterBar>
+              <SearchField
+                label="Search details"
+                placeholder="Search details"
+                value={search}
+                onChange={setSearch}
+              />
+              <Select value={person} onValueChange={setPerson}>
+                <SelectTrigger className="h-8 w-48" aria-label="Person">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>Everyone</SelectItem>
+                  {people.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name ?? p.email ?? 'Unnamed account'}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={action} onValueChange={setAction}>
+                <SelectTrigger className="h-8 w-52" aria-label="Action">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>All actions</SelectItem>
+                  {ACTION_GROUPS.map((group) => (
+                    <SelectGroup key={group.label}>
+                      <SelectLabel>{group.label}</SelectLabel>
+                      {Object.entries(group.actions).map(([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select
+                value={period}
+                onValueChange={(v) => setPeriod(v as PeriodValue)}
               >
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  {config.label}
-                </p>
-                <p className="mt-1 text-2xl font-bold">{count}</p>
-              </div>
-            );
-          })}
-      </div>
+                <SelectTrigger className="h-8 w-40" aria-label="Period">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PERIODS.map((p) => (
+                    <SelectItem key={p.value} value={p.value}>
+                      {p.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {filtered ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setSearch('');
+                    setAction(ALL);
+                    setPerson(ALL);
+                    setPeriod(ALL);
+                  }}
+                >
+                  Clear filters
+                </Button>
+              ) : null}
+              <p
+                className="text-muted-foreground ml-auto text-sm tabular-nums"
+                aria-live="polite"
+              >
+                {loading
+                  ? ' '
+                  : pagination.total === 0
+                    ? 'No entries'
+                    : `${first}–${last} of ${pagination.total} entries`}
+              </p>
+            </FilterBar>
+          </form>
 
-      {/* Search bar */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <input
-          type="text"
-          placeholder="Search audit logs by description…"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full rounded-lg border border-border/60 bg-background py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary/30"
-        />
-      </div>
-
-      {/* Audit logs table */}
-      <div className="overflow-hidden rounded-xl border border-border/40 bg-card shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border/40 bg-muted/30">
-                <th className="px-4 py-3 text-left font-semibold">
-                  <div className="flex items-center gap-1.5">
-                    <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                    Timestamp
-                  </div>
-                </th>
-                <th className="px-4 py-3 text-left font-semibold">
-                  <div className="flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.5 text-muted-foreground" />
-                    User
-                  </div>
-                </th>
-                <th className="px-4 py-3 text-left font-semibold">Action</th>
-                <th className="hidden px-4 py-3 text-left font-semibold lg:table-cell">
-                  Details
-                </th>
-                <th className="hidden px-4 py-3 text-left font-semibold md:table-cell">
-                  Document
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="px-4 py-12 text-center text-muted-foreground"
-                  >
-                    <Loader2 className="mx-auto h-6 w-6 animate-spin" />
-                    <p className="mt-2">Loading audit logs…</p>
-                  </td>
-                </tr>
-              ) : logs.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="px-4 py-12 text-center text-muted-foreground"
-                  >
-                    <Shield className="mx-auto h-8 w-8 opacity-40" />
-                    <p className="mt-2 font-medium">No audit logs found</p>
-                    <p className="text-xs">
-                      {actionFilter || fromDate || toDate || searchQuery
-                        ? 'Try adjusting your filters.'
-                        : 'Logs will appear here as actions are performed.'}
+          <section
+            className="bg-surface rounded-md border"
+            aria-label="Audit trail entries"
+          >
+            <DataTable>
+              <HeadRow>
+                <SortTh
+                  label="Time"
+                  direction={direction}
+                  onSort={() =>
+                    setDirection((d) => (d === 'desc' ? 'asc' : 'desc'))
+                  }
+                  className="w-52"
+                />
+                <Th className="w-56">Person</Th>
+                <Th className="w-44">Action</Th>
+                <Th>Details</Th>
+              </HeadRow>
+              <tbody>
+                {loading ? (
+                  <SpanRow colSpan={4}>
+                    <div
+                      className="grid gap-2"
+                      aria-busy="true"
+                      aria-label="Loading the audit trail"
+                    >
+                      {[0, 1, 2, 3, 4, 5].map((i) => (
+                        <Skeleton key={i} className="h-6 w-full" />
+                      ))}
+                    </div>
+                  </SpanRow>
+                ) : loadError ? (
+                  <SpanRow colSpan={4}>
+                    <div
+                      role="alert"
+                      className="flex items-center justify-between gap-3 text-sm"
+                    >
+                      <span className="text-danger">{loadError}</span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void fetchLogs(pagination.page)}
+                      >
+                        Retry
+                      </Button>
+                    </div>
+                  </SpanRow>
+                ) : logs.length === 0 ? (
+                  <SpanRow colSpan={4}>
+                    <p className="text-muted-foreground py-6 text-center text-sm">
+                      {filtered
+                        ? 'No entry matches these filters.'
+                        : 'Nothing has been recorded yet. Questions, uploads, edits and exports appear here.'}
                     </p>
-                  </td>
-                </tr>
-              ) : (
-                logs.map((log) => (
-                  <tr
-                    key={log.id}
-                    className="border-b border-border/20 transition-colors hover:bg-muted/20"
-                  >
-                    {/* Timestamp */}
-                    <td className="px-4 py-3">
-                      <div className="flex flex-col">
-                        <span className="text-xs font-medium">
-                          {formatRelativeTime(log.created_at)}
+                  </SpanRow>
+                ) : (
+                  logs.map((log) => (
+                    <Tr key={log.id}>
+                      <Td className="whitespace-nowrap tabular-nums">
+                        <time
+                          dateTime={log.created_at}
+                          title={relative(log.created_at, now)}
+                        >
+                          {formatDateTime(log.created_at)}
+                        </time>
+                      </Td>
+                      <Td>
+                        <span className="block truncate">{log.user_name}</span>
+                      </Td>
+                      <Td>
+                        <ActionCell action={log.action} />
+                      </Td>
+                      <Td className="text-muted-foreground">
+                        <span
+                          className="line-clamp-1"
+                          title={
+                            [log.query, log.document_title]
+                              .filter(Boolean)
+                              .join(' ') || undefined
+                          }
+                        >
+                          {log.query ?? ''}
+                          {log.document_title &&
+                          !(log.query ?? '').includes(log.document_title) ? (
+                            <span className="text-foreground">
+                              {' '}
+                              {log.document_title}
+                            </span>
+                          ) : null}
                         </span>
-                        <span className="text-[11px] text-muted-foreground">
-                          {formatDate(log.created_at)}{' '}
-                          {formatTime(log.created_at)}
-                        </span>
-                      </div>
-                    </td>
+                      </Td>
+                    </Tr>
+                  ))
+                )}
+              </tbody>
+            </DataTable>
+          </section>
 
-                    {/* User */}
-                    <td className="px-4 py-3">
-                      <div className="flex flex-col">
-                        <span className="font-medium">{log.user_name}</span>
-                        {log.user_email && (
-                          <span className="text-xs text-muted-foreground">
-                            {log.user_email}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Action */}
-                    <td className="px-4 py-3">
-                      <ActionBadge action={log.action} />
-                    </td>
-
-                    {/* Details / Query */}
-                    <td className="hidden max-w-xs truncate px-4 py-3 text-muted-foreground lg:table-cell">
-                      {log.query || '—'}
-                    </td>
-
-                    {/* Document ID */}
-                    <td className="hidden px-4 py-3 md:table-cell">
-                      {log.document_id ? (
-                        <span className="rounded bg-muted px-2 py-0.5 font-mono text-[11px]">
-                          {log.document_id.slice(0, 8)}…
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Pagination */}
-      {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between rounded-xl border border-border/40 bg-card/50 px-4 py-3 shadow-sm">
-          <p className="text-sm text-muted-foreground">
-            Showing{' '}
-            <span className="font-medium text-foreground">
-              {(pagination.page - 1) * pagination.limit + 1}
-            </span>
-            –
-            <span className="font-medium text-foreground">
-              {Math.min(
-                pagination.page * pagination.limit,
-                pagination.total,
-              )}
-            </span>{' '}
-            of{' '}
-            <span className="font-medium text-foreground">
-              {pagination.total}
-            </span>{' '}
-            logs
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              disabled={pagination.page <= 1}
-              onClick={() => fetchLogs(pagination.page - 1)}
-              className="inline-flex items-center gap-1 rounded-lg border border-border/60 px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          {pagination.totalPages > 1 ? (
+            <nav
+              className="flex items-center justify-end gap-2"
+              aria-label="Pages"
             >
-              <ChevronLeft className="h-4 w-4" />
-              Previous
-            </button>
-            <span className="min-w-[3rem] text-center text-sm font-medium">
-              {pagination.page} / {pagination.totalPages}
-            </span>
-            <button
-              disabled={pagination.page >= pagination.totalPages}
-              onClick={() => fetchLogs(pagination.page + 1)}
-              className="inline-flex items-center gap-1 rounded-lg border border-border/60 px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Next
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={pagination.page <= 1 || loading}
+                onClick={() => void fetchLogs(pagination.page - 1)}
+              >
+                <ChevronLeft className="mr-1 h-4 w-4" aria-hidden />
+                Previous
+              </Button>
+              <span className="text-muted-foreground text-sm tabular-nums">
+                Page {pagination.page} of {pagination.totalPages}
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={pagination.page >= pagination.totalPages || loading}
+                onClick={() => void fetchLogs(pagination.page + 1)}
+              >
+                Next
+                <ChevronRight className="ml-1 h-4 w-4" aria-hidden />
+              </Button>
+            </nav>
+          ) : null}
         </div>
-      )}
-    </div>
+      </PageBody>
+    </>
   );
 }

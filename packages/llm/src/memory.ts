@@ -8,10 +8,18 @@
  *   3. Procedural — constant system rules (from procedural-rules.ts)
  * -------------------------------------------------------
  */
-
 import { type SupabaseClient } from '@supabase/supabase-js';
 
 import { type ChatMessage, createLLMProvider } from './client';
+
+/**
+ * Where non-fatal memory failures are reported. Memory is best effort: a failure
+ * degrades the answer (no history, no facts) but never fails the request. The app
+ * passes its structured logger; the default drops the report.
+ */
+export type MemoryWarn = (message: string, error: unknown) => void;
+
+const ignore: MemoryWarn = () => undefined;
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -25,13 +33,7 @@ export const MEMORY_CONFIG = {
   maxSemanticFacts: 15,
 
   /** Categories for semantic facts */
-  categories: [
-    'project',
-    'preference',
-    'role',
-    'context',
-    'general',
-  ] as const,
+  categories: ['project', 'preference', 'role', 'context', 'general'] as const,
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -61,6 +63,7 @@ export async function getEpisodicMemory(
   supabase: SupabaseClient,
   sessionId: string,
   limit?: number,
+  warn: MemoryWarn = ignore,
 ): Promise<EpisodicMemory> {
   const k = limit ?? MEMORY_CONFIG.episodicMessageCount;
 
@@ -72,17 +75,15 @@ export async function getEpisodicMemory(
     .limit(k);
 
   if (error) {
-    console.error('[Memory:Episodic] Error fetching messages:', error);
+    warn('Episodic memory: fetching messages failed', error);
     return { messages: [] };
   }
 
   // Reverse to get chronological order
-  const messages: ChatMessage[] = (data ?? [])
-    .reverse()
-    .map((m) => ({
-      role: m.role as 'user' | 'assistant',
-      content: m.content,
-    }));
+  const messages: ChatMessage[] = (data ?? []).reverse().map((m) => ({
+    role: m.role as 'user' | 'assistant',
+    content: m.content,
+  }));
 
   return { messages };
 }
@@ -98,6 +99,7 @@ export async function getSemanticMemory(
   supabase: SupabaseClient,
   userId: string,
   limit?: number,
+  warn: MemoryWarn = ignore,
 ): Promise<SemanticFact[]> {
   const maxFacts = limit ?? MEMORY_CONFIG.maxSemanticFacts;
 
@@ -109,7 +111,7 @@ export async function getSemanticMemory(
     .limit(maxFacts);
 
   if (error) {
-    console.error('[Memory:Semantic] Error fetching facts:', error);
+    warn('Semantic memory: fetching facts failed', error);
     return [];
   }
 
@@ -130,6 +132,7 @@ export async function extractAndStoreSemanticFacts(
   userId: string,
   userMessage: string,
   assistantResponse: string,
+  warn: MemoryWarn = ignore,
 ): Promise<void> {
   try {
     const llm = await createLLMProvider();
@@ -182,10 +185,7 @@ EXTRACTED FACTS (JSON array only):`;
 
     const newFacts = facts
       .filter(
-        (f) =>
-          f.fact &&
-          f.category &&
-          !existingFacts.has(f.fact.toLowerCase()),
+        (f) => f.fact && f.category && !existingFacts.has(f.fact.toLowerCase()),
       )
       .map((f) => ({
         user_id: userId,
@@ -197,8 +197,8 @@ EXTRACTED FACTS (JSON array only):`;
       await supabase.from('memory_semantic').insert(newFacts);
     }
   } catch (err) {
-    // Non-critical: log and continue
-    console.error('[Memory:Semantic] Extraction failed:', err);
+    // Non-critical: report and continue
+    warn('Semantic memory: fact extraction failed', err);
   }
 }
 
@@ -216,10 +216,9 @@ export function formatEpisodicBlock(memory: EpisodicMemory): string {
     (m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`,
   );
 
-  return [
-    '## Recent Conversation History (Episodic Memory)',
-    ...lines,
-  ].join('\n');
+  return ['## Recent Conversation History (Episodic Memory)', ...lines].join(
+    '\n',
+  );
 }
 
 /**
@@ -228,9 +227,7 @@ export function formatEpisodicBlock(memory: EpisodicMemory): string {
 export function formatSemanticBlock(facts: SemanticFact[]): string {
   if (facts.length === 0) return '';
 
-  const lines = facts.map(
-    (f) => `- [${f.category}] ${f.fact}`,
-  );
+  const lines = facts.map((f) => `- [${f.category}] ${f.fact}`);
 
   return [
     '## Known Facts About This User (Semantic Memory)',

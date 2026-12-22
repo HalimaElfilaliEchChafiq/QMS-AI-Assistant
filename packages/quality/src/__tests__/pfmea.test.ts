@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { PFMEA_DRAFT_JSON_SCHEMA, repairDraftRow, validatePfmeaRows } from '../pfmea';
+import {
+  PFMEA_DRAFT_JSON_SCHEMA,
+  repairDraftRow,
+  validatePfmeaRows,
+} from '../pfmea';
 
 const valid = {
   processStep: 'OP20 Press-fit bearing',
@@ -42,18 +46,31 @@ describe('validatePfmeaRows', () => {
     const result = validatePfmeaRows([raw]);
     expect(result.invalid).toEqual([]);
     expect(result.repairedIndexes).toEqual([0]);
-    expect(result.rows[0]).toMatchObject({ severity: 9, occurrence: 8, actionPriority: 'H' });
+    expect(result.rows[0]).toMatchObject({
+      severity: 9,
+      occurrence: 8,
+      actionPriority: 'H',
+    });
     expect(result.firstPassValidRate).toBe(0);
   });
 
   it('never clamps an out-of-range rating: the row is flagged', () => {
-    const result = validatePfmeaRows([{ ...valid, severity: 11 }, { ...valid, detection: 0 }]);
+    const result = validatePfmeaRows([
+      { ...valid, severity: 11 },
+      { ...valid, detection: 0 },
+    ]);
     expect(result.rows).toEqual([]);
-    expect(result.invalid.map((i) => i.issues[0]!.path)).toEqual(['severity', 'detection']);
+    expect(result.invalid.map((i) => i.issues[0]!.path)).toEqual([
+      'severity',
+      'detection',
+    ]);
   });
 
   it('flags non-integer ratings and empty text fields', () => {
-    const result = validatePfmeaRows([{ ...valid, occurrence: 4.5 }, { ...valid, failureMode: '   ' }]);
+    const result = validatePfmeaRows([
+      { ...valid, occurrence: 4.5 },
+      { ...valid, failureMode: '   ' },
+    ]);
     expect(result.invalid).toHaveLength(2);
     expect(result.invalid[1]!.issues[0]!.path).toBe('failureMode');
   });
@@ -67,7 +84,10 @@ describe('validatePfmeaRows', () => {
   it('defaults missing control fields to empty strings', () => {
     const { preventionControl: _p, detectionControl: _d, ...rest } = valid;
     const result = validatePfmeaRows([rest]);
-    expect(result.rows[0]).toMatchObject({ preventionControl: '', detectionControl: '' });
+    expect(result.rows[0]).toMatchObject({
+      preventionControl: '',
+      detectionControl: '',
+    });
   });
 
   it('reports a zero first-pass rate for an empty input', () => {
@@ -75,9 +95,57 @@ describe('validatePfmeaRows', () => {
   });
 
   it('computes the first-pass rate over mixed input', () => {
-    const result = validatePfmeaRows([valid, { ...valid, severity: '5' }, { ...valid, severity: 0 }, valid]);
+    const result = validatePfmeaRows([
+      valid,
+      { ...valid, severity: '5' },
+      { ...valid, severity: 0 },
+      valid,
+    ]);
     expect(result.firstPassValidRate).toBe(0.5);
     expect(result.rows).toHaveLength(3);
+  });
+});
+
+describe('optimization fields (step 6)', () => {
+  const planned = {
+    preventionAction: 'Add stop-block to PM plan',
+    detectionAction: '',
+    responsible: 'Tomas Reyes',
+    targetDate: '2027-01-31',
+    actionStatus: 'open',
+  };
+
+  it('are optional, and kept when present', () => {
+    expect(
+      validatePfmeaRows([valid]).rows[0]!.preventionAction,
+    ).toBeUndefined();
+    const row = validatePfmeaRows([{ ...valid, ...planned }]).rows[0]!;
+    expect(row).toMatchObject(planned);
+  });
+
+  it('accept blanks for the date and status', () => {
+    expect(
+      validatePfmeaRows([{ ...valid, targetDate: '', actionStatus: '' }])
+        .invalid,
+    ).toEqual([]);
+  });
+
+  it('reject a date that is not YYYY-MM-DD and an unknown status', () => {
+    const result = validatePfmeaRows([
+      { ...valid, targetDate: '31/01/2027' },
+      { ...valid, actionStatus: 'done' },
+    ]);
+    expect(result.invalid.map((i) => i.issues[0]!.path)).toEqual([
+      'targetDate',
+      'actionStatus',
+    ]);
+  });
+
+  it('are never requested from the model', () => {
+    const required = PFMEA_DRAFT_JSON_SCHEMA.properties.rows.items
+      .required as readonly string[];
+    for (const field of Object.keys(planned))
+      expect(required).not.toContain(field);
   });
 });
 
@@ -97,14 +165,20 @@ describe('repairDraftRow', () => {
 describe('PFMEA_DRAFT_JSON_SCHEMA', () => {
   it('constrains ratings to integers 1..10', () => {
     const item = PFMEA_DRAFT_JSON_SCHEMA.properties.rows.items;
-    expect(item.properties).toMatchObject({ severity: { type: 'integer', minimum: 1, maximum: 10 } });
+    expect(item.properties).toMatchObject({
+      severity: { type: 'integer', minimum: 1, maximum: 10 },
+    });
     expect(item.required).toContain('failureCause');
   });
 
   it('closes every object for OpenAI strict mode', () => {
     expect(PFMEA_DRAFT_JSON_SCHEMA.additionalProperties).toBe(false);
-    expect(PFMEA_DRAFT_JSON_SCHEMA.properties.rows.items.additionalProperties).toBe(false);
+    expect(
+      PFMEA_DRAFT_JSON_SCHEMA.properties.rows.items.additionalProperties,
+    ).toBe(false);
     const item = PFMEA_DRAFT_JSON_SCHEMA.properties.rows.items;
-    expect([...item.required].sort()).toEqual(Object.keys(item.properties).sort());
+    expect([...item.required].sort()).toEqual(
+      Object.keys(item.properties).sort(),
+    );
   });
 });

@@ -27,7 +27,8 @@ export function solve(a: number[][], b: number[]): number[] {
   const m = a.map((row, i) => [...row, b[i]!]);
   for (let col = 0; col < n; col++) {
     let pivot = col;
-    for (let r = col + 1; r < n; r++) if (Math.abs(m[r]![col]!) > Math.abs(m[pivot]![col]!)) pivot = r;
+    for (let r = col + 1; r < n; r++)
+      if (Math.abs(m[r]![col]!) > Math.abs(m[pivot]![col]!)) pivot = r;
     if (Math.abs(m[pivot]![col]!) < 1e-14) throw new Error('Singular system');
     [m[col], m[pivot]] = [m[pivot]!, m[col]!];
     for (let r = 0; r < n; r++) {
@@ -39,10 +40,18 @@ export function solve(a: number[][], b: number[]): number[] {
   return m.map((row, i) => row[n]! / row[i]!);
 }
 
-export function fitLogistic(x: number[][], y: number[], l2 = DEFAULT_L2): LogisticFit {
-  if (x.length === 0 || x.length !== y.length) throw new Error('fitLogistic needs as many labels as samples');
+export function fitLogistic(
+  x: number[][],
+  y: number[],
+  l2 = DEFAULT_L2,
+): LogisticFit {
+  if (x.length === 0 || x.length !== y.length)
+    throw new Error('fitLogistic needs as many labels as samples');
   const d = x[0]!.length;
-  const mean = Array.from({ length: d }, (_, j) => x.reduce((s, r) => s + r[j]!, 0) / x.length);
+  const mean = Array.from(
+    { length: d },
+    (_, j) => x.reduce((s, r) => s + r[j]!, 0) / x.length,
+  );
   const std = Array.from({ length: d }, (_, j) => {
     const v = x.reduce((s, r) => s + (r[j]! - mean[j]!) ** 2, 0) / x.length;
     return Math.max(Math.sqrt(v), MIN_STD);
@@ -51,10 +60,22 @@ export function fitLogistic(x: number[][], y: number[], l2 = DEFAULT_L2): Logist
   const z = x.map((r) => [1, ...r.map((v, j) => (v - mean[j]!) / std[j]!)]);
   let beta = new Array<number>(d + 1).fill(0);
   for (let it = 0; it < MAX_ITERATIONS; it++) {
-    const p = z.map((row) => sigmoid(row.reduce((s, v, j) => s + v * beta[j]!, 0)));
-    const grad = beta.map((b, j) => z.reduce((s, row, i) => s + row[j]! * (p[i]! - y[i]!), 0) + (j > 0 ? l2 * b : 0));
+    const p = z.map((row) =>
+      sigmoid(row.reduce((s, v, j) => s + v * beta[j]!, 0)),
+    );
+    const grad = beta.map(
+      (b, j) =>
+        z.reduce((s, row, i) => s + row[j]! * (p[i]! - y[i]!), 0) +
+        (j > 0 ? l2 * b : 0),
+    );
     const hess = beta.map((_, j) =>
-      beta.map((__, k) => z.reduce((s, row, i) => s + row[j]! * row[k]! * p[i]! * (1 - p[i]!), 0) + (j === k && j > 0 ? l2 : 0)),
+      beta.map(
+        (__, k) =>
+          z.reduce(
+            (s, row, i) => s + row[j]! * row[k]! * p[i]! * (1 - p[i]!),
+            0,
+          ) + (j === k && j > 0 ? l2 : 0),
+      ),
     );
     const step = solve(hess, grad);
     beta = beta.map((b, j) => b - step[j]!);
@@ -64,15 +85,30 @@ export function fitLogistic(x: number[][], y: number[], l2 = DEFAULT_L2): Logist
 }
 
 export function predict(fit: LogisticFit, row: number[]): number {
-  return sigmoid(fit.bias + row.reduce((s, v, j) => s + fit.weights[j]! * ((v - fit.mean[j]!) / fit.std[j]!), 0));
+  return sigmoid(
+    fit.bias +
+      row.reduce(
+        (s, v, j) => s + fit.weights[j]! * ((v - fit.mean[j]!) / fit.std[j]!),
+        0,
+      ),
+  );
 }
 
 /** Out-of-fold probabilities from stratified, seeded k-fold cross-validation. */
-export function crossValidatedProbabilities(x: number[][], y: number[], folds: number, seed: number, l2 = DEFAULT_L2): number[] {
+export function crossValidatedProbabilities(
+  x: number[][],
+  y: number[],
+  folds: number,
+  seed: number,
+  l2 = DEFAULT_L2,
+): number[] {
   const rand = mulberry32(seed);
   const fold = new Array<number>(y.length);
   for (const label of [0, 1]) {
-    const idx = y.map((v, i) => [v, i] as const).filter(([v]) => v === label).map(([, i]) => i);
+    const idx = y
+      .map((v, i) => [v, i] as const)
+      .filter(([v]) => v === label)
+      .map(([, i]) => i);
     for (let i = idx.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
       [idx[i], idx[j]] = [idx[j]!, idx[i]!];
@@ -82,8 +118,13 @@ export function crossValidatedProbabilities(x: number[][], y: number[], folds: n
   const out = new Array<number>(y.length);
   for (let f = 0; f < folds; f++) {
     const train = y.map((_, i) => i).filter((i) => fold[i] !== f);
-    const model = fitLogistic(train.map((i) => x[i]!), train.map((i) => y[i]!), l2);
-    for (let i = 0; i < y.length; i++) if (fold[i] === f) out[i] = predict(model, x[i]!);
+    const model = fitLogistic(
+      train.map((i) => x[i]!),
+      train.map((i) => y[i]!),
+      l2,
+    );
+    for (let i = 0; i < y.length; i++)
+      if (fold[i] === f) out[i] = predict(model, x[i]!);
   }
   return out;
 }
@@ -101,12 +142,19 @@ export interface ReliabilityBin {
 }
 
 /** Equal-width reliability bins over [0, 1]; empty bins are omitted. */
-export function reliabilityBins(p: number[], y: number[], bins = 10): ReliabilityBin[] {
+export function reliabilityBins(
+  p: number[],
+  y: number[],
+  bins = 10,
+): ReliabilityBin[] {
   const out: ReliabilityBin[] = [];
   for (let b = 0; b < bins; b++) {
     const low = b / bins;
     const high = (b + 1) / bins;
-    const idx = p.map((v, i) => [v, i] as const).filter(([v]) => v >= low && (v < high || (b === bins - 1 && v <= high))).map(([, i]) => i);
+    const idx = p
+      .map((v, i) => [v, i] as const)
+      .filter(([v]) => v >= low && (v < high || (b === bins - 1 && v <= high)))
+      .map(([, i]) => i);
     if (idx.length === 0) continue;
     out.push({
       low,
@@ -120,6 +168,14 @@ export function reliabilityBins(p: number[], y: number[], bins = 10): Reliabilit
 }
 
 /** Expected calibration error: bin-size-weighted gap between predicted and observed rates. */
-export function expectedCalibrationError(p: number[], y: number[], bins = 10): number {
-  return reliabilityBins(p, y, bins).reduce((s, b) => s + (b.count / p.length) * Math.abs(b.meanPredicted - b.observedRate), 0);
+export function expectedCalibrationError(
+  p: number[],
+  y: number[],
+  bins = 10,
+): number {
+  return reliabilityBins(p, y, bins).reduce(
+    (s, b) =>
+      s + (b.count / p.length) * Math.abs(b.meanPredicted - b.observedRate),
+    0,
+  );
 }

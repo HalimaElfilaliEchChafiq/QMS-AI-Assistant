@@ -15,6 +15,7 @@ const PathsSchema = z.object({
     pfmea: z.string().min(1),
     verify: z.string().min(1),
     audit: z.string().min(1),
+    eightD: z.string().min(1),
     profileSettings: z.string().min(1),
     adminDocuments: z.string().min(1),
     adminUsers: z.string().min(1),
@@ -39,14 +40,14 @@ const pathsConfig = PathsSchema.parse({
     pfmea: '/home/pfmea',
     verify: '/home/verify',
     audit: '/home/audit',
+    eightD: '/home/8d',
     profileSettings: '/home/settings',
     adminDocuments: '/home/admin/documents',
     adminUsers: '/home/admin/users',
-    adminAuditTrail: '/home/admin/audit-trail',
+    adminAuditTrail: '/home/admin/audit',
     adminInsights: '/home/admin/insights',
     adminSettings: '/home/admin/settings',
   },
 } satisfies z.infer<typeof PathsSchema>);
 
 export default pathsConfig;
-

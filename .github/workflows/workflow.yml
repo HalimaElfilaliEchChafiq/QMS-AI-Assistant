@@ -26,6 +26,8 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Format (Prettier, each package)
+        run: pnpm run format
       - name: Typecheck
         run: pnpm run typecheck
       - name: Lint
@@ -36,6 +38,8 @@ jobs:
         run: python3 scripts/check_no_emoji.py
       - name: No banned copy (CLAUDE.md C.5)
         run: python3 scripts/check_copy.py
+      - name: No hard-coded colours outside the tokens (CLAUDE.md C.5)
+        run: python3 scripts/check_colors.py
 
   database:
     name: Database security and integration tests

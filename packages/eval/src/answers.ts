@@ -10,17 +10,26 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
 import { z } from 'zod';
 
 import { HybridSearch, type SearchResult } from '@kit/ingestion/hybrid-search';
 import { type Reranker } from '@kit/ingestion/rerank';
 import { type AbstentionModel, decideAbstention } from '@kit/llm/abstention';
-import { ABSTENTION_MESSAGE, buildSystemPrompt, selectContext } from '@kit/llm/prompts';
+import {
+  ABSTENTION_MESSAGE,
+  buildSystemPrompt,
+  selectContext,
+} from '@kit/llm/prompts';
 import { type LLMProvider } from '@kit/llm/providers';
 import { generatePfmeaRows } from '@kit/quality/pfmea-generation';
 
-import { type AnswerRecord, type AnswerSummary, percentile, scoreAnswer, summarizeAnswers } from './answer-metrics';
+import {
+  type AnswerRecord,
+  type AnswerSummary,
+  percentile,
+  scoreAnswer,
+  summarizeAnswers,
+} from './answer-metrics';
 import { type CorpusDocument, type Criticality, canRead } from './corpus';
 import { type EvalFixture } from './fixture';
 import { type GoldSet } from './gold';
@@ -30,7 +39,10 @@ export const CHAT_SEARCH = { limit: 30, similarityThreshold: 0.15 } as const;
 /** Characters of each answer kept in the run file for inspection. */
 const MAX_STORED_ANSWER = 2_000;
 
-export const PFMEA_SCENARIOS_PATH = resolve(fileURLToPath(new URL('.', import.meta.url)), '../gold/pfmea-scenarios.json');
+export const PFMEA_SCENARIOS_PATH = resolve(
+  fileURLToPath(new URL('.', import.meta.url)),
+  '../gold/pfmea-scenarios.json',
+);
 
 const scenarioFileSchema = z.object({
   version: z.number().int().positive(),
@@ -41,15 +53,27 @@ const scenarioFileSchema = z.object({
         id: z.string().regex(/^P\d{2}$/),
         process: z.string().min(3),
         product: z.string().min(3),
-        defects: z.array(z.object({ description: z.string().min(3), severity: z.string().optional() })).min(1),
+        defects: z
+          .array(
+            z.object({
+              description: z.string().min(3),
+              severity: z.string().optional(),
+            }),
+          )
+          .min(1),
       }),
     )
     .min(1),
 });
-export type PfmeaScenario = z.infer<typeof scenarioFileSchema>['scenarios'][number];
+export type PfmeaScenario = z.infer<
+  typeof scenarioFileSchema
+>['scenarios'][number];
 
-export function loadPfmeaScenarios(path: string = PFMEA_SCENARIOS_PATH): PfmeaScenario[] {
-  return scenarioFileSchema.parse(JSON.parse(readFileSync(path, 'utf8'))).scenarios;
+export function loadPfmeaScenarios(
+  path: string = PFMEA_SCENARIOS_PATH,
+): PfmeaScenario[] {
+  return scenarioFileSchema.parse(JSON.parse(readFileSync(path, 'utf8')))
+    .scenarios;
 }
 
 export interface PfmeaRecord {
@@ -100,18 +124,30 @@ export interface AnswerRunOptions {
 }
 
 /** Who asks each question, and whether a grounded answer is possible for them. */
-export function askers(q: GoldSet['questions'][number]): Array<{ asker: Criticality; expectAnswer: boolean }> {
-  if (q.kind === 'unanswerable') return [{ asker: 'high', expectAnswer: false }];
-  const askers: Array<{ asker: Criticality; expectAnswer: boolean }> = [{ asker: q.minClearance, expectAnswer: true }];
-  if (q.minClearance !== 'low') askers.push({ asker: 'low', expectAnswer: canRead('low', q.minClearance) });
+export function askers(
+  q: GoldSet['questions'][number],
+): Array<{ asker: Criticality; expectAnswer: boolean }> {
+  if (q.kind === 'unanswerable')
+    return [{ asker: 'high', expectAnswer: false }];
+  const askers: Array<{ asker: Criticality; expectAnswer: boolean }> = [
+    { asker: q.minClearance, expectAnswer: true },
+  ];
+  if (q.minClearance !== 'low')
+    askers.push({ asker: 'low', expectAnswer: canRead('low', q.minClearance) });
   return askers;
 }
 
 export function summarizePfmea(records: PfmeaRecord[]): PfmeaSummary {
   const ok = records.filter((r) => !r.error);
   const firstRows = ok.reduce((a, r) => a + r.firstAnswerRows, 0);
-  const firstValid = ok.reduce((a, r) => a + r.firstPassValidRate * r.firstAnswerRows, 0);
-  const returned = ok.reduce((a, r) => a + r.validAfterRepair + r.invalidAfterRepair, 0);
+  const firstValid = ok.reduce(
+    (a, r) => a + r.firstPassValidRate * r.firstAnswerRows,
+    0,
+  );
+  const returned = ok.reduce(
+    (a, r) => a + r.validAfterRepair + r.invalidAfterRepair,
+    0,
+  );
   const valid = ok.reduce((a, r) => a + r.validAfterRepair, 0);
   return {
     scenarios: records.length,
@@ -119,34 +155,70 @@ export function summarizePfmea(records: PfmeaRecord[]): PfmeaSummary {
     firstPassValidRate: firstRows ? firstValid / firstRows : 0,
     validAfterRepairRate: returned ? valid / returned : 0,
     repairRequests: ok.filter((r) => r.repairRequested).length,
-    latencyMsP50: percentile(ok.map((r) => r.latencyMs), 0.5),
-    latencyMsP95: percentile(ok.map((r) => r.latencyMs), 0.95),
+    latencyMsP50: percentile(
+      ok.map((r) => r.latencyMs),
+      0.5,
+    ),
+    latencyMsP95: percentile(
+      ok.map((r) => r.latencyMs),
+      0.95,
+    ),
   };
 }
 
-export async function runAnswerEval(fx: EvalFixture, gold: GoldSet, options: AnswerRunOptions): Promise<AnswerRun> {
+export async function runAnswerEval(
+  fx: EvalFixture,
+  gold: GoldSet,
+  options: AnswerRunOptions,
+): Promise<AnswerRun> {
   const log = options.log ?? (() => undefined);
-  const warn = (message: string, error: unknown) => log(`${message}: ${error instanceof Error ? error.message : String(error)}`);
+  const warn = (message: string, error: unknown) =>
+    log(
+      `${message}: ${error instanceof Error ? error.message : String(error)}`,
+    );
   const docOf = (r: SearchResult): CorpusDocument => {
     const doc = fx.docByRowId.get(r.documentId);
-    if (!doc) throw new Error(`Search returned a chunk of a document the evaluation did not create (${r.documentId})`);
+    if (!doc)
+      throw new Error(
+        `Search returned a chunk of a document the evaluation did not create (${r.documentId})`,
+      );
     return doc;
   };
 
-  const questions = gold.questions.filter((q) => !options.questionIds || options.questionIds.has(q.id));
+  const questions = gold.questions.filter(
+    (q) => !options.questionIds || options.questionIds.has(q.id),
+  );
   const records: AnswerRecord[] = [];
   for (const q of questions) {
     for (const { asker, expectAnswer } of askers(q)) {
       const started = performance.now();
-      const search = new HybridSearch(fx.users[asker], fx.provider, undefined, warn, options.reranker);
+      const search = new HybridSearch(
+        fx.users[asker],
+        fx.provider,
+        undefined,
+        warn,
+        options.reranker,
+      );
       const raw = await search.search(q.question, undefined, CHAT_SEARCH);
-      if (search.lastMode !== 'hybrid') throw new Error('Hybrid search fell back to lexical mode; is the embedder running?');
-      if (options.reranker && !search.lastReranked) throw new Error('The reranker did not answer; is the service running?');
+      if (search.lastMode !== 'hybrid')
+        throw new Error(
+          'Hybrid search fell back to lexical mode; is the embedder running?',
+        );
+      if (options.reranker && !search.lastReranked)
+        throw new Error('The reranker did not answer; is the service running?');
       const retrievalMs = performance.now() - started;
 
-      const decision = decideAbstention(options.abstentionModel, raw, search.lastReranked, search.lastEmbeddingModelId);
+      const decision = decideAbstention(
+        options.abstentionModel,
+        raw,
+        search.lastReranked,
+        search.lastEmbeddingModelId,
+      );
       const context = selectContext(raw);
-      const passages = context.map((r) => ({ docId: docOf(r).id, content: r.content }));
+      const passages = context.map((r) => ({
+        docId: docOf(r).id,
+        content: r.content,
+      }));
 
       let answer = ABSTENTION_MESSAGE;
       let timeToFirstTokenMs: number | null = null;
@@ -157,7 +229,6 @@ export async function runAnswerEval(fx: EvalFixture, gold: GoldSet, options: Ans
           searchResults: context,
           episodicMemory: { messages: [] },
           semanticFacts: [],
-          languageMode: 'english_only',
           passedGuard: true,
         });
         const llmStart = performance.now();
@@ -201,7 +272,12 @@ export async function runAnswerEval(fx: EvalFixture, gold: GoldSet, options: Ans
     for (const s of options.pfmeaScenarios) {
       const started = performance.now();
       try {
-        const out = await generatePfmeaRows(options.llm, { process: s.process, product: s.product, defects: s.defects, referenceContext: '' });
+        const out = await generatePfmeaRows(options.llm, {
+          process: s.process,
+          product: s.product,
+          defects: s.defects,
+          referenceContext: '',
+        });
         const r = out.result;
         pfmeaRecords.push({
           id: s.id,
@@ -216,8 +292,15 @@ export async function runAnswerEval(fx: EvalFixture, gold: GoldSet, options: Ans
         });
       } catch (error) {
         pfmeaRecords.push({
-          id: s.id, rows: 0, firstAnswerRows: 0, firstPassValidRate: 0, validAfterRepair: 0, invalidAfterRepair: 0,
-          repairRequested: false, firstAnswerParsed: false, latencyMs: performance.now() - started,
+          id: s.id,
+          rows: 0,
+          firstAnswerRows: 0,
+          firstPassValidRate: 0,
+          validAfterRepair: 0,
+          invalidAfterRepair: 0,
+          repairRequested: false,
+          firstAnswerParsed: false,
+          latencyMs: performance.now() - started,
           error: error instanceof Error ? error.message : String(error),
         });
       }

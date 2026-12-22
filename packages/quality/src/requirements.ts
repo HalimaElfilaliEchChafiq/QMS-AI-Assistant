@@ -13,7 +13,10 @@ import catalogueJson from '../data/requirements.json';
 export const StandardSchema = z.enum(['ISO9001', 'IATF16949']);
 export type Standard = z.infer<typeof StandardSchema>;
 
-export const STANDARD_LABELS: Record<Standard, string> = { ISO9001: 'ISO 9001:2015', IATF16949: 'IATF 16949:2016' };
+export const STANDARD_LABELS: Record<Standard, string> = {
+  ISO9001: 'ISO 9001:2015',
+  IATF16949: 'IATF 16949:2016',
+};
 
 const CLAUSE_PATTERN = /^\d+(\.\d+)*$/;
 
@@ -28,11 +31,18 @@ export const RequirementSchema = z.object({
 export type Requirement = z.infer<typeof RequirementSchema>;
 
 export const CatalogueSchema = z
-  .object({ version: z.string().min(1), clauses: z.array(RequirementSchema).min(1) })
+  .object({
+    version: z.string().min(1),
+    clauses: z.array(RequirementSchema).min(1),
+  })
   .superRefine((catalogue, ctx) => {
     const seen = new Set<string>();
     for (const r of catalogue.clauses) {
-      if (seen.has(r.clause)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `clause ${r.clause} is listed twice` });
+      if (seen.has(r.clause))
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `clause ${r.clause} is listed twice`,
+        });
       seen.add(r.clause);
     }
   });
@@ -53,8 +63,13 @@ export const CATALOGUE: Catalogue = CatalogueSchema.parse(catalogueJson);
 
 const byClause = new Map(CATALOGUE.clauses.map((r) => [r.clause, r]));
 
-export function findRequirement(clause: string, catalogue: Catalogue = CATALOGUE): Requirement | undefined {
-  return catalogue === CATALOGUE ? byClause.get(clause) : catalogue.clauses.find((r) => r.clause === clause);
+export function findRequirement(
+  clause: string,
+  catalogue: Catalogue = CATALOGUE,
+): Requirement | undefined {
+  return catalogue === CATALOGUE
+    ? byClause.get(clause)
+    : catalogue.clauses.find((r) => r.clause === clause);
 }
 
 /** Whether a requirement belongs to the scope of an audit against `standard`. */
@@ -63,6 +78,11 @@ export function inScope(requirement: Requirement, standard: Standard): boolean {
 }
 
 /** Requirements in scope for a standard, in clause order. */
-export function requirementsFor(standard: Standard, catalogue: Catalogue = CATALOGUE): Requirement[] {
-  return catalogue.clauses.filter((r) => inScope(r, standard)).sort((a, b) => compareClauses(a.clause, b.clause));
+export function requirementsFor(
+  standard: Standard,
+  catalogue: Catalogue = CATALOGUE,
+): Requirement[] {
+  return catalogue.clauses
+    .filter((r) => inScope(r, standard))
+    .sort((a, b) => compareClauses(a.clause, b.clause));
 }

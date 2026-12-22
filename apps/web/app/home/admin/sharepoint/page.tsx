@@ -2,18 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import {
-  AlertCircle,
-  Check,
-  CheckCircle2,
-  Cloud,
-  FolderSync,
-  Loader2,
-  RefreshCcw,
-  Server,
-  Shield,
-  XCircle,
-} from 'lucide-react';
+import { Button } from '@kit/ui/button';
+import { PageBody, PageHeader } from '@kit/ui/page';
+import { Skeleton } from '@kit/ui/skeleton';
+
+import { StatusPill } from '~/components/quality/pills';
 
 /**
  * -------------------------------------------------------
@@ -22,7 +15,7 @@ import {
  * Allows administrators to:
  *   - View SharePoint configuration status
  *   - Test the connection to SharePoint
- *   - Launch manual synchronization
+ *   - Launch manual synchronisation
  *   - View sync results and criticality mapping
  *
  * Protected by the admin layout (requireAdmin).
@@ -134,304 +127,209 @@ export default function SharePointAdminPage() {
         // Refresh config to update document count
         loadConfig();
       } else {
-        setError(data.error || 'Synchronization failed');
+        setError(data.error || 'Synchronisation failed');
       }
     } catch {
-      setError('Network error during synchronization');
+      setError('Network error during synchronisation');
     } finally {
       setSyncing(false);
     }
   }, [loadConfig]);
 
-  // ── Render ─────────────────────────────────────────────────────────────────
-  if (loading) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
+  const env = config ? Object.entries(config.envStatus) : [];
+  const missing = env.filter(([, set]) => !set).map(([name]) => name);
+  const ready = Boolean(config?.configured);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-600 text-white shadow-sm">
-          <Cloud className="h-5 w-5" />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold">SharePoint Integration</h1>
-          <p className="text-sm text-muted-foreground">
-            Connect and synchronize your SharePoint document library
-          </p>
-        </div>
-      </div>
-
-      {/* Error banner */}
-      {error && (
-        <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {/* Configuration status */}
-      <div className="rounded-xl border border-border/50 bg-card shadow-sm">
-        <div className="flex items-center gap-2 border-b border-border/30 px-5 py-3.5">
-          <Server className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-sm font-semibold">Configuration Status</h2>
-          <div className="flex-1" />
-          {config?.configured ? (
-            <span className="flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400">
-              <Check className="h-3 w-3" />
-              Configured
-            </span>
-          ) : (
-            <span className="flex items-center gap-1 rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400">
-              <AlertCircle className="h-3 w-3" />
-              Not configured
-            </span>
-          )}
-        </div>
-
-        <div className="space-y-3 p-5">
-          <p className="text-xs text-muted-foreground">
-            Set these environment variables in{' '}
-            <code className="rounded bg-muted px-1 py-0.5 text-[11px]">
-              .env.local
-            </code>{' '}
-            to enable SharePoint integration:
-          </p>
-
-          <div className="grid gap-1.5">
-            {config?.envStatus &&
-              Object.entries(config.envStatus).map(([key, isSet]) => (
-                <div
-                  key={key}
-                  className="flex items-center gap-2 rounded-md bg-muted/40 px-3 py-1.5"
-                >
-                  {isSet ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
-                  ) : (
-                    <XCircle className="h-3.5 w-3.5 text-red-400" />
-                  )}
-                  <code className="text-xs">{key}</code>
-                  <span className="text-[10px] text-muted-foreground">
-                    {isSet ? 'Set' : 'Missing'}
-                  </span>
-                </div>
-              ))}
-          </div>
-
-          {config && (
-            <p className="text-xs text-muted-foreground">
-              Synced documents:{' '}
-              <span className="font-semibold text-foreground">
-                {config.syncedDocuments}
-              </span>
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* Connection test */}
-      <div className="rounded-xl border border-border/50 bg-card shadow-sm">
-        <div className="flex items-center gap-2 border-b border-border/30 px-5 py-3.5">
-          <RefreshCcw className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-sm font-semibold">Connection Test</h2>
-        </div>
-
-        <div className="space-y-3 p-5">
-          <button
-            onClick={handleTestConnection}
-            disabled={testing || !config?.configured}
-            className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+    <>
+      <PageHeader
+        title="SharePoint"
+        description="Optional: keep a SharePoint document library in sync with the QMS index."
+      />
+      <PageBody>
+        {loading ? (
+          <div
+            className="grid max-w-5xl gap-3"
+            aria-busy="true"
+            aria-label="Loading SharePoint settings"
           >
-            {testing ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Testing…
-              </>
-            ) : (
-              <>
-                <RefreshCcw className="h-4 w-4" />
-                Test Connection
-              </>
-            )}
-          </button>
-
-          {testResult && (
-            <div
-              className={`flex items-start gap-2 rounded-lg border px-4 py-3 text-sm ${
-                testResult.success
-                  ? 'border-green-200 bg-green-50 text-green-700 dark:border-green-900/50 dark:bg-green-950/30 dark:text-green-400'
-                  : 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400'
-              }`}
+            <Skeleton className="h-6 w-80" />
+            <Skeleton className="h-48 w-full" />
+          </div>
+        ) : (
+          <div className="grid items-start gap-4 pb-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
+            <section
+              className="bg-surface rounded-md border"
+              aria-labelledby="sp-connection"
             >
-              {testResult.success ? (
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-              ) : (
-                <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              )}
-              <div>
-                <p>{testResult.message}</p>
-                {testResult.fileCount !== undefined && (
-                  <p className="mt-1 text-xs opacity-80">
-                    Files found in library: {testResult.fileCount}
+              <header className="flex items-center justify-between gap-3 border-b px-4 py-3">
+                <div>
+                  <h2 id="sp-connection" className="text-sm font-semibold">
+                    Connection
+                  </h2>
+                  <p className="text-muted-foreground text-xs">
+                    {ready
+                      ? `Configured. ${config?.syncedDocuments ?? 0} document${config?.syncedDocuments === 1 ? '' : 's'} synchronised so far.`
+                      : `${missing.length} of ${env.length} settings are missing. Everything else in QualityPilot works without SharePoint.`}
                   </p>
+                </div>
+                <StatusPill tone={ready ? 'success' : 'neutral'}>
+                  {ready ? 'Configured' : 'Not configured'}
+                </StatusPill>
+              </header>
+
+              {error ? (
+                <p
+                  role="alert"
+                  className="text-danger border-b px-4 py-2 text-sm"
+                >
+                  {error}
+                </p>
+              ) : null}
+
+              <div className="grid gap-3 border-b px-4 py-3 text-sm">
+                {ready ? (
+                  <p>
+                    Every setting is present in the server environment (
+                    <code className="font-mono text-xs">
+                      apps/web/.env.local
+                    </code>
+                    ). Settings never live in the database.
+                  </p>
+                ) : (
+                  <ol className="grid list-decimal gap-2 pl-5">
+                    <li>
+                      In Microsoft Entra ID, register an application with an
+                      application permission that can read the library&rsquo;s
+                      files and their sharing (for example{' '}
+                      <code className="font-mono text-xs">Sites.Read.All</code>
+                      ), and grant admin consent.
+                    </li>
+                    <li>
+                      Add the tenant, the application&rsquo;s client ID and
+                      secret, the site and the drive to{' '}
+                      <code className="font-mono text-xs">
+                        apps/web/.env.local
+                      </code>
+                      . Missing now:{' '}
+                      {missing.map((name, i) => (
+                        <span key={name}>
+                          {i > 0 ? ', ' : null}
+                          <code className="font-mono text-xs">{name}</code>
+                        </span>
+                      ))}
+                      .
+                    </li>
+                    <li>Restart the web app, then test the connection here.</li>
+                  </ol>
                 )}
               </div>
-            </div>
-          )}
 
-          {!config?.configured && (
-            <p className="text-xs text-muted-foreground">
-              Configure all environment variables above before testing the
-              connection.
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* Synchronization */}
-      <div className="rounded-xl border border-border/50 bg-card shadow-sm">
-        <div className="flex items-center gap-2 border-b border-border/30 px-5 py-3.5">
-          <FolderSync className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-sm font-semibold">Document Synchronization</h2>
-        </div>
-
-        <div className="space-y-3 p-5">
-          <p className="text-xs text-muted-foreground">
-            Download new and updated files from SharePoint, extract text,
-            generate embeddings, and ingest into the QMS document base with{' '}
-            <code className="rounded bg-muted px-1 py-0.5 text-[11px]">
-              source=&apos;sharepoint&apos;
-            </code>
-            .
-          </p>
-
-          <button
-            onClick={handleSync}
-            disabled={syncing || !config?.configured}
-            className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-all hover:from-blue-600 hover:to-cyan-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {syncing ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Synchronizing…
-              </>
-            ) : (
-              <>
-                <FolderSync className="h-4 w-4" />
-                Sync Now
-              </>
-            )}
-          </button>
-
-          {/* Sync results */}
-          {syncResult && (
-            <div className="space-y-2 rounded-lg border border-border/30 bg-muted/30 p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Sync Results
-              </h3>
-
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <ResultCard
-                  label="Total Files"
-                  value={syncResult.totalFiles}
-                />
-                <ResultCard
-                  label="New"
-                  value={syncResult.newFiles}
-                  color="green"
-                />
-                <ResultCard
-                  label="Updated"
-                  value={syncResult.updatedFiles}
-                  color="blue"
-                />
-                <ResultCard
-                  label="Unchanged"
-                  value={syncResult.skippedFiles}
-                  color="gray"
-                />
-                <ResultCard label="Criticality changed" value={syncResult.criticalityChanges} color="blue" />
-                <ResultCard label="Removed" value={syncResult.removedFiles} color="gray" />
-                <ResultCard label="Duplicates removed" value={syncResult.duplicatesRemoved} color="gray" />
-              </div>
-
-              {syncResult.errors.length > 0 && (
-                <div className="mt-2 space-y-1">
-                  <p className="text-xs font-medium text-red-500">
-                    Errors ({syncResult.errors.length}):
-                  </p>
-                  {syncResult.errors.map((err, i) => (
-                    <div
-                      key={i}
-                      className="rounded border border-red-200 bg-red-50 px-3 py-1.5 text-xs text-red-600 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400"
-                    >
-                      <span className="font-medium">{err.fileName}:</span>{' '}
-                      {err.error}
-                    </div>
-                  ))}
+              <div className="grid gap-3 px-4 py-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleTestConnection}
+                    disabled={!ready || testing || syncing}
+                  >
+                    {testing ? 'Testing...' : 'Test connection'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={handleSync}
+                    disabled={!ready || syncing || testing}
+                  >
+                    {syncing ? 'Synchronising...' : 'Synchronise now'}
+                  </Button>
+                  {!ready ? (
+                    <span className="text-muted-foreground text-xs">
+                      Available once every setting is present.
+                    </span>
+                  ) : null}
                 </div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
+                {testResult ? (
+                  <p
+                    role="status"
+                    className={
+                      testResult.success
+                        ? 'text-success text-sm'
+                        : 'text-danger text-sm'
+                    }
+                  >
+                    {testResult.message}
+                    {testResult.fileCount !== undefined
+                      ? ` ${testResult.fileCount} files visible.`
+                      : ''}
+                  </p>
+                ) : null}
+                {syncResult ? (
+                  <div className="grid gap-2">
+                    <dl className="grid grid-cols-3 gap-x-6 gap-y-1 text-sm sm:grid-cols-7">
+                      {(
+                        [
+                          ['Files', syncResult.totalFiles],
+                          ['New', syncResult.newFiles],
+                          ['Updated', syncResult.updatedFiles],
+                          ['Unchanged', syncResult.skippedFiles],
+                          [
+                            'Criticality changed',
+                            syncResult.criticalityChanges,
+                          ],
+                          ['Removed', syncResult.removedFiles],
+                          ['Duplicates', syncResult.duplicatesRemoved],
+                        ] as const
+                      ).map(([label, value]) => (
+                        <div key={label}>
+                          <dt className="text-muted-foreground text-xs">
+                            {label}
+                          </dt>
+                          <dd className="font-medium tabular-nums">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    {syncResult.errors.length > 0 ? (
+                      <ul className="text-danger grid gap-0.5 text-xs">
+                        {syncResult.errors.map((e) => (
+                          <li key={e.fileName}>
+                            <span className="font-mono">{e.fileName}</span>:{' '}
+                            {e.error}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            </section>
 
-      {/* Criticality mapping reference */}
-      <div className="rounded-xl border border-border/50 bg-card shadow-sm">
-        <div className="flex items-center gap-2 border-b border-border/30 px-5 py-3.5">
-          <Shield className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-sm font-semibold">
-            Permission → Criticality Mapping
-          </h2>
-        </div>
-
-        <div className="space-y-3 p-5">
-          <p className="text-xs text-muted-foreground">
-            Criticality follows who can read the file in SharePoint, and is re-checked on every sync. The organisation-wide groups can be set with the{' '}
-            <code className="rounded bg-muted px-1 py-0.5 text-[11px]">SHAREPOINT_ORG_WIDE_GROUPS</code> environment variable (a JSON list of group names).
-          </p>
-          {config?.criticalityDescription && (
-            <ul className="list-disc space-y-1 pl-5 text-sm">
-              {config.criticalityDescription.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── Sub-components ────────────────────────────────────────────────────────────
-
-function ResultCard({
-  label,
-  value,
-  color,
-}: {
-  label: string;
-  value: number;
-  color?: 'green' | 'blue' | 'gray';
-}) {
-  const colorClass =
-    color === 'green'
-      ? 'text-green-600 dark:text-green-400'
-      : color === 'blue'
-        ? 'text-blue-600 dark:text-blue-400'
-        : color === 'gray'
-          ? 'text-muted-foreground'
-          : 'text-foreground';
-
-  return (
-    <div className="rounded-lg bg-background p-2.5 text-center">
-      <p className={`text-lg font-bold ${colorClass}`}>{value}</p>
-      <p className="text-[10px] text-muted-foreground">{label}</p>
-    </div>
+            <aside
+              className="bg-surface self-start rounded-md border"
+              aria-labelledby="sp-mapping"
+            >
+              <header className="border-b px-4 py-3">
+                <h2 id="sp-mapping" className="text-sm font-semibold">
+                  How permissions map to criticality
+                </h2>
+                <p className="text-muted-foreground text-xs">
+                  Re-checked on every sync, from who can read the file in
+                  SharePoint.
+                </p>
+              </header>
+              <ul className="grid gap-2 px-4 py-3 text-sm">
+                {(config?.criticalityDescription ?? []).map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              <p className="text-muted-foreground border-t px-4 py-3 text-xs">
+                Organisation-wide groups come from{' '}
+                <code className="font-mono">SHAREPOINT_ORG_WIDE_GROUPS</code> (a
+                JSON list of group names).
+              </p>
+            </aside>
+          </div>
+        )}
+      </PageBody>
+    </>
   );
 }

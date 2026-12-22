@@ -7,39 +7,28 @@
  *   - Document context (RAG chunks)
  *   - Episodic memory (recent messages)
  *   - Semantic memory (user facts)
- *   - Language configuration
+ *   - The English-only language rule
  *   - Grounded answer format: labelled passages, [S1] citations,
  *     a fixed abstention message
  * -------------------------------------------------------
  */
-
 import type { SearchResult } from '@kit/ingestion/hybrid-search';
 
 import {
   type EpisodicMemory,
+  type SemanticFact,
   formatEpisodicBlock,
   formatSemanticBlock,
-  type SemanticFact,
 } from './memory';
 import { buildProceduralRulesBlock } from './procedural-rules';
 
 // ---------------------------------------------------------------------------
-// Language modes
+// Language
 // ---------------------------------------------------------------------------
 
-export type LanguageMode =
-  | 'english_only'
-  | 'source_language'
-  | 'french_with_english_citations';
-
-const LANGUAGE_INSTRUCTIONS: Record<LanguageMode, string> = {
-  english_only:
-    'LANGUAGE RULE: Always respond in English, regardless of the language of the source documents or the user query.',
-  source_language:
-    'LANGUAGE RULE: Respond in the same language as the source documents being cited. If multiple languages are present, use the language of the primary/most cited source.',
-  french_with_english_citations:
-    'LANGUAGE RULE: Write your response in French. However, when citing specific passages from source documents that are in English, keep the citations in their original English. Format citations like: « [original English text] » (Source: Document Title).',
-};
+/** Answers are always in English; the corpus and the evaluation set are English. */
+export const LANGUAGE_RULE =
+  'LANGUAGE RULE: Always respond in English, regardless of the language of the source documents or the user query.';
 
 // ---------------------------------------------------------------------------
 // Grounded answer format
@@ -81,15 +70,26 @@ export interface SourceForMessage {
   clauseTitle: string | null;
 }
 
-function metadataString(metadata: Record<string, unknown>, key: string): string | null {
+function metadataString(
+  metadata: Record<string, unknown>,
+  key: string,
+): string | null {
   const value = metadata[key];
   return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
 
 /** `Document title, clause 7.1.5 Monitoring resources, version C`, omitting what is unknown. */
-export function passageHeading(source: Pick<SourceForMessage, 'documentTitle' | 'clause' | 'clauseTitle' | 'version'>): string {
+export function passageHeading(
+  source: Pick<
+    SourceForMessage,
+    'documentTitle' | 'clause' | 'clauseTitle' | 'version'
+  >,
+): string {
   const parts = [source.documentTitle];
-  if (source.clause) parts.push(`clause ${source.clause}${source.clauseTitle ? ` ${source.clauseTitle}` : ''}`);
+  if (source.clause)
+    parts.push(
+      `clause ${source.clause}${source.clauseTitle ? ` ${source.clauseTitle}` : ''}`,
+    );
   if (source.version) parts.push(`version ${source.version}`);
   return parts.join(', ');
 }
@@ -103,7 +103,8 @@ export function formatContextBlock(results: SearchResult[]): {
 } {
   if (results.length === 0) {
     return {
-      contextBlock: '## Passages\nNo passages were found in the documents this user may read.',
+      contextBlock:
+        '## Passages\nNo passages were found in the documents this user may read.',
       sources: [],
     };
   }
@@ -122,7 +123,9 @@ export function formatContextBlock(results: SearchResult[]): {
     clauseTitle: metadataString(r.metadata, 'clauseTitle'),
   }));
 
-  const passages = sources.map((src) => `[${src.label}] ${passageHeading(src)}\n${src.excerpt}\n`);
+  const passages = sources.map(
+    (src) => `[${src.label}] ${passageHeading(src)}\n${src.excerpt}\n`,
+  );
 
   return {
     contextBlock: ['## Passages', ...passages].join('\n'),
@@ -172,7 +175,10 @@ export interface Citations {
 const CITATION_PATTERN = /\[S(\d{1,3})\]/g;
 
 /** Reads `[S1]`-style citation labels from an answer. */
-export function extractCitations(answer: string, sourceCount: number): Citations {
+export function extractCitations(
+  answer: string,
+  sourceCount: number,
+): Citations {
   const cited: number[] = [];
   const invalid: string[] = [];
   for (const match of answer.matchAll(CITATION_PATTERN)) {
@@ -188,7 +194,8 @@ export function extractCitations(answer: string, sourceCount: number): Citations
 
 /** True when the answer is the abstention message (whitespace and a trailing period aside). */
 export function isAbstention(answer: string): boolean {
-  const norm = (t: string) => t.trim().replace(/\s+/g, ' ').replace(/\.$/, '').toLowerCase();
+  const norm = (t: string) =>
+    t.trim().replace(/\s+/g, ' ').replace(/\.$/, '').toLowerCase();
   return norm(answer) === norm(ABSTENTION_MESSAGE);
 }
 
@@ -205,8 +212,6 @@ export interface PromptBuilderInput {
   episodicMemory: EpisodicMemory;
   /** Semantic memory (user facts) */
   semanticFacts: SemanticFact[];
-  /** Language mode */
-  languageMode: LanguageMode;
   /** Whether results passed the hallucination guard */
   passedGuard: boolean;
 }
@@ -220,13 +225,7 @@ export interface BuiltPrompt {
  * Build the complete system prompt for the LLM.
  */
 export function buildSystemPrompt(input: PromptBuilderInput): BuiltPrompt {
-  const {
-    searchResults,
-    episodicMemory,
-    semanticFacts,
-    languageMode,
-    passedGuard,
-  } = input;
+  const { searchResults, episodicMemory, semanticFacts, passedGuard } = input;
 
   const blocks: string[] = [];
 
@@ -234,7 +233,7 @@ export function buildSystemPrompt(input: PromptBuilderInput): BuiltPrompt {
   blocks.push(buildProceduralRulesBlock());
 
   // 2. Language instruction
-  blocks.push(LANGUAGE_INSTRUCTIONS[languageMode]);
+  blocks.push(LANGUAGE_RULE);
 
   // 3. Grounded answer format with passage citations
   blocks.push(CITATION_INSTRUCTIONS);
@@ -258,7 +257,9 @@ export function buildSystemPrompt(input: PromptBuilderInput): BuiltPrompt {
   // 7. Calibrated abstention refused: the route answers ABSTENTION_MESSAGE
   // itself; this block keeps the prompt safe if it is used anyway.
   if (!passedGuard) {
-    blocks.push(`## The passages were judged insufficient for this question\nReply with exactly: ${ABSTENTION_MESSAGE}`);
+    blocks.push(
+      `## The passages were judged insufficient for this question\nReply with exactly: ${ABSTENTION_MESSAGE}`,
+    );
   }
 
   return {

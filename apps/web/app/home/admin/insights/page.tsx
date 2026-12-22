@@ -1,389 +1,377 @@
 'use client';
 
-import { useCallback, useEffect, useState, useTransition } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
+import Link from 'next/link';
+
+import { Trash2 } from 'lucide-react';
+
+import { Button } from '@kit/ui/button';
+import { PageBody, PageHeader } from '@kit/ui/page';
+import { Skeleton } from '@kit/ui/skeleton';
+import { cn } from '@kit/ui/utils';
+
+import { formatDate } from '~/components/quality/format';
+import pathsConfig from '~/config/paths.config';
 import {
-  AlertTriangle,
-  BarChart3,
-  ChevronDown,
-  ChevronUp,
-  FileText,
-  Lightbulb,
-  Loader2,
-  RefreshCw,
-  Sparkles,
-  Trash2,
-  TrendingUp,
-} from 'lucide-react';
+  type RecordKind,
+  groupByDay,
+  linkedRecords,
+  parseRecordLabel,
+} from '~/lib/insight-records';
 
-// ─── Types ───────────────────────────────────────────────────────────────────
 interface Insight {
   id: string;
+  theme: string | null;
   recurring_finding: string;
-  linked_documents: string[] | string;
+  linked_documents: unknown;
   recommendation: string;
-  created_at: string;
+  created_at: string | null;
 }
 
-interface AnalysisScope {
-  checklists: number;
-  plans: number;
-  pfmeaReports: number;
+interface Scope {
+  eightD: number;
+  actions: number;
+  pfmeaRows: number;
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-function parseLinkedDocs(val: unknown): string[] {
-  if (Array.isArray(val)) return val;
-  if (typeof val === 'string') {
-    try {
-      const parsed = JSON.parse(val);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-  return [];
+function plural(n: number, one: string, many = `${one}s`) {
+  return `${n} ${n === 1 ? one : many}`;
 }
 
-// ─── Insight Card ────────────────────────────────────────────────────────────
-function InsightCard({
+async function readError(res: Response, fallback: string) {
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  return data.error ?? fallback;
+}
+
+function InsightRow({
   insight,
-  index,
-  onDelete,
+  onDeleted,
 }: {
   insight: Insight;
-  index: number;
-  onDelete: (id: string) => void;
+  onDeleted: (id: string) => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const linkedDocs = parseLinkedDocs(insight.linked_documents);
+  const [error, setError] = useState<string | null>(null);
+  const linked = linkedRecords(insight.linked_documents);
 
-  const severityColor =
-    index < 2
-      ? 'from-rose-500/20 to-rose-500/5 border-rose-500/30'
-      : index < 5
-        ? 'from-amber-500/20 to-amber-500/5 border-amber-500/30'
-        : 'from-emerald-500/20 to-emerald-500/5 border-emerald-500/30';
-
-  const severityIcon =
-    index < 2 ? (
-      <AlertTriangle className="h-4 w-4 text-rose-500" />
-    ) : index < 5 ? (
-      <TrendingUp className="h-4 w-4 text-amber-500" />
-    ) : (
-      <Lightbulb className="h-4 w-4 text-emerald-500" />
-    );
-
-  const handleDelete = async () => {
-    if (!confirm('Delete this insight permanently?')) return;
+  async function remove() {
     setDeleting(true);
+    setError(null);
     try {
-      const res = await fetch(`/api/qms/insights?id=${insight.id}`, {
-        method: 'DELETE',
-      });
-      if (res.ok) {
-        onDelete(insight.id);
-      }
+      const res = await fetch(
+        `/api/qms/insights?id=${encodeURIComponent(insight.id)}`,
+        { method: 'DELETE' },
+      );
+      if (res.ok) return onDeleted(insight.id);
+      setError(await readError(res, 'The insight could not be deleted.'));
     } catch {
-      /* ignore */
+      setError('The server could not be reached.');
     } finally {
       setDeleting(false);
+      setConfirming(false);
     }
-  };
+  }
+
+  // Rows drafted before themes existed show their finding as the headline.
+  const headline = insight.theme ?? insight.recurring_finding;
+  const detail = insight.theme ? insight.recurring_finding : null;
 
   return (
-    <div
-      className={`rounded-xl border bg-gradient-to-br shadow-sm transition-all hover:shadow-md ${severityColor}`}
-    >
-      <div className="flex items-start justify-between gap-3 px-5 py-4">
-        <div className="flex min-w-0 flex-1 items-start gap-3">
-          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-card/80 shadow-sm">
-            {severityIcon}
-          </div>
-          <div className="min-w-0 flex-1">
-            <h4 className="font-semibold leading-snug">
-              {insight.recurring_finding}
-            </h4>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {new Date(insight.created_at).toLocaleString()}
-              {linkedDocs.length > 0 && (
-                <span> · {linkedDocs.length} linked document(s)</span>
-              )}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1">
-          <button
-            onClick={handleDelete}
-            disabled={deleting}
-            title="Delete insight"
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-          >
-            {deleting ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Trash2 className="h-3.5 w-3.5" />
-            )}
-          </button>
-          <button
-            onClick={() => setExpanded(!expanded)}
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            {expanded ? (
-              <ChevronUp className="h-4 w-4" />
-            ) : (
-              <ChevronDown className="h-4 w-4" />
-            )}
-          </button>
-        </div>
+    <li className="group grid gap-x-8 gap-y-3 px-4 py-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid content-start gap-1.5">
+        <h3 className="text-sm leading-5 font-semibold text-pretty">
+          {headline}
+        </h3>
+        {detail ? (
+          <p className="text-muted-foreground text-sm leading-6">{detail}</p>
+        ) : null}
       </div>
-
-      {expanded && (
-        <div className="border-t border-border/20 px-5 py-4 space-y-4">
-          {/* Linked Documents */}
-          {linkedDocs.length > 0 && (
-            <div>
-              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Linked Documents / Areas
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {linkedDocs.map((doc, i) => (
-                  <span
-                    key={i}
-                    className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/5 px-2.5 py-0.5 text-xs font-medium text-primary"
-                  >
-                    <FileText className="h-3 w-3" />
-                    {doc}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Recommendation */}
-          <div>
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <div className="grid content-start gap-3">
+        <div className="flex items-start justify-between gap-4">
+          <div className="grid gap-1">
+            <p className="text-muted-foreground text-xs font-medium">
               Recommendation
             </p>
-            <div className="rounded-lg border border-border/30 bg-card/60 px-4 py-3">
-              <p className="text-sm leading-relaxed whitespace-pre-wrap">
-                {insight.recommendation}
-              </p>
-            </div>
+            <p className="text-sm leading-6">{insight.recommendation}</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {confirming ? (
+              <>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={deleting}
+                  onClick={() => void remove()}
+                >
+                  {deleting ? 'Deleting...' : 'Delete'}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setConfirming(false)}
+                >
+                  Keep
+                </Button>
+              </>
+            ) : (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                aria-label={`Delete insight: ${headline}`}
+                onClick={() => setConfirming(true)}
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden />
+              </Button>
+            )}
           </div>
         </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Summary Cards ───────────────────────────────────────────────────────────
-function ScopeCard({
-  label,
-  count,
-  icon,
-  color,
-}: {
-  label: string;
-  count: number;
-  icon: React.ReactNode;
-  color: string;
-}) {
-  return (
-    <div className={`rounded-xl border ${color} bg-gradient-to-br p-4`}>
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-card/80 shadow-sm">
-          {icon}
-        </div>
-        <div>
-          <p className="text-2xl font-bold">{count}</p>
-          <p className="text-xs text-muted-foreground">{label}</p>
-        </div>
+        {linked.length > 0 ? (
+          <div className="grid gap-1.5">
+            <p className="text-muted-foreground text-xs font-medium">
+              Supported by {plural(linked.length, 'record')}
+            </p>
+            <ul
+              className="flex flex-wrap gap-1.5"
+              aria-label="Supporting records"
+            >
+              {linked.map((label) => (
+                <RecordChip key={label} label={label} />
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {error ? (
+          <p role="alert" className="text-danger text-sm">
+            {error}
+          </p>
+        ) : null}
       </div>
-    </div>
+    </li>
   );
 }
 
-// ─── Main Page ───────────────────────────────────────────────────────────────
-export default function InsightsPage() {
-  const [insights, setInsights] = useState<Insight[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [generating, startGeneration] = useTransition();
-  const [genError, setGenError] = useState<string | null>(null);
-  const [lastScope, setLastScope] = useState<AnalysisScope | null>(null);
+const KIND_LABEL: Record<RecordKind, string> = {
+  '8D': '8D',
+  Action: 'Action',
+  PFMEA: 'PFMEA',
+};
 
-  const fetchInsights = useCallback(async () => {
-    setLoading(true);
+/** Where a record chip leads: the 8D by reference, the PFMEA by process. */
+function recordHref(kind: RecordKind | null, text: string): string | null {
+  if (kind === '8D')
+    return `${pathsConfig.app.eightD}/by-reference/${encodeURIComponent(text)}`;
+  if (kind === 'PFMEA') {
+    // "HSG-100 housing line, OP 20 Boring": the process comes before the step.
+    const process = text.split(', ')[0]?.trim();
+    return process
+      ? `${pathsConfig.app.pfmea}/by-process/${encodeURIComponent(process)}`
+      : null;
+  }
+  return null;
+}
+
+function RecordChip({ label }: { label: string }) {
+  const { kind, text } = parseRecordLabel(label);
+  const href = recordHref(kind, text);
+  const body = (
+    <>
+      {kind && kind !== '8D' ? (
+        <span className="text-muted-foreground font-medium">
+          {KIND_LABEL[kind]}
+        </span>
+      ) : null}
+      <span className={kind === '8D' ? 'font-medium' : 'truncate'} title={text}>
+        {text}
+      </span>
+    </>
+  );
+  const chip =
+    'bg-muted inline-flex h-6 max-w-full items-center gap-1.5 rounded-sm px-2 text-xs';
+  return (
+    <li className="max-w-full">
+      {href ? (
+        <Link
+          href={href}
+          className={cn(
+            chip,
+            'hover:bg-accent focus-visible:ring-ring focus-visible:ring-1 focus-visible:outline-none',
+          )}
+        >
+          {body}
+        </Link>
+      ) : (
+        <span className={chip}>{body}</span>
+      )}
+    </li>
+  );
+}
+
+export default function InsightsPage() {
+  const [insights, setInsights] = useState<Insight[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [drafting, setDrafting] = useState(false);
+  const [draftError, setDraftError] = useState<string | null>(null);
+  const [lastRun, setLastRun] = useState<{
+    scope: Scope;
+    added: number;
+    dropped: number;
+  } | null>(null);
+
+  const load = useCallback(async () => {
+    setLoadError(null);
     try {
       const res = await fetch('/api/qms/insights');
-      const data = await res.json();
-      if (res.ok) {
-        setInsights(data.insights || []);
-      }
+      if (!res.ok)
+        return setLoadError(
+          await readError(res, 'Insights could not be loaded.'),
+        );
+      setInsights(((await res.json()) as { insights: Insight[] }).insights);
     } catch {
-      /* ignore */
-    } finally {
-      setLoading(false);
+      setLoadError('The server could not be reached.');
     }
   }, []);
 
   useEffect(() => {
-    fetchInsights();
-  }, [fetchInsights]);
+    void load();
+  }, [load]);
 
-  const handleGenerate = () => {
-    setGenError(null);
-    startGeneration(async () => {
-      try {
-        const res = await fetch('/api/qms/insights', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({}),
-        });
-        const data = await res.json();
+  async function draft() {
+    setDrafting(true);
+    setDraftError(null);
+    try {
+      const res = await fetch('/api/qms/insights', { method: 'POST' });
+      if (!res.ok)
+        return setDraftError(
+          await readError(res, 'Insights could not be drafted.'),
+        );
+      const data = (await res.json()) as {
+        insights: Insight[];
+        scope: Scope;
+        dropped: number;
+      };
+      setLastRun({
+        scope: data.scope,
+        added: data.insights.length,
+        dropped: data.dropped,
+      });
+      setInsights((current) => [...data.insights, ...(current ?? [])]);
+    } catch {
+      setDraftError('The server could not be reached.');
+    } finally {
+      setDrafting(false);
+    }
+  }
 
-        if (data.success === false && data.message) {
-          setGenError(data.message);
-          return;
-        }
-        if (!res.ok) {
-          setGenError(data.error || 'Generation failed');
-          return;
-        }
-
-        if (data.analysisScope) {
-          setLastScope(data.analysisScope);
-        }
-
-        fetchInsights();
-      } catch {
-        setGenError('Network error — please try again');
-      }
-    });
-  };
-
-  const handleDelete = (id: string) => {
-    setInsights((prev) => prev.filter((ins) => ins.id !== id));
-  };
+  const draftButton = (
+    <Button size="sm" onClick={() => void draft()} disabled={drafting}>
+      {drafting ? 'Reading records...' : 'Draft insights'}
+    </Button>
+  );
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-600 shadow-md">
-              <BarChart3 className="h-5 w-5 text-white" />
+    <>
+      <PageHeader
+        title="Insights"
+        description="Themes that recur across 8D reports, open actions and High-priority PFMEA rows. Each one cites at least two records."
+      >
+        {insights && insights.length > 0 ? draftButton : null}
+      </PageHeader>
+      <PageBody>
+        <div className="grid gap-3 pb-8">
+          {draftError ? (
+            <p role="alert" className="text-danger text-sm">
+              {draftError}
+            </p>
+          ) : null}
+          {lastRun ? (
+            <p role="status" className="text-muted-foreground text-sm">
+              Read {plural(lastRun.scope.eightD, '8D report')},{' '}
+              {plural(lastRun.scope.actions, 'open action')} and{' '}
+              {plural(lastRun.scope.pfmeaRows, 'High-priority PFMEA row')}.{' '}
+              {lastRun.added === 0
+                ? 'No theme was supported by two or more records.'
+                : `${plural(lastRun.added, 'new insight')}.`}
+              {lastRun.dropped > 0
+                ? ` ${plural(lastRun.dropped, 'theme')} without enough supporting records ${lastRun.dropped === 1 ? 'was' : 'were'} dropped.`
+                : ''}
+            </p>
+          ) : null}
+
+          {loadError ? (
+            <div role="alert" className="grid gap-2">
+              <p className="text-danger text-sm">{loadError}</p>
+              <Button
+                size="sm"
+                variant="outline"
+                className="justify-self-start"
+                onClick={() => void load()}
+              >
+                Retry
+              </Button>
             </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">
-                AI Insights — Continuous Improvement
-              </h1>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                AI-powered analysis of audit data to identify recurring
-                findings and improvement opportunities.
-              </p>
-            </div>
-          </div>
-        </div>
-        <button
-          onClick={handleGenerate}
-          disabled={generating}
-          className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:from-violet-700 hover:to-fuchsia-700 disabled:opacity-50"
-        >
-          {generating ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Sparkles className="h-4 w-4" />
-          )}
-          {generating ? 'Analyzing…' : 'Generate New Insights'}
-        </button>
-      </div>
-
-      {/* Error message */}
-      {genError && (
-        <div className="flex items-start gap-2 rounded-xl bg-destructive/10 px-5 py-4 text-sm text-destructive">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{genError}</span>
-        </div>
-      )}
-
-      {/* Last analysis scope */}
-      {lastScope && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          <ScopeCard
-            label="Checklists Analyzed"
-            count={lastScope.checklists}
-            icon={<BarChart3 className="h-5 w-5 text-sky-500" />}
-            color="from-sky-500/10 to-sky-500/5 border-sky-500/20"
-          />
-          <ScopeCard
-            label="Audit Plans Analyzed"
-            count={lastScope.plans}
-            icon={<FileText className="h-5 w-5 text-teal-500" />}
-            color="from-teal-500/10 to-teal-500/5 border-teal-500/20"
-          />
-          <ScopeCard
-            label="PFMEA Reports Analyzed"
-            count={lastScope.pfmeaReports}
-            icon={<TrendingUp className="h-5 w-5 text-violet-500" />}
-            color="from-violet-500/10 to-violet-500/5 border-violet-500/20"
-          />
-        </div>
-      )}
-
-      {/* Insights list */}
-      <div>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">
-            Improvement Insights
-            {!loading && (
-              <span className="ml-2 text-sm font-normal text-muted-foreground">
-                ({insights.length})
-              </span>
-            )}
-          </h2>
-          {!loading && insights.length > 0 && (
-            <button
-              onClick={fetchInsights}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          ) : insights === null ? (
+            <div
+              className="bg-surface grid gap-3 rounded-md border p-4"
+              aria-busy="true"
+              aria-label="Loading insights"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Refresh
-            </button>
+              <Skeleton className="h-5 w-2/3" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-5 w-1/2" />
+            </div>
+          ) : insights.length === 0 ? (
+            <section className="bg-surface grid max-w-2xl justify-items-start gap-2 rounded-md border px-5 py-5">
+              <h2 className="text-sm font-semibold">No insights yet</h2>
+              <p className="text-muted-foreground text-sm">
+                The local model reads the latest 8D reports, the open actions
+                and the High-priority PFMEA rows, and proposes system-level
+                changes for themes that appear in at least two of them. Nothing
+                is changed until you act on an insight.
+              </p>
+              <div className="mt-1">{draftButton}</div>
+            </section>
+          ) : (
+            <div className="grid gap-5">
+              {groupByDay(insights).map((group) => (
+                <section
+                  key={group.day ?? 'undated'}
+                  className="grid gap-2"
+                  aria-label={
+                    group.day
+                      ? `Drafted ${formatDate(group.day)}`
+                      : 'Undated insights'
+                  }
+                >
+                  <h2 className="text-muted-foreground text-xs font-medium">
+                    {group.day
+                      ? `Drafted by the model on ${formatDate(group.day)}`
+                      : 'Undated'}
+                    , {plural(group.items.length, 'insight')}. Wording is the
+                    model&rsquo;s; check each recommendation against the linked
+                    records before acting.
+                  </h2>
+                  <ul className="bg-surface divide-y rounded-md border">
+                    {group.items.map((insight) => (
+                      <InsightRow
+                        key={insight.id}
+                        insight={insight}
+                        onDeleted={(id) =>
+                          setInsights((list) =>
+                            (list ?? []).filter((i) => i.id !== id),
+                          )
+                        }
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
           )}
         </div>
-
-        {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
-        ) : insights.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border/60 bg-muted/20 py-16 text-center">
-            <Sparkles className="mx-auto h-12 w-12 text-muted-foreground/30" />
-            <p className="mt-4 text-lg font-medium text-muted-foreground">
-              No insights generated yet
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground/70">
-              Click &quot;Generate New Insights&quot; to analyze your audit data
-              and identify improvement opportunities.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {insights.map((insight, i) => (
-              <InsightCard
-                key={insight.id}
-                insight={insight}
-                index={i}
-                onDelete={handleDelete}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+      </PageBody>
+    </>
   );
 }

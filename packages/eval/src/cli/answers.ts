@@ -42,41 +42,74 @@ const { values } = parseArgs({
 });
 
 const label = values.label;
-if (!label || !/^[a-z0-9.-]+$/.test(label)) throw new Error('--label is required (lowercase letters, digits, dots and dashes).');
-if (!values.model) throw new Error('--model is required (an Ollama model name, for example qwen3.5:9b).');
+if (!label || !/^[a-z0-9.-]+$/.test(label))
+  throw new Error(
+    '--label is required (lowercase letters, digits, dots and dashes).',
+  );
+if (!values.model)
+  throw new Error(
+    '--model is required (an Ollama model name, for example qwen3.5:9b).',
+  );
 
 const ollamaUrl = process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434';
 const corpus = loadCorpus();
 const gold = loadGoldSet();
 const problems = goldSetProblems(gold, corpus);
-if (problems.length) throw new Error(`The gold set does not match the corpus:\n${problems.join('\n')}`);
+if (problems.length)
+  throw new Error(
+    `The gold set does not match the corpus:\n${problems.join('\n')}`,
+  );
 const questionIds = subsetIds(gold, values.subset);
 
 const log = (m: string) => process.stdout.write(`${m}\n`);
-const context = runContext(`pnpm --filter @kit/eval eval:answers ${argv.join(' ')}`.trim());
-if (values.think !== undefined && values.think !== 'on' && values.think !== 'off') throw new Error('--think accepts on or off.');
+const context = runContext(
+  `pnpm --filter @kit/eval eval:answers ${argv.join(' ')}`.trim(),
+);
+if (
+  values.think !== undefined &&
+  values.think !== 'on' &&
+  values.think !== 'off'
+)
+  throw new Error('--think accepts on or off.');
 const think = values.think === undefined ? undefined : values.think === 'on';
-const llm = new OllamaProvider({ model: values.model, baseUrl: ollamaUrl, timeoutMs: LLM_TIMEOUT_MS, think });
+const llm = new OllamaProvider({
+  model: values.model,
+  baseUrl: ollamaUrl,
+  timeoutMs: LLM_TIMEOUT_MS,
+  think,
+});
 
-const run = await withEvalFixture(findEvalConnection(), corpus, { chunker: CHUNKERS.clause, ollamaUrl, log }, (fx) =>
-  runAnswerEval(fx, gold, {
-    label,
-    llm,
-    reranker: values.reranker ? new HttpReranker({ baseUrl: values.reranker }) : null,
-    abstentionModel: getAbstentionModel(),
-    questionIds,
-    pfmeaScenarios: values['no-pfmea'] ? undefined : loadPfmeaScenarios(),
-    log,
-  }),
+const run = await withEvalFixture(
+  findEvalConnection(),
+  corpus,
+  { chunker: CHUNKERS.clause, ollamaUrl, log },
+  (fx) =>
+    runAnswerEval(fx, gold, {
+      label,
+      llm,
+      reranker: values.reranker
+        ? new HttpReranker({ baseUrl: values.reranker })
+        : null,
+      abstentionModel: getAbstentionModel(),
+      questionIds,
+      pfmeaScenarios: values['no-pfmea'] ? undefined : loadPfmeaScenarios(),
+      log,
+    }),
 );
 
 /** VRAM Ollama reports for the model while it is still loaded. */
 async function ollamaVramMb(model: string): Promise<number | null> {
   try {
     const response = await fetch(`${ollamaUrl}/api/ps`);
-    const data = (await response.json()) as { models?: Array<{ name?: string; model?: string; size_vram?: number }> };
-    const entry = data.models?.find((m) => m.name === model || m.model === model);
-    return entry?.size_vram !== undefined ? Math.round(entry.size_vram / 2 ** 20) : null;
+    const data = (await response.json()) as {
+      models?: Array<{ name?: string; model?: string; size_vram?: number }>;
+    };
+    const entry = data.models?.find(
+      (m) => m.name === model || m.model === model,
+    );
+    return entry?.size_vram !== undefined
+      ? Math.round(entry.size_vram / 2 ** 20)
+      : null;
   } catch {
     return null;
   }
@@ -85,12 +118,18 @@ async function ollamaVramMb(model: string): Promise<number | null> {
 const dir = join(REPO_ROOT, 'reports', 'eval');
 mkdirSync(dir, { recursive: true });
 const file = join(dir, `answers-${label}.json`);
-writeFileSync(file, `${JSON.stringify({ context, subset: values.subset ?? 'full', think: values.think ?? 'model default', vramMb: await ollamaVramMb(values.model), run }, null, 2)}\n`);
+writeFileSync(
+  file,
+  `${JSON.stringify({ context, subset: values.subset ?? 'full', think: values.think ?? 'model default', vramMb: await ollamaVramMb(values.model), run }, null, 2)}\n`,
+);
 const s = run.summary;
 log(
   `abstention accuracy ${s.abstentionAccuracy.toFixed(3)}, citation precision (passage/document) ${s.citationPrecisionPassage.toFixed(3)}/${s.citationPrecisionDocument.toFixed(3)}, ` +
     `grounded hits ${s.groundedHitRate.toFixed(3)}, first token p95 ${s.latencyMs.firstTokenP95.toFixed(0)} ms, total p95 ${s.latencyMs.totalP95.toFixed(0)} ms`,
 );
-if (run.pfmea) log(`PFMEA first-pass valid ${run.pfmea.summary.firstPassValidRate.toFixed(3)}, after repair ${run.pfmea.summary.validAfterRepairRate.toFixed(3)}`);
+if (run.pfmea)
+  log(
+    `PFMEA first-pass valid ${run.pfmea.summary.firstPassValidRate.toFixed(3)}, after repair ${run.pfmea.summary.validAfterRepairRate.toFixed(3)}`,
+  );
 log(`Saved ${file}`);
 log(`Wrote ${writeAnswerReport()}`);

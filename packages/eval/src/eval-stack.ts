@@ -20,9 +20,16 @@ export const APP_API_PORT = 54321;
 export const EVAL_API_PORT = APP_API_PORT + EVAL_PORT_OFFSET;
 
 /** Config sections an evaluation does not use; they are disabled in the eval stack. */
-export const DISABLED_SECTIONS = ['studio', 'inbucket', 'analytics', 'realtime', 'edge_runtime'] as const;
+export const DISABLED_SECTIONS = [
+  'studio',
+  'inbucket',
+  'analytics',
+  'realtime',
+  'edge_runtime',
+] as const;
 
-const PORT_KEY = /^(\s*(?:port|shadow_port|inspector_port)\s*=\s*)(\d+)(\s*(?:#.*)?)$/;
+const PORT_KEY =
+  /^(\s*(?:port|shadow_port|inspector_port)\s*=\s*)(\d+)(\s*(?:#.*)?)$/;
 const PROJECT_ID = /^(\s*project_id\s*=\s*)"[^"]*"/;
 const SECTION = /^\s*\[([^\]]+)\]\s*$/;
 const ENABLED = /^(\s*enabled\s*=\s*)(true|false)/;
@@ -50,16 +57,23 @@ export function toEvalConfig(rootConfig: string): string {
       return line.replace(PROJECT_ID, `$1"${EVAL_PROJECT_ID}"`);
     }
     const port = PORT_KEY.exec(line);
-    if (port) return `${port[1]}${Number(port[2]) + EVAL_PORT_OFFSET}${port[3]}`;
+    if (port)
+      return `${port[1]}${Number(port[2]) + EVAL_PORT_OFFSET}${port[3]}`;
     if (disabled.has(section) && ENABLED.test(line)) {
       seenDisabled.add(section);
       return line.replace(ENABLED, '$1false');
     }
     return line;
   });
-  if (!sawProjectId) throw new EvalStackConfigError('supabase/config.toml has no project_id line.');
+  if (!sawProjectId)
+    throw new EvalStackConfigError(
+      'supabase/config.toml has no project_id line.',
+    );
   const missing = DISABLED_SECTIONS.filter((s) => !seenDisabled.has(s));
-  if (missing.length) throw new EvalStackConfigError(`supabase/config.toml has no "enabled" key in [${missing.join('], [')}].`);
+  if (missing.length)
+    throw new EvalStackConfigError(
+      `supabase/config.toml has no "enabled" key in [${missing.join('], [')}].`,
+    );
   return lines.join('\n');
 }
 

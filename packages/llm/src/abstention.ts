@@ -23,7 +23,12 @@ export interface RetrievalSignal {
   rerankScore?: number;
 }
 
-export const FEATURE_NAMES = ['topRerank', 'rerankMargin', 'topSimilarity', 'topBm25'] as const;
+export const FEATURE_NAMES = [
+  'topRerank',
+  'rerankMargin',
+  'topSimilarity',
+  'topBm25',
+] as const;
 /** Features are computed on this many top-ranked passages, at fit time and at runtime alike. */
 export const FEATURE_TOP_K = 5;
 export type FeatureName = (typeof FEATURE_NAMES)[number];
@@ -40,11 +45,15 @@ export const LEGACY_SIMILARITY_THRESHOLD = 0.35;
  */
 export function retrievalFeatures(ranked: RetrievalSignal[]): number[] {
   const results = ranked.slice(0, FEATURE_TOP_K);
-  const rerank = results.map((r) => r.rerankScore).filter((s): s is number => typeof s === 'number' && Number.isFinite(s));
+  const rerank = results
+    .map((r) => r.rerankScore)
+    .filter((s): s is number => typeof s === 'number' && Number.isFinite(s));
   const topRerank = rerank[0] ?? 0;
   const margin = rerank.length >= 2 ? rerank[0]! - rerank[1]! : 0;
   const topSimilarity = Math.max(0, ...results.map((r) => r.similarity));
-  const topBm25 = Math.log1p(Math.max(0, ...results.map((r) => r.fulltextRank)));
+  const topBm25 = Math.log1p(
+    Math.max(0, ...results.map((r) => r.fulltextRank)),
+  );
   return [topRerank, margin, topSimilarity, topBm25];
 }
 
@@ -78,16 +87,25 @@ export const abstentionModelSchema = z
       run: z.string(),
     }),
   })
-  .refine((m) => [m.mean, m.std, m.weights].every((a) => a.length === m.featureNames.length), {
-    message: 'mean, std and weights must have one entry per feature',
-  });
+  .refine(
+    (m) =>
+      [m.mean, m.std, m.weights].every(
+        (a) => a.length === m.featureNames.length,
+      ),
+    {
+      message: 'mean, std and weights must have one entry per feature',
+    },
+  );
 
 export type AbstentionModel = z.infer<typeof abstentionModelSchema>;
 
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 
 /** Probability that the passages support a grounded answer. */
-export function answerProbability(model: AbstentionModel, results: RetrievalSignal[]): number {
+export function answerProbability(
+  model: AbstentionModel,
+  results: RetrievalSignal[],
+): number {
   const all = retrievalFeatures(results);
   let z = model.bias;
   model.featureNames.forEach((name, i) => {
@@ -121,11 +139,32 @@ export function decideAbstention(
   reranked: boolean,
   embeddingModelId?: string | null,
 ): AbstentionDecision {
-  if (results.length === 0) return { answer: false, probability: model ? 0 : null, method: model ? 'calibrated' : 'legacy' };
-  const legacy = (fallback: NonNullable<AbstentionDecision['fallback']>): AbstentionDecision => ({ answer: legacyGuard(results), probability: null, method: 'legacy', fallback });
+  if (results.length === 0)
+    return {
+      answer: false,
+      probability: model ? 0 : null,
+      method: model ? 'calibrated' : 'legacy',
+    };
+  const legacy = (
+    fallback: NonNullable<AbstentionDecision['fallback']>,
+  ): AbstentionDecision => ({
+    answer: legacyGuard(results),
+    probability: null,
+    method: 'legacy',
+    fallback,
+  });
   if (!model) return legacy('no-model');
   if (model.requiresReranker && !reranked) return legacy('no-reranker');
-  if (model.embeddingModelId !== undefined && embeddingModelId !== undefined && embeddingModelId !== model.embeddingModelId) return legacy('other-embedder');
+  if (
+    model.embeddingModelId !== undefined &&
+    embeddingModelId !== undefined &&
+    embeddingModelId !== model.embeddingModelId
+  )
+    return legacy('other-embedder');
   const probability = answerProbability(model, results);
-  return { answer: probability >= model.threshold, probability, method: 'calibrated' };
+  return {
+    answer: probability >= model.threshold,
+    probability,
+    method: 'calibrated',
+  };
 }

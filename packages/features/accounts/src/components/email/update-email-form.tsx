@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckIcon } from '@radix-ui/react-icons';
+import { Check } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -78,7 +78,7 @@ export function UpdateEmailForm({
       >
         <If condition={updateUserMutation.data}>
           <Alert variant={'success'}>
-            <CheckIcon className={'h-4'} />
+            <Check className={'h-4'} />
 
             <AlertTitle>
               <Trans i18nKey={'account:updateEmailSuccess'} />

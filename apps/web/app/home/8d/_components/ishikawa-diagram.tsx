@@ -1,0 +1,150 @@
+import { useId } from 'react';
+
+import {
+  ISHIKAWA_CATEGORIES,
+  ISHIKAWA_LABELS,
+  type Ishikawa,
+} from '@kit/quality/eight-d';
+
+import { boneRise, wrapCause } from '~/lib/ishikawa';
+
+const WIDTH = 1200;
+const SPINE_START = 16;
+const HEAD_X = 960;
+const HEAD_WIDTH = WIDTH - HEAD_X - 24;
+/** Horizontal reach of a bone from the spine to its tip, and the gap between bones. */
+const BONE_RUN = 110;
+const BONE_SPACING = 300;
+/** Room above and below the bone tips for the category labels. */
+const LABEL_MARGIN = 48;
+const LINE_HEIGHT = 16;
+/** Narrower than the default, so 13 px text stops short of the next bone. */
+const CAUSE_CHARS_PER_LINE = 28;
+
+/**
+ * Fishbone diagram rendered from the structured Ishikawa data: six bones
+ * (three above, three below the spine), causes listed along each bone, the
+ * effect in the head. Causes wrap onto two lines; the full text is in the
+ * editor below and in the title of each cause. Drawn at its native size
+ * (one unit per CSS pixel) so text stays legible; narrow screens scroll it.
+ */
+export function IshikawaDiagram({ data }: { data: Ishikawa }) {
+  // Unique per diagram, so two diagrams on one page do not share a title id.
+  const titleId = useId();
+  const rise = boneRise(data);
+  const height = 2 * (rise + LABEL_MARGIN);
+  const spineY = height / 2;
+  const top = ISHIKAWA_CATEGORIES.slice(0, 3);
+  const bottom = ISHIKAWA_CATEGORIES.slice(3);
+  // Bones meet the spine at evenly spaced points left of the head.
+  const joinX = (i: number) => HEAD_X - 60 - (2 - i) * BONE_SPACING;
+
+  const bone = (
+    category: (typeof ISHIKAWA_CATEGORIES)[number],
+    i: number,
+    above: boolean,
+  ) => {
+    const x = joinX(i);
+    const tipY = above ? spineY - rise : spineY + rise;
+    const tipX = x - BONE_RUN;
+    const causes = data.causes[category];
+    return (
+      <g key={category}>
+        <line
+          x1={tipX}
+          y1={tipY}
+          x2={x}
+          y2={spineY}
+          className="stroke-border-strong"
+          strokeWidth={1.5}
+        />
+        <text
+          x={tipX}
+          y={above ? tipY - 12 : tipY + 22}
+          textAnchor="middle"
+          className="fill-foreground text-sm font-semibold"
+        >
+          {ISHIKAWA_LABELS[category]}
+          {causes.length === 0 ? (
+            <tspan className="fill-muted-foreground text-[13px] font-normal">
+              {' '}
+              (none listed)
+            </tspan>
+          ) : null}
+        </text>
+        {causes.map((cause, k) => {
+          // Causes sit along the bone, from its tip towards the spine.
+          const t = (k + 0.7) / (causes.length + 0.4);
+          const cx = tipX + t * BONE_RUN;
+          const cy = tipY + t * (spineY - tipY);
+          const lines = wrapCause(cause, CAUSE_CHARS_PER_LINE);
+          return (
+            <g key={k}>
+              <line
+                x1={cx}
+                y1={cy}
+                x2={cx + 16}
+                y2={cy}
+                className="stroke-border-strong"
+                strokeWidth={1}
+              />
+              <text
+                x={cx + 20}
+                y={cy + 4 - ((lines.length - 1) * LINE_HEIGHT) / 2}
+                className="fill-foreground text-[13px]"
+              >
+                <title>{cause}</title>
+                {lines.map((line, n) => (
+                  <tspan key={n} x={cx + 20} dy={n === 0 ? 0 : LINE_HEIGHT}>
+                    {line}
+                  </tspan>
+                ))}
+              </text>
+            </g>
+          );
+        })}
+      </g>
+    );
+  };
+
+  return (
+    <svg
+      viewBox={`0 0 ${WIDTH} ${height}`}
+      width={WIDTH}
+      height={height}
+      role="img"
+      aria-labelledby={titleId}
+      className="max-w-none"
+    >
+      <title id={titleId}>{`Ishikawa diagram for: ${data.effect}`}</title>
+      <line
+        x1={SPINE_START}
+        y1={spineY}
+        x2={HEAD_X}
+        y2={spineY}
+        className="stroke-foreground"
+        strokeWidth={2}
+      />
+      <polygon
+        points={`${HEAD_X},${spineY - 6} ${HEAD_X + 10},${spineY} ${HEAD_X},${spineY + 6}`}
+        className="fill-foreground"
+      />
+      <foreignObject
+        x={HEAD_X + 16}
+        y={spineY - 48}
+        width={HEAD_WIDTH}
+        height={96}
+      >
+        {/* A long effect is clamped to the box and shown in full on hover; the SVG title carries it for screen readers. */}
+        <div
+          className="border-border-strong bg-surface flex h-full items-center justify-center rounded-sm border px-3 text-center text-sm leading-snug font-semibold"
+          title={data.effect}
+        >
+          <span className="line-clamp-4">{data.effect}</span>
+        </div>
+      </foreignObject>
+      {top.map((c, i) => bone(c, i, true))}
+      {bottom.map((c, i) => bone(c, i, false))}
+    </svg>
+  );
+}

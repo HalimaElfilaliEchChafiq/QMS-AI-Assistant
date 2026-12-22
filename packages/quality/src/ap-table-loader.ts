@@ -8,7 +8,12 @@
  */
 import { readFileSync } from 'node:fs';
 
-import { type ApTable, DEFAULT_AP_TABLE, InvalidApTableError, compileApTable } from './action-priority';
+import {
+  type ApTable,
+  DEFAULT_AP_TABLE,
+  InvalidApTableError,
+  compileApTable,
+} from './action-priority';
 
 let cached: { path: string | undefined; table: ApTable } | null = null;
 
@@ -17,13 +22,17 @@ export function loadApTableFromFile(path: string): ApTable {
   try {
     json = JSON.parse(readFileSync(path, 'utf8'));
   } catch (error) {
-    throw new InvalidApTableError(`could not read ${path}: ${error instanceof Error ? error.message : String(error)}`);
+    throw new InvalidApTableError(
+      `could not read ${path}: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
   return compileApTable(json);
 }
 
 /** The table configured for this deployment (AP_TABLE_PATH), or the default. */
-export function getConfiguredApTable(env: Record<string, string | undefined> = process.env): ApTable {
+export function getConfiguredApTable(
+  env: Record<string, string | undefined> = process.env,
+): ApTable {
   const path = env.AP_TABLE_PATH || undefined;
   if (cached && cached.path === path) return cached.table;
   const table = path ? loadApTableFromFile(path) : DEFAULT_AP_TABLE;

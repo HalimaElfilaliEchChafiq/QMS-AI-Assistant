@@ -29,7 +29,12 @@ export interface AudiencePolicy {
 }
 
 export const DEFAULT_AUDIENCE_POLICY: AudiencePolicy = {
-  orgWideGroups: ['Everyone', 'Everyone except external users', 'All Users', 'All Employees'],
+  orgWideGroups: [
+    'Everyone',
+    'Everyone except external users',
+    'All Users',
+    'All Employees',
+  ],
 };
 
 /** Sharing-link scopes that open a file to the whole organisation or beyond. */
@@ -51,7 +56,9 @@ const groupList = z.array(z.string().trim().min(1)).min(1);
  * An invalid value throws: a silent fallback could publish a restricted
  * document more widely than intended.
  */
-export function loadAudiencePolicy(env: Record<string, string | undefined> = process.env): AudiencePolicy {
+export function loadAudiencePolicy(
+  env: Record<string, string | undefined> = process.env,
+): AudiencePolicy {
   const raw = env.SHAREPOINT_ORG_WIDE_GROUPS;
   if (!raw?.trim()) return DEFAULT_AUDIENCE_POLICY;
   let json: unknown;
@@ -61,7 +68,8 @@ export function loadAudiencePolicy(env: Record<string, string | undefined> = pro
     throw new InvalidAudiencePolicyError('not valid JSON');
   }
   const parsed = groupList.safeParse(json);
-  if (!parsed.success) throw new InvalidAudiencePolicyError(parsed.error.issues[0]!.message);
+  if (!parsed.success)
+    throw new InvalidAudiencePolicyError(parsed.error.issues[0]!.message);
   return { orgWideGroups: parsed.data };
 }
 
@@ -70,20 +78,35 @@ const normalize = (name: string) => name.trim().toLowerCase();
 type Audience = 'organisation' | 'group' | 'people';
 
 /** The audience a single grant opens the file to, or null when it says nothing (owners, unknown shapes). */
-function grantAudience(permission: SharePointPermission, orgWide: Set<string>): Audience | null {
+function grantAudience(
+  permission: SharePointPermission,
+  orgWide: Set<string>,
+): Audience | null {
   const roles = permission.roles.map(normalize);
   if (roles.length === 0 || roles.every((r) => r === OWNER_ROLE)) return null;
-  if (permission.link?.scope && ORG_WIDE_LINK_SCOPES.has(normalize(permission.link.scope))) return 'organisation';
-  const group = permission.grantedToV2?.group?.displayName ?? permission.grantedToV2?.siteGroup?.displayName;
-  if (group !== undefined) return orgWide.has(normalize(group)) ? 'organisation' : 'group';
-  if (permission.grantedToV2?.user || permission.grantedTo?.user) return 'people';
+  if (
+    permission.link?.scope &&
+    ORG_WIDE_LINK_SCOPES.has(normalize(permission.link.scope))
+  )
+    return 'organisation';
+  const group =
+    permission.grantedToV2?.group?.displayName ??
+    permission.grantedToV2?.siteGroup?.displayName;
+  if (group !== undefined)
+    return orgWide.has(normalize(group)) ? 'organisation' : 'group';
+  if (permission.grantedToV2?.user || permission.grantedTo?.user)
+    return 'people';
   // Links scoped to specific users also name people.
-  if (permission.link?.scope && normalize(permission.link.scope) === 'users') return 'people';
+  if (permission.link?.scope && normalize(permission.link.scope) === 'users')
+    return 'people';
   return null;
 }
 
 /** Criticality of a file from its permissions: the broadest audience decides. */
-export function mapPermissionsToCriticality(permissions: SharePointPermission[], policy: AudiencePolicy = loadAudiencePolicy()): CriticalityLevel {
+export function mapPermissionsToCriticality(
+  permissions: SharePointPermission[],
+  policy: AudiencePolicy = loadAudiencePolicy(),
+): CriticalityLevel {
   const orgWide = new Set(policy.orgWideGroups.map(normalize));
   const audiences = new Set(permissions.map((p) => grantAudience(p, orgWide)));
   if (audiences.has('organisation')) return 'low';
@@ -92,7 +115,9 @@ export function mapPermissionsToCriticality(permissions: SharePointPermission[],
 }
 
 /** The policy and a plain description for the admin page. */
-export function describeAudiencePolicy(policy: AudiencePolicy = loadAudiencePolicy()): { policy: AudiencePolicy; description: string[] } {
+export function describeAudiencePolicy(
+  policy: AudiencePolicy = loadAudiencePolicy(),
+): { policy: AudiencePolicy; description: string[] } {
   return {
     policy,
     description: [

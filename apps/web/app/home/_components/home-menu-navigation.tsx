@@ -5,10 +5,10 @@ import {
 
 import { AppLogo } from '~/components/app-logo';
 import { ProfileAccountDropdownContainer } from '~/components/personal-account-dropdown-container';
-import { navigationConfig } from '~/config/navigation.config';
+import { navigationFor } from '~/config/navigation.config';
 
-export function HomeMenuNavigation() {
-  const routes = navigationConfig.routes.reduce<
+export function HomeMenuNavigation({ isAdmin }: { isAdmin: boolean }) {
+  const routes = navigationFor(isAdmin).routes.reduce<
     Array<{
       path: string;
       label: string;

@@ -1,7 +1,6 @@
 import * as React from 'react';
 
 import { cn } from '../lib/utils';
-import { Separator } from '../shadcn/separator';
 import { SidebarTrigger } from '../shadcn/sidebar';
 import { If } from './if';
 
@@ -41,14 +40,14 @@ function PageWithSidebar(props: PageProps) {
       <div
         className={
           props.contentContainerClassName ??
-          'mx-auto flex h-screen w-full flex-col overflow-y-auto bg-inherit'
+          'mx-auto flex h-screen w-full min-w-0 flex-col overflow-hidden bg-inherit'
         }
       >
         {MobileNavigation}
 
         <div
           className={
-            'bg-background flex flex-1 flex-col overflow-y-auto px-4 lg:px-0'
+            'bg-background relative flex min-h-0 flex-1 flex-col overflow-y-auto px-4 lg:px-0'
           }
         >
           {Children}
@@ -123,20 +122,14 @@ export function PageNavigation(props: React.PropsWithChildren) {
 }
 
 export function PageDescription(props: React.PropsWithChildren) {
-  return (
-    <div className={'flex h-6 items-center'}>
-      <div className={'text-muted-foreground text-xs leading-none font-normal'}>
-        {props.children}
-      </div>
-    </div>
-  );
+  return <p className={'text-muted-foreground text-sm'}>{props.children}</p>;
 }
 
 export function PageTitle(props: React.PropsWithChildren) {
   return (
     <h1
       className={
-        'font-heading text-base leading-none font-bold tracking-tight dark:text-white'
+        'font-heading text-foreground text-2xl leading-8 font-semibold tracking-tight'
       }
     >
       {props.children}
@@ -152,12 +145,15 @@ export function PageHeader({
   children,
   title,
   description,
+  eyebrow,
   className,
   displaySidebarTrigger = ENABLE_SIDEBAR_TRIGGER,
 }: React.PropsWithChildren<{
   className?: string;
   title?: string | React.ReactNode;
   description?: string | React.ReactNode;
+  /** Shown above the title, for example a breadcrumb back to the parent list. */
+  eyebrow?: React.ReactNode;
   displaySidebarTrigger?: boolean;
 }>) {
   return (
@@ -167,26 +163,25 @@ export function PageHeader({
         className,
       )}
     >
-      <div className={'flex flex-col gap-y-2'}>
+      <div className={'flex min-w-0 flex-col gap-y-1'}>
+        {eyebrow ? (
+          // Indented past the sidebar trigger so it lines up with the title.
+          <div className={cn(displaySidebarTrigger && 'lg:pl-7')}>
+            {eyebrow}
+          </div>
+        ) : null}
         <div className="flex items-center gap-x-2.5">
           {displaySidebarTrigger ? (
             <SidebarTrigger className="text-muted-foreground hover:text-secondary-foreground hidden h-4.5 w-4.5 cursor-pointer lg:inline-flex" />
           ) : null}
 
-          <If condition={description}>
-            <If condition={displaySidebarTrigger}>
-              <Separator
-                orientation="vertical"
-                className="hidden h-4 w-px lg:group-data-[minimized]:block"
-              />
-            </If>
-
-            <PageDescription>{description}</PageDescription>
+          <If condition={title}>
+            <PageTitle>{title}</PageTitle>
           </If>
         </div>
 
-        <If condition={title}>
-          <PageTitle>{title}</PageTitle>
+        <If condition={description}>
+          <PageDescription>{description}</PageDescription>
         </If>
       </div>
 

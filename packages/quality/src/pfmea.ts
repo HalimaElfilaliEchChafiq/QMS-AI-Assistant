@@ -8,10 +8,37 @@
  */
 import { z } from 'zod';
 
-import { type ActionPriority, type ApTable, DEFAULT_AP_TABLE, RATING_MAX, RATING_MIN, computeActionPriority } from './action-priority';
+import {
+  type ActionPriority,
+  type ApTable,
+  DEFAULT_AP_TABLE,
+  RATING_MAX,
+  RATING_MIN,
+  computeActionPriority,
+} from './action-priority';
 
 const rating = z.number().int().min(RATING_MIN).max(RATING_MAX);
-const text = z.string().trim().min(1);
+/** Longest text accepted in one PFMEA cell; keeps stored rows and exports bounded. */
+export const PFMEA_MAX_TEXT = 1000;
+const text = z.string().trim().min(1).max(PFMEA_MAX_TEXT);
+const optionalText = z.string().trim().max(PFMEA_MAX_TEXT).optional();
+
+/** Step 6 action status, as on the AIAG-VDA form. */
+export const PFMEA_ACTION_STATUSES = [
+  'open',
+  'decision_pending',
+  'implementation_pending',
+  'completed',
+  'not_implemented',
+] as const;
+export type PfmeaActionStatus = (typeof PFMEA_ACTION_STATUSES)[number];
+export const PFMEA_ACTION_STATUS_LABEL: Record<PfmeaActionStatus, string> = {
+  open: 'Open',
+  decision_pending: 'Decision pending',
+  implementation_pending: 'Implementation pending',
+  completed: 'Completed',
+  not_implemented: 'Not implemented',
+};
 
 /** What the model is asked to produce for one failure chain. */
 export const pfmeaDraftRowSchema = z.object({
@@ -20,11 +47,24 @@ export const pfmeaDraftRowSchema = z.object({
   failureMode: text,
   failureEffect: text,
   failureCause: text,
-  preventionControl: z.string().trim().default(''),
-  detectionControl: z.string().trim().default(''),
+  preventionControl: z.string().trim().max(PFMEA_MAX_TEXT).default(''),
+  detectionControl: z.string().trim().max(PFMEA_MAX_TEXT).default(''),
   severity: rating,
   occurrence: rating,
   detection: rating,
+  // Step 6 (optimization) is completed by the team, never generated: every field is optional.
+  preventionAction: optionalText,
+  detectionAction: optionalText,
+  responsible: z.string().trim().max(200).optional(),
+  targetDate: z
+    .union([
+      z.literal(''),
+      z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
+    ])
+    .optional(),
+  actionStatus: z
+    .union([z.literal(''), z.enum(PFMEA_ACTION_STATUSES)])
+    .optional(),
 });
 
 export type PfmeaDraftRow = z.infer<typeof pfmeaDraftRowSchema>;
@@ -33,7 +73,9 @@ export interface PfmeaRow extends PfmeaDraftRow {
   actionPriority: ActionPriority;
 }
 
-export const pfmeaDraftSchema = z.object({ rows: z.array(pfmeaDraftRowSchema).min(1) });
+export const pfmeaDraftSchema = z.object({
+  rows: z.array(pfmeaDraftRowSchema).min(1),
+});
 
 export interface RowIssue {
   index: number;
@@ -51,7 +93,13 @@ export interface PfmeaValidationResult {
 }
 
 const RATING_FIELDS = ['severity', 'occurrence', 'detection'] as const;
-const TEXT_FIELDS = ['processStep', 'processFunction', 'failureMode', 'failureEffect', 'failureCause'] as const;
+const TEXT_FIELDS = [
+  'processStep',
+  'processFunction',
+  'failureMode',
+  'failureEffect',
+  'failureCause',
+] as const;
 
 /**
  * Deterministic, conservative repairs for common model mistakes:
@@ -68,7 +116,8 @@ export function repairDraftRow(raw: unknown): unknown {
   }
   for (const field of RATING_FIELDS) {
     const value = out[field];
-    if (typeof value === 'string' && /^\s*\d+(\.0+)?\s*$/.test(value)) out[field] = Number(value);
+    if (typeof value === 'string' && /^\s*\d+(\.0+)?\s*$/.test(value))
+      out[field] = Number(value);
   }
   for (const field of TEXT_FIELDS) {
     if (typeof out[field] === 'number') out[field] = String(out[field]);
@@ -77,15 +126,30 @@ export function repairDraftRow(raw: unknown): unknown {
 }
 
 function toIssues(index: number, error: z.ZodError): RowIssue[] {
-  return error.issues.map((issue) => ({ index, path: issue.path.join('.'), message: issue.message }));
+  return error.issues.map((issue) => ({
+    index,
+    path: issue.path.join('.'),
+    message: issue.message,
+  }));
 }
 
 function finalize(row: PfmeaDraftRow, table: ApTable): PfmeaRow {
-  return { ...row, actionPriority: computeActionPriority(row.severity, row.occurrence, row.detection, table) };
+  return {
+    ...row,
+    actionPriority: computeActionPriority(
+      row.severity,
+      row.occurrence,
+      row.detection,
+      table,
+    ),
+  };
 }
 
 /** Validate model output rows, repairing what can be repaired safely. */
-export function validatePfmeaRows(rawRows: readonly unknown[], table: ApTable = DEFAULT_AP_TABLE): PfmeaValidationResult {
+export function validatePfmeaRows(
+  rawRows: readonly unknown[],
+  table: ApTable = DEFAULT_AP_TABLE,
+): PfmeaValidationResult {
   const rows: PfmeaRow[] = [];
   const invalid: PfmeaValidationResult['invalid'] = [];
   const repairedIndexes: number[] = [];
@@ -131,12 +195,24 @@ export const PFMEA_DRAFT_JSON_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: [...TEXT_FIELDS, 'preventionControl', 'detectionControl', ...RATING_FIELDS],
+        required: [
+          ...TEXT_FIELDS,
+          'preventionControl',
+          'detectionControl',
+          ...RATING_FIELDS,
+        ],
         properties: {
-          ...Object.fromEntries(TEXT_FIELDS.map((f) => [f, { type: 'string' }])),
+          ...Object.fromEntries(
+            TEXT_FIELDS.map((f) => [f, { type: 'string' }]),
+          ),
           preventionControl: { type: 'string' },
           detectionControl: { type: 'string' },
-          ...Object.fromEntries(RATING_FIELDS.map((f) => [f, { type: 'integer', minimum: RATING_MIN, maximum: RATING_MAX }])),
+          ...Object.fromEntries(
+            RATING_FIELDS.map((f) => [
+              f,
+              { type: 'integer', minimum: RATING_MIN, maximum: RATING_MAX },
+            ]),
+          ),
         },
       },
     },

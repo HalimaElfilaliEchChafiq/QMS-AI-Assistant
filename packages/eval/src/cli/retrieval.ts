@@ -10,16 +10,17 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { HttpReranker } from '@kit/ingestion/rerank';
+
 import { loadCorpus } from '../corpus';
-import { goldSetProblems, loadGoldSet } from '../gold';
+import { withActiveEmbeddingModel } from '../fixture';
 import { CI_GATE, gateFailures } from '../gate';
-import { CHUNKERS, type ChunkerName, runRetrievalEval } from '../retrieval';
+import { goldSetProblems, loadGoldSet } from '../gold';
 import { writeMarkdownReport } from '../report';
+import { CHUNKERS, type ChunkerName, runRetrievalEval } from '../retrieval';
 import { runContext } from '../run-context';
 import { subsetIds } from '../subset';
-import { withActiveEmbeddingModel } from '../fixture';
 import { REPO_ROOT, findEvalConnection } from '../supabase';
-import { HttpReranker } from '@kit/ingestion/rerank';
 
 // pnpm forwards a literal `--` separator; drop it so parseArgs sees the options.
 const argv = process.argv.slice(2).filter((a, i) => !(i === 0 && a === '--'));
@@ -39,41 +40,62 @@ const { values } = parseArgs({
 });
 
 const label = values.label;
-if (!label || !/^[a-z0-9.-]+$/.test(label)) throw new Error('--label is required (lowercase letters, digits, dots and dashes).');
-if (!(values.chunker! in CHUNKERS)) throw new Error(`Unknown chunker "${values.chunker}". Known: ${Object.keys(CHUNKERS).join(', ')}`);
+if (!label || !/^[a-z0-9.-]+$/.test(label))
+  throw new Error(
+    '--label is required (lowercase letters, digits, dots and dashes).',
+  );
+if (!(values.chunker! in CHUNKERS))
+  throw new Error(
+    `Unknown chunker "${values.chunker}". Known: ${Object.keys(CHUNKERS).join(', ')}`,
+  );
 
 const corpus = loadCorpus();
 const gold = loadGoldSet();
 const problems = goldSetProblems(gold, corpus);
-if (problems.length) throw new Error(`The gold set does not match the corpus:\n${problems.join('\n')}`);
+if (problems.length)
+  throw new Error(
+    `The gold set does not match the corpus:\n${problems.join('\n')}`,
+  );
 
 const questionIds = subsetIds(gold, values.subset);
 
-const context = runContext(`pnpm --filter @kit/eval eval:retrieval ${argv.join(' ')}`.trim());
+const context = runContext(
+  `pnpm --filter @kit/eval eval:retrieval ${argv.join(' ')}`.trim(),
+);
 const conn = findEvalConnection();
-const evaluate = () => runRetrievalEval(conn, corpus, gold, {
-  label,
-  note: values.note,
-  chunker: values.chunker as ChunkerName,
-  ollamaUrl: process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434',
-  questionIds,
-  reranker: values.reranker ? new HttpReranker({ baseUrl: values.reranker }) : undefined,
-  log: (m) => process.stdout.write(`${m}\n`),
-});
+const evaluate = () =>
+  runRetrievalEval(conn, corpus, gold, {
+    label,
+    note: values.note,
+    chunker: values.chunker as ChunkerName,
+    ollamaUrl: process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434',
+    questionIds,
+    reranker: values.reranker
+      ? new HttpReranker({ baseUrl: values.reranker })
+      : undefined,
+    log: (m) => process.stdout.write(`${m}\n`),
+  });
 const embeddingModel = values['embedding-model'];
-const run = embeddingModel ? await withActiveEmbeddingModel(conn, embeddingModel, evaluate) : await evaluate();
+const run = embeddingModel
+  ? await withActiveEmbeddingModel(conn, embeddingModel, evaluate)
+  : await evaluate();
 
 const dir = join(REPO_ROOT, 'reports', 'eval');
 mkdirSync(dir, { recursive: true });
 const file = join(dir, `retrieval-${label}.json`);
-writeFileSync(file, `${JSON.stringify({ context, subset: values.subset ?? 'full', run }, null, 2)}\n`);
+writeFileSync(
+  file,
+  `${JSON.stringify({ context, subset: values.subset ?? 'full', run }, null, 2)}\n`,
+);
 process.stdout.write(`Saved ${file}\n`);
 writeMarkdownReport();
 
 if (values.gate) {
   const failures = gateFailures(run, CI_GATE);
   if (failures.length) {
-    process.stderr.write(`Evaluation gate failed:\n${failures.map((f) => `- ${f}`).join('\n')}\n`);
+    process.stderr.write(
+      `Evaluation gate failed:\n${failures.map((f) => `- ${f}`).join('\n')}\n`,
+    );
     process.exitCode = 1;
   } else {
     process.stdout.write('Evaluation gate passed.\n');

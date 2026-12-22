@@ -22,9 +22,7 @@ export async function GET() {
 }
 
 function getPaths() {
-  const paths = [
-    '/auth/sign-in',
-  ];
+  const paths = ['/auth/sign-in'];
 
   return paths.map((path) => {
     return {

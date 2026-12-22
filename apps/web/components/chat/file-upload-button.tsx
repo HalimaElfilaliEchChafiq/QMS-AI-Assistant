@@ -6,7 +6,6 @@ import {
   Check,
   FileText,
   Image as ImageIcon,
-  Loader2,
   Paperclip,
   X,
 } from 'lucide-react';
@@ -33,15 +32,11 @@ const ACCEPTED_TYPES = [
   '.tiff',
 ].join(',');
 
-const IMAGE_EXTENSIONS = new Set([
-  '.png',
-  '.jpg',
-  '.jpeg',
-  '.webp',
-  '.tiff',
-]);
+const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.tiff']);
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+/** Files one question can carry. */
+export const MAX_ATTACHMENTS = 10;
 
 export interface AttachedFile {
   file: File;
@@ -78,8 +73,8 @@ export function FileUploadButton({
       // Reset the input so re-selecting the same file works
       if (inputRef.current) inputRef.current.value = '';
 
-      // Only process up to what is allowed (max 10 total)
-      const allowedCount = Math.max(0, 10 - attachments.length);
+      // Only process up to what is allowed.
+      const allowedCount = Math.max(0, MAX_ATTACHMENTS - attachments.length);
       const filesToProcess = files.slice(0, allowedCount);
 
       for (const file of filesToProcess) {
@@ -94,23 +89,23 @@ export function FileUploadButton({
           continue;
         }
 
-      const ext = getFileExtension(file.name);
-      const isImage = IMAGE_EXTENSIONS.has(ext);
-      const fileType = isImage ? 'image' : 'document';
+        const ext = getFileExtension(file.name);
+        const isImage = IMAGE_EXTENSIONS.has(ext);
+        const fileType = isImage ? 'image' : 'document';
 
-      // Create preview URL for images
-      const previewUrl = isImage ? URL.createObjectURL(file) : undefined;
+        // Create preview URL for images
+        const previewUrl = isImage ? URL.createObjectURL(file) : undefined;
 
-      const attached: AttachedFile = {
-        file,
-        name: file.name,
-        type: fileType as 'image' | 'document',
-        previewUrl,
-        extracting: true,
-      };
+        const attached: AttachedFile = {
+          file,
+          name: file.name,
+          type: fileType as 'image' | 'document',
+          previewUrl,
+          extracting: true,
+        };
 
-      onFileAttached(attached);
-      setExtracting(true);
+        onFileAttached(attached);
+        setExtracting(true);
 
         // Extract text via API
         try {
@@ -164,16 +159,17 @@ export function FileUploadButton({
 
       <div className="flex items-center">
         {attachments.length < 10 && (
-        <button
-          onClick={() => inputRef.current?.click()}
-          disabled={disabled || extracting}
-          aria-busy={extracting}
-          aria-label="Attach a file"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-all hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-          title="Attach file (image, PDF, DOCX) — temporary context, not permanently ingested"
-        >
-          <Paperclip className="h-4 w-4" />
-        </button>
+          <button
+            onClick={() => inputRef.current?.click()}
+            disabled={disabled || extracting}
+            aria-busy={extracting}
+            aria-label="Attach a file"
+            type="button"
+            className="text-muted-foreground hover:bg-surface-sunken hover:text-foreground focus-visible:ring-ring flex h-9 w-9 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+            title="Attach a file (image, PDF, DOCX) as context for this question only; it is not added to the document base"
+          >
+            <Paperclip className="h-4 w-4" aria-hidden />
+          </button>
         )}
       </div>
     </div>
@@ -192,41 +188,44 @@ export function AttachmentPreview({
   const isImage = attachment.type === 'image';
 
   return (
-    <div className="flex items-center gap-1.5 rounded-lg border border-border/50 bg-muted/50 px-2 py-1">
+    <div className="bg-surface-sunken flex items-center gap-1.5 rounded-md border px-2 py-1">
       {/* Icon or thumbnail */}
       {isImage && attachment.previewUrl ? (
+        // A local blob preview: next/image cannot optimise object URLs.
+        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={attachment.previewUrl}
           alt=""
-          className="h-6 w-6 rounded object-cover"
+          className="h-6 w-6 rounded-sm object-cover"
         />
       ) : isImage ? (
-        <ImageIcon className="h-4 w-4 text-blue-500" />
+        <ImageIcon className="text-muted-foreground h-4 w-4" aria-hidden />
       ) : (
-        <FileText className="h-4 w-4 text-orange-500" />
+        <FileText className="text-muted-foreground h-4 w-4" aria-hidden />
       )}
 
       {/* File name */}
-      <span className="max-w-[120px] truncate text-xs text-foreground/80">
-        {attachment.name}
-      </span>
+      <span className="max-w-32 truncate text-xs">{attachment.name}</span>
 
       {/* Status */}
       {extracting || attachment.extracting ? (
-        <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
+        <span className="text-muted-foreground text-xs">Reading...</span>
       ) : attachment.error ? (
-        <span className="text-[9px] text-red-400">!</span>
+        <span className="text-danger text-xs" title={attachment.error}>
+          Not readable
+        </span>
       ) : (
-        <Check className="h-3 w-3 text-green-500" aria-label="Text extracted" />
+        <Check className="text-success h-3 w-3" aria-label="Text extracted" />
       )}
 
       {/* Remove button */}
       <button
         onClick={onRemove}
-        className="ml-0.5 rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        title="Remove attachment"
+        type="button"
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring ml-0.5 rounded-sm p-0.5 focus-visible:ring-2 focus-visible:outline-none"
+        aria-label={`Remove ${attachment.name}`}
       >
-        <X className="h-3 w-3" />
+        <X className="h-3 w-3" aria-hidden />
       </button>
     </div>
   );

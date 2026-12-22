@@ -38,7 +38,7 @@ function LogoImage({ className }: { className?: string }) {
       <LogoMark />
       <span
         className={
-          'text-foreground text-base font-semibold tracking-tight group-data-[minimized=true]/sidebar:hidden'
+          'text-foreground text-base font-semibold tracking-tight group-data-[minimized=true]/sidebar-wrapper:hidden'
         }
       >
         QualityPilot

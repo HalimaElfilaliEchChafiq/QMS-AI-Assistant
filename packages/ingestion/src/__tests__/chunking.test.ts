@@ -4,14 +4,13 @@
  * Validates chunking rules from section 5 of the spec
  * -------------------------------------------------------
  */
-
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   chunkText,
-  splitIntoSentences,
-  splitIntoParagraphs,
   measureOverlap,
+  splitIntoParagraphs,
+  splitIntoSentences,
 } from '../chunking';
 
 // ---------------------------------------------------------------------------
@@ -28,7 +27,8 @@ This is the third paragraph. Short one.`;
 // A longer paragraph that should trigger sentence-level splitting
 const LONG_PARAGRAPH = Array.from(
   { length: 20 },
-  (_, i) => `Sentence number ${i + 1} is about quality management procedures and their application in the automotive industry.`,
+  (_, i) =>
+    `Sentence number ${i + 1} is about quality management procedures and their application in the automotive industry.`,
 ).join(' ');
 
 const LONG_MULTI_PARA = `${LONG_PARAGRAPH}\n\n${LONG_PARAGRAPH}`;
@@ -197,7 +197,10 @@ describe('overlap', () => {
 
       let sharedWordCount = 0;
       for (const word of prevTail) {
-        if (word.length > 3 && currWords.slice(0, Math.ceil(currWords.length * 0.3)).includes(word)) {
+        if (
+          word.length > 3 &&
+          currWords.slice(0, Math.ceil(currWords.length * 0.3)).includes(word)
+        ) {
           sharedWordCount++;
         }
       }

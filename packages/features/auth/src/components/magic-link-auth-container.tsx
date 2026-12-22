@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckIcon, ExclamationTriangleIcon } from '@radix-ui/react-icons';
+import { Check, TriangleAlert } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -110,7 +110,6 @@ export function MagicLinkAuthContainer({
             name={'email'}
           />
 
-
           <Button disabled={signInWithOtpMutation.isPending}>
             <If
               condition={signInWithOtpMutation.isPending}
@@ -128,7 +127,7 @@ export function MagicLinkAuthContainer({
 function SuccessAlert() {
   return (
     <Alert variant={'success'}>
-      <CheckIcon className={'h-4'} />
+      <Check className={'h-4'} />
 
       <AlertTitle>
         <Trans i18nKey={'auth:sendLinkSuccess'} />
@@ -144,7 +143,7 @@ function SuccessAlert() {
 function ErrorAlert() {
   return (
     <Alert variant={'destructive'}>
-      <ExclamationTriangleIcon className={'h-4'} />
+      <TriangleAlert className={'h-4'} />
 
       <AlertTitle>
         <Trans i18nKey={'auth:errors.generic'} />

@@ -13,6 +13,7 @@ import { SidebarProvider } from '@kit/ui/shadcn-sidebar';
 import { AppLogo } from '~/components/app-logo';
 import { navigationConfig } from '~/config/navigation.config';
 import { withI18n } from '~/lib/i18n/with-i18n';
+import { loadSidebarAccount } from '~/lib/server/load-account';
 import { requireUserInServerComponent } from '~/lib/server/require-user-in-server-component';
 
 // home imports
@@ -33,18 +34,19 @@ function HomeLayout({ children }: React.PropsWithChildren) {
 export default withI18n(HomeLayout);
 
 function SidebarLayout({ children }: React.PropsWithChildren) {
-  const sidebarMinimized = navigationConfig.sidebarCollapsed;
-  const [user] = use(Promise.all([requireUserInServerComponent()]));
+  const sidebarOpen = !navigationConfig.sidebarCollapsed;
+  const user = use(requireUserInServerComponent());
+  const account = use(loadSidebarAccount(user.sub as string));
 
   return (
-    <SidebarProvider defaultOpen={sidebarMinimized}>
+    <SidebarProvider defaultOpen={sidebarOpen}>
       <Page style={'sidebar'}>
         <PageNavigation>
-          <HomeSidebar user={user} />
+          <HomeSidebar user={user} account={account ?? undefined} />
         </PageNavigation>
 
         <PageMobileNavigation className={'flex items-center justify-between'}>
-          <MobileNavigation />
+          <MobileNavigation isAdmin={account?.role === 'admin'} />
         </PageMobileNavigation>
 
         {children}
@@ -54,14 +56,18 @@ function SidebarLayout({ children }: React.PropsWithChildren) {
 }
 
 function HeaderLayout({ children }: React.PropsWithChildren) {
+  const user = use(requireUserInServerComponent());
+  const account = use(loadSidebarAccount(user.sub as string));
+  const isAdmin = account?.role === 'admin';
+
   return (
     <Page style={'header'}>
       <PageNavigation>
-        <HomeMenuNavigation />
+        <HomeMenuNavigation isAdmin={isAdmin} />
       </PageNavigation>
 
       <PageMobileNavigation className={'flex items-center justify-between'}>
-        <MobileNavigation />
+        <MobileNavigation isAdmin={isAdmin} />
       </PageMobileNavigation>
 
       {children}
@@ -69,12 +75,12 @@ function HeaderLayout({ children }: React.PropsWithChildren) {
   );
 }
 
-function MobileNavigation() {
+function MobileNavigation({ isAdmin }: { isAdmin: boolean }) {
   return (
     <>
       <AppLogo />
 
-      <HomeMobileNavigation />
+      <HomeMobileNavigation isAdmin={isAdmin} />
     </>
   );
 }

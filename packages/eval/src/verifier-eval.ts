@@ -5,7 +5,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
 import { z } from 'zod';
 
 import { type LLMProvider } from '@kit/llm/providers';
@@ -16,7 +15,10 @@ import { percentile } from './answer-metrics';
 import { type CorpusDocument } from './corpus';
 import { type Interval, bootstrapMean } from './metrics';
 
-export const VERIFIER_CASES_PATH = resolve(fileURLToPath(new URL('.', import.meta.url)), '../gold/verifier-cases.json');
+export const VERIFIER_CASES_PATH = resolve(
+  fileURLToPath(new URL('.', import.meta.url)),
+  '../gold/verifier-cases.json',
+);
 
 const CaseSchema = z.object({
   id: z.string().regex(/^V\d+$/),
@@ -26,17 +28,25 @@ const CaseSchema = z.object({
 });
 export type VerifierCase = z.infer<typeof CaseSchema>;
 
-export function loadVerifierCases(path = VERIFIER_CASES_PATH, corpus?: CorpusDocument[]): VerifierCase[] {
-  const cases = z.object({ cases: z.array(CaseSchema).min(1) }).parse(JSON.parse(readFileSync(path, 'utf8'))).cases;
+export function loadVerifierCases(
+  path = VERIFIER_CASES_PATH,
+  corpus?: CorpusDocument[],
+): VerifierCase[] {
+  const cases = z
+    .object({ cases: z.array(CaseSchema).min(1) })
+    .parse(JSON.parse(readFileSync(path, 'utf8'))).cases;
   const problems: string[] = [];
   const ids = new Set<string>();
   for (const c of cases) {
     if (ids.has(c.id)) problems.push(`${c.id} is used twice`);
     ids.add(c.id);
-    if (!findRequirement(c.clause)) problems.push(`${c.id}: clause ${c.clause} is not in the catalogue`);
-    if (corpus && !corpus.some((d) => d.fileName === c.document)) problems.push(`${c.id}: ${c.document} is not in the corpus`);
+    if (!findRequirement(c.clause))
+      problems.push(`${c.id}: clause ${c.clause} is not in the catalogue`);
+    if (corpus && !corpus.some((d) => d.fileName === c.document))
+      problems.push(`${c.id}: ${c.document} is not in the corpus`);
   }
-  if (problems.length) throw new Error(`Invalid verifier cases:\n${problems.join('\n')}`);
+  if (problems.length)
+    throw new Error(`Invalid verifier cases:\n${problems.join('\n')}`);
   return cases;
 }
 
@@ -79,13 +89,24 @@ export interface VerifierSummary {
 }
 
 /** "addressed" accepts met or partial; "partial" and "missing" need that exact verdict. */
-export const isCorrect = (expected: VerifierRecord['expected'], status: FindingStatus) =>
-  expected === 'addressed' ? status === 'met' || status === 'partial' : status === expected;
+export const isCorrect = (
+  expected: VerifierRecord['expected'],
+  status: FindingStatus,
+) =>
+  expected === 'addressed'
+    ? status === 'met' || status === 'partial'
+    : status === expected;
 
 const STATUSES: FindingStatus[] = ['met', 'partial', 'missing', 'needs-review'];
 
-export function confusionMatrix(records: VerifierRecord[]): VerifierSummary['confusion'] {
-  const row = () => Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<FindingStatus, number>;
+export function confusionMatrix(
+  records: VerifierRecord[],
+): VerifierSummary['confusion'] {
+  const row = () =>
+    Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<
+      FindingStatus,
+      number
+    >;
   const matrix = { addressed: row(), partial: row(), missing: row() };
   for (const r of records) matrix[r.expected][r.status] += 1;
   return matrix;
@@ -96,23 +117,48 @@ export function summarizeVerifier(records: VerifierRecord[]): VerifierSummary {
   const reportedMissing = records.filter((r) => r.status === 'missing');
   const rate = (n: number, d: number) => (d === 0 ? Number.NaN : n / d);
   // Latency of the cases that called the model; keyword-screen decisions take about 0 ms.
-  const latencies = records.filter((r) => r.llmCalls > 0).map((r) => r.latencyMs);
+  const latencies = records
+    .filter((r) => r.llmCalls > 0)
+    .map((r) => r.latencyMs);
   return {
     cases: records.length,
     accuracy: bootstrapMean(records.map((r) => (r.correct ? 1 : 0))),
-    modelAccuracy: rate(records.filter((r) => r.llmCalls > 0 && r.correct).length, records.filter((r) => r.llmCalls > 0).length),
+    modelAccuracy: rate(
+      records.filter((r) => r.llmCalls > 0 && r.correct).length,
+      records.filter((r) => r.llmCalls > 0).length,
+    ),
     byExpected: {
       addressed: records.filter((r) => r.expected === 'addressed').length,
       partial: records.filter((r) => r.expected === 'partial').length,
       missing: records.filter((r) => r.expected === 'missing').length,
     },
-    partialPrecision: rate(records.filter((r) => r.status === 'partial' && r.expected === 'partial').length, records.filter((r) => r.status === 'partial').length),
+    partialPrecision: rate(
+      records.filter((r) => r.status === 'partial' && r.expected === 'partial')
+        .length,
+      records.filter((r) => r.status === 'partial').length,
+    ),
     confusion: confusionMatrix(records),
-    partialRecall: rate(records.filter((r) => r.expected === 'partial' && r.status === 'partial').length, records.filter((r) => r.expected === 'partial').length),
-    gapRecall: rate(gaps.filter((r) => r.status === 'missing').length, gaps.length),
-    gapPrecision: rate(reportedMissing.filter((r) => r.expected === 'missing').length, reportedMissing.length),
-    needsReviewRate: rate(records.filter((r) => r.status === 'needs-review').length, records.length),
-    repairRate: rate(records.filter((r) => r.repairRequested).length, records.filter((r) => r.llmCalls > 0).length),
+    partialRecall: rate(
+      records.filter((r) => r.expected === 'partial' && r.status === 'partial')
+        .length,
+      records.filter((r) => r.expected === 'partial').length,
+    ),
+    gapRecall: rate(
+      gaps.filter((r) => r.status === 'missing').length,
+      gaps.length,
+    ),
+    gapPrecision: rate(
+      reportedMissing.filter((r) => r.expected === 'missing').length,
+      reportedMissing.length,
+    ),
+    needsReviewRate: rate(
+      records.filter((r) => r.status === 'needs-review').length,
+      records.length,
+    ),
+    repairRate: rate(
+      records.filter((r) => r.repairRequested).length,
+      records.filter((r) => r.llmCalls > 0).length,
+    ),
     decidedWithoutModel: records.filter((r) => r.llmCalls === 0).length,
     latencyMsP50: percentile(latencies, 0.5),
     latencyMsP95: percentile(latencies, 0.95),
@@ -120,7 +166,12 @@ export function summarizeVerifier(records: VerifierRecord[]): VerifierSummary {
   };
 }
 
-export async function runVerifierEval(llm: LLMProvider, cases: VerifierCase[], corpus: CorpusDocument[], log: (line: string) => void = () => {}): Promise<{ summary: VerifierSummary; records: VerifierRecord[] }> {
+export async function runVerifierEval(
+  llm: LLMProvider,
+  cases: VerifierCase[],
+  corpus: CorpusDocument[],
+  log: (line: string) => void = () => {},
+): Promise<{ summary: VerifierSummary; records: VerifierRecord[] }> {
   const records: VerifierRecord[] = [];
   for (const c of cases) {
     const document = corpus.find((d) => d.fileName === c.document)!;

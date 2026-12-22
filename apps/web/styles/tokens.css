@@ -44,8 +44,8 @@
   --qp-warning-subtle: #fbf0d4;
   --qp-danger: #b42318;
   --qp-danger-subtle: #fbe6e3;
-  --qp-info: #2550c4;
-  --qp-info-subtle: #e8eefb;
+  --qp-info: #0b6874;
+  --qp-info-subtle: #e1f1f2;
 
   /* Action Priority (always shown with its letter, never by colour alone) */
   --qp-ap-high: #9b1c1c;
@@ -64,10 +64,10 @@
   --qp-viz-6: #d55e00;
   /* Sequential ramp for coverage heat-maps (0 = not covered) */
   --qp-seq-0: #f4f4f2;
-  --qp-seq-1: #d6e2f7;
-  --qp-seq-2: #9db8ea;
-  --qp-seq-3: #5b86d6;
-  --qp-seq-4: #2550c4;
+  --qp-seq-1: #e4e2db;
+  --qp-seq-2: #c3c0b6;
+  --qp-seq-3: #6f6c63;
+  --qp-seq-4: #33312c;
 
   /* Spacing (4 px base), radius, elevation, motion */
   --qp-space-1: 4px;
@@ -83,6 +83,8 @@
   --qp-radius-md: 6px;
   --qp-radius-lg: 8px;
   --qp-shadow-popover: 0 4px 16px rgb(15 15 13 / 0.12), 0 1px 3px rgb(15 15 13 / 0.08);
+  /* The right edge of frozen table columns, over the cells scrolling beneath. */
+  --qp-shadow-sticky-edge: 6px 0 6px -6px rgb(15 15 13 / 0.22);
   --qp-duration-fast: 120ms;
   --qp-duration-base: 180ms;
   --qp-duration-slow: 250ms;
@@ -110,8 +112,8 @@
   --qp-warning-subtle: #2e2412;
   --qp-danger: #f08a7e;
   --qp-danger-subtle: #351a17;
-  --qp-info: #7a9cf0;
-  --qp-info-subtle: #1d2740;
+  --qp-info: #5cc3cd;
+  --qp-info-subtle: #132e31;
 
   --qp-ap-high: #f6a59b;
   --qp-ap-high-bg: #3a1a17;
@@ -121,10 +123,11 @@
   --qp-ap-low-bg: #162b1d;
 
   --qp-seq-0: #1f1f1c;
-  --qp-seq-1: #1d2a47;
-  --qp-seq-2: #2b4687;
-  --qp-seq-3: #4a6fc4;
-  --qp-seq-4: #7a9cf0;
+  --qp-seq-1: #2c2b27;
+  --qp-seq-2: #46443e;
+  --qp-seq-3: #9b978d;
+  --qp-seq-4: #dcd9d0;
+  --qp-shadow-sticky-edge: 6px 0 6px -6px rgb(0 0 0 / 0.6);
 }
 
 @media (prefers-reduced-motion: reduce) {

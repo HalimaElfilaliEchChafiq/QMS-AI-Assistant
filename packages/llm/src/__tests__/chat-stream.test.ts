@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { ChatStreamProtocolError, type ChatStreamEvent, encodeChatEvent, readChatStream } from '../chat-stream';
+import {
+  type ChatStreamEvent,
+  ChatStreamProtocolError,
+  encodeChatEvent,
+  readChatStream,
+} from '../chat-stream';
 
 function body(chunks: string[]): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
@@ -20,7 +25,13 @@ async function read(chunks: string[]): Promise<ChatStreamEvent[]> {
 
 const meta: ChatStreamEvent = {
   event: 'meta',
-  data: { sessionId: 's1', sources: [{ clause: '7.1.5' }], confidenceLevel: 'high', confidenceScore: 0.91, abstentionMethod: 'calibrated' },
+  data: {
+    sessionId: 's1',
+    sources: [{ clause: '7.1.5' }],
+    confidenceLevel: 'high',
+    confidenceScore: 0.91,
+    abstentionMethod: 'calibrated',
+  },
 };
 const events: ChatStreamEvent[] = [
   meta,
@@ -35,7 +46,9 @@ describe('chat stream protocol', () => {
   });
 
   it('round-trips when the bytes arrive one character at a time', async () => {
-    expect(await read([...events.map(encodeChatEvent).join('')])).toEqual(events);
+    expect(await read([...events.map(encodeChatEvent).join('')])).toEqual(
+      events,
+    );
   });
 
   it('accepts CRLF line endings, even when CR and LF arrive in different chunks', async () => {
@@ -45,27 +58,43 @@ describe('chat stream protocol', () => {
   });
 
   it('ends normally on an error event', async () => {
-    const error: ChatStreamEvent = { event: 'error', data: { message: 'The model did not answer in time.' } };
-    expect(await read([encodeChatEvent(meta), encodeChatEvent(error)])).toEqual([meta, error]);
+    const error: ChatStreamEvent = {
+      event: 'error',
+      data: { message: 'The model did not answer in time.' },
+    };
+    expect(await read([encodeChatEvent(meta), encodeChatEvent(error)])).toEqual(
+      [meta, error],
+    );
   });
 
   it('rejects a stream cut before done or error, after yielding what arrived', async () => {
     const seen: ChatStreamEvent[] = [];
     await expect(
       (async () => {
-        for await (const e of readChatStream(body([encodeChatEvent(meta), encodeChatEvent(events[1]!)]))) seen.push(e);
+        for await (const e of readChatStream(
+          body([encodeChatEvent(meta), encodeChatEvent(events[1]!)]),
+        ))
+          seen.push(e);
       })(),
     ).rejects.toThrow(/ended before completion/);
     expect(seen).toEqual([meta, events[1]]);
   });
 
   it('rejects unknown events and malformed payloads', async () => {
-    await expect(read(['event: other\ndata: {}\n\n'])).rejects.toBeInstanceOf(ChatStreamProtocolError);
-    await expect(read(['event: delta\ndata: {oops\n\n'])).rejects.toThrow(/malformed delta/);
-    await expect(read(['event: delta\ndata: 3\n\n'])).rejects.toThrow(/malformed delta/);
+    await expect(read(['event: other\ndata: {}\n\n'])).rejects.toBeInstanceOf(
+      ChatStreamProtocolError,
+    );
+    await expect(read(['event: delta\ndata: {oops\n\n'])).rejects.toThrow(
+      /malformed delta/,
+    );
+    await expect(read(['event: delta\ndata: 3\n\n'])).rejects.toThrow(
+      /malformed delta/,
+    );
   });
 
   it('reads a final event that lacks the trailing blank line', async () => {
-    expect(await read([encodeChatEvent(events[3]!).trimEnd()])).toEqual([events[3]]);
+    expect(await read([encodeChatEvent(events[3]!).trimEnd()])).toEqual([
+      events[3],
+    ]);
   });
 });

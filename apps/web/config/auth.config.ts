@@ -29,4 +29,3 @@ const authConfig = AuthConfigSchema.parse({
 } satisfies z.infer<typeof AuthConfigSchema>);
 
 export default authConfig;
-

@@ -160,7 +160,7 @@ const SidebarProvider: React.FC<
           }
           data-minimized={!open}
           className={cn(
-            'group text-sidebar-foreground has-data-[variant=inset]:bg-sidebar flex min-h-svh w-full',
+            'group/sidebar-wrapper text-sidebar-foreground has-data-[variant=inset]:bg-sidebar flex min-h-svh w-full',
             className,
           )}
           ref={ref}

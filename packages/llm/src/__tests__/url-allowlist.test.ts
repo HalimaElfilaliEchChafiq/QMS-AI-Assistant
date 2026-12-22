@@ -35,10 +35,14 @@ describe('assertAllowedLocalLlmUrl', () => {
   });
 
   it('accepts a custom allow-list', () => {
-    expect(assertAllowedLocalLlmUrl('http://gpu-box:11434', ['gpu-box'])).toBe('http://gpu-box:11434');
+    expect(assertAllowedLocalLlmUrl('http://gpu-box:11434', ['gpu-box'])).toBe(
+      'http://gpu-box:11434',
+    );
   });
 
   it('accepts a custom port list', () => {
-    expect(assertAllowedLocalLlmUrl('http://localhost:8080', undefined, [8080])).toBe('http://localhost:8080');
+    expect(
+      assertAllowedLocalLlmUrl('http://localhost:8080', undefined, [8080]),
+    ).toBe('http://localhost:8080');
   });
 });

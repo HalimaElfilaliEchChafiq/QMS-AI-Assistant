@@ -1,0 +1,69 @@
+/**
+ * Turn an answer's `[S1]` passage labels into citation segments the chat can
+ * render as hover-cards. The labels and their passages come from
+ * @kit/llm/prompts (formatContextBlock); a label that names no passage is
+ * kept as plain text and reported, never linked to the wrong source.
+ */
+
+export type AnswerSegment =
+  | { kind: 'text'; text: string }
+  | { kind: 'cite'; label: string; index: number };
+
+const CITATION = /\[S(\d{1,3})\]/g;
+
+/**
+ * Models often write "the limit [S1] ." or "[S1] [S2]": punctuation right
+ * after a citation sits against the chip, and blanks between two chips go.
+ */
+function pushText(segments: AnswerSegment[], raw: string): void {
+  const previous = segments.at(-1);
+  const text =
+    previous?.kind === 'cite' ? raw.replace(/^\s+(?=[.,;:!?)]|$)/, '') : raw;
+  if (text) segments.push({ kind: 'text', text });
+}
+
+/** Split one line of answer text into text and citation segments. */
+export function splitCitations(
+  text: string,
+  sourceCount: number,
+): AnswerSegment[] {
+  const segments: AnswerSegment[] = [];
+  let last = 0;
+  for (const match of text.matchAll(CITATION)) {
+    const n = Number(match[1]);
+    if (n < 1 || n > sourceCount) continue;
+    const start = match.index ?? 0;
+    if (start > last) pushText(segments, text.slice(last, start));
+    segments.push({ kind: 'cite', label: `S${n}`, index: n - 1 });
+    last = start + match[0].length;
+  }
+  if (last < text.length) pushText(segments, text.slice(last));
+  return segments;
+}
+
+/** Zero-based indexes of the sources an answer cites, in order of first citation. */
+export function citedSources(answer: string, sourceCount: number): number[] {
+  const cited: number[] = [];
+  for (const match of answer.matchAll(CITATION)) {
+    const index = Number(match[1]) - 1;
+    if (index >= 0 && index < sourceCount && !cited.includes(index))
+      cited.push(index);
+  }
+  return cited;
+}
+
+/**
+ * Remove trailing source dumps some models append after the answer (a JSON
+ * block or a "SOURCES" heading): the sources are shown from the retrieval
+ * metadata, not from what the model writes.
+ */
+export function cleanAnswer(content: string): string {
+  return content
+    .split('```json:sources')[0]!
+    .replace(
+      /(?:^|\n)[ \t]*(?:\*\*)?(?:DETAILED_)?SOURCES(?:\*\*)?[ \t]*:?\s*(?:```[a-z]*\s*)?(?:\[[\s\S]*)?$/i,
+      '',
+    )
+    .replace(/\*\*\s*$/, '')
+    .trim();
+}
