@@ -10,6 +10,8 @@ import { cn } from '@kit/ui/utils';
 
 import { formatDate } from '~/components/quality/format';
 
+import { orphanImplementations, pruneBlankRows, removeD5Action } from '~/lib/eight-d-forms';
+
 import { CheckField, RowList, SelectField, TextAreaField, TextField } from './form-bits';
 import { RootCauseEditor } from './root-cause-editor';
 
@@ -54,27 +56,29 @@ export function EightDEditor({ id, initialTitle, initialReport, canEdit }: { id:
   const disabled = !canEdit;
 
   const save = useCallback(async () => {
-    if (!canEdit || saving) return;
+    if (!canEdit || saving || !dirty) return;
     setSaving(true);
     setSaveError(null);
+    const toSave = pruneBlankRows(report);
     try {
       const response = await fetch(`/api/qms/8d/reports/${id}`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ title, report }),
+        body: JSON.stringify({ title, report: toSave }),
       });
       const body = (await response.json().catch(() => ({}))) as { error?: string; issues?: Issue[] };
       if (!response.ok) {
         setSaveError({ message: body.error ?? 'The report could not be saved.', issues: body.issues ?? [] });
         return;
       }
-      setSaved({ title, report });
+      setReport(toSave);
+      setSaved({ title, report: toSave });
     } catch {
       setSaveError({ message: 'The server could not be reached. Your changes are still here; try again.', issues: [] });
     } finally {
       setSaving(false);
     }
-  }, [canEdit, id, report, saving, title]);
+  }, [canEdit, dirty, id, report, saving, title]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -252,6 +256,7 @@ export function EightDEditor({ id, initialTitle, initialReport, canEdit }: { id:
               <RowList
                 items={report.d5Actions}
                 onChange={(v) => set('d5Actions', v)}
+                onRemove={(index) => setReport((r) => removeD5Action(r, index))}
                 makeItem={() => ({ action: '', owner: '', due: report.complaint.receivedOn, addresses: 'occurrence' as const })}
                 disabled={disabled}
                 addLabel="Add corrective action"
@@ -274,6 +279,25 @@ export function EightDEditor({ id, initialTitle, initialReport, canEdit }: { id:
                   </div>
                 )}
               />
+            ) : null}
+
+            {selected === 'D6' && orphanImplementations(report).length > 0 ? (
+              <div role="alert" className="border-warning/40 bg-warning-subtle flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm">
+                <span>
+                  {orphanImplementations(report).length} implementation record{orphanImplementations(report).length === 1 ? ' refers' : 's refer'} to a
+                  corrective action that no longer exists.
+                </span>
+                {!disabled ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => set('d6Implementation', report.d6Implementation.filter((r) => r.actionIndex < report.d5Actions.length))}
+                  >
+                    Remove {orphanImplementations(report).length === 1 ? 'it' : 'them'}
+                  </Button>
+                ) : null}
+              </div>
             ) : null}
 
             {selected === 'D6' ? (

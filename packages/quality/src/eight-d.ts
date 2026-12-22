@@ -23,7 +23,7 @@ const MAX_REPAIR_ISSUES = 10;
 
 const text = z.string().trim().min(1).max(MAX_TEXT);
 /** A real calendar date in YYYY-MM-DD form (rejects 2026-02-30). */
-const isoDate = z
+export const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'use YYYY-MM-DD')
   .refine((value) => {

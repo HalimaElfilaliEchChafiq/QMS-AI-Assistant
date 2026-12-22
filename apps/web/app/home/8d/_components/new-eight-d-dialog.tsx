@@ -7,14 +7,28 @@ import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 
 import { Button } from '@kit/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@kit/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@kit/ui/dialog';
 import { Input } from '@kit/ui/input';
 import { Label } from '@kit/ui/label';
 
 import pathsConfig from '~/config/paths.config';
 import { type NewEightD, newEightDSchema } from '~/lib/eight-d-forms';
+import { sendJson } from '~/lib/send-json';
 
-const FIELDS: Array<{ name: keyof NewEightD; label: string; placeholder?: string; type?: string }> = [
+const FIELDS: Array<{
+  name: keyof NewEightD;
+  label: string;
+  placeholder?: string;
+  type?: string;
+}> = [
   { name: 'reference', label: 'Reference', placeholder: '8D-2026-020' },
   { name: 'title', label: 'Complaint', placeholder: 'Burr on bracket edge' },
   { name: 'customer', label: 'Customer', placeholder: 'Northwind Motors' },
@@ -29,21 +43,29 @@ export function NewEightDDialog({ today }: { today: string }) {
   const [pending, startTransition] = useTransition();
 
   function submit(form: FormData) {
-    const parsed = newEightDSchema.safeParse(Object.fromEntries(FIELDS.map((f) => [f.name, String(form.get(f.name) ?? '')])));
+    const parsed = newEightDSchema.safeParse(
+      Object.fromEntries(
+        FIELDS.map((f) => [f.name, String(form.get(f.name) ?? '')]),
+      ),
+    );
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? 'Check the fields.');
       return;
     }
     setError(null);
     startTransition(async () => {
-      const response = await fetch('/api/qms/8d/reports', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(parsed.data) });
-      const body = (await response.json().catch(() => ({}))) as { id?: string; error?: string };
-      if (!response.ok || !body.id) {
-        setError(body.error ?? 'The report could not be created.');
+      const result = await sendJson<{ id?: string }>(
+        '/api/qms/8d/reports',
+        'POST',
+        parsed.data,
+        'The report could not be created.',
+      );
+      if (!result.ok || !result.body.id) {
+        setError(result.ok ? 'The report could not be created.' : result.error);
         return;
       }
       setOpen(false);
-      router.push(`${pathsConfig.app.eightD}/${body.id}`);
+      router.push(`${pathsConfig.app.eightD}/${result.body.id}`);
     });
   }
 
@@ -58,13 +80,23 @@ export function NewEightDDialog({ today }: { today: string }) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>New 8D report</DialogTitle>
-          <DialogDescription>Record the complaint; the team, analysis and actions follow on the report page.</DialogDescription>
+          <DialogDescription>
+            Record the complaint; the team, analysis and actions follow on the
+            report page.
+          </DialogDescription>
         </DialogHeader>
         <form action={submit} className="grid gap-3" noValidate>
           {FIELDS.map((f) => (
             <div key={f.name} className="grid gap-1.5">
               <Label htmlFor={`new-8d-${f.name}`}>{f.label}</Label>
-              <Input id={`new-8d-${f.name}`} name={f.name} type={f.type ?? 'text'} placeholder={f.placeholder} defaultValue={f.name === 'receivedOn' ? today : undefined} required />
+              <Input
+                id={`new-8d-${f.name}`}
+                name={f.name}
+                type={f.type ?? 'text'}
+                placeholder={f.placeholder}
+                defaultValue={f.name === 'receivedOn' ? today : undefined}
+                required
+              />
             </div>
           ))}
           {error ? (
@@ -73,7 +105,11 @@ export function NewEightDDialog({ today }: { today: string }) {
             </p>
           ) : null}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOpen(false)}
+            >
               Cancel
             </Button>
             <Button type="submit" disabled={pending}>

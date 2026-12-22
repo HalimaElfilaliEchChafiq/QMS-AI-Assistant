@@ -35,6 +35,8 @@ declare module '@tanstack/react-table' {
     update: (key: string, field: PfmeaTextField | PfmeaRatingField, value: string) => void;
     remove: (key: string) => void;
     apOf: (row: TData) => ActionPriority | null;
+    /** Stable 1-based row number in saved order, independent of sorting and filtering. */
+    numberOf: (key: string) => number;
   }
   // Declaration merging requires the library's own type parameter names, even unused.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -73,14 +75,14 @@ function matchesText(row: EditableRow, query: string): boolean {
   return (Object.keys(TEXT_LABEL) as PfmeaTextField[]).some((field) => row[field].toLowerCase().includes(needle));
 }
 
-function TextCell({ row, field, index, onChange }: { row: EditableRow; field: PfmeaTextField; index: number; onChange: (value: string) => void }) {
+function TextCell({ row, field, number, onChange }: { row: EditableRow; field: PfmeaTextField; number: number; onChange: (value: string) => void }) {
   const required = field !== 'preventionControl' && field !== 'detectionControl';
   const missing = required && row[field].trim() === '';
   return (
     <textarea
       value={row[field]}
       onChange={(e) => onChange(e.target.value)}
-      aria-label={`${TEXT_LABEL[field]}, row ${index + 1}`}
+      aria-label={`${TEXT_LABEL[field]}, row ${number}`}
       aria-invalid={missing || undefined}
       placeholder={required ? 'Required' : 'None'}
       rows={1}
@@ -93,7 +95,20 @@ function TextCell({ row, field, index, onChange }: { row: EditableRow; field: Pf
   );
 }
 
-function RatingCell({ row, field, index, onChange }: { row: EditableRow; field: PfmeaRatingField; index: number; onChange: (value: string) => void }) {
+function RatingCell({
+  row,
+  field,
+  index,
+  number,
+  onChange,
+}: {
+  row: EditableRow;
+  field: PfmeaRatingField;
+  /** Position in the visible order, for arrow-key navigation. */
+  index: number;
+  number: number;
+  onChange: (value: string) => void;
+}) {
   const invalid = rowProblems(row)[field] !== undefined;
   // Arrow keys and Enter move between rows in the same rating column, as in a spreadsheet.
   function move(e: KeyboardEvent<HTMLInputElement>) {
@@ -115,7 +130,7 @@ function RatingCell({ row, field, index, onChange }: { row: EditableRow; field: 
       inputMode="numeric"
       maxLength={2}
       data-rating={`${field}-${index}`}
-      aria-label={`${RATING_LABEL[field].long}, row ${index + 1}, 1 to 10`}
+      aria-label={`${RATING_LABEL[field].long}, row ${number}, 1 to 10`}
       aria-invalid={invalid || undefined}
       className={cn(
         'block h-8 w-full rounded-sm border border-transparent bg-transparent text-center font-mono text-sm tabular-nums',
@@ -177,6 +192,8 @@ export function PfmeaGrid({
   const dirty = serialize(rows) !== baseline;
   const problemRows = rows.filter((r) => Object.keys(rowProblems(r)).length > 0).length;
   const counts = apCounts(rows.map(apOf));
+  const numbers = useMemo(() => new Map(rows.map((r, i) => [r.key, i + 1])), [rows]);
+  const numberOf = useCallback((key: string) => numbers.get(key) ?? 0, [numbers]);
 
   const update = useCallback((key: string, field: PfmeaTextField | PfmeaRatingField, value: string) => {
     setRows((current) => current.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
@@ -247,20 +264,29 @@ export function PfmeaGrid({
     }
     const snapshot = rowsRef.current;
     startSaving(async () => {
-      const response = await fetch(`/api/qms/pfmea/${reportId}`, {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ rows: snapshot.map(toDraft) }),
-      });
-      const body = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) {
-        setStatus({ kind: 'error', message: body.error ?? 'The PFMEA could not be saved. Try again.' });
-        return;
+      try {
+        const response = await fetch(`/api/qms/pfmea/${reportId}`, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ rows: snapshot.map(toDraft) }),
+        });
+        const body = (await response.json().catch(() => ({}))) as { error?: string };
+        if (!response.ok) {
+          setStatus({ kind: 'error', message: body.error ?? 'The PFMEA could not be saved. Try again.' });
+          return;
+        }
+        setBaseline(serialize(snapshot));
+        setStatus({ kind: 'saved', at: new Date() });
+      } catch {
+        setStatus({ kind: 'error', message: 'The server could not be reached. Your edits are still here; try again.' });
       }
-      setBaseline(serialize(snapshot));
-      setStatus({ kind: 'saved', at: new Date() });
     });
   }, [problemRows, reportId]);
+
+  // Ctrl+S must respect the same conditions as the Save button.
+  const canSave = dirty && !saving;
+  const canSaveRef = useRef(canSave);
+  canSaveRef.current = canSave;
 
   async function exportExcel() {
     setExporting(true);
@@ -281,6 +307,8 @@ export function PfmeaGrid({
       link.download = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1] ?? `PFMEA_${reportId}.xlsx`;
       link.click();
       URL.revokeObjectURL(url);
+    } catch {
+      setStatus({ kind: 'error', message: 'The server could not be reached. The export did not run; try again.' });
     } finally {
       setExporting(false);
     }
@@ -290,7 +318,7 @@ export function PfmeaGrid({
     function onKey(e: globalThis.KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        save();
+        if (canSaveRef.current) save();
       }
     }
     window.addEventListener('keydown', onKey);
@@ -309,13 +337,13 @@ export function PfmeaGrid({
       id: field,
       header: TEXT_LABEL[field],
       meta: { width },
-      cell: ({ row, table }) => <TextCell row={row.original} field={field} index={row.index} onChange={(v) => table.options.meta!.update(row.original.key, field, v)} />,
+      cell: ({ row, table }) => <TextCell row={row.original} field={field} number={table.options.meta!.numberOf(row.original.key)} onChange={(v) => table.options.meta!.update(row.original.key, field, v)} />,
     });
     const rating = (field: PfmeaRatingField): ColumnDef<EditableRow> => ({
       id: field,
       header: RATING_LABEL[field].short,
       meta: { width: 'w-12', title: RATING_LABEL[field].long, sortKey: field },
-      cell: ({ row, table }) => <RatingCell row={row.original} field={field} index={row.index} onChange={(v) => table.options.meta!.update(row.original.key, field, v)} />,
+      cell: ({ row, table }) => <RatingCell row={row.original} field={field} index={row.index} number={table.options.meta!.numberOf(row.original.key)} onChange={(v) => table.options.meta!.update(row.original.key, field, v)} />,
     });
     // Column order and grouping follow the AIAG-VDA PFMEA form (steps 2 to 5).
     return [
@@ -363,7 +391,7 @@ export function PfmeaGrid({
                 type="button"
                 onClick={() => table.options.meta!.remove(row.original.key)}
                 className="text-muted-foreground hover:text-danger focus-visible:text-danger focus-visible:ring-ring flex h-8 w-8 items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:outline-none"
-                aria-label={`Delete row ${row.index + 1}`}
+                aria-label={`Delete row ${table.options.meta!.numberOf(row.original.key)}`}
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden />
               </button>
@@ -379,7 +407,7 @@ export function PfmeaGrid({
     columns,
     getRowId: (row) => row.key,
     getCoreRowModel: getCoreRowModel(),
-    meta: { update, remove, apOf },
+    meta: { update, remove, apOf, numberOf },
   });
   const shown = table.getRowModel().rows;
 
@@ -415,11 +443,17 @@ export function PfmeaGrid({
             size="sm"
             variant="outline"
             onClick={exportExcel}
-            disabled={dirty || exporting || rows.length === 0}
-            title={dirty ? 'Save your changes before exporting' : 'Download the AIAG-VDA form as an Excel workbook'}
+            disabled={dirty || exporting || rows.length === 0 || problemRows > 0}
+            title={
+              dirty
+                ? 'Save your changes before exporting'
+                : problemRows > 0
+                  ? 'Fix the flagged rows and save before exporting'
+                  : 'Download the AIAG-VDA form as an Excel workbook'
+            }
           >
             <Download className="mr-1.5 h-4 w-4" aria-hidden />
-            {exporting ? 'Exporting...' : 'Export Excel'}
+            {exporting ? 'Exporting...' : 'Export to Excel'}
           </Button>
           <Button size="sm" onClick={save} disabled={saving || !dirty} title="Save (Ctrl+S)">
             <Save className="mr-1.5 h-4 w-4" aria-hidden />
@@ -481,7 +515,7 @@ export function PfmeaGrid({
                         ap === 'M' && 'border-l-ap-medium',
                       )}
                     >
-                      {row.index + 1}
+                      {numberOf(row.original.key)}
                     </td>
                     {row.getVisibleCells().map((cell) => (
                       <td key={cell.id} className="px-0.5 py-0.5 align-top">

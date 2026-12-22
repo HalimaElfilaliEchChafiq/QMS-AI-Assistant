@@ -7,12 +7,21 @@ import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 
 import { Button } from '@kit/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@kit/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@kit/ui/dialog';
 import { Input } from '@kit/ui/input';
 import { Label } from '@kit/ui/label';
 import { Textarea } from '@kit/ui/textarea';
 
 import pathsConfig from '~/config/paths.config';
+import { sendJson } from '~/lib/send-json';
 
 const MAX_CONCERNS = 20;
 
@@ -30,23 +39,32 @@ export function NewPfmeaDialog() {
       .split('\n')
       .map((line) => line.trim())
       .filter(Boolean);
-    if (!process || !product) return setError('Name the process and the product.');
-    if (concerns.length === 0) return setError('List at least one failure concern, one per line.');
-    if (concerns.length > MAX_CONCERNS) return setError(`List at most ${MAX_CONCERNS} failure concerns.`);
+    if (!process || !product)
+      return setError('Name the process and the product.');
+    if (concerns.length === 0)
+      return setError('List at least one failure concern, one per line.');
+    if (concerns.length > MAX_CONCERNS)
+      return setError(`List at most ${MAX_CONCERNS} failure concerns.`);
     setError(null);
     startTransition(async () => {
-      const response = await fetch('/api/qms/pfmea', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ process, product, defects: concerns.map((description) => ({ description })) }),
-      });
-      const body = (await response.json().catch(() => ({}))) as { report?: { id: string }; error?: string };
-      if (!response.ok || !body.report) {
-        setError(body.error ?? 'The PFMEA could not be generated.');
+      const result = await sendJson<{ report?: { id: string } }>(
+        '/api/qms/pfmea',
+        'POST',
+        {
+          process,
+          product,
+          defects: concerns.map((description) => ({ description })),
+        },
+        'The PFMEA could not be generated.',
+      );
+      if (!result.ok || !result.body.report) {
+        setError(
+          result.ok ? 'The PFMEA could not be generated.' : result.error,
+        );
         return;
       }
       setOpen(false);
-      router.push(`${pathsConfig.app.pfmea}/${body.report.id}`);
+      router.push(`${pathsConfig.app.pfmea}/${result.body.report.id}`);
     });
   }
 
@@ -62,25 +80,43 @@ export function NewPfmeaDialog() {
         <DialogHeader>
           <DialogTitle>New PFMEA</DialogTitle>
           <DialogDescription>
-            The local model drafts failure chains from your concerns and the procedures you can read. Every row is validated and its Action Priority is computed from the AIAG-VDA table, never by the model.
+            The local model drafts failure chains from your concerns and the
+            procedures you can read. Every row is validated and its Action
+            Priority is computed from the AIAG-VDA table, never by the model.
           </DialogDescription>
         </DialogHeader>
         <form action={submit} className="grid gap-3" noValidate>
           <div className="grid gap-1.5">
             <Label htmlFor="pfmea-process">Process</Label>
-            <Input id="pfmea-process" name="process" placeholder="Bracket machining: saw, drill, deburr, inspect" required disabled={pending} />
+            <Input
+              id="pfmea-process"
+              name="process"
+              placeholder="Bracket machining: saw, drill, deburr, inspect"
+              required
+              disabled={pending}
+            />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="pfmea-product">Product</Label>
-            <Input id="pfmea-product" name="product" placeholder="BR-100 mounting bracket" required disabled={pending} />
+            <Input
+              id="pfmea-product"
+              name="product"
+              placeholder="BR-100 mounting bracket"
+              required
+              disabled={pending}
+            />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="pfmea-concerns">Failure concerns, one per line</Label>
+            <Label htmlFor="pfmea-concerns">
+              Failure concerns, one per line
+            </Label>
             <Textarea
               id="pfmea-concerns"
               name="concerns"
               rows={4}
-              placeholder={'Hole position out of tolerance\nBurr on cut edge\nMissing drilled hole'}
+              placeholder={
+                'Hole position out of tolerance\nBurr on cut edge\nMissing drilled hole'
+              }
               required
               disabled={pending}
             />
@@ -92,11 +128,17 @@ export function NewPfmeaDialog() {
           ) : null}
           {pending ? (
             <p role="status" className="text-muted-foreground text-sm">
-              Drafting rows with the local model, then validating each one. This takes a few seconds per concern.
+              Drafting rows with the local model, then validating each one. This
+              takes a few seconds per concern.
             </p>
           ) : null}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={pending}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOpen(false)}
+              disabled={pending}
+            >
               Cancel
             </Button>
             <Button type="submit" disabled={pending}>

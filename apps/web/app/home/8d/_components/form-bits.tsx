@@ -92,6 +92,7 @@ export function SelectField<T extends string>({
 export function RowList<T>({
   items,
   onChange,
+  onRemove,
   makeItem,
   renderItem,
   addLabel,
@@ -102,6 +103,8 @@ export function RowList<T>({
 }: {
   items: T[];
   onChange: (items: T[]) => void;
+  /** Called instead of onChange when a row is removed, for lists other data points into. */
+  onRemove?: (index: number) => void;
   makeItem: () => T;
   renderItem: (item: T, update: (item: T) => void, index: number) => React.ReactNode;
   addLabel: string;
@@ -117,7 +120,7 @@ export function RowList<T>({
         <div key={i} className="bg-surface-sunken/60 flex items-start gap-2 rounded-md border p-3">
           <div className="min-w-0 flex-1">{renderItem(item, (next) => onChange(items.map((x, k) => (k === i ? next : x))), i)}</div>
           {!disabled && items.length > min ? (
-            <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => onChange(items.filter((_, k) => k !== i))} aria-label={`Remove row ${i + 1}`}>
+            <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => (onRemove ? onRemove(i) : onChange(items.filter((_, k) => k !== i)))} aria-label={`Remove row ${i + 1}`}>
               <X className="h-4 w-4" aria-hidden />
             </Button>
           ) : null}
