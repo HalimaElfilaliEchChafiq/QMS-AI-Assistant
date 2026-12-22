@@ -67,7 +67,9 @@ export async function removeDemo(admin: SupabaseClient, log: (m: string) => void
   log(`Removed ${rows.length} demo documents and ${removedUsers} demo users.`);
 }
 
-export async function seedUsers(admin: SupabaseClient, password: string, log: (m: string) => void): Promise<void> {
+/** Creates the demo users; returns their ids by email. */
+export async function seedUsers(admin: SupabaseClient, password: string, log: (m: string) => void): Promise<Map<string, string>> {
+  const ids = new Map<string, string>();
   for (const user of DEMO_USERS) {
     const { data, error } = await admin.auth.admin.createUser({ email: user.email, password, email_confirm: true, user_metadata: { name: user.name } });
     if (error || !data.user) throw new Error(`Could not create ${user.email}: ${error?.message}`);
@@ -78,7 +80,9 @@ export async function seedUsers(admin: SupabaseClient, password: string, log: (m
       .eq('id', data.user.id);
     if (accessError) throw new Error(`Could not set access for ${user.email}: ${accessError.message}`);
     log(`User ${user.email} (${user.role}, ${user.clearance} clearance)`);
+    ids.set(user.email, data.user.id);
   }
+  return ids;
 }
 
 export async function seedDocuments(admin: SupabaseClient, corpus: CorpusDocument[], log: (m: string) => void): Promise<void> {

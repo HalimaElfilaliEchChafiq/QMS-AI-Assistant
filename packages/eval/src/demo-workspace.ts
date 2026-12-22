@@ -1,0 +1,297 @@
+/**
+ * Demo records for the Quality cockpit of the fictional supplier Atlas
+ * Components: corrective actions, 8D reports, one audit programme and document
+ * review dates. Dates are offsets from the day the demo is seeded, so open and
+ * overdue items look current whenever the demo is recorded. The audit
+ * programme is produced by the real planner (@kit/quality/audit-program) and
+ * every 8D report is validated with the application schema before insert.
+ */
+import { type SupabaseClient } from '@supabase/supabase-js';
+
+import { type AuditProgramRequest, planAuditProgram } from '@kit/quality/audit-program';
+import { type EightDReportInput, EightDReportSchema } from '@kit/quality/eight-d';
+
+type ActionPriority = 'H' | 'M' | 'L';
+type ActionStatus = 'open' | 'in_progress' | 'done';
+
+export interface DemoAction {
+  title: string;
+  process: string;
+  source: 'pfmea' | '8d' | 'audit';
+  sourceRef: string;
+  ap?: ActionPriority;
+  owner: string;
+  /** Days from the seed date; negative is in the past. */
+  dueInDays: number;
+  status: ActionStatus;
+  /** For done actions: days from the seed date. */
+  completedInDays?: number;
+}
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** ISO date `days` after `base` (UTC). */
+export function isoDay(base: Date, days: number): string {
+  return new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate()) + days * MS_PER_DAY).toISOString().slice(0, 10);
+}
+
+/** YYYY-MM of the month that contains `base`. */
+export function isoMonth(base: Date): string {
+  return base.toISOString().slice(0, 7);
+}
+
+export const DEMO_ACTIONS: readonly DemoAction[] = [
+  { title: 'Add a second bore-gauge check after tool change on OP 20', process: 'Machining', source: 'pfmea', sourceRef: 'PFMEA HSG-100 row 4', ap: 'H', owner: 'Tomas Reyes', dueInDays: -6, status: 'in_progress' },
+  { title: 'Poka-yoke fixture for O-ring presence at leak-test station', process: 'Leak test', source: 'pfmea', sourceRef: 'PFMEA HSG-100 row 9', ap: 'H', owner: 'Priya Nair', dueInDays: 12, status: 'open' },
+  { title: 'Torque-angle monitoring on the cover screws (station 30)', process: 'Assembly', source: 'pfmea', sourceRef: 'PFMEA ASM-210 row 2', ap: 'H', owner: 'Tomas Reyes', dueInDays: 21, status: 'open' },
+  { title: 'Reduce coolant concentration drift: daily refractometer reading', process: 'Machining', source: 'pfmea', sourceRef: 'PFMEA HSG-100 row 6', ap: 'M', owner: 'Jonas Weber', dueInDays: -2, status: 'open' },
+  { title: 'Error-proof label printer template selection by part number', process: 'Packaging', source: 'pfmea', sourceRef: 'PFMEA PKG-050 row 1', ap: 'M', owner: 'Lena Brandt', dueInDays: 30, status: 'open' },
+  { title: 'Visual standard for burr acceptance on bracket edges', process: 'Machining', source: 'pfmea', sourceRef: 'PFMEA BR-100 row 3', ap: 'L', owner: 'Lena Brandt', dueInDays: 45, status: 'open' },
+  { title: 'Update the control plan reaction plan for leak-rate drift', process: 'Leak test', source: 'pfmea', sourceRef: 'PFMEA HSG-100 row 10', ap: 'M', owner: 'Priya Nair', dueInDays: -20, status: 'done', completedInDays: -24 },
+  { title: 'Containment: 100 % leak re-test of housings in stock and in transit', process: 'Leak test', source: '8d', sourceRef: 'CC-2026-017 D3', owner: 'Maya Okafor', dueInDays: -9, status: 'done', completedInDays: -10 },
+  { title: 'Replace worn O-ring insertion tool and add tool-life counter', process: 'Assembly', source: '8d', sourceRef: 'CC-2026-017 D5', owner: 'Tomas Reyes', dueInDays: 5, status: 'in_progress' },
+  { title: 'Add leak-test master part verification at shift start', process: 'Leak test', source: '8d', sourceRef: 'CC-2026-017 D5', owner: 'Priya Nair', dueInDays: 9, status: 'open' },
+  { title: 'Sort bore diameters of lot 26-1182 with air gauge', process: 'Machining', source: '8d', sourceRef: '8D-2026-019 D3', owner: 'Jonas Weber', dueInDays: -1, status: 'in_progress' },
+  { title: 'Calibration records for two torque wrenches missing in the system', process: 'Assembly', source: 'audit', sourceRef: 'IAR-2026-03 finding 2', owner: 'Maya Okafor', dueInDays: -14, status: 'open' },
+  { title: 'Train new machining operators on the reaction plan', process: 'Machining', source: 'audit', sourceRef: 'IAR-2026-03 finding 1', owner: 'Jonas Weber', dueInDays: 18, status: 'open' },
+  { title: 'Supplier scorecard: add PPM trend for resin suppliers', process: 'Purchasing', source: 'audit', sourceRef: 'IAR-2026-05 finding 1', owner: 'Maya Okafor', dueInDays: 40, status: 'open' },
+];
+
+interface DemoEightD {
+  reference: string;
+  title: string;
+  /** Days from the seed date when the complaint arrived. */
+  receivedInDays: number;
+  closedInDays?: number;
+  report: (base: Date) => EightDReportInput;
+}
+
+const team = [
+  { name: 'Maya Okafor', role: 'Quality manager' },
+  { name: 'Tomas Reyes', role: 'Quality engineer' },
+  { name: 'Priya Nair', role: 'Process engineer' },
+];
+
+export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
+  {
+    reference: 'CC-2026-017',
+    title: 'Housing leak at customer end-of-line test',
+    receivedInDays: -16,
+    report: (b) => ({
+      complaint: { reference: 'CC-2026-017', customer: 'Northwind Motors', part: 'HSG-100 pump housing', receivedOn: isoDay(b, -16) },
+      d1Team: { leader: 'Maya Okafor', members: team },
+      d2Problem: {
+        what: 'Pump housings fail the customer leak test at 2.5 bar',
+        where: 'Northwind Motors assembly plant, end-of-line test',
+        when: 'Three shipments in the last two weeks',
+        howMany: '14 parts out of 3,200 delivered (4,375 ppm)',
+        howDetected: 'Customer end-of-line leak test',
+      },
+      d3Containment: [
+        { action: '100 % leak re-test of housings in stock and in transit', owner: 'Maya Okafor', due: isoDay(b, -9), verified: true },
+        { action: 'Certified shipments with a green label until closure', owner: 'Lena Brandt', due: isoDay(b, -12), verified: true },
+      ],
+      d4RootCause: {
+        occurrence: {
+          problem: 'O-ring is pinched during insertion',
+          steps: [
+            { why: 'Why is the O-ring pinched?', because: 'The insertion tool rolls the ring over the groove edge' },
+            { why: 'Why does the tool roll the ring?', because: 'The tool nose is worn beyond its profile tolerance' },
+            { why: 'Why was the worn tool still in use?', because: 'Tool life is not counted for insertion tools' },
+          ],
+        },
+        escape: {
+          problem: 'The leak test did not reject the pinched O-ring',
+          steps: [
+            { why: 'Why did the leak test pass the part?', because: 'The test pressure decay limit was set for a larger cavity' },
+            { why: 'Why was the limit wrong?', because: 'The program was copied from the previous housing variant' },
+            { why: 'Why was the copy not detected?', because: 'No master-part verification at shift start' },
+          ],
+        },
+        ishikawa: {
+          effect: 'Housing leaks at the customer',
+          causes: {
+            man: ['New operator on night shift'],
+            machine: ['Worn O-ring insertion tool'],
+            method: ['No tool-life counter for insertion tools'],
+            material: ['O-ring hardness at the low end of the tolerance'],
+            measurement: ['Leak-test limit copied from another variant', 'No master-part check'],
+            environment: [],
+          },
+        },
+        verifiedBy: 'Reproduced with a worn tool on 20 parts: 6 pinched rings, all passed the old limit',
+      },
+      d5Actions: [
+        { action: 'Replace worn O-ring insertion tool and add tool-life counter', owner: 'Tomas Reyes', due: isoDay(b, 5), addresses: 'occurrence' },
+        { action: 'Add leak-test master part verification at shift start', owner: 'Priya Nair', due: isoDay(b, 9), addresses: 'escape' },
+      ],
+      d6Implementation: [],
+      d7Prevention: { pfmeaReviewed: false, controlPlanReviewed: false, lessonsLearned: '', similarProducts: '' },
+      d8Closure: { closedOn: null, teamRecognised: false },
+    }),
+  },
+  {
+    reference: '8D-2026-019',
+    title: 'Bore diameter above tolerance on lot 26-1182',
+    receivedInDays: -4,
+    report: (b) => ({
+      complaint: { reference: '8D-2026-019', customer: 'Northwind Motors', part: 'HSG-100 pump housing', receivedOn: isoDay(b, -4) },
+      d1Team: { leader: 'Tomas Reyes', members: [team[1]!, { name: 'Jonas Weber', role: 'Machining supervisor' }] },
+      d2Problem: {
+        what: 'Bore diameter 32.031 mm measured, tolerance 32.000 to 32.025 mm',
+        where: 'Incoming inspection at the customer',
+        when: 'Lot 26-1182, machined on night shift',
+        howMany: '9 parts out of 60 sampled',
+        howDetected: 'Customer incoming inspection',
+      },
+      d3Containment: [{ action: 'Sort bore diameters of lot 26-1182 with air gauge', owner: 'Jonas Weber', due: isoDay(b, -1), verified: false }],
+      d4RootCause: null,
+      d5Actions: [],
+      d6Implementation: [],
+      d7Prevention: { pfmeaReviewed: false, controlPlanReviewed: false, lessonsLearned: '', similarProducts: '' },
+      d8Closure: { closedOn: null, teamRecognised: false },
+    }),
+  },
+  {
+    reference: '8D-2026-011',
+    title: 'Wrong part label on two pallets',
+    receivedInDays: -62,
+    closedInDays: -15,
+    report: (b) => ({
+      complaint: { reference: '8D-2026-011', customer: 'Calder Trucks', part: 'BR-100 mounting bracket', receivedOn: isoDay(b, -62) },
+      d1Team: { leader: 'Lena Brandt', members: [{ name: 'Lena Brandt', role: 'Logistics lead' }, team[1]!] },
+      d2Problem: {
+        what: 'Pallet labels showed BR-110 for BR-100 brackets',
+        where: 'Customer receiving dock',
+        when: 'One delivery',
+        howMany: '2 pallets, 480 parts',
+        howDetected: 'Customer receiving scan',
+      },
+      d3Containment: [{ action: 'Relabel the two pallets at the customer site', owner: 'Lena Brandt', due: isoDay(b, -60), verified: true }],
+      d4RootCause: {
+        occurrence: {
+          problem: 'The wrong label template was printed',
+          steps: [
+            { why: 'Why was the wrong template printed?', because: 'The operator picked it from a free-text list' },
+            { why: 'Why a free-text list?', because: 'The printer is not linked to the work order' },
+            { why: 'Why is it not linked?', because: 'The link was never configured for the new printer' },
+          ],
+        },
+        escape: {
+          problem: 'The label check did not catch the mismatch',
+          steps: [
+            { why: 'Why was the mismatch not caught?', because: 'The check compares the label with itself, not with the work order' },
+            { why: 'Why is the check designed that way?', because: 'The scanner has no access to the work order' },
+            { why: 'Why no access?', because: 'Scanner and order system were never integrated' },
+          ],
+        },
+        ishikawa: {
+          effect: 'Wrong part label at the customer',
+          causes: { man: [], machine: ['Printer not linked to the work order'], method: ['Label check against itself'], material: [], measurement: ['Scanner without order data'], environment: [] },
+        },
+        verifiedBy: 'Reproduced by selecting the wrong template on the free-text list',
+      },
+      d5Actions: [
+        { action: 'Select the label template from the work order automatically', owner: 'Lena Brandt', due: isoDay(b, -40), addresses: 'occurrence' },
+        { action: 'Scan label against the work order before pallet release', owner: 'Lena Brandt', due: isoDay(b, -35), addresses: 'escape' },
+      ],
+      d6Implementation: [
+        { actionIndex: 0, implementedOn: isoDay(b, -38), effectiveness: 'No wrong labels in 6 weeks, 212 pallets shipped' },
+        { actionIndex: 1, implementedOn: isoDay(b, -34), effectiveness: 'Two deliberate wrong labels rejected in the verification test' },
+      ],
+      d7Prevention: { pfmeaReviewed: true, controlPlanReviewed: true, lessonsLearned: 'Printers must be linked to the order system before release', similarProducts: 'All brackets shipped from the Riverton plant' },
+      d8Closure: { closedOn: isoDay(b, -15), teamRecognised: true },
+    }),
+  },
+];
+
+/** Review due dates (days from the seed date) of some controlled documents, by document id. */
+export const DEMO_REVIEW_DUE: Readonly<Record<string, number>> = {
+  'PR-QA-07': -5,
+  'PR-QA-08': 11,
+  'WI-ASM-021': 24,
+  'PR-QA-12': -18,
+  'PR-PUR-02': 37,
+  'WI-MCH-014': 52,
+  'PR-QA-15': 66,
+  'QM-001': 140,
+};
+
+/** IATF 16949 audit programme request for the Riverton plant, starting in the seed month. */
+export function demoAuditRequest(base: Date): AuditProgramRequest {
+  return {
+    standard: 'IATF16949',
+    startMonth: isoMonth(base),
+    months: 12,
+    processes: [
+      { id: 'MGT', name: 'Management', department: 'Management', ownerId: 'a-okafor', risk: 'medium', clauses: ['4.1', '4.2', '4.4', '5.2', '5.3', '6.1', '6.2', '9.3', '10.3'] },
+      { id: 'ENG', name: 'Engineering', department: 'Engineering', ownerId: 'a-nair', risk: 'medium', clauses: ['8.2', '8.3', '8.3.3.3', '6.1'] },
+      { id: 'PUR', name: 'Purchasing', department: 'Purchasing', ownerId: 'o-purchasing', risk: 'medium', clauses: ['8.4', '9.1.2'] },
+      { id: 'MCH', name: 'Machining', department: 'Production', ownerId: 'a-weber', risk: 'high', clauses: ['8.5.1', '8.5.1.1', '7.1.5', '7.1.5.1.1', '8.5.6', '9.1.1.1'] },
+      { id: 'ASM', name: 'Assembly', department: 'Production', ownerId: 'o-assembly', risk: 'high', clauses: ['8.5.1', '8.5.1.1', '8.6', '8.7', '8.7.1.4'] },
+      { id: 'LOG', name: 'Logistics', department: 'Logistics', ownerId: 'a-brandt', risk: 'low', clauses: ['8.5.2', '7.5'] },
+      { id: 'QA', name: 'Quality assurance', department: 'Quality', ownerId: 'o-quality', risk: 'high', clauses: ['10.2', '10.2.3', '10.2.4', '9.1.1', '7.5'] },
+      { id: 'HR', name: 'Human resources', department: 'HR', ownerId: 'o-hr', risk: 'low', clauses: ['7.2'] },
+    ],
+    auditors: [
+      { id: 'a-okafor', name: 'Maya Okafor', department: 'Quality', standards: ['ISO9001', 'IATF16949'], maxAuditsPerMonth: 2 },
+      { id: 'a-nair', name: 'Priya Nair', department: 'Engineering', standards: ['ISO9001', 'IATF16949'], maxAuditsPerMonth: 1 },
+      { id: 'a-weber', name: 'Jonas Weber', department: 'Production', standards: ['ISO9001'], maxAuditsPerMonth: 1 },
+      { id: 'a-brandt', name: 'Lena Brandt', department: 'Logistics', standards: ['ISO9001', 'IATF16949'], maxAuditsPerMonth: 1 },
+    ],
+  };
+}
+
+/**
+ * Insert the workspace records as `creatorId` (the quality manager). Rows are
+ * removed with their creator, so removing the demo users removes them too.
+ */
+export async function seedWorkspace(admin: SupabaseClient, creatorId: string, base: Date, log: (m: string) => void): Promise<void> {
+  const actions = DEMO_ACTIONS.map((a) => ({
+    title: a.title,
+    process: a.process,
+    source: a.source,
+    source_ref: a.sourceRef,
+    action_priority: a.ap ?? null,
+    owner_name: a.owner,
+    due_date: isoDay(base, a.dueInDays),
+    status: a.status,
+    completed_on: a.status === 'done' ? isoDay(base, a.completedInDays ?? a.dueInDays) : null,
+    created_by: creatorId,
+  }));
+  const { error: actionError } = await admin.from('quality_actions').insert(actions);
+  if (actionError) throw new Error(`Could not seed actions: ${actionError.message}`);
+
+  const reports = DEMO_EIGHT_DS.map((d) => {
+    const report = EightDReportSchema.parse(d.report(base));
+    return {
+      reference: d.reference,
+      title: d.title,
+      customer: report.complaint.customer,
+      part: report.complaint.part,
+      received_on: report.complaint.receivedOn,
+      report,
+      closed_on: d.closedInDays === undefined ? null : isoDay(base, d.closedInDays),
+      created_by: creatorId,
+    };
+  });
+  const { error: reportError } = await admin.from('eight_d_reports').insert(reports);
+  if (reportError) throw new Error(`Could not seed 8D reports: ${reportError.message}`);
+
+  const request = demoAuditRequest(base);
+  const program = planAuditProgram(request);
+  const { error: programError } = await admin.from('audit_programs').insert({
+    title: `IATF 16949 internal audit programme ${request.startMonth}`,
+    standard: request.standard,
+    request,
+    program,
+    created_by: creatorId,
+  });
+  if (programError) throw new Error(`Could not seed the audit programme: ${programError.message}`);
+
+  for (const [docId, days] of Object.entries(DEMO_REVIEW_DUE)) {
+    const { error } = await admin.from('documents').update({ review_due: isoDay(base, days) }).like('title', `${docId} %`);
+    if (error) throw new Error(`Could not set the review date of ${docId}: ${error.message}`);
+  }
+  log(`Seeded ${actions.length} actions, ${reports.length} 8D reports, 1 audit programme (${program.audits.length} audits) and ${Object.keys(DEMO_REVIEW_DUE).length} review dates.`);
+}

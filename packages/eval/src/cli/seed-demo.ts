@@ -4,7 +4,8 @@
  * Seeds a LOCAL database with the demo of the fictional supplier Atlas
  * Components: the demo corpus (stored in the documents bucket and ingested
  * through the production pipeline with the active embedding model) and one
- * user per role and clearance. Re-running replaces the previous demo data;
+ * user per role and clearance, and the Quality cockpit records (actions, 8D
+ * reports, an audit programme, review dates; demo-workspace.ts). Re-running replaces the previous demo data;
  * --remove deletes it. Evaluations never need that: they run on their own
  * stack (`pnpm eval:db start`), and this command refuses that stack and any
  * database that is not on this machine.
@@ -14,7 +15,8 @@
 import { parseArgs } from 'node:util';
 
 import { loadCorpus } from '../corpus';
-import { DEFAULT_DEMO_PASSWORD, assertLocal, removeDemo, seedDocuments, seedUsers } from '../demo-seed';
+import { DEFAULT_DEMO_PASSWORD, DEMO_USERS, assertLocal, removeDemo, seedDocuments, seedUsers } from '../demo-seed';
+import { seedWorkspace } from '../demo-workspace';
 import { findAppConnection, serviceClient } from '../supabase';
 
 async function main(): Promise<void> {
@@ -28,8 +30,11 @@ async function main(): Promise<void> {
   if (values.remove) return;
 
   const password = process.env.DEMO_PASSWORD || DEFAULT_DEMO_PASSWORD;
-  await seedUsers(admin, password, log);
+  const userIds = await seedUsers(admin, password, log);
   await seedDocuments(admin, loadCorpus(), log);
+  const manager = userIds.get(DEMO_USERS[0]!.email);
+  if (!manager) throw new Error('The quality manager demo user was not created.');
+  await seedWorkspace(admin, manager, new Date(), log);
   log(`Done. Sign in at http://localhost:3000 with any user above and the demo password${process.env.DEMO_PASSWORD ? ' from DEMO_PASSWORD' : ` "${DEFAULT_DEMO_PASSWORD}"`} (local only).`);
 }
 
