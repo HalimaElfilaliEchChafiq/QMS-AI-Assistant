@@ -2,13 +2,17 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import Link from 'next/link';
+
 import { Trash2 } from 'lucide-react';
 
 import { Button } from '@kit/ui/button';
 import { PageBody, PageHeader } from '@kit/ui/page';
 import { Skeleton } from '@kit/ui/skeleton';
+import { cn } from '@kit/ui/utils';
 
 import { formatDate } from '~/components/quality/format';
+import pathsConfig from '~/config/paths.config';
 import {
   type RecordKind,
   groupByDay,
@@ -155,21 +159,52 @@ const KIND_LABEL: Record<RecordKind, string> = {
   PFMEA: 'PFMEA',
 };
 
+/** Where a record chip leads: the 8D by reference, the PFMEA by process. */
+function recordHref(kind: RecordKind | null, text: string): string | null {
+  if (kind === '8D')
+    return `${pathsConfig.app.eightD}/by-reference/${encodeURIComponent(text)}`;
+  if (kind === 'PFMEA') {
+    // "HSG-100 housing line, OP 20 Boring": the process comes before the step.
+    const process = text.split(', ')[0]?.trim();
+    return process
+      ? `${pathsConfig.app.pfmea}/by-process/${encodeURIComponent(process)}`
+      : null;
+  }
+  return null;
+}
+
 function RecordChip({ label }: { label: string }) {
   const { kind, text } = parseRecordLabel(label);
-  return (
-    <li className="bg-muted inline-flex h-6 max-w-full items-center gap-1.5 rounded-sm px-2 text-xs">
+  const href = recordHref(kind, text);
+  const body = (
+    <>
       {kind && kind !== '8D' ? (
         <span className="text-muted-foreground font-medium">
           {KIND_LABEL[kind]}
         </span>
       ) : null}
-      <span
-        className={kind === '8D' ? 'font-medium tabular-nums' : 'truncate'}
-        title={text}
-      >
+      <span className={kind === '8D' ? 'font-medium' : 'truncate'} title={text}>
         {text}
       </span>
+    </>
+  );
+  const chip =
+    'bg-muted inline-flex h-6 max-w-full items-center gap-1.5 rounded-sm px-2 text-xs';
+  return (
+    <li className="max-w-full">
+      {href ? (
+        <Link
+          href={href}
+          className={cn(
+            chip,
+            'hover:bg-accent focus-visible:ring-ring focus-visible:ring-1 focus-visible:outline-none',
+          )}
+        >
+          {body}
+        </Link>
+      ) : (
+        <span className={chip}>{body}</span>
+      )}
     </li>
   );
 }
@@ -311,8 +346,12 @@ export default function InsightsPage() {
                   }
                 >
                   <h2 className="text-muted-foreground text-xs font-medium">
-                    {group.day ? `Drafted ${formatDate(group.day)}` : 'Undated'}{' '}
-                    · {plural(group.items.length, 'insight')}
+                    {group.day
+                      ? `Drafted by the model on ${formatDate(group.day)}`
+                      : 'Undated'}
+                    , {plural(group.items.length, 'insight')}. Wording is the
+                    model&rsquo;s; check each recommendation against the linked
+                    records before acting.
                   </h2>
                   <ul className="bg-surface divide-y rounded-md border">
                     {group.items.map((insight) => (
