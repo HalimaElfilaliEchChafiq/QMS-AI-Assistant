@@ -14,6 +14,18 @@ const rating = z.number().int().min(RATING_MIN).max(RATING_MAX);
 /** Longest text accepted in one PFMEA cell; keeps stored rows and exports bounded. */
 export const PFMEA_MAX_TEXT = 1000;
 const text = z.string().trim().min(1).max(PFMEA_MAX_TEXT);
+const optionalText = z.string().trim().max(PFMEA_MAX_TEXT).optional();
+
+/** Step 6 action status, as on the AIAG-VDA form. */
+export const PFMEA_ACTION_STATUSES = ['open', 'decision_pending', 'implementation_pending', 'completed', 'not_implemented'] as const;
+export type PfmeaActionStatus = (typeof PFMEA_ACTION_STATUSES)[number];
+export const PFMEA_ACTION_STATUS_LABEL: Record<PfmeaActionStatus, string> = {
+  open: 'Open',
+  decision_pending: 'Decision pending',
+  implementation_pending: 'Implementation pending',
+  completed: 'Completed',
+  not_implemented: 'Not implemented',
+};
 
 /** What the model is asked to produce for one failure chain. */
 export const pfmeaDraftRowSchema = z.object({
@@ -27,6 +39,12 @@ export const pfmeaDraftRowSchema = z.object({
   severity: rating,
   occurrence: rating,
   detection: rating,
+  // Step 6 (optimization) is completed by the team, never generated: every field is optional.
+  preventionAction: optionalText,
+  detectionAction: optionalText,
+  responsible: z.string().trim().max(200).optional(),
+  targetDate: z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')]).optional(),
+  actionStatus: z.union([z.literal(''), z.enum(PFMEA_ACTION_STATUSES)]).optional(),
 });
 
 export type PfmeaDraftRow = z.infer<typeof pfmeaDraftRowSchema>;

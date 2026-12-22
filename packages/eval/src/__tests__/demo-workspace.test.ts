@@ -4,7 +4,7 @@ import { planAuditProgram } from '@kit/quality/audit-program';
 import { validatePfmeaRows } from '@kit/quality/pfmea';
 import { EightDReportSchema, checkEightD } from '@kit/quality/eight-d';
 
-import { DEMO_ACTIONS, DEMO_EIGHT_DS, DEMO_PFMEAS, DEMO_REVIEW_DUE, demoAuditRequest, isoDay, isoMonth } from '../demo-workspace';
+import { DEMO_ACTIONS, DEMO_EIGHT_DS, DEMO_PFMEAS, DEMO_REVIEW_DUE, withPlannedActions, demoAuditRequest, isoDay, isoMonth } from '../demo-workspace';
 import { loadCorpus } from '../corpus';
 
 const BASE = new Date('2026-12-22T15:00:00Z');
@@ -83,6 +83,18 @@ describe('demo PFMEAs', () => {
       expect(result, `${a.sourceRef} cites a PFMEA that is not seeded`).toBeDefined();
       expect(result!.rows[Number(match![2]) - 1]?.actionPriority, a.sourceRef).toBe(a.ap);
     }
+  });
+
+  it('record every PFMEA action in step 6 of the row it cites, and validate with it', () => {
+    const base = new Date('2026-12-22T00:00:00Z');
+    const pfmeaActions = DEMO_ACTIONS.filter((a) => a.source === 'pfmea');
+    expect(pfmeaActions.every((a) => a.step6 !== undefined)).toBe(true);
+    const planned = DEMO_PFMEAS.flatMap((p) => withPlannedActions(p, base)).filter((r) => r.actionStatus);
+    expect(planned).toHaveLength(pfmeaActions.length);
+    const row4 = withPlannedActions(DEMO_PFMEAS[0]!, base)[3]!;
+    expect(row4).toMatchObject({ detectionAction: 'Add a second bore-gauge check after tool change on OP 20', responsible: 'Tomas Reyes', targetDate: '2026-12-16', actionStatus: 'implementation_pending' });
+    expect(row4.preventionAction).toBeUndefined();
+    for (const p of DEMO_PFMEAS) expect(validatePfmeaRows(withPlannedActions(p, base)).invalid, p.code).toEqual([]);
   });
 
   it('show every Action Priority level across the workspace', () => {

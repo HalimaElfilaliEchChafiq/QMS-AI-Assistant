@@ -61,6 +61,23 @@ describe('pfmeaWorkbook', () => {
     expect(body.every((r) => r[col('Prevention action')] === null && r[col('AP', 1)] === null)).toBe(true);
   });
 
+  it('exports the optimization actions entered in the grid and leaves their results to the team', async () => {
+    const planned: PfmeaRow = { ...row('OP30 Leak test', 9, 5, 6, 'H'), preventionAction: 'Temperature-compensated tester', detectionAction: 'Daily master part check', responsible: 'Priya Nair', targetDate: '2027-02-15', actionStatus: 'implementation_pending' };
+    const [sheet] = await readXlsxFile(await pfmeaWorkbook(meta, [planned]));
+    const data = sheet!.data as unknown[][];
+    const headers = data[data.findIndex((r) => r.includes('Failure mode (FM)'))]!;
+    const body = data.at(-1)!;
+    const at = (name: string) => body[headers.indexOf(name)];
+    expect([at('Prevention action'), at('Detection action'), at('Responsible person'), at('Target completion date'), at('Status')]).toEqual([
+      'Temperature-compensated tester',
+      'Daily master part check',
+      'Priya Nair',
+      '2027-02-15',
+      'Implementation pending',
+    ]);
+    expect(at('Action taken with evidence')).toBeNull();
+  });
+
   it('writes a valid form with no rows', async () => {
     const [sheet] = await readXlsxFile(await pfmeaWorkbook(meta, []));
     expect((sheet!.data as unknown[][]).some((r) => r.includes('Failure mode (FM)'))).toBe(true);

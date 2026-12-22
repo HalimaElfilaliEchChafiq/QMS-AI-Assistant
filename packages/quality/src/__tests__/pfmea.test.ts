@@ -81,6 +81,30 @@ describe('validatePfmeaRows', () => {
   });
 });
 
+describe('optimization fields (step 6)', () => {
+  const planned = { preventionAction: 'Add stop-block to PM plan', detectionAction: '', responsible: 'Tomas Reyes', targetDate: '2027-01-31', actionStatus: 'open' };
+
+  it('are optional, and kept when present', () => {
+    expect(validatePfmeaRows([valid]).rows[0]!.preventionAction).toBeUndefined();
+    const row = validatePfmeaRows([{ ...valid, ...planned }]).rows[0]!;
+    expect(row).toMatchObject(planned);
+  });
+
+  it('accept blanks for the date and status', () => {
+    expect(validatePfmeaRows([{ ...valid, targetDate: '', actionStatus: '' }]).invalid).toEqual([]);
+  });
+
+  it('reject a date that is not YYYY-MM-DD and an unknown status', () => {
+    const result = validatePfmeaRows([{ ...valid, targetDate: '31/01/2027' }, { ...valid, actionStatus: 'done' }]);
+    expect(result.invalid.map((i) => i.issues[0]!.path)).toEqual(['targetDate', 'actionStatus']);
+  });
+
+  it('are never requested from the model', () => {
+    const required = PFMEA_DRAFT_JSON_SCHEMA.properties.rows.items.required as readonly string[];
+    for (const field of Object.keys(planned)) expect(required).not.toContain(field);
+  });
+});
+
 describe('repairDraftRow', () => {
   it('returns non-objects unchanged', () => {
     expect(repairDraftRow(null)).toBeNull();

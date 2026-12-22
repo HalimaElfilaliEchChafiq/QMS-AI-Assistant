@@ -12,6 +12,7 @@ import {
 import { ArrowDown, ArrowUp, ArrowUpDown, Download, Plus, Save, Search, Trash2 } from 'lucide-react';
 
 import { type ActionPriority, type ApTable } from '@kit/quality/action-priority';
+import { PFMEA_ACTION_STATUSES, PFMEA_ACTION_STATUS_LABEL } from '@kit/quality/pfmea';
 import { Button } from '@kit/ui/button';
 import { Input } from '@kit/ui/input';
 import { cn } from '@kit/ui/utils';
@@ -20,11 +21,13 @@ import { ApBadge, apLabel } from '~/components/quality/ap-badge';
 import { AP_ORDER } from '~/lib/cockpit';
 import {
   type EditableRow,
+  type PfmeaField,
   type PfmeaRatingField,
   type PfmeaTextField,
   apCounts,
   emptyRow,
   fromRaw,
+  needsAction,
   rowActionPriority,
   rowProblems,
   toDraft,
@@ -32,7 +35,7 @@ import {
 
 declare module '@tanstack/react-table' {
   interface TableMeta<TData extends RowData> {
-    update: (key: string, field: PfmeaTextField | PfmeaRatingField, value: string) => void;
+    update: (key: string, field: PfmeaField, value: string) => void;
     remove: (key: string) => void;
     apOf: (row: TData) => ActionPriority | null;
     /** Stable 1-based row number in saved order, independent of sorting and filtering. */
@@ -44,6 +47,8 @@ declare module '@tanstack/react-table' {
     width?: string;
     title?: string;
     sortKey?: 'processStep' | 'severity' | 'occurrence' | 'detection' | 'ap';
+    /** Stays in view while the wide form scrolls sideways. */
+    sticky?: boolean;
   }
 }
 
@@ -60,6 +65,20 @@ const TEXT_LABEL: Record<PfmeaTextField, string> = {
   preventionControl: 'Prevention control',
   detectionControl: 'Detection control',
 };
+type FreeTextField = PfmeaTextField | 'preventionAction' | 'detectionAction' | 'responsible';
+
+const FREE_TEXT_LABEL: Record<FreeTextField, string> = {
+  ...TEXT_LABEL,
+  preventionAction: 'Prevention action',
+  detectionAction: 'Detection action',
+  responsible: 'Responsible',
+};
+const OPTIONAL_TEXT: ReadonlySet<FreeTextField> = new Set(['preventionControl', 'detectionControl', 'preventionAction', 'detectionAction', 'responsible']);
+const AP_MARKER: Record<ActionPriority, string> = { H: 'bg-ap-high', M: 'bg-ap-medium', L: 'bg-ap-low' };
+const STEP6_TEXT: ReadonlySet<FreeTextField> = new Set(['preventionAction', 'detectionAction', 'responsible']);
+/** Borders of sticky cells in a collapsed table scroll away with it, so the edge is drawn inside the cell. */
+const STICKY_EDGE = 'after:bg-border after:absolute after:inset-y-0 after:right-0 after:w-px';
+
 const RATING_LABEL: Record<PfmeaRatingField, { short: string; long: string }> = {
   severity: { short: 'S', long: 'Severity' },
   occurrence: { short: 'O', long: 'Occurrence' },
@@ -72,19 +91,19 @@ const serialize = (rows: readonly EditableRow[]) => JSON.stringify(rows.map(({ k
 function matchesText(row: EditableRow, query: string): boolean {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
-  return (Object.keys(TEXT_LABEL) as PfmeaTextField[]).some((field) => row[field].toLowerCase().includes(needle));
+  return (Object.keys(FREE_TEXT_LABEL) as FreeTextField[]).some((field) => row[field].toLowerCase().includes(needle));
 }
 
-function TextCell({ row, field, number, onChange }: { row: EditableRow; field: PfmeaTextField; number: number; onChange: (value: string) => void }) {
-  const required = field !== 'preventionControl' && field !== 'detectionControl';
+function TextCell({ row, field, number, onChange }: { row: EditableRow; field: FreeTextField; number: number; onChange: (value: string) => void }) {
+  const required = !OPTIONAL_TEXT.has(field);
   const missing = required && row[field].trim() === '';
   return (
     <textarea
       value={row[field]}
       onChange={(e) => onChange(e.target.value)}
-      aria-label={`${TEXT_LABEL[field]}, row ${number}`}
+      aria-label={`${FREE_TEXT_LABEL[field]}, row ${number}`}
       aria-invalid={missing || undefined}
-      placeholder={required ? 'Required' : 'None'}
+      placeholder={required ? 'Required' : STEP6_TEXT.has(field) ? undefined : 'None'}
       rows={1}
       className={cn(
         'block min-h-8 w-full resize-none rounded-sm border border-transparent bg-transparent px-1.5 py-1 text-sm leading-snug [field-sizing:content]',
@@ -133,11 +152,40 @@ function RatingCell({
       aria-label={`${RATING_LABEL[field].long}, row ${number}, 1 to 10`}
       aria-invalid={invalid || undefined}
       className={cn(
-        'block h-8 w-full rounded-sm border border-transparent bg-transparent text-center font-mono text-sm tabular-nums',
+        'block h-8 w-full rounded-sm border border-transparent bg-transparent text-center font-mono text-base font-semibold tabular-nums',
         'hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none',
         invalid && 'bg-danger-subtle text-danger font-semibold',
       )}
     />
+  );
+}
+
+const cellInput = 'hover:border-border focus-visible:border-ring focus-visible:bg-background block h-8 w-full rounded-sm border border-transparent bg-transparent px-1.5 text-sm focus-visible:outline-none';
+
+function DateCell({ row, number, onChange }: { row: EditableRow; number: number; onChange: (value: string) => void }) {
+  const invalid = rowProblems(row).targetDate !== undefined;
+  return (
+    <input
+      type="date"
+      value={row.targetDate}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label={`Target date, row ${number}`}
+      aria-invalid={invalid || undefined}
+      className={cn(cellInput, 'font-mono text-xs tabular-nums', !row.targetDate && 'text-muted-foreground', invalid && 'bg-danger-subtle text-danger')}
+    />
+  );
+}
+
+function StatusCell({ row, number, onChange }: { row: EditableRow; number: number; onChange: (value: string) => void }) {
+  return (
+    <select value={row.actionStatus} onChange={(e) => onChange(e.target.value)} aria-label={`Action status, row ${number}`} className={cn(cellInput, !row.actionStatus && 'text-muted-foreground')}>
+      <option value="">No action</option>
+      {PFMEA_ACTION_STATUSES.map((status) => (
+        <option key={status} value={status}>
+          {PFMEA_ACTION_STATUS_LABEL[status]}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -192,10 +240,11 @@ export function PfmeaGrid({
   const dirty = serialize(rows) !== baseline;
   const problemRows = rows.filter((r) => Object.keys(rowProblems(r)).length > 0).length;
   const counts = apCounts(rows.map(apOf));
+  const withoutAction = rows.filter((r) => needsAction(r, apOf(r))).length;
   const numbers = useMemo(() => new Map(rows.map((r, i) => [r.key, i + 1])), [rows]);
   const numberOf = useCallback((key: string) => numbers.get(key) ?? 0, [numbers]);
 
-  const update = useCallback((key: string, field: PfmeaTextField | PfmeaRatingField, value: string) => {
+  const update = useCallback((key: string, field: PfmeaField, value: string) => {
     setRows((current) => current.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
     setStatus((s) => (s.kind === 'saved' || s.kind === 'deleted' ? { kind: 'idle' } : s));
   }, []);
@@ -333,21 +382,21 @@ export function PfmeaGrid({
   }, [dirty]);
 
   const columns = useMemo<ColumnDef<EditableRow>[]>(() => {
-    const text = (field: PfmeaTextField, width: string): ColumnDef<EditableRow> => ({
+    const text = (field: FreeTextField, width: string): ColumnDef<EditableRow> => ({
       id: field,
-      header: TEXT_LABEL[field],
+      header: FREE_TEXT_LABEL[field],
       meta: { width },
       cell: ({ row, table }) => <TextCell row={row.original} field={field} number={table.options.meta!.numberOf(row.original.key)} onChange={(v) => table.options.meta!.update(row.original.key, field, v)} />,
     });
     const rating = (field: PfmeaRatingField): ColumnDef<EditableRow> => ({
       id: field,
       header: RATING_LABEL[field].short,
-      meta: { width: 'w-12', title: RATING_LABEL[field].long, sortKey: field },
+      meta: { width: 'w-11', title: RATING_LABEL[field].long, sortKey: field },
       cell: ({ row, table }) => <RatingCell row={row.original} field={field} index={row.index} number={table.options.meta!.numberOf(row.original.key)} onChange={(v) => table.options.meta!.update(row.original.key, field, v)} />,
     });
-    // Column order and grouping follow the AIAG-VDA PFMEA form (steps 2 to 5).
+    // Column order and grouping follow the AIAG-VDA PFMEA form (steps 2 to 6).
     return [
-      { id: 'structure', header: 'Structure and function', columns: [{ ...text('processStep', 'w-32'), meta: { width: 'w-32', sortKey: 'processStep' } }, text('processFunction', 'w-48')] },
+      { id: 'structure', header: 'Structure and function', columns: [{ ...text('processStep', 'w-32'), meta: { width: 'w-32', sortKey: 'processStep', sticky: true } }, text('processFunction', 'w-48')] },
       { id: 'failure', header: 'Failure analysis', columns: [text('failureEffect', 'w-48'), rating('severity'), text('failureMode', 'w-48'), text('failureCause', 'w-48')] },
       {
         id: 'risk',
@@ -364,7 +413,7 @@ export function PfmeaGrid({
             cell: ({ row, table }) => {
               const ap = table.options.meta!.apOf(row.original);
               return (
-                <div className="px-1.5 pt-1.5">
+                <div className="grid justify-items-start gap-1 px-1.5 pt-1.5">
                   {ap ? (
                     <ApBadge ap={ap} />
                   ) : (
@@ -372,9 +421,31 @@ export function PfmeaGrid({
                       Pending
                     </span>
                   )}
+                  {needsAction(row.original, ap) ? <span className="text-ap-high text-xs font-medium">Action needed</span> : null}
                 </div>
               );
             },
+          },
+        ],
+      },
+      {
+        id: 'optimization',
+        header: 'Optimization',
+        columns: [
+          text('preventionAction', 'w-44'),
+          text('detectionAction', 'w-44'),
+          text('responsible', 'w-28'),
+          {
+            id: 'targetDate',
+            header: 'Target date',
+            meta: { width: 'w-36' },
+            cell: ({ row, table }) => <DateCell row={row.original} number={table.options.meta!.numberOf(row.original.key)} onChange={(v) => table.options.meta!.update(row.original.key, 'targetDate', v)} />,
+          },
+          {
+            id: 'actionStatus',
+            header: 'Status',
+            meta: { width: 'w-52' },
+            cell: ({ row, table }) => <StatusCell row={row.original} number={table.options.meta!.numberOf(row.original.key)} onChange={(v) => table.options.meta!.update(row.original.key, 'actionStatus', v)} />,
           },
         ],
       },
@@ -390,7 +461,7 @@ export function PfmeaGrid({
               <button
                 type="button"
                 onClick={() => table.options.meta!.remove(row.original.key)}
-                className="text-muted-foreground hover:text-danger focus-visible:text-danger focus-visible:ring-ring flex h-8 w-8 items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+                className="text-muted-foreground hover:text-danger focus-visible:text-danger focus-visible:ring-ring flex h-8 w-8 items-center justify-center rounded-sm opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none"
                 aria-label={`Delete row ${table.options.meta!.numberOf(row.original.key)}`}
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden />
@@ -412,7 +483,7 @@ export function PfmeaGrid({
   const shown = table.getRowModel().rows;
 
   return (
-    <div className="mb-8 flex flex-col gap-3">
+    <div className="mb-8 flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative">
           <Search className="text-muted-foreground pointer-events-none absolute top-2 left-2 h-4 w-4" aria-hidden />
@@ -463,12 +534,19 @@ export function PfmeaGrid({
       </div>
 
       <div className="bg-surface overflow-x-auto rounded-md border">
-        <table className="w-full min-w-[1480px] table-fixed border-collapse text-sm">
+        <table className="w-full min-w-[2380px] table-fixed border-collapse text-sm">
+          {/* A fixed layout takes widths from the first row, here the step groups; the colgroup sets them per column. */}
+          <colgroup>
+            <col className="w-10" />
+            {table.getVisibleLeafColumns().map((column) => (
+              <col key={column.id} className={column.columnDef.meta?.width} />
+            ))}
+          </colgroup>
           <thead className="bg-surface-sunken">
             {table.getHeaderGroups().map((group, depth) => (
               <tr key={group.id} className="border-b">
                 {depth === 0 ? (
-                  <th scope="col" rowSpan={2} className="text-muted-foreground w-10 border-r px-2 text-right text-xs font-medium">
+                  <th scope="col" rowSpan={2} className={cn('text-muted-foreground bg-surface-sunken sticky left-0 z-20 w-10 px-2 text-right text-xs font-medium', STICKY_EDGE)}>
                     #
                   </th>
                 ) : null}
@@ -487,7 +565,13 @@ export function PfmeaGrid({
                       key={header.id}
                       scope="col"
                       title={meta?.title}
-                      className={cn('text-muted-foreground px-2 py-2 text-left align-bottom text-xs font-medium', meta?.width, meta?.sortKey && ['severity', 'occurrence', 'detection'].includes(meta.sortKey) && 'text-center')}
+                      className={cn(
+                        // Relative, so the visually hidden label of the last column stays inside the scroll area.
+                        'text-muted-foreground relative px-2 py-2 text-left align-bottom text-xs font-medium',
+                        meta?.width,
+                        meta?.sortKey && ['severity', 'occurrence', 'detection'].includes(meta.sortKey) && 'text-center',
+                        meta?.sticky && cn('bg-surface-sunken sticky left-10 z-20', STICKY_EDGE),
+                      )}
                     >
                       {meta?.sortKey ? <SortButton label={String(header.column.columnDef.header)} sortKey={meta.sortKey} sort={sort} onSort={applySort} /> : label}
                     </th>
@@ -507,18 +591,19 @@ export function PfmeaGrid({
               shown.map((row) => {
                 const ap = apOf(row.original);
                 return (
-                  <tr key={row.id} data-row={row.original.key} className="group hover:bg-surface-sunken/60 border-b align-top last:border-b-0">
+                  <tr key={row.id} data-row={row.original.key} className="group hover:bg-surface-sunken border-b align-top last:border-b-0">
                     <td
-                      className={cn(
-                        'text-muted-foreground border-r border-l-2 border-l-transparent px-2 pt-2 text-right font-mono text-xs tabular-nums',
-                        ap === 'H' && 'border-l-ap-high',
-                        ap === 'M' && 'border-l-ap-medium',
-                      )}
+                      className={cn('text-muted-foreground bg-surface group-hover:bg-surface-sunken sticky left-0 z-10 px-2 pt-2 text-right font-mono text-xs tabular-nums', STICKY_EDGE)}
+                      title={ap ? `Action Priority ${apLabel(ap)}` : undefined}
                     >
+                      {ap ? <span className={cn('absolute inset-y-0 left-0 w-1', AP_MARKER[ap])} aria-hidden /> : null}
                       {numberOf(row.original.key)}
                     </td>
                     {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="px-0.5 py-0.5 align-top">
+                      <td
+                        key={cell.id}
+                        className={cn('px-0.5 py-0.5 align-top', cell.column.columnDef.meta?.sticky && cn('bg-surface group-hover:bg-surface-sunken sticky left-10 z-10', STICKY_EDGE))}
+                      >
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </td>
                     ))}
@@ -535,6 +620,11 @@ export function PfmeaGrid({
           {shown.length === rows.length ? `${rows.length} rows` : `${shown.length} of ${rows.length} rows shown`}
           {counts.pending > 0 ? `, ${counts.pending} without AP` : ''}
         </span>
+        {withoutAction > 0 ? (
+          <span className="text-ap-high font-medium">
+            {withoutAction} AP High row{withoutAction === 1 ? ' has' : 's have'} no optimization action
+          </span>
+        ) : null}
         {problemRows > 0 && status.kind !== 'error' ? <span className="text-warning font-medium">{problemRows} row{problemRows === 1 ? ' needs' : 's need'} attention</span> : null}
         {status.kind === 'error' ? (
           <span role="alert" className="text-danger font-medium">

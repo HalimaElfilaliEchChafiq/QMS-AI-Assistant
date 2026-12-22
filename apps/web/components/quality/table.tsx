@@ -35,7 +35,7 @@ export function Th({
   ...props
 }: React.ComponentPropsWithoutRef<'th'> & { align?: Align }) {
   return (
-    <th scope="col" className={cn('px-3 py-2 font-medium first:pl-4 last:pr-4', ALIGN[align], className)} {...props}>
+    <th scope="col" className={cn('relative px-3 py-2 font-medium first:pl-4 last:pr-4', ALIGN[align], className)} {...props}>
       {children}
     </th>
   );
@@ -62,7 +62,7 @@ export function SortTh({
     <th
       scope="col"
       aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : 'none'}
-      className={cn('px-3 py-2 font-medium first:pl-4 last:pr-4', ALIGN[align], className)}
+      className={cn('relative px-3 py-2 font-medium first:pl-4 last:pr-4', ALIGN[align], className)}
     >
       <button
         type="button"

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_AP_TABLE, computeActionPriority } from '@kit/quality/action-priority';
 import { validatePfmeaRows } from '@kit/quality/pfmea';
 
-import { apCounts, emptyRow, fromRaw, parseRating, rowActionPriority, rowProblems, rowsToMarkdown, toDraft, toEditable } from '../../lib/pfmea-grid';
+import { apCounts, emptyRow, fromRaw, needsAction, parseRating, rowActionPriority, rowProblems, rowsToMarkdown, toDraft, toEditable } from '../../lib/pfmea-grid';
 
 const DRAFT = {
   processStep: '20 Drilling',
@@ -61,11 +61,45 @@ describe('rowProblems', () => {
   });
 });
 
+describe('needsAction', () => {
+  const row = toEditable(DRAFT, 'a');
+
+  it('flags an AP High chain without a prevention or detection action', () => {
+    expect(needsAction(row, 'H')).toBe(true);
+    expect(needsAction({ ...row, detectionAction: 'Camera check of O-ring presence' }, 'H')).toBe(false);
+  });
+
+  it('never flags Medium, Low or pending rows', () => {
+    expect(needsAction(row, 'M')).toBe(false);
+    expect(needsAction(row, 'L')).toBe(false);
+    expect(needsAction(row, null)).toBe(false);
+  });
+});
+
+describe('rowProblems: target date', () => {
+  it('accepts a blank or ISO date and rejects anything else', () => {
+    const row = toEditable(DRAFT, 'a');
+    expect(rowProblems({ ...row, targetDate: '' }).targetDate).toBeUndefined();
+    expect(rowProblems({ ...row, targetDate: '2027-01-31' }).targetDate).toBeUndefined();
+    expect(rowProblems({ ...row, targetDate: '31/01/2027' }).targetDate).toBe('Use YYYY-MM-DD');
+  });
+});
+
 describe('toEditable and toDraft', () => {
   it('round-trip a valid row through the server validation unchanged', () => {
     const result = validatePfmeaRows([toDraft(toEditable(DRAFT, 'a'))]);
     expect(result.invalid).toEqual([]);
     expect(result.rows[0]).toEqual({ ...DRAFT, actionPriority: computeActionPriority(8, 4, 6) });
+  });
+
+  it('round-trip the step 6 actions and leave blank ones out of the stored row', () => {
+    const planned = { ...toEditable(DRAFT, 'a'), preventionAction: ' Add stop-block to PM plan ', responsible: 'Tomas Reyes', targetDate: '2027-01-31', actionStatus: 'open' };
+    const draft = toDraft(planned);
+    expect(draft).toMatchObject({ preventionAction: 'Add stop-block to PM plan', responsible: 'Tomas Reyes', targetDate: '2027-01-31', actionStatus: 'open' });
+    expect(draft.detectionAction).toBeUndefined();
+    const stored = validatePfmeaRows([JSON.parse(JSON.stringify(draft))]).rows[0]!;
+    expect(stored).not.toHaveProperty('detectionAction');
+    expect(toEditable(stored, 'b')).toMatchObject({ preventionAction: 'Add stop-block to PM plan', detectionAction: '', actionStatus: 'open' });
   });
 
   it('trims text and sends unparseable ratings as typed so the server rejects them', () => {

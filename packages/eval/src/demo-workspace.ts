@@ -11,7 +11,7 @@ import { type SupabaseClient } from '@supabase/supabase-js';
 import { type AuditProgramRequest, planAuditProgram } from '@kit/quality/audit-program';
 import { type EightDReportInput, EightDReportSchema } from '@kit/quality/eight-d';
 import { DEFAULT_AP_TABLE } from '@kit/quality/action-priority';
-import { type PfmeaDraftRow, validatePfmeaRows } from '@kit/quality/pfmea';
+import { type PfmeaActionStatus, type PfmeaDraftRow, validatePfmeaRows } from '@kit/quality/pfmea';
 
 type ActionPriority = 'H' | 'M' | 'L';
 type ActionStatus = 'open' | 'in_progress' | 'done';
@@ -28,6 +28,8 @@ export interface DemoAction {
   status: ActionStatus;
   /** For done actions: days from the seed date. */
   completedInDays?: number;
+  /** For actions on a PFMEA row: the step 6 column the action is entered in. */
+  step6?: 'prevention' | 'detection';
 }
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -43,13 +45,13 @@ export function isoMonth(base: Date): string {
 }
 
 export const DEMO_ACTIONS: readonly DemoAction[] = [
-  { title: 'Add a second bore-gauge check after tool change on OP 20', process: 'Machining', source: 'pfmea', sourceRef: 'PFMEA HSG-100 row 4', ap: 'H', owner: 'Tomas Reyes', dueInDays: -6, status: 'in_progress' },
-  { title: 'Poka-yoke fixture for O-ring presence at leak-test station', process: 'Leak test', source: 'pfmea', sourceRef: 'PFMEA HSG-100 row 9', ap: 'H', owner: 'Priya Nair', dueInDays: 12, status: 'open' },
-  { title: 'Torque-angle monitoring on the cover screws (station 30)', process: 'Assembly', source: 'pfmea', sourceRef: 'PFMEA ASM-210 row 2', ap: 'H', owner: 'Tomas Reyes', dueInDays: 21, status: 'open' },
-  { title: 'Reduce coolant concentration drift: daily refractometer reading', process: 'Machining', source: 'pfmea', sourceRef: 'PFMEA HSG-100 row 6', ap: 'M', owner: 'Jonas Weber', dueInDays: -2, status: 'open' },
-  { title: 'Error-proof label printer template selection by part number', process: 'Packaging', source: 'pfmea', sourceRef: 'PFMEA PKG-050 row 1', ap: 'M', owner: 'Lena Brandt', dueInDays: 30, status: 'open' },
-  { title: 'Visual standard for burr acceptance on bracket edges', process: 'Machining', source: 'pfmea', sourceRef: 'PFMEA BR-100 row 3', ap: 'L', owner: 'Lena Brandt', dueInDays: 45, status: 'open' },
-  { title: 'Update the control plan reaction plan for leak-rate drift', process: 'Leak test', source: 'pfmea', sourceRef: 'PFMEA HSG-100 row 10', ap: 'M', owner: 'Priya Nair', dueInDays: -20, status: 'done', completedInDays: -24 },
+  { title: 'Add a second bore-gauge check after tool change on OP 20', process: 'Machining', source: 'pfmea', sourceRef: 'PFMEA HSG-100 row 4', ap: 'H', owner: 'Tomas Reyes', dueInDays: -6, status: 'in_progress', step6: 'detection' },
+  { title: 'Poka-yoke fixture for O-ring presence at leak-test station', process: 'Leak test', source: 'pfmea', sourceRef: 'PFMEA HSG-100 row 9', ap: 'H', owner: 'Priya Nair', dueInDays: 12, status: 'open', step6: 'detection' },
+  { title: 'Torque-angle monitoring on the cover screws (station 30)', process: 'Assembly', source: 'pfmea', sourceRef: 'PFMEA ASM-210 row 2', ap: 'H', owner: 'Tomas Reyes', dueInDays: 21, status: 'open', step6: 'detection' },
+  { title: 'Reduce coolant concentration drift: daily refractometer reading', process: 'Machining', source: 'pfmea', sourceRef: 'PFMEA HSG-100 row 6', ap: 'M', owner: 'Jonas Weber', dueInDays: -2, status: 'open', step6: 'prevention' },
+  { title: 'Error-proof label printer template selection by part number', process: 'Packaging', source: 'pfmea', sourceRef: 'PFMEA PKG-050 row 1', ap: 'M', owner: 'Lena Brandt', dueInDays: 30, status: 'open', step6: 'prevention' },
+  { title: 'Visual standard for burr acceptance on bracket edges', process: 'Machining', source: 'pfmea', sourceRef: 'PFMEA BR-100 row 3', ap: 'L', owner: 'Lena Brandt', dueInDays: 45, status: 'open', step6: 'detection' },
+  { title: 'Update the control plan reaction plan for leak-rate drift', process: 'Leak test', source: 'pfmea', sourceRef: 'PFMEA HSG-100 row 10', ap: 'M', owner: 'Priya Nair', dueInDays: -20, status: 'done', completedInDays: -24, step6: 'detection' },
   { title: 'Containment: 100 % leak re-test of housings in stock and in transit', process: 'Leak test', source: '8d', sourceRef: 'CC-2026-017 D3', owner: 'Maya Okafor', dueInDays: -9, status: 'done', completedInDays: -10 },
   { title: 'Replace worn O-ring insertion tool and add tool-life counter', process: 'Assembly', source: '8d', sourceRef: 'CC-2026-017 D5', owner: 'Tomas Reyes', dueInDays: 5, status: 'in_progress' },
   { title: 'Add leak-test master part verification at shift start', process: 'Leak test', source: '8d', sourceRef: 'CC-2026-017 D5', owner: 'Priya Nair', dueInDays: 9, status: 'open' },
@@ -320,6 +322,26 @@ const BR_100: DemoPfmea = {
   ],
 };
 
+const STEP6_STATUS: Record<ActionStatus, PfmeaActionStatus> = { open: 'open', in_progress: 'implementation_pending', done: 'completed' };
+
+/**
+ * The PFMEA's rows with step 6 filled from the seeded actions that cite them,
+ * as the team would record the actions they planned on the form.
+ */
+export function withPlannedActions(pfmea: DemoPfmea, base: Date): PfmeaDraftRow[] {
+  return pfmea.rows.map((row, index) => {
+    const action = DEMO_ACTIONS.find((a) => a.sourceRef === `PFMEA ${pfmea.code} row ${index + 1}`);
+    if (!action?.step6) return row;
+    return {
+      ...row,
+      [action.step6 === 'prevention' ? 'preventionAction' : 'detectionAction']: action.title,
+      responsible: action.owner,
+      targetDate: isoDay(base, action.dueInDays),
+      actionStatus: STEP6_STATUS[action.status],
+    };
+  });
+}
+
 /** Every seeded PFMEA, newest first. */
 export const DEMO_PFMEAS: readonly DemoPfmea[] = [DEMO_PFMEA, ASM_210, PKG_050, BR_100];
 
@@ -372,7 +394,7 @@ export async function seedWorkspace(admin: SupabaseClient, creatorId: string, ba
 
   // Seeded as the server writes it: rows validated and AP computed by @kit/quality.
   const pfmeas = DEMO_PFMEAS.map((p) => {
-    const validated = validatePfmeaRows(p.rows);
+    const validated = validatePfmeaRows(withPlannedActions(p, base));
     if (validated.invalid.length > 0) throw new Error(`The demo PFMEA ${p.code} has invalid rows.`);
     return {
       user_id: creatorId,
