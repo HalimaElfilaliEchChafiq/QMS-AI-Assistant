@@ -1,7 +1,8 @@
-# VRAM per model as nvidia-smi delta (MiB), 2026-12-22, RTX 5060 Laptop 8151 MiB. Baseline = desktop apps + bge-reranker-v2-m3 service resident. Prompt "Say OK.", think off, default context. Values are total memory.used.
-gemma4:e4b loaded 6530 ollama=[('gemma4:e4b', 375, 375)]
-after unload 1987
-qwen3.5:4b loaded 5742 ollama=[('qwen3.5:4b', 2995, 2995)]
-after unload 1988
-qwen3.5:9b loaded 7628 ollama=[('qwen3.5:9b', 5346, 5346)]
-after unload 1987
+# VRAM per model as nvidia-smi delta (MiB), 2026-12-22T05:06:16Z, RTX 5060 Laptop, total 8151 MiB. 'base' is memory.used after unloading every model of this project (desktop applications and the bge-reranker-v2-m3 service stay resident); 'loaded' is memory.used with only that model loaded (prompt "Say OK.", think off, default context). Delta = loaded - base.
+base 2108
+gemma4:e4b loaded 6654 delta 4546 ollama_size_vram=[375]
+after unload 2106
+qwen3.5:4b loaded 5860 delta 3752 ollama_size_vram=[2995]
+after unload 2107
+qwen3.5:9b loaded 7639 delta 5531 ollama_size_vram=[5346]
+after unload 1998

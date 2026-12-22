@@ -25,7 +25,7 @@ A plant quality engineer or quality manager at an automotive supplier, working o
 - Every list and table: sortable columns, a filter bar, an empty state with one action, skeleton rows while loading.
 
 ## Type
-Inter (variable, SIL OFL 1.1) for the interface and JetBrains Mono (SIL OFL 1.1) for clause numbers, ratings, ids and code. Loaded with `next/font` (self-hosted, `font-display: swap`, size-adjusted fallback, so no layout shift). Tabular numerals (`font-variant-numeric: tabular-nums`) on every metric and rating.
+Inter (variable, SIL OFL 1.1) for the interface and JetBrains Mono (SIL OFL 1.1) for clause numbers, ratings, ids and code, both loaded with `next/font` (self-hosted, `font-display: swap`, size-adjusted fallback, so no layout shift). Status: Inter is already loaded by `apps/web/lib/fonts.ts`; JetBrains Mono is added with the phase 6 screens. Tabular numerals (`font-variant-numeric: tabular-nums`) on every metric and rating.
 
 | Token | Size / line height | Weight | Use |
 |---|---|---|---|
@@ -38,15 +38,15 @@ Inter (variable, SIL OFL 1.1) for the interface and JetBrains Mono (SIL OFL 1.1)
 | mono | 13 / 20 | 450 | Clause numbers, S/O/D, ids |
 
 ## Colour
-All raw colours live in `apps/web/styles/tokens.css`; components use the `--qp-*` variables or the shadcn variables mapped to them. A CI grep fails on hex colours elsewhere (C.5).
+All raw colours live in `apps/web/styles/tokens.css`; components are to use the `--qp-*` variables or the shadcn variables mapped to them, and a CI grep is to fail on hex colours elsewhere (C.5). Status: the token file and its contrast check exist; importing it into the theme, mapping the shadcn variables and adding the CI grep are part of phase 6, so today's screens still use the MakerKit theme.
 
 - Neutral ramp: warm grey, `--qp-n0` to `--qp-n950`. Background `--qp-bg` (n25), surfaces white, borders `--qp-border`.
 - One accent: `--qp-accent` #2550C4 (light) / #7A9CF0 (dark) for primary actions, links, focus and selection.
 - Semantic: success, warning, danger, info, each with a subtle background.
 - Action Priority: high, medium, low text and background pairs. AP is always shown as the letter H, M or L in a pill, so colour is never the only signal.
-- Data visualisation: Okabe-Ito categorical palette (`--qp-viz-1..6`) and a single-hue sequential ramp (`--qp-seq-0..4`) for the clause-by-process coverage heat-map.
+- Data visualisation: Okabe-Ito categorical hues (`--qp-viz-1..6`), with orange and sky blue darkened (#B07800, #3189C6) so every mark reaches 3:1 on a surface, and a single-hue sequential ramp (`--qp-seq-0..4`) for the clause-by-process coverage heat-map. Heat-map cells also show their value as text, so the ramp is never the only signal.
 
-Contrast is verified by `python scripts/check_contrast.py` (output saved in `reports/contrast.txt`): 44 of 44 pairs pass in light and dark themes. Text pairs need 4.5:1; the lowest is warning on its subtle background, 5.23:1. Input borders and focus rings need 3:1; the lowest is the strong border on a surface, 3.47:1 (light).
+Contrast is verified by `python scripts/check_contrast.py` (output saved in `reports/contrast.txt`): 76 of 76 pairs pass across the light and dark themes. The 56 text pairs need 4.5:1; the lowest is warning on its subtle background, 5.23:1. The 20 non-text pairs (input borders, focus rings, chart marks, the darkest heat-map step against an empty cell) need 3:1; the lowest is `--qp-viz-4` on a light surface, 3.06:1.
 
 ## Spacing, radius, elevation, motion
 - Spacing: 4 px base (`--qp-space-1` = 4 px up to `--qp-space-12` = 48 px).

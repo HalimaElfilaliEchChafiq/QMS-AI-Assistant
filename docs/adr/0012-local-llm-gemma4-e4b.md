@@ -8,9 +8,9 @@ The local model answers questions with citations, drafts PFMEA rows and root-cau
 ## Options considered
 | Model | Licence | Quality (grounded hits; supported sentences; passage citation precision) | First token p95 | Total p95 | VRAM |
 |---|---|---|---|---|---|
-| Qwen3.5-9B | Apache-2.0 | 0.928; 0.925; 0.469 | 14.6 s (rerun 16.3 s) | 25.2 s (rerun 27.0 s) | 5,638 MB |
-| Gemma 4 E4B | Apache-2.0 | 0.904; 0.961; 0.635 | 1.28 s | 2.47 s | 4,540 MB |
-| Qwen3.5-4B | Apache-2.0 | 0.843; 0.897; 0.507 | 1.44 s | 4.06 s | 3,752 MB |
+| Qwen3.5-9B | Apache-2.0 | 0.928; 0.925; 0.469 | 14.6 s (rerun 16.3 s) | 25.2 s (rerun 27.0 s) | 5,531 MiB |
+| Gemma 4 E4B | Apache-2.0 | 0.904; 0.961; 0.635 | 1.28 s | 2.47 s | 4,546 MiB |
+| Qwen3.5-4B | Apache-2.0 | 0.843; 0.897; 0.507 | 1.44 s | 4.06 s | 3,752 MiB |
 
 All three abstain correctly on 0.931 of the gold questions and produce schema-valid PFMEA rows on the first try. Sources: `reports/model_selection.md`, `reports/answers.md`, `reports/llm/`.
 
@@ -19,6 +19,7 @@ Gemma 4 E4B, served by Ollama as `gemma4:e4b` with thinking off (`OLLAMA_THINK=o
 
 ## Consequences
 - Answers start in about 0.7 s (p50) instead of about 10 s; citation precision improves; grounded hits drop by 0.024, inside the 9B's interval.
-- With the 9B, about 520 MB of the 8 GB stayed free and latency was about ten times the isolated probe; we did not isolate the cause. A machine with more VRAM could re-run the bake-off with `pnpm --filter @kit/eval eval:answers`.
-- Ollama's reported VRAM for Gemma 4 (375 MB) is wrong by an order of magnitude; VRAM is measured as an `nvidia-smi` delta.
+- With the 9B, about 510 MiB of the 8 GB stayed free and latency was about ten times the isolated probe; we did not isolate the cause. A machine with more VRAM could re-run the bake-off with `pnpm --filter @kit/eval eval:answers`.
+- Ollama's reported VRAM for Gemma 4 (375 MiB) is wrong by an order of magnitude; VRAM is measured as an `nvidia-smi` delta.
+- The migration switches every settings row still on `qwen3.5:9b`, including one an administrator chose on purpose (the two cases cannot be told apart; its comment says otherwise and is left as committed). Such an administrator can switch back in Settings.
 - Thinking is off by default; turning it on changes latency and has not been evaluated.

@@ -39,11 +39,29 @@ TEXT_PAIRS = [
     ("ap-high", "ap-high-bg"),
     ("ap-medium", "ap-medium-bg"),
     ("ap-low", "ap-low-bg"),
+    ("on-accent", "accent-hover"),
+    ("text-muted", "accent-subtle"),
+    ("text-muted", "ap-high-bg"),
+    ("text-muted", "ap-medium-bg"),
+    ("text-muted", "ap-low-bg"),
+    ("text", "seq-0"),
+    ("text", "seq-1"),
+    ("text", "seq-2"),
+    ("on-accent", "seq-4"),
 ]
 NON_TEXT_PAIRS = [
     ("border-strong", "surface"),
     ("focus", "surface"),
     ("focus", "bg"),
+    # Chart marks are graphical objects (WCAG 1.4.11): 3:1 against the surface.
+    ("viz-1", "surface"),
+    ("viz-2", "surface"),
+    ("viz-3", "surface"),
+    ("viz-4", "surface"),
+    ("viz-5", "surface"),
+    ("viz-6", "surface"),
+    # Heat-map: the darkest step against the empty cell; cells also carry their value as text.
+    ("seq-4", "seq-0"),
 ]
 
 BLOCK = re.compile(r"(:root|\.dark)\s*\{([^}]*)\}", re.S)
