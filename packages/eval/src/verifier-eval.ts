@@ -60,8 +60,12 @@ export interface VerifierSummary {
   modelAccuracy: number;
   /** Cases per expected class. */
   byExpected: Record<VerifierCase['expected'], number>;
-  /** Of the partial cases, the share reported partial. */
+  /** Of the partial cases, the share reported partial. Read it with partialPrecision: a model that calls everything partial scores 1. */
   partialRecall: number;
+  /** Of the cases reported partial, the share expected partial. */
+  partialPrecision: number;
+  /** Count of records per expected class and reported status. */
+  confusion: Record<VerifierCase['expected'], Record<FindingStatus, number>>;
   /** Of the cases that are gaps, the share reported missing. */
   gapRecall: number;
   /** Of the cases reported missing, the share that are gaps. */
@@ -71,11 +75,21 @@ export interface VerifierSummary {
   decidedWithoutModel: number;
   latencyMsP50: number;
   latencyMsP95: number;
+  latencyMsMax: number;
 }
 
 /** "addressed" accepts met or partial; "partial" and "missing" need that exact verdict. */
 export const isCorrect = (expected: VerifierRecord['expected'], status: FindingStatus) =>
   expected === 'addressed' ? status === 'met' || status === 'partial' : status === expected;
+
+const STATUSES: FindingStatus[] = ['met', 'partial', 'missing', 'needs-review'];
+
+export function confusionMatrix(records: VerifierRecord[]): VerifierSummary['confusion'] {
+  const row = () => Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<FindingStatus, number>;
+  const matrix = { addressed: row(), partial: row(), missing: row() };
+  for (const r of records) matrix[r.expected][r.status] += 1;
+  return matrix;
+}
 
 export function summarizeVerifier(records: VerifierRecord[]): VerifierSummary {
   const gaps = records.filter((r) => r.expected === 'missing');
@@ -92,6 +106,8 @@ export function summarizeVerifier(records: VerifierRecord[]): VerifierSummary {
       partial: records.filter((r) => r.expected === 'partial').length,
       missing: records.filter((r) => r.expected === 'missing').length,
     },
+    partialPrecision: rate(records.filter((r) => r.status === 'partial' && r.expected === 'partial').length, records.filter((r) => r.status === 'partial').length),
+    confusion: confusionMatrix(records),
     partialRecall: rate(records.filter((r) => r.expected === 'partial' && r.status === 'partial').length, records.filter((r) => r.expected === 'partial').length),
     gapRecall: rate(gaps.filter((r) => r.status === 'missing').length, gaps.length),
     gapPrecision: rate(reportedMissing.filter((r) => r.expected === 'missing').length, reportedMissing.length),
@@ -100,6 +116,7 @@ export function summarizeVerifier(records: VerifierRecord[]): VerifierSummary {
     decidedWithoutModel: records.filter((r) => r.llmCalls === 0).length,
     latencyMsP50: percentile(latencies, 0.5),
     latencyMsP95: percentile(latencies, 0.95),
+    latencyMsMax: latencies.length ? Math.max(...latencies) : Number.NaN,
   };
 }
 

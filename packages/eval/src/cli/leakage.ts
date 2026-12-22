@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { loadCorpus } from '../corpus';
-import { renderLeakageMarkdown, runLeakageEval } from '../leakage';
+import { leakageFailures, renderLeakageMarkdown, runLeakageEval } from '../leakage';
 import { CHUNKERS, type ChunkerName } from '../retrieval';
 import { runContext } from '../run-context';
 import { REPO_ROOT, findConnection } from '../supabase';
@@ -31,6 +31,6 @@ mkdirSync(dir, { recursive: true });
 writeFileSync(join(dir, 'leakage.json'), `${JSON.stringify({ context, run }, null, 2)}\n`);
 writeFileSync(join(REPO_ROOT, 'reports', 'leakage.md'), renderLeakageMarkdown(run, context));
 process.stdout.write(`Calls ${run.totalCalls}, leaked rows ${run.totalLeakedRows}. Saved reports/leakage.md\n`);
-const reached = Object.values(run.control).reduce((n, c) => n + c.restrictedRows, 0);
-if (reached === 0) process.stderr.write('The positive control reached no restricted row: the attacks are too weak to prove anything.\n');
-if (run.totalLeakedRows > 0 || reached === 0) process.exitCode = 1;
+const failures = leakageFailures(run);
+if (failures.length) process.stderr.write(`Leakage evaluation not conclusive:\n${failures.map((f) => `- ${f}`).join('\n')}\n`);
+if (failures.length) process.exitCode = 1;

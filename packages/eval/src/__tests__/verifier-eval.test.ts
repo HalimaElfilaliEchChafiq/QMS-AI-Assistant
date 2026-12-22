@@ -63,6 +63,7 @@ describe('summarizeVerifier', () => {
     expect(s.modelAccuracy).toBeCloseTo(0.25);
     expect(s.byExpected).toEqual({ addressed: 3, partial: 0, missing: 2 });
     expect(s.partialRecall).toBeNaN();
+    expect(s.confusion.missing).toEqual({ met: 1, partial: 0, missing: 1, 'needs-review': 0 });
   });
 
   it('reports latency percentiles over the cases that called the model', () => {
@@ -74,6 +75,7 @@ describe('summarizeVerifier', () => {
     ]);
     expect(s.latencyMsP50).toBe(200);
     expect(s.latencyMsP95).toBe(900);
+    expect(s.latencyMsMax).toBe(900);
   });
 
   it('scores partial cases strictly', () => {
@@ -82,6 +84,8 @@ describe('summarizeVerifier', () => {
       record({ id: 'P2', expected: 'partial', status: 'met', correct: false }),
     ]);
     expect(s.partialRecall).toBeCloseTo(0.5);
+    expect(s.partialPrecision).toBeCloseTo(1);
+    expect(s.confusion.partial).toEqual({ met: 1, partial: 1, missing: 0, 'needs-review': 0 });
     expect(s.byExpected.partial).toBe(2);
   });
 
@@ -122,5 +126,14 @@ describe('verifier report', () => {
     expect(md).toContain('Errors: V2 (7.2, d.md: missing, expected addressed).');
     expect(renderVerifierMarkdown([{ ...run, records: [record({})] }])).toContain('No errors.');
     expect(loadVerifierRuns(join(tmpdir(), 'qms-missing-dir'))).toEqual([]);
+  });
+});
+
+describe('injection heuristic on the demo corpus', () => {
+  it('flags no passage of the 21 genuine procedures and records', async () => {
+    const { containsInstruction, splitPassages } = await import('@kit/quality/verification');
+    const passages = corpus.flatMap((d) => splitPassages(d.body).map((p) => ({ doc: d.id, ...p })));
+    expect(passages.length).toBeGreaterThan(100);
+    expect(passages.filter((p) => containsInstruction(`${p.heading ?? ''} ${p.text}`)).map((p) => `${p.doc} ${p.id}`)).toEqual([]);
   });
 });

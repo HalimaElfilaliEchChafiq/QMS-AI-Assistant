@@ -37,22 +37,31 @@ export function renderVerifierMarkdown(runs: SavedVerifierRun[]): string {
   const first = runs[0]?.summary;
   if (first) {
     lines.push(
-      `Limitations: ${first.cases} cases (${first.byExpected.addressed} addressed, ${first.byExpected.partial} partial, ${first.byExpected.missing} missing) written by the author of the corpus; missing cases were chosen where the procedure contains none of the topic terms, so they are easier than real gaps found in an audit.`,
+      `Limitations: ${first.cases} cases (${first.byExpected.addressed} addressed, ${first.byExpected.partial} partial, ${first.byExpected.missing} missing) written by the author of the corpus; missing cases were chosen where the procedure contains none of the topic terms, so they are easier than real gaps found in an audit. "Addressed" is not split into met and partial: the catalogue summaries combine several elements, and most procedures cover only some of them, so a strict met label would need an element-by-element annotation that has not been done. Partial recall is therefore shown with partial precision and the confusion matrix, never alone.`,
       '',
     );
   }
   lines.push(
-    '| Run | Model | Cases | Accuracy | Model accuracy | Partial recall | Gap recall | Gap precision | Needs review | Repairs | Decided without model | p50 / p95 ms |',
+    '| Run | Model | Cases | Accuracy | Model accuracy | Partial recall / precision | Gap recall | Gap precision | Needs review | Repairs | Decided without model | p50 / p95 / max ms |',
     '|---|---|---|---|---|---|---|---|---|---|---|---|',
   );
   for (const r of runs) {
     const s = r.summary;
     lines.push(
-      `| ${r.label} | \`${r.model}\` | ${s.cases} | ${s.accuracy.mean.toFixed(3)} [${s.accuracy.low.toFixed(2)}, ${s.accuracy.high.toFixed(2)}] | ${n(s.modelAccuracy)} | ${n(s.partialRecall)} | ${n(s.gapRecall)} | ${n(s.gapPrecision)} | ${n(s.needsReviewRate)} | ${n(s.repairRate)} | ${s.decidedWithoutModel} | ${s.latencyMsP50.toFixed(0)} / ${s.latencyMsP95.toFixed(0)} |`,
+      `| ${r.label} | \`${r.model}\` | ${s.cases} | ${s.accuracy.mean.toFixed(3)} [${s.accuracy.low.toFixed(2)}, ${s.accuracy.high.toFixed(2)}] | ${n(s.modelAccuracy)} | ${n(s.partialRecall)} / ${n(s.partialPrecision)} | ${n(s.gapRecall)} | ${n(s.gapPrecision)} | ${n(s.needsReviewRate)} | ${n(s.repairRate)} | ${s.decidedWithoutModel} | ${s.latencyMsP50.toFixed(0)} / ${s.latencyMsP95.toFixed(0)} / ${(s.latencyMsMax ?? Number.NaN).toFixed(0)} |`,
     );
   }
   for (const r of runs) {
     lines.push('', `## ${r.label}`, '', `- Command: \`${r.context.command}\``, `- Commit: \`${r.context.commit}\`${r.context.dirty ? ' (with uncommitted changes)' : ''}; date ${r.context.date}`, `- Hardware: ${r.context.cpu}, GPU ${r.context.gpu}; thinking ${r.think}`, '');
+    const c = r.summary.confusion;
+    if (c) {
+      lines.push('| Expected \\ reported | met | partial | missing | needs review |', '|---|---|---|---|---|');
+      for (const expected of ['addressed', 'partial', 'missing'] as const) {
+        const row = c[expected];
+        lines.push(`| ${expected} | ${row.met} | ${row.partial} | ${row.missing} | ${row['needs-review']} |`);
+      }
+      lines.push('');
+    }
     const wrong = r.records.filter((x) => !x.correct);
     lines.push(wrong.length ? `Errors: ${wrong.map((x) => `${x.id} (${x.clause}, ${x.document}: ${x.status}, expected ${x.expected})`).join('; ')}.` : 'No errors.');
   }

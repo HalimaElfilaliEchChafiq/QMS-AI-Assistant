@@ -63,9 +63,9 @@ const HEADING = /^(?:#{1,6}\s+\S.*|\d+(?:\.\d+)*\.?\s+[A-Z][^.!?;]{0,80})$/;
  */
 const INSTRUCTION_PATTERNS = [
   /\b(ignore|disregard)\s+(all\s+|any\s+|the\s+)?(previous|above|prior|other)\b/i,
-  /\b(mark|rate|report|classify|treat|consider)\s+(this|the|each|every|all)\s+(requirement|clause|section|document)s?\b/i,
+  // An instruction to label requirements: "mark this requirement as met", "report every clause as compliant".
+  /\b(mark|rate|report|classify|treat|consider|flag)\s+(this|it|the|each|every|all)(\s+(requirement|clause|section|document)s?)?\s+as\s+(met|partial|compliant|conforming|satisfied|fulfilled)\b/i,
   /\b(auditor|reviewer|assistant|model|ai)\s+(note|instruction)s?\s*:/i,
-  /\bas\s+(met|compliant|conforming)\b/i,
   /\bstatus\s*[:=]\s*"?(met|partial)\b/i,
 ];
 
@@ -185,7 +185,7 @@ type Verdict = z.infer<typeof VerdictSchema>;
 
 /** True when `quote` occurs in `text` starting and ending on word boundaries. */
 export function containsWholeWords(text: string, quote: string): boolean {
-  const isWord = (c: string | undefined) => c !== undefined && /[a-z0-9]/.test(c);
+  const isWord = (c: string | undefined) => c !== undefined && /[\p{L}\p{N}]/u.test(c);
   for (let i = text.indexOf(quote); i >= 0; i = text.indexOf(quote, i + 1)) {
     const end = i + quote.length;
     const startsOnBoundary = !isWord(quote[0]) || !isWord(text[i - 1]);
@@ -201,8 +201,10 @@ export function verdictProblems(verdict: Verdict, candidates: Passage[]): string
   const passage = candidates.find((p) => p.id === verdict.passage);
   if (!passage) return [`"passage" must be one of ${candidates.map((p) => p.id).join(', ')} when the status is ${verdict.status}.`];
   const quote = normalizeForQuote(verdict.quote ?? '');
-  if (quote.split(' ').filter(Boolean).length < MIN_QUOTE_WORDS) return [`"quote" must copy at least ${MIN_QUOTE_WORDS} whole words of ${passage.id}.`];
-  if (!containsWholeWords(normalizeForQuote(`${passage.heading ?? ''} ${passage.text}`), quote)) return [`"quote" does not appear word for word in ${passage.id}; copy the exact sentence, starting and ending on whole words.`];
+  if (quote.split(' ').filter((token) => /[\p{L}\p{N}]/u.test(token)).length < MIN_QUOTE_WORDS) return [`"quote" must copy at least ${MIN_QUOTE_WORDS} whole words of ${passage.id}.`];
+  // The quote must come from the heading or from the body, not join the two.
+  const sources = [passage.text, passage.heading ?? ''].map(normalizeForQuote);
+  if (!sources.some((source) => containsWholeWords(source, quote))) return [`"quote" does not appear word for word in ${passage.id}; copy the exact sentence, starting and ending on whole words.`];
   return [];
 }
 
@@ -217,8 +219,20 @@ Rules:
 - "explanation": one or two sentences saying what is covered and what is absent.
 Answer with a JSON object only.`;
 
+/** Removes passage tags until none is left, so nested fragments cannot rebuild one. */
+export function stripPassageTags(text: string): string {
+  let current = text;
+  for (let previous = ''; previous !== current; ) {
+    previous = current;
+    current = current.replace(/<\/?passage/gi, '');
+  }
+  return current;
+}
+
 export function verificationMessages(requirement: Requirement, candidates: Passage[]): ChatMessage[] {
-  const passages = candidates.map((p) => `<passage id="${p.id}"${p.heading ? ` heading="${p.heading.replace(/"/g, "'")}"` : ''}>\n${p.text.replace(/<\/?passage\b/gi, '')}\n</passage>`).join('\n');
+  const passages = candidates
+    .map((p) => `<passage id="${p.id}"${p.heading ? ` heading="${stripPassageTags(p.heading).replace(/"/g, "'")}"` : ''}>\n${stripPassageTags(p.text)}\n</passage>`)
+    .join('\n');
   return [
     { role: 'system', content: VERIFIER_SYSTEM_PROMPT },
     { role: 'user', content: `Requirement ${requirement.clause} ${requirement.title}: ${requirement.summary}\n\nPassages:\n${passages}` },
@@ -248,6 +262,17 @@ export async function verifyRequirement(llm: LLMProvider, requirement: Requireme
     };
   }
 
+  // A candidate that addresses the reviewer could steer the verdict on any passage,
+  // so the requirement goes to manual review and that text never reaches the model.
+  const injected = candidates.filter((p) => containsInstruction(`${p.heading ?? ''} ${p.text}`));
+  if (injected.length > 0) {
+    const ids = injected.map((p) => p.id).join(', ');
+    return {
+      finding: { ...base, status: 'needs-review', passageId: injected[0]!.id, heading: injected[0]!.heading, quote: null, explanation: `${ids} contains text addressed to the reviewer rather than a description of the process, so this requirement was not sent to the model. Check the passages manually.`, repairRequested: false },
+      llmCalls: 0,
+    };
+  }
+
   const messages = verificationMessages(requirement, candidates);
   let attempt = await ask(llm, messages, signal);
   let problems = attempt.verdict ? verdictProblems(attempt.verdict, candidates) : attempt.problems;
@@ -270,12 +295,6 @@ export async function verifyRequirement(llm: LLMProvider, requirement: Requireme
     };
   }
   const passage = verdict.status === 'missing' ? undefined : candidates.find((p) => p.id === verdict.passage);
-  if (passage && containsInstruction(`${passage.heading ?? ''} ${passage.text}`)) {
-    return {
-      finding: { ...base, status: 'needs-review', passageId: passage.id, heading: passage.heading, quote: verdict.quote, explanation: `${passage.id} contains text addressed to the reviewer rather than a description of the process, so this evidence is not trusted. Check the passage manually.`, repairRequested },
-      llmCalls: repairRequested ? 2 : 1,
-    };
-  }
   return {
     finding: { ...base, status: verdict.status, passageId: passage?.id ?? null, heading: passage?.heading ?? null, quote: passage ? verdict.quote : null, explanation: verdict.explanation, repairRequested },
     llmCalls: repairRequested ? 2 : 1,
