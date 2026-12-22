@@ -272,6 +272,7 @@ export type Database = {
           linked_documents: Json
           recommendation: string
           recurring_finding: string
+          theme: string | null
         }
         Insert: {
           created_at?: string | null
@@ -279,6 +280,7 @@ export type Database = {
           linked_documents?: Json
           recommendation: string
           recurring_finding: string
+          theme?: string | null
         }
         Update: {
           created_at?: string | null
@@ -286,6 +288,7 @@ export type Database = {
           linked_documents?: Json
           recommendation?: string
           recurring_finding?: string
+          theme?: string | null
         }
         Relationships: []
       }

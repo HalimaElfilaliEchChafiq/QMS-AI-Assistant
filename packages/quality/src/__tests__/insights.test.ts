@@ -121,25 +121,25 @@ describe('insightMessages', () => {
 
 describe('validateInsights', () => {
   it('accepts themes citing at least two known records, case-insensitively and without duplicates', () => {
-    const result = validateInsights(answer([{ finding: 'Worn stop blocks', evidence: ['e1', 'E3', 'E1'], recommendation: 'Add stop blocks to TPM' }]), evidence);
+    const result = validateInsights(answer([{ theme: 'Stop blocks wear out', finding: 'Worn stop blocks', evidence: ['e1', 'E3', 'E1'], recommendation: 'Add stop blocks to TPM' }]), evidence);
     expect(result.issues).toEqual([]);
     expect(result.insights[0]!.evidence).toEqual(['E1', 'E3']);
   });
 
   it('rejects citations to records that were not sent', () => {
-    const result = validateInsights(answer([{ finding: 'f', evidence: ['E1', 'E9'], recommendation: 'r' }]), evidence);
+    const result = validateInsights(answer([{ theme: 'Stop blocks wear out', finding: 'f', evidence: ['E1', 'E9'], recommendation: 'r' }]), evidence);
     expect(result.insights).toEqual([]);
     expect(result.issues[0]).toContain('E9 is not in the records');
   });
 
   it('rejects a theme backed by a single record, even when it is repeated', () => {
-    const result = validateInsights(answer([{ finding: 'f', evidence: ['E2', 'e2'], recommendation: 'r' }]), evidence);
+    const result = validateInsights(answer([{ theme: 'Stop blocks wear out', finding: 'f', evidence: ['E2', 'e2'], recommendation: 'r' }]), evidence);
     expect(result.insights).toEqual([]);
     expect(result.issues[0]).toContain('at least 2 different records');
   });
 
   it('keeps valid themes next to invalid ones', () => {
-    const result = validateInsights(answer([{ finding: 'ok', evidence: ['E1', 'E2'], recommendation: 'r' }, { finding: '', evidence: ['E1', 'E2'], recommendation: 'r' }]), evidence);
+    const result = validateInsights(answer([{ theme: 'Stop blocks wear out', finding: 'ok', evidence: ['E1', 'E2'], recommendation: 'r' }, { theme: 'Stop blocks wear out', finding: '', evidence: ['E1', 'E2'], recommendation: 'r' }]), evidence);
     expect(result.insights).toHaveLength(1);
     expect(result.issues[0]).toMatch(/^insights\.1\.finding/);
   });
@@ -147,6 +147,13 @@ describe('validateInsights', () => {
   it('accepts an empty list and reports invalid JSON', () => {
     expect(validateInsights(answer([]), evidence)).toEqual({ insights: [], issues: [] });
     expect(validateInsights('not json', evidence).issues[0]).toContain('not valid JSON');
+  });
+
+  it('rejects a theme longer than a headline and names the limit', () => {
+    const long = 'one two three four five six seven eight nine';
+    const result = validateInsights(answer([{ theme: long, finding: 'f', evidence: ['E1', 'E2'], recommendation: 'r' }]), evidence);
+    expect(result.insights).toEqual([]);
+    expect(result.issues.join(' ')).toMatch(/at most 8 words/);
   });
 });
 
@@ -158,17 +165,17 @@ describe('draftInsights', () => {
   });
 
   it('maps cited identifiers to record labels and asks for structured output', async () => {
-    const { llm, calls } = scripted(answer([{ finding: 'Worn stop blocks', evidence: ['E1', 'E3'], recommendation: 'Add to TPM' }]));
+    const { llm, calls } = scripted(answer([{ theme: 'Stop blocks wear out', finding: 'Worn stop blocks', evidence: ['E1', 'E3'], recommendation: 'Add to TPM' }]));
     const result = await draftInsights(llm, evidence);
-    expect(result).toEqual({ insights: [{ finding: 'Worn stop blocks', recommendation: 'Add to TPM', linked: ['8D CC-2026-014', 'PFMEA Water pump, Press'] }], dropped: 0, repairRequested: false });
+    expect(result).toEqual({ insights: [{ theme: 'Stop blocks wear out', finding: 'Worn stop blocks', recommendation: 'Add to TPM', linked: ['8D CC-2026-014', 'PFMEA Water pump, Press'] }], dropped: 0, repairRequested: false });
     expect(calls[0]!.options?.jsonSchema).toBe(INSIGHTS_JSON_SCHEMA);
     expect(calls[0]!.options?.temperature).toBe(0);
   });
 
   it('sends the problems back once and drops what is still invalid', async () => {
     const { llm, calls } = scripted(
-      answer([{ finding: 'f', evidence: ['E7', 'E1'], recommendation: 'r' }]),
-      answer([{ finding: 'fixed', evidence: ['E1', 'E2'], recommendation: 'r' }, { finding: 'still bad', evidence: ['E2'], recommendation: 'r' }]),
+      answer([{ theme: 'Stop blocks wear out', finding: 'f', evidence: ['E7', 'E1'], recommendation: 'r' }]),
+      answer([{ theme: 'Stop blocks wear out', finding: 'fixed', evidence: ['E1', 'E2'], recommendation: 'r' }, { theme: 'Stop blocks wear out', finding: 'still bad', evidence: ['E2'], recommendation: 'r' }]),
     );
     const result = await draftInsights(llm, evidence);
     expect(calls).toHaveLength(2);

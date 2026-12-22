@@ -8,11 +8,12 @@ import { Button } from '@kit/ui/button';
 import { PageBody, PageHeader } from '@kit/ui/page';
 import { Skeleton } from '@kit/ui/skeleton';
 
-import { Tag } from '~/components/quality/pills';
 import { formatDate } from '~/components/quality/format';
+import { type RecordKind, groupByDay, linkedRecords, parseRecordLabel } from '~/lib/insight-records';
 
 interface Insight {
   id: string;
+  theme: string | null;
   recurring_finding: string;
   linked_documents: unknown;
   recommendation: string;
@@ -23,19 +24,6 @@ interface Scope {
   eightD: number;
   actions: number;
   pfmeaRows: number;
-}
-
-/** Older rows stored the list as a JSON string; newer rows store a JSON array. */
-function linkedRecords(value: unknown): string[] {
-  let list = value;
-  if (typeof value === 'string') {
-    try {
-      list = JSON.parse(value);
-    } catch {
-      return [];
-    }
-  }
-  return Array.isArray(list) ? list.filter((v): v is string => typeof v === 'string') : [];
 }
 
 function plural(n: number, one: string, many = `${one}s`) {
@@ -68,53 +56,75 @@ function InsightRow({ insight, onDeleted }: { insight: Insight; onDeleted: (id: 
     }
   }
 
+  // Rows drafted before themes existed show their finding as the headline.
+  const headline = insight.theme ?? insight.recurring_finding;
+  const detail = insight.theme ? insight.recurring_finding : null;
+
   return (
-    <li className="group grid gap-2 px-4 py-3">
-      <div className="flex items-start justify-between gap-4">
-        <h3 className="max-w-[100ch] text-sm leading-5 font-medium">{insight.recurring_finding}</h3>
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="text-muted-foreground text-xs tabular-nums">{insight.created_at ? formatDate(insight.created_at) : ''}</span>
-          {confirming ? (
-            <>
-              <Button size="sm" variant="destructive" className="h-7" disabled={deleting} onClick={() => void remove()}>
-                {deleting ? 'Deleting...' : 'Delete'}
-              </Button>
-              <Button size="sm" variant="ghost" className="h-7" onClick={() => setConfirming(false)}>
-                Keep
-              </Button>
-            </>
-          ) : (
-            <Button
-              size="icon"
-              variant="ghost"
-              className="text-muted-foreground h-7 w-7 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
-              aria-label={`Delete insight: ${insight.recurring_finding}`}
-              onClick={() => setConfirming(true)}
-            >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden />
-            </Button>
-          )}
-        </div>
+    <li className="group grid gap-x-8 gap-y-3 px-4 py-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid content-start gap-1.5">
+        <h3 className="text-sm leading-5 font-semibold text-pretty">{headline}</h3>
+        {detail ? <p className="text-muted-foreground text-sm leading-6">{detail}</p> : null}
       </div>
-      <p className="text-muted-foreground max-w-[100ch] text-sm leading-6">
-        <span className="text-foreground font-medium">Recommendation. </span>
-        {insight.recommendation}
-      </p>
-      {linked.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5" aria-label="Supporting records">
-          <span className="text-muted-foreground text-xs">{plural(linked.length, 'record')}:</span>
-          {linked.map((label) => (
-            <Tag key={label}>
-              {label}
-            </Tag>
-          ))}
+      <div className="grid content-start gap-3">
+        <div className="flex items-start justify-between gap-4">
+          <div className="grid gap-1">
+            <p className="text-muted-foreground text-xs font-medium">Recommendation</p>
+            <p className="text-sm leading-6">{insight.recommendation}</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {confirming ? (
+              <>
+                <Button size="sm" variant="destructive" disabled={deleting} onClick={() => void remove()}>
+                  {deleting ? 'Deleting...' : 'Delete'}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
+                  Keep
+                </Button>
+              </>
+            ) : (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
+                aria-label={`Delete insight: ${headline}`}
+                onClick={() => setConfirming(true)}
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden />
+              </Button>
+            )}
+          </div>
         </div>
-      ) : null}
-      {error ? (
-        <p role="alert" className="text-danger text-sm">
-          {error}
-        </p>
-      ) : null}
+        {linked.length > 0 ? (
+          <div className="grid gap-1.5">
+            <p className="text-muted-foreground text-xs font-medium">Supported by {plural(linked.length, 'record')}</p>
+            <ul className="flex flex-wrap gap-1.5" aria-label="Supporting records">
+              {linked.map((label) => (
+                <RecordChip key={label} label={label} />
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {error ? (
+          <p role="alert" className="text-danger text-sm">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+const KIND_LABEL: Record<RecordKind, string> = { '8D': '8D', Action: 'Action', PFMEA: 'PFMEA' };
+
+function RecordChip({ label }: { label: string }) {
+  const { kind, text } = parseRecordLabel(label);
+  return (
+    <li className="bg-muted inline-flex h-6 max-w-full items-center gap-1.5 rounded-sm px-2 text-xs">
+      {kind && kind !== '8D' ? <span className="text-muted-foreground font-medium">{KIND_LABEL[kind]}</span> : null}
+      <span className={kind === '8D' ? 'font-medium tabular-nums' : 'truncate'} title={text}>
+        {text}
+      </span>
     </li>
   );
 }
@@ -169,7 +179,7 @@ export default function InsightsPage() {
         {insights && insights.length > 0 ? draftButton : null}
       </PageHeader>
       <PageBody>
-        <div className="grid max-w-5xl gap-3 pb-8">
+        <div className="grid gap-3 pb-8">
           {draftError ? (
             <p role="alert" className="text-danger text-sm">
               {draftError}
@@ -206,13 +216,20 @@ export default function InsightsPage() {
               <div className="mt-1">{draftButton}</div>
             </section>
           ) : (
-            <section className="bg-surface rounded-md border" aria-label="Insights">
-              <ul className="divide-y">
-                {insights.map((insight) => (
-                  <InsightRow key={insight.id} insight={insight} onDeleted={(id) => setInsights((list) => (list ?? []).filter((i) => i.id !== id))} />
-                ))}
-              </ul>
-            </section>
+            <div className="grid gap-5">
+              {groupByDay(insights).map((group) => (
+                <section key={group.day ?? 'undated'} className="grid gap-2" aria-label={group.day ? `Drafted ${formatDate(group.day)}` : 'Undated insights'}>
+                  <h2 className="text-muted-foreground text-xs font-medium">
+                    {group.day ? `Drafted ${formatDate(group.day)}` : 'Undated'} · {plural(group.items.length, 'insight')}
+                  </h2>
+                  <ul className="bg-surface divide-y rounded-md border">
+                    {group.items.map((insight) => (
+                      <InsightRow key={insight.id} insight={insight} onDeleted={(id) => setInsights((list) => (list ?? []).filter((i) => i.id !== id))} />
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
           )}
         </div>
       </PageBody>

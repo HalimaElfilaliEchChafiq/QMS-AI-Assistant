@@ -65,8 +65,8 @@ export async function POST() {
     if (result.insights.length > 0) {
       const { data, error } = await db
         .from('continuous_improvement_insights')
-        .insert(result.insights.map((i) => ({ recurring_finding: i.finding, recommendation: i.recommendation, linked_documents: i.linked })))
-        .select('id, recurring_finding, linked_documents, recommendation, created_at');
+        .insert(result.insights.map((i) => ({ theme: i.theme, recurring_finding: i.finding, recommendation: i.recommendation, linked_documents: i.linked })))
+        .select('id, theme, recurring_finding, linked_documents, recommendation, created_at');
       if (error) throw error;
       saved = data ?? [];
     }
@@ -94,7 +94,7 @@ export async function GET() {
     await verifyAdminForApi();
     const { data, error } = await getSupabaseServerAdminClient()
       .from('continuous_improvement_insights')
-      .select('id, recurring_finding, linked_documents, recommendation, created_at')
+      .select('id, theme, recurring_finding, linked_documents, recommendation, created_at')
       .order('created_at', { ascending: false });
     if (error) throw error;
     return NextResponse.json({ insights: data });
