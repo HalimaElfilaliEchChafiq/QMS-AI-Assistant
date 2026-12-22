@@ -1,0 +1,525 @@
+'use client';
+
+import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+
+import {
+  type ColumnDef,
+  type RowData,
+  flexRender,
+  getCoreRowModel,
+  useReactTable,
+} from '@tanstack/react-table';
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, Plus, Save, Search, Trash2 } from 'lucide-react';
+
+import { type ActionPriority, type ApTable } from '@kit/quality/action-priority';
+import { Button } from '@kit/ui/button';
+import { Input } from '@kit/ui/input';
+import { cn } from '@kit/ui/utils';
+
+import { ApBadge, apLabel } from '~/components/quality/ap-badge';
+import { AP_ORDER } from '~/lib/cockpit';
+import {
+  type EditableRow,
+  type PfmeaRatingField,
+  type PfmeaTextField,
+  apCounts,
+  emptyRow,
+  fromRaw,
+  rowActionPriority,
+  rowProblems,
+  toDraft,
+} from '~/lib/pfmea-grid';
+
+declare module '@tanstack/react-table' {
+  interface TableMeta<TData extends RowData> {
+    update: (key: string, field: PfmeaTextField | PfmeaRatingField, value: string) => void;
+    remove: (key: string) => void;
+    apOf: (row: TData) => ActionPriority | null;
+  }
+  // Declaration merging requires the library's own type parameter names, even unused.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  interface ColumnMeta<TData extends RowData, TValue> {
+    width?: string;
+    title?: string;
+    sortKey?: 'processStep' | 'severity' | 'occurrence' | 'detection' | 'ap';
+  }
+}
+
+type SortKey = 'processStep' | 'severity' | 'occurrence' | 'detection' | 'ap';
+type Sort = { key: SortKey; desc: boolean } | null;
+type Status = { kind: 'idle' } | { kind: 'saved'; at: Date } | { kind: 'error'; message: string } | { kind: 'deleted'; row: EditableRow; index: number };
+
+const TEXT_LABEL: Record<PfmeaTextField, string> = {
+  processStep: 'Process step',
+  processFunction: 'Function',
+  failureEffect: 'Failure effect',
+  failureMode: 'Failure mode',
+  failureCause: 'Failure cause',
+  preventionControl: 'Prevention control',
+  detectionControl: 'Detection control',
+};
+const RATING_LABEL: Record<PfmeaRatingField, { short: string; long: string }> = {
+  severity: { short: 'S', long: 'Severity' },
+  occurrence: { short: 'O', long: 'Occurrence' },
+  detection: { short: 'D', long: 'Detection' },
+};
+const AP_RANK: Record<ActionPriority, number> = { H: 0, M: 1, L: 2 };
+
+const serialize = (rows: readonly EditableRow[]) => JSON.stringify(rows.map(({ key: _key, ...rest }) => rest));
+
+function matchesText(row: EditableRow, query: string): boolean {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
+  return (Object.keys(TEXT_LABEL) as PfmeaTextField[]).some((field) => row[field].toLowerCase().includes(needle));
+}
+
+function TextCell({ row, field, index, onChange }: { row: EditableRow; field: PfmeaTextField; index: number; onChange: (value: string) => void }) {
+  const required = field !== 'preventionControl' && field !== 'detectionControl';
+  const missing = required && row[field].trim() === '';
+  return (
+    <textarea
+      value={row[field]}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label={`${TEXT_LABEL[field]}, row ${index + 1}`}
+      aria-invalid={missing || undefined}
+      placeholder={required ? 'Required' : 'None'}
+      rows={1}
+      className={cn(
+        'block min-h-8 w-full resize-none rounded-sm border border-transparent bg-transparent px-1.5 py-1 text-sm leading-snug [field-sizing:content]',
+        'hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none',
+        missing && 'placeholder:text-danger bg-danger-subtle',
+      )}
+    />
+  );
+}
+
+function RatingCell({ row, field, index, onChange }: { row: EditableRow; field: PfmeaRatingField; index: number; onChange: (value: string) => void }) {
+  const invalid = rowProblems(row)[field] !== undefined;
+  // Arrow keys and Enter move between rows in the same rating column, as in a spreadsheet.
+  function move(e: KeyboardEvent<HTMLInputElement>) {
+    const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' || e.key === 'Enter' ? 1 : 0;
+    if (step === 0) return;
+    const target = document.querySelector<HTMLInputElement>(`[data-rating="${field}-${index + step}"]`);
+    if (target) {
+      e.preventDefault();
+      target.focus();
+      target.select();
+    }
+  }
+  return (
+    <input
+      value={row[field]}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={move}
+      onFocus={(e) => e.target.select()}
+      inputMode="numeric"
+      maxLength={2}
+      data-rating={`${field}-${index}`}
+      aria-label={`${RATING_LABEL[field].long}, row ${index + 1}, 1 to 10`}
+      aria-invalid={invalid || undefined}
+      className={cn(
+        'block h-8 w-full rounded-sm border border-transparent bg-transparent text-center font-mono text-sm tabular-nums',
+        'hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none',
+        invalid && 'bg-danger-subtle text-danger font-semibold',
+      )}
+    />
+  );
+}
+
+function SortButton({ label, sortKey, sort, onSort }: { label: string; sortKey: SortKey; sort: Sort; onSort: (key: SortKey) => void }) {
+  const active = sort?.key === sortKey;
+  const Icon = !active ? ArrowUpDown : sort.desc ? ArrowDown : ArrowUp;
+  return (
+    <button
+      type="button"
+      onClick={() => onSort(sortKey)}
+      className="hover:text-foreground focus-visible:text-foreground inline-flex items-center gap-1 rounded-sm focus-visible:underline focus-visible:outline-none"
+      aria-label={`Sort by ${label}${active ? (sort.desc ? ', currently descending' : ', currently ascending') : ''}`}
+    >
+      {label}
+      <Icon className={cn('h-3 w-3', !active && 'opacity-40')} aria-hidden />
+    </button>
+  );
+}
+
+export function PfmeaGrid({
+  reportId,
+  initialRows,
+  invalidRows,
+  apTable,
+}: {
+  reportId: string;
+  initialRows: unknown[];
+  invalidRows: unknown[];
+  apTable: ApTable;
+}) {
+  // Rows the model produced that failed validation are added to the grid, flagged, so nothing is lost.
+  // Keys come from the position at load, so server and client render the same markup.
+  const [rows, setRows] = useState<EditableRow[]>(() =>
+    [...initialRows, ...invalidRows.map((item) => (item !== null && typeof item === 'object' && 'raw' in item ? item.raw : item))].map((raw, i) =>
+      fromRaw(raw, `row-${i}`),
+    ),
+  );
+  const keySeed = useRef(rows.length);
+  const [baseline, setBaseline] = useState(() => serialize(rows));
+  const [query, setQuery] = useState('');
+  const [apFilter, setApFilter] = useState<ActionPriority | 'all'>('all');
+  const [sort, setSort] = useState<Sort>(null);
+  // The sorted order is frozen when the user sorts, so a row does not jump away while its ratings are typed.
+  const [order, setOrder] = useState<string[] | null>(null);
+  const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const [saving, startSaving] = useTransition();
+  const [exporting, setExporting] = useState(false);
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+
+  const apOf = useCallback((row: EditableRow) => rowActionPriority(row, apTable), [apTable]);
+  const dirty = serialize(rows) !== baseline;
+  const problemRows = rows.filter((r) => Object.keys(rowProblems(r)).length > 0).length;
+  const counts = apCounts(rows.map(apOf));
+
+  const update = useCallback((key: string, field: PfmeaTextField | PfmeaRatingField, value: string) => {
+    setRows((current) => current.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
+    setStatus((s) => (s.kind === 'saved' || s.kind === 'deleted' ? { kind: 'idle' } : s));
+  }, []);
+
+  const remove = useCallback((key: string) => {
+    const index = rowsRef.current.findIndex((r) => r.key === key);
+    const row = rowsRef.current[index];
+    if (!row) return;
+    setRows((current) => current.filter((r) => r.key !== key));
+    setStatus({ kind: 'deleted', row, index });
+  }, []);
+
+  function undoDelete() {
+    if (status.kind !== 'deleted') return;
+    const { row, index } = status;
+    setRows((current) => [...current.slice(0, index), row, ...current.slice(index)]);
+    setStatus({ kind: 'idle' });
+  }
+
+  function addRow() {
+    const last = rowsRef.current.at(-1);
+    const row = emptyRow(`row-${keySeed.current++}`, last?.processStep ?? '');
+    setRows((current) => [...current, row]);
+    setOrder((current) => (current ? [...current, row.key] : current));
+    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>(`[data-row="${row.key}"] textarea`)?.focus());
+  }
+
+  function applySort(key: SortKey) {
+    const next: Sort = sort?.key === key ? (sort.desc ? null : { key, desc: true }) : { key, desc: false };
+    setSort(next);
+    if (!next) return setOrder(null);
+    const value = (r: EditableRow): number | string => {
+      if (key === 'processStep') return r.processStep.toLowerCase();
+      if (key === 'ap') {
+        const ap = apOf(r);
+        return ap === null ? 3 : AP_RANK[ap];
+      }
+      const n = Number(r[key]);
+      return Number.isFinite(n) && r[key].trim() !== '' ? -n : 1;
+    };
+    // Default direction puts the riskiest rows first: High AP, highest ratings.
+    const sorted = [...rowsRef.current].sort((a, b) => {
+      const va = value(a);
+      const vb = value(b);
+      const cmp = va < vb ? -1 : va > vb ? 1 : 0;
+      return next.desc ? -cmp : cmp;
+    });
+    setOrder(sorted.map((r) => r.key));
+  }
+
+  const ordered = useMemo(() => {
+    if (!order) return rows;
+    const position = new Map(order.map((key, i) => [key, i]));
+    return [...rows].sort((a, b) => (position.get(a.key) ?? Infinity) - (position.get(b.key) ?? Infinity));
+  }, [rows, order]);
+
+  const visible = useMemo(
+    () => ordered.filter((r) => (apFilter === 'all' || apOf(r) === apFilter) && matchesText(r, query)),
+    [ordered, apFilter, apOf, query],
+  );
+
+  const save = useCallback(() => {
+    if (problemRows > 0) {
+      setStatus({ kind: 'error', message: `${problemRows} row${problemRows === 1 ? ' needs' : 's need'} attention before saving: fill the required cells and use whole ratings from 1 to 10.` });
+      return;
+    }
+    const snapshot = rowsRef.current;
+    startSaving(async () => {
+      const response = await fetch(`/api/qms/pfmea/${reportId}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ rows: snapshot.map(toDraft) }),
+      });
+      const body = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        setStatus({ kind: 'error', message: body.error ?? 'The PFMEA could not be saved. Try again.' });
+        return;
+      }
+      setBaseline(serialize(snapshot));
+      setStatus({ kind: 'saved', at: new Date() });
+    });
+  }, [problemRows, reportId]);
+
+  async function exportExcel() {
+    setExporting(true);
+    try {
+      const response = await fetch('/api/qms/export', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ type: 'pfmea', id: reportId, format: 'xlsx' }),
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => ({}))) as { error?: string };
+        setStatus({ kind: 'error', message: body.error ?? 'The Excel export failed. Try again.' });
+        return;
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1] ?? `PFMEA_${reportId}.xlsx`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  useEffect(() => {
+    function onKey(e: globalThis.KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        save();
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [save]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  const columns = useMemo<ColumnDef<EditableRow>[]>(() => {
+    const text = (field: PfmeaTextField, width: string): ColumnDef<EditableRow> => ({
+      id: field,
+      header: TEXT_LABEL[field],
+      meta: { width },
+      cell: ({ row, table }) => <TextCell row={row.original} field={field} index={row.index} onChange={(v) => table.options.meta!.update(row.original.key, field, v)} />,
+    });
+    const rating = (field: PfmeaRatingField): ColumnDef<EditableRow> => ({
+      id: field,
+      header: RATING_LABEL[field].short,
+      meta: { width: 'w-12', title: RATING_LABEL[field].long, sortKey: field },
+      cell: ({ row, table }) => <RatingCell row={row.original} field={field} index={row.index} onChange={(v) => table.options.meta!.update(row.original.key, field, v)} />,
+    });
+    // Column order and grouping follow the AIAG-VDA PFMEA form (steps 2 to 5).
+    return [
+      { id: 'structure', header: 'Structure and function', columns: [{ ...text('processStep', 'w-32'), meta: { width: 'w-32', sortKey: 'processStep' } }, text('processFunction', 'w-48')] },
+      { id: 'failure', header: 'Failure analysis', columns: [text('failureEffect', 'w-48'), rating('severity'), text('failureMode', 'w-48'), text('failureCause', 'w-48')] },
+      {
+        id: 'risk',
+        header: 'Risk analysis',
+        columns: [
+          text('preventionControl', 'w-44'),
+          rating('occurrence'),
+          text('detectionControl', 'w-44'),
+          rating('detection'),
+          {
+            id: 'ap',
+            header: 'AP',
+            meta: { width: 'w-24', title: 'Action Priority', sortKey: 'ap' },
+            cell: ({ row, table }) => {
+              const ap = table.options.meta!.apOf(row.original);
+              return (
+                <div className="px-1.5 pt-1.5">
+                  {ap ? (
+                    <ApBadge ap={ap} />
+                  ) : (
+                    <span className="text-muted-foreground text-xs" title="Enter S, O and D from 1 to 10">
+                      Pending
+                    </span>
+                  )}
+                </div>
+              );
+            },
+          },
+        ],
+      },
+      {
+        id: 'actions',
+        header: '',
+        columns: [
+          {
+            id: 'remove',
+            header: () => <span className="sr-only">Row actions</span>,
+            meta: { width: 'w-9' },
+            cell: ({ row, table }) => (
+              <button
+                type="button"
+                onClick={() => table.options.meta!.remove(row.original.key)}
+                className="text-muted-foreground hover:text-danger focus-visible:text-danger focus-visible:ring-ring flex h-8 w-8 items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+                aria-label={`Delete row ${row.index + 1}`}
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            ),
+          },
+        ],
+      },
+    ];
+  }, []);
+
+  const table = useReactTable({
+    data: visible,
+    columns,
+    getRowId: (row) => row.key,
+    getCoreRowModel: getCoreRowModel(),
+    meta: { update, remove, apOf },
+  });
+  const shown = table.getRowModel().rows;
+
+  return (
+    <div className="mb-8 flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative">
+          <Search className="text-muted-foreground pointer-events-none absolute top-2 left-2 h-4 w-4" aria-hidden />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter rows" aria-label="Filter rows by text" className="h-8 w-56 pl-8 text-sm" />
+        </div>
+        <div role="group" aria-label="Filter by Action Priority" className="flex rounded-md border p-0.5">
+          {(['all', ...AP_ORDER] as const).map((ap) => (
+            <button
+              key={ap}
+              type="button"
+              aria-pressed={apFilter === ap}
+              onClick={() => setApFilter(ap)}
+              className={cn(
+                'focus-visible:ring-ring h-7 rounded-sm px-2.5 text-xs font-medium tabular-nums focus-visible:ring-2 focus-visible:outline-none',
+                apFilter === ap ? 'bg-surface-sunken text-foreground' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {ap === 'all' ? `All ${rows.length}` : `${apLabel(ap)} ${counts[ap]}`}
+            </button>
+          ))}
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          <Button size="sm" variant="outline" onClick={addRow}>
+            <Plus className="mr-1.5 h-4 w-4" aria-hidden />
+            Add row
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={exportExcel}
+            disabled={dirty || exporting || rows.length === 0}
+            title={dirty ? 'Save your changes before exporting' : 'Download the AIAG-VDA form as an Excel workbook'}
+          >
+            <Download className="mr-1.5 h-4 w-4" aria-hidden />
+            {exporting ? 'Exporting...' : 'Export Excel'}
+          </Button>
+          <Button size="sm" onClick={save} disabled={saving || !dirty} title="Save (Ctrl+S)">
+            <Save className="mr-1.5 h-4 w-4" aria-hidden />
+            {saving ? 'Saving...' : 'Save'}
+          </Button>
+        </div>
+      </div>
+
+      <div className="bg-surface overflow-x-auto rounded-md border">
+        <table className="w-full min-w-[1480px] table-fixed border-collapse text-sm">
+          <thead className="bg-surface-sunken">
+            {table.getHeaderGroups().map((group, depth) => (
+              <tr key={group.id} className="border-b">
+                {depth === 0 ? (
+                  <th scope="col" rowSpan={2} className="text-muted-foreground w-10 border-r px-2 text-right text-xs font-medium">
+                    #
+                  </th>
+                ) : null}
+                {group.headers.map((header) => {
+                  const meta = header.column.columnDef.meta;
+                  if (depth === 0) {
+                    return (
+                      <th key={header.id} scope="colgroup" colSpan={header.colSpan} className="text-muted-foreground border-r px-2 py-1.5 text-left text-xs font-medium last:border-r-0">
+                        {flexRender(header.column.columnDef.header, header.getContext())}
+                      </th>
+                    );
+                  }
+                  const label = flexRender(header.column.columnDef.header, header.getContext());
+                  return (
+                    <th
+                      key={header.id}
+                      scope="col"
+                      title={meta?.title}
+                      className={cn('text-muted-foreground px-2 py-2 text-left align-bottom text-xs font-medium', meta?.width, meta?.sortKey && ['severity', 'occurrence', 'detection'].includes(meta.sortKey) && 'text-center')}
+                    >
+                      {meta?.sortKey ? <SortButton label={String(header.column.columnDef.header)} sortKey={meta.sortKey} sort={sort} onSort={applySort} /> : label}
+                    </th>
+                  );
+                })}
+              </tr>
+            ))}
+          </thead>
+          <tbody>
+            {shown.length === 0 ? (
+              <tr>
+                <td colSpan={table.getVisibleLeafColumns().length + 1} className="text-muted-foreground px-4 py-10 text-center text-sm">
+                  {rows.length === 0 ? 'This PFMEA has no rows. Add the first failure chain.' : 'No row matches the filters.'}
+                </td>
+              </tr>
+            ) : (
+              shown.map((row) => {
+                const ap = apOf(row.original);
+                return (
+                  <tr key={row.id} data-row={row.original.key} className="group hover:bg-surface-sunken/60 border-b align-top last:border-b-0">
+                    <td
+                      className={cn(
+                        'text-muted-foreground border-r border-l-2 border-l-transparent px-2 pt-2 text-right font-mono text-xs tabular-nums',
+                        ap === 'H' && 'border-l-ap-high',
+                        ap === 'M' && 'border-l-ap-medium',
+                      )}
+                    >
+                      {row.index + 1}
+                    </td>
+                    {row.getVisibleCells().map((cell) => (
+                      <td key={cell.id} className="px-0.5 py-0.5 align-top">
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex min-h-6 flex-wrap items-center gap-x-4 gap-y-1 text-xs" aria-live="polite">
+        <span className="text-muted-foreground tabular-nums">
+          {shown.length === rows.length ? `${rows.length} rows` : `${shown.length} of ${rows.length} rows shown`}
+          {counts.pending > 0 ? `, ${counts.pending} without AP` : ''}
+        </span>
+        {problemRows > 0 && status.kind !== 'error' ? <span className="text-warning font-medium">{problemRows} row{problemRows === 1 ? ' needs' : 's need'} attention</span> : null}
+        {status.kind === 'error' ? (
+          <span role="alert" className="text-danger font-medium">
+            {status.message}
+          </span>
+        ) : status.kind === 'deleted' ? (
+          <span>
+            Row deleted.{' '}
+            <button type="button" onClick={undoDelete} className="text-primary font-medium hover:underline focus-visible:underline focus-visible:outline-none">
+              Undo
+            </button>
+          </span>
+        ) : status.kind === 'saved' && !dirty ? (
+          <span className="text-success font-medium">Saved at {status.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+        ) : dirty ? (
+          <span className="text-muted-foreground">Unsaved changes. Ctrl+S saves.</span>
+        ) : null}
+        <span className="text-muted-foreground ml-auto">{apTable.statement}</span>
+      </div>
+    </div>
+  );
+}

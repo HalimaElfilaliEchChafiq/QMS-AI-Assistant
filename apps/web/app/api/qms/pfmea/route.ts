@@ -17,13 +17,13 @@ import { createHybridSearch } from '@kit/ingestion/hybrid-search';
 import { createLLMProvider } from '@kit/llm/client';
 import { ProviderConfigError, ProviderHttpError, ProviderNetworkError } from '@kit/llm/providers';
 import { getConfiguredApTable } from '@kit/quality/ap-table-loader';
-import { type PfmeaRow } from '@kit/quality/pfmea';
 import { generatePfmeaRows } from '@kit/quality/pfmea-generation';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import type { Json } from '~/lib/database.types';
+import { rowsToMarkdown } from '~/lib/pfmea-grid';
 
 const REFERENCE_LIMIT = 6;
 const MAX_DEFECTS = 20;
@@ -37,17 +37,6 @@ const requestSchema = z.object({
     .transform((defects) => defects.filter((d) => d.description.length > 0))
     .pipe(z.array(z.any()).min(1, 'At least one defect is required').max(MAX_DEFECTS)),
 });
-
-/** Deterministic Markdown summary kept for exports and older clients. */
-function rowsToMarkdown(rows: readonly PfmeaRow[]): string {
-  const header = '| Step | Failure mode | Effect | Cause | Prevention | Detection control | S | O | D | AP |';
-  const divider = '|---|---|---|---|---|---|---|---|---|---|';
-  const escape = (value: string) => value.replace(/\|/g, '\\|').replace(/\n/g, ' ');
-  const body = rows.map((r) =>
-    `| ${[r.processStep, r.failureMode, r.failureEffect, r.failureCause, r.preventionControl, r.detectionControl].map(escape).join(' | ')} | ${r.severity} | ${r.occurrence} | ${r.detection} | ${r.actionPriority} |`,
-  );
-  return [header, divider, ...body].join('\n');
-}
 
 export async function POST(request: NextRequest) {
   const logger = await getLogger();

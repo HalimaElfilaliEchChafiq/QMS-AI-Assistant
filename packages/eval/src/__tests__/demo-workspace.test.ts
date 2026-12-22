@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { planAuditProgram } from '@kit/quality/audit-program';
+import { validatePfmeaRows } from '@kit/quality/pfmea';
 import { EightDReportSchema, checkEightD } from '@kit/quality/eight-d';
 
-import { DEMO_ACTIONS, DEMO_EIGHT_DS, DEMO_REVIEW_DUE, demoAuditRequest, isoDay, isoMonth } from '../demo-workspace';
+import { DEMO_ACTIONS, DEMO_EIGHT_DS, DEMO_PFMEA, DEMO_REVIEW_DUE, demoAuditRequest, isoDay, isoMonth } from '../demo-workspace';
 import { loadCorpus } from '../corpus';
 
 const BASE = new Date('2026-12-22T15:00:00Z');
@@ -57,5 +58,27 @@ describe('demo review dates', () => {
   it('refer to documents of the demo corpus', () => {
     const ids = new Set(loadCorpus().map((d) => d.id));
     for (const id of Object.keys(DEMO_REVIEW_DUE)) expect(ids.has(id)).toBe(true);
+  });
+});
+
+describe('demo PFMEA', () => {
+  const result = validatePfmeaRows(DEMO_PFMEA.rows);
+
+  it('validates without repair', () => {
+    expect(result.invalid).toEqual([]);
+    expect(result.firstPassValidRate).toBe(1);
+  });
+
+  it('agrees with the Action Priority of every seeded action that cites one of its rows', () => {
+    const cited = DEMO_ACTIONS.filter((a) => a.sourceRef.startsWith('PFMEA HSG-100 row '));
+    expect(cited.length).toBeGreaterThan(0);
+    for (const a of cited) {
+      const row = Number(a.sourceRef.split(' ').at(-1));
+      expect(result.rows[row - 1]?.actionPriority, a.sourceRef).toBe(a.ap);
+    }
+  });
+
+  it('shows every Action Priority level', () => {
+    expect(new Set(result.rows.map((r) => r.actionPriority))).toEqual(new Set(['H', 'M', 'L']));
   });
 });

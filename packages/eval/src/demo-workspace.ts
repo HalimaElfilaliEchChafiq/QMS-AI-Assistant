@@ -10,6 +10,8 @@ import { type SupabaseClient } from '@supabase/supabase-js';
 
 import { type AuditProgramRequest, planAuditProgram } from '@kit/quality/audit-program';
 import { type EightDReportInput, EightDReportSchema } from '@kit/quality/eight-d';
+import { DEFAULT_AP_TABLE } from '@kit/quality/action-priority';
+import { type PfmeaDraftRow, validatePfmeaRows } from '@kit/quality/pfmea';
 
 type ActionPriority = 'H' | 'M' | 'L';
 type ActionStatus = 'open' | 'in_progress' | 'done';
@@ -243,6 +245,28 @@ export function demoAuditRequest(base: Date): AuditProgramRequest {
 }
 
 /**
+ * The HSG-100 housing PFMEA the seeded PFMEA actions refer to ("PFMEA HSG-100
+ * row N"). Ratings are written here; Action Priority is computed on seeding.
+ */
+export const DEMO_PFMEA = {
+  process: 'HSG-100 housing line',
+  product: 'HSG-100 pump housing',
+  defects: ['Bore diameter out of tolerance', 'O-ring missing or damaged', 'Leak rate above limit', 'Machining residue in ports'],
+  rows: [
+    { processStep: 'OP 10 Turning', processFunction: 'Turn flange face to 12.0 +/- 0.05 mm', failureMode: 'Flange thickness under minimum', failureEffect: 'Cover gasket not compressed; seepage at customer test', failureCause: 'Wrong tool offset after insert change', preventionControl: 'Offset set-up sheet per insert change', detectionControl: 'Micrometer check, first part and 1 per 50', severity: 6, occurrence: 3, detection: 5 },
+    { processStep: 'OP 10 Turning', processFunction: 'Chamfer bore entry 0.5 x 45 deg', failureMode: 'Chamfer missing', failureEffect: 'O-ring cut during assembly', failureCause: 'Chamfer tool broken', preventionControl: 'Tool life counter on chamfer tool', detectionControl: 'Visual check at OP 40 before insertion', severity: 5, occurrence: 3, detection: 3 },
+    { processStep: 'OP 20 Boring', processFunction: 'Bore 32.000 +0.025 mm for shaft seat', failureMode: 'Bore diameter oversize', failureEffect: 'Shaft runs loose; noise and early wear at the vehicle', failureCause: 'Thermal growth of spindle at shift start', preventionControl: 'Spindle warm-up cycle of 10 min', detectionControl: 'Air gauge, 1 part per 25', severity: 8, occurrence: 3, detection: 6 },
+    { processStep: 'OP 20 Boring', processFunction: 'Bore 32.000 +0.025 mm for shaft seat', failureMode: 'Bore diameter undersize after tool change', failureEffect: 'Shaft cannot be pressed in at the customer line', failureCause: 'New boring insert not compensated', preventionControl: 'Tool change instruction WI-OP20-04', detectionControl: 'Bore gauge on first part after tool change', severity: 7, occurrence: 4, detection: 7 },
+    { processStep: 'OP 20 Boring', processFunction: 'Achieve Ra 0.8 in seal bore', failureMode: 'Surface roughness above Ra 0.8', failureEffect: 'Seal wear; leak after field use', failureCause: 'Worn finishing insert', preventionControl: 'Insert changed every 400 parts', detectionControl: 'Profilometer, 1 part per shift', severity: 7, occurrence: 2, detection: 3 },
+    { processStep: 'OP 20 Boring', processFunction: 'Keep coolant concentration at 6 to 8 %', failureMode: 'Coolant concentration drifts below 6 %', failureEffect: 'Built-up edge; bore size and finish out of tolerance', failureCause: 'No routine concentration check', preventionControl: 'Automatic coolant mixer', detectionControl: 'Weekly lab sample', severity: 8, occurrence: 4, detection: 5 },
+    { processStep: 'OP 30 Washing', processFunction: 'Remove chips and oil from ports', failureMode: 'Chips left in cross-drilled port', failureEffect: 'Contamination of the customer hydraulic circuit', failureCause: 'Wash nozzle blocked', preventionControl: 'Nozzle cleaning each shift', detectionControl: 'Gravimetric cleanliness test, 1 part per week', severity: 6, occurrence: 5, detection: 5 },
+    { processStep: 'OP 40 O-ring assembly', processFunction: 'Fit O-ring 28 x 2 in groove', failureMode: 'O-ring twisted or cut', failureEffect: 'Leak at end-of-line test; scrap', failureCause: 'Worn insertion tool', preventionControl: 'Insertion tool life counter', detectionControl: 'Leak test OP 50, 100 %', severity: 8, occurrence: 2, detection: 4 },
+    { processStep: 'OP 40 O-ring assembly', processFunction: 'Fit O-ring 28 x 2 in groove', failureMode: 'O-ring missing', failureEffect: 'Housing leaks at the customer; possible field return', failureCause: 'Operator skips insertion after interruption', preventionControl: 'Work instruction WI-OP40-01', detectionControl: 'Leak test OP 50 does not detect a missing ring at low test pressure', severity: 9, occurrence: 3, detection: 7 },
+    { processStep: 'OP 50 Leak test', processFunction: 'Reject housings leaking above 2 cc/min at 3 bar', failureMode: 'Leaking housing passes the test', failureEffect: 'Leak at the customer; complaint and containment', failureCause: 'Leak-rate reading drifts with temperature', preventionControl: 'Temperature compensation in tester', detectionControl: 'Master part check, weekly', severity: 8, occurrence: 5, detection: 6 },
+  ] satisfies PfmeaDraftRow[],
+};
+
+/**
  * Insert the workspace records as `creatorId` (the quality manager). Rows are
  * removed with their creator, so removing the demo users removes them too.
  */
@@ -289,9 +313,23 @@ export async function seedWorkspace(admin: SupabaseClient, creatorId: string, ba
   });
   if (programError) throw new Error(`Could not seed the audit programme: ${programError.message}`);
 
+  // Seeded as the server writes it: rows validated and AP computed by @kit/quality.
+  const pfmea = validatePfmeaRows(DEMO_PFMEA.rows);
+  if (pfmea.invalid.length > 0) throw new Error('The demo PFMEA has invalid rows.');
+  const { error: pfmeaError } = await admin.from('pfmea_reports').insert({
+    user_id: creatorId,
+    process: DEMO_PFMEA.process,
+    product: DEMO_PFMEA.product,
+    defects: DEMO_PFMEA.defects.map((description) => ({ description })),
+    rows: pfmea.rows,
+    invalid_rows: [],
+    ap_table_id: DEFAULT_AP_TABLE.id,
+  });
+  if (pfmeaError) throw new Error(`Could not seed the PFMEA: ${pfmeaError.message}`);
+
   for (const [docId, days] of Object.entries(DEMO_REVIEW_DUE)) {
     const { error } = await admin.from('documents').update({ review_due: isoDay(base, days) }).like('title', `${docId} %`);
     if (error) throw new Error(`Could not set the review date of ${docId}: ${error.message}`);
   }
-  log(`Seeded ${actions.length} actions, ${reports.length} 8D reports, 1 audit programme (${program.audits.length} audits) and ${Object.keys(DEMO_REVIEW_DUE).length} review dates.`);
+  log(`Seeded ${actions.length} actions, ${reports.length} 8D reports, 1 PFMEA (${pfmea.rows.length} rows), 1 audit programme (${program.audits.length} audits) and ${Object.keys(DEMO_REVIEW_DUE).length} review dates.`);
 }
