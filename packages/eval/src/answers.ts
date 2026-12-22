@@ -144,7 +144,7 @@ export async function runAnswerEval(fx: EvalFixture, gold: GoldSet, options: Ans
       if (options.reranker && !search.lastReranked) throw new Error('The reranker did not answer; is the service running?');
       const retrievalMs = performance.now() - started;
 
-      const decision = decideAbstention(options.abstentionModel, raw, search.lastReranked);
+      const decision = decideAbstention(options.abstentionModel, raw, search.lastReranked, search.lastEmbeddingModelId);
       const context = selectContext(raw);
       const passages = context.map((r) => ({ docId: docOf(r).id, content: r.content }));
 

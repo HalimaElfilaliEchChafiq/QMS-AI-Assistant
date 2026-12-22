@@ -27,9 +27,15 @@ export interface RunContext {
  * Runs git without a shell: on Windows execSync goes through cmd.exe, which
  * keeps single quotes, so quoted pathspecs reached git verbatim and failed.
  */
-function git(args: readonly string[]): string | null {
+function git(args: readonly string[], input?: string): string | null {
   try {
-    return execFileSync('git', [...args], { cwd: REPO_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 2 ** 20 }).trim();
+    return execFileSync('git', [...args], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      input,
+      stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'ignore'],
+      maxBuffer: 64 * 2 ** 20,
+    }).trim();
   } catch {
     return null;
   }
@@ -43,23 +49,28 @@ function gpuName(): string {
   }
 }
 
-/** Paths whose changes do not affect results: the reports a run writes, Supabase CLI state, the untracked agent brief. */
+/**
+ * Paths whose changes do not affect results: the reports a run writes,
+ * Supabase CLI state, and the agent brief (untracked; were it ever tracked,
+ * its edits would be ignored here too, which is acceptable for a prose file).
+ */
 export const IGNORED_PATHSPECS = ['.', ':(exclude)reports', ':(exclude)supabase/.temp', ':(exclude)CLAUDE.md'] as const;
 
 /**
  * Fingerprint of the working tree against HEAD: tracked diff plus the names
  * and contents of untracked files. Empty string when clean, null when git failed.
  */
-export function workingTreeFingerprint(run: (args: readonly string[]) => string | null = git): string | null {
+export function workingTreeFingerprint(run: (args: readonly string[], input?: string) => string | null = git): string | null {
   const diff = run(['diff', 'HEAD', '--', ...IGNORED_PATHSPECS]);
   const untracked = run(['ls-files', '--others', '--exclude-standard', '-z', '--', ...IGNORED_PATHSPECS]);
   if (diff === null || untracked === null) return null;
   const files = untracked.split('\0').filter((f) => f !== '').sort();
   const parts = [diff];
-  for (const file of files) {
-    const blob = run(['hash-object', '--', file]);
-    if (blob === null) return null;
-    parts.push(`untracked ${file} ${blob}`);
+  if (files.length > 0) {
+    // One process for every file, not one per file.
+    const blobs = run(['hash-object', '--stdin-paths'], `${files.join('\n')}\n`)?.split(/\r?\n/);
+    if (!blobs || blobs.length !== files.length) return null;
+    files.forEach((file, i) => parts.push(`untracked ${file} ${blobs[i]}`));
   }
   return parts.filter((p) => p !== '').join('\n');
 }

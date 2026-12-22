@@ -98,11 +98,28 @@ export async function getActiveEmbeddingModel(supabase: SupabaseClient): Promise
 
 /**
  * Finding A.1.3: a query may only be compared with vectors produced by the
- * same model. Throws EmbeddingModelMismatchError otherwise.
+ * same model. Throws EmbeddingModelMismatchError otherwise; returns the active row.
  */
-export async function assertQueryModelMatchesIndex(supabase: SupabaseClient, queryModelId: string): Promise<void> {
+export async function assertQueryModelMatchesIndex(supabase: SupabaseClient, queryModelId: string): Promise<EmbeddingModelRow> {
   const active = await getActiveEmbeddingModel(supabase);
-  if (active?.id !== queryModelId) throw new EmbeddingModelMismatchError(queryModelId, active?.id ?? null);
+  if (!active || active.id !== queryModelId) throw new EmbeddingModelMismatchError(queryModelId, active?.id ?? null);
+  return active;
+}
+
+/**
+ * The embedder answered with a vector of another size than its registry entry
+ * (for example a different model behind the same Ollama tag). The database
+ * rejects such a query, so dense retrieval is skipped instead.
+ */
+export class EmbeddingDimensionMismatchError extends Error {
+  constructor(
+    readonly modelId: string,
+    readonly expected: number,
+    readonly actual: number,
+  ) {
+    super(`The embedder for "${modelId}" returned ${actual} dimensions; the registry expects ${expected}.`);
+    this.name = 'EmbeddingDimensionMismatchError';
+  }
 }
 
 type ProviderFactory = (row: EmbeddingModelRow) => EmbeddingProvider;
@@ -143,14 +160,17 @@ export class HybridSearch {
   private async queryEmbedding(query: string): Promise<{ modelId: string; vector: number[] } | null> {
     try {
       let provider = this.embeddingProvider;
+      let active: EmbeddingModelRow | null;
       if (provider) {
-        await assertQueryModelMatchesIndex(this.supabase, provider.modelId);
+        active = await assertQueryModelMatchesIndex(this.supabase, provider.modelId);
       } else {
-        const active = await getActiveEmbeddingModel(this.supabase);
+        active = await getActiveEmbeddingModel(this.supabase);
         if (!active) throw new EmbeddingModelMismatchError('none', null);
         provider = this.providerFactory(active);
       }
-      return { modelId: provider.modelId, vector: await provider.embedQuery(query) };
+      const vector = await provider.embedQuery(query);
+      if (vector.length !== active.dimension) throw new EmbeddingDimensionMismatchError(active.id, active.dimension, vector.length);
+      return { modelId: provider.modelId, vector };
     } catch (error) {
       this.warn('Dense retrieval unavailable; falling back to lexical search', error);
       return null;

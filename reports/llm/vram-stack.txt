@@ -1,0 +1,15 @@
+# Whole-stack VRAM: LLM, embedder and reranker loaded at once
+date: 2026-12-22T06:00:15Z
+commit: 2635e96 (with the uncommitted review fixes; no model code changed)
+hardware: NVIDIA GeForce RTX 5060 Laptop GPU, 621.47
+command: nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader; Ollama /api/ps; reranker service (services/reranker, BAAI/bge-reranker-v2-m3, fp16) running on port 8090
+
+## Ollama /api/ps (size_vram as reported by Ollama; under-reports Gemma 4, see vram-delta.txt)
+gemma4:e4b dc35e8d9c606 size_vram 394012916
+bge-m3:latest 790764642607 size_vram 689187061
+reranker: {"status":"ok","model":"BAAI/bge-reranker-v2-m3","revision":"953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e","device":"cuda","dtype":"float16","peak_gpu_memory_mb":1191.3}
+
+## GPU memory (used, total), desktop applications included
+7517 MiB, 8151 MiB
+
+Per-process GPU memory is not available under Windows WDDM ([N/A]), so only the total is recorded. The answer evaluation reports/eval/answers-gemma4-e4b-bge-m3.json ran with this configuration (116 questions, 6 PFMEA cases) without an out-of-memory error.

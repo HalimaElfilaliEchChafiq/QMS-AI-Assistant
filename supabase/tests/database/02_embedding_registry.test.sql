@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(24);
+select plan(28);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
@@ -38,7 +38,9 @@ $$;
 insert into public.document_chunks (document_id, content, chunk_index, embedding, embedding_model_id)
 values
   ('20000000-0000-0000-0000-000000000001', 'gauge repeatability study', 1, pg_temp.onehot1024(1), 'ollama/bge-m3'),
-  ('20000000-0000-0000-0000-000000000002', 'gauge study secret canary', 1, pg_temp.onehot1024(1), 'ollama/bge-m3');
+  ('20000000-0000-0000-0000-000000000002', 'gauge study secret canary', 1, pg_temp.onehot1024(1), 'ollama/bge-m3'),
+  -- Same dimension and the same vector, but another model: must never be mixed in.
+  ('20000000-0000-0000-0000-000000000001', 'fixture of another model', 2, pg_temp.onehot1024(1), 'test/other-1024');
 select set_config('test.q1024', pg_temp.onehot1024(1)::text, true);
 
 -- The query vector is kept in a transaction-local setting so the
@@ -78,7 +80,16 @@ select throws_ok(
   '22000', null, 'a query vector of another dimension than its model is an error, never a cross-model comparison');
 select is(
   (select count(*)::int from public.search_chunks_vector(current_setting('test.q1024')::extensions.vector, 'ollama/bge-m3', 10, 0.5)),
-  1, '1,024-d vector search returns the low chunk only to a low user');
+  1, '1,024-d vector search returns the low chunk only to a low user, and no chunk of another 1,024-d model');
+select is(
+  (select content from public.search_chunks_vector(current_setting('test.q1024')::extensions.vector, 'test/other-1024', 10, 0.5)),
+  'fixture of another model', 'the other 1,024-d model''s search returns only its own chunk');
+select is(
+  (select count(*)::int from public.search_chunks_vector(null, 'ollama/bge-m3', 10, 0.5)),
+  0, 'a NULL query vector returns no dense rows instead of failing');
+select ok(
+  (select count(*) from public.search_chunks_hybrid(null, 'ollama/bge-m3', 'torque wrench', 10, 0.5)) > 0,
+  'hybrid search with a NULL vector still returns its BM25 rows');
 select is(
   (select count(*)::int from public.search_chunks_hybrid(current_setting('test.q1024')::extensions.vector, 'ollama/bge-m3', 'secret canary', 10, 0.5)
     where document_id = '20000000-0000-0000-0000-000000000002'),
@@ -111,7 +122,7 @@ select is(
   2, 'an admin finds both chunks');
 select is(
   (select count(*)::int from public.search_chunks_vector(current_setting('test.q1024')::extensions.vector, 'ollama/bge-m3', 10, 0.5)),
-  2, 'an admin finds both 1,024-d chunks, and only those of the queried model');
+  2, 'an admin finds both 1,024-d chunks of the queried model, not the other model''s');
 select lives_ok(
   $$ select public.request_embedding_model_switch('test/other-1024') $$,
   'an admin can queue a model switch');
@@ -139,21 +150,30 @@ select lives_ok(
 
 
 -- ------------------------------- per-dimension HNSW index (20261222000100)
--- The query shape search_chunks_vector builds for 1,024 dimensions must be
--- able to use the partial index (sequential scans disabled to force the choice).
+-- The function's own query, run by a low user under row-level security, must
+-- be able to use the 1,024-d HNSW index (per-transaction index scan counter).
+-- With a handful of rows the planner rightly prefers the b-tree on
+-- embedding_model_id plus a sort, so sequential scans, bitmap scans and sorts
+-- are disabled: only an index that matches the partial predicate and the
+-- ORDER BY expression can then serve the query. If the query shape stopped
+-- matching the index, the planner would fall back to a disabled plan and the
+-- counter would stay unchanged.
+reset role;
 set local enable_seqscan = off;
-create or replace function pg_temp.plan_text() returns text language plpgsql as $$
-declare line text; acc text := '';
-begin
-  for line in execute format($q$ explain select dc.id from public.document_chunks dc
-      where extensions.vector_dims(dc.embedding) = 1024 and dc.embedding_model_id = 'ollama/bge-m3'
-      order by dc.embedding::extensions.vector(1024) operator(extensions.<=>) %L::extensions.vector(1024) limit 5 $q$,
-      current_setting('test.q1024'))
-  loop acc := acc || line || E'\n'; end loop;
-  return acc;
-end $$;
-select matches(pg_temp.plan_text(), 'idx_document_chunks_embedding_1024', 'the 1,024-d query shape uses the 1,024-d HNSW index');
+set local enable_bitmapscan = off;
+set local enable_sort = off;
+select set_config('test.scans_before', pg_stat_get_xact_numscans('public.idx_document_chunks_embedding_1024'::regclass)::text, true);
+select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
+select is(
+  (select count(*)::int from public.search_chunks_vector(current_setting('test.q1024')::extensions.vector, 'ollama/bge-m3', 5, 0.5)),
+  1, 'with sequential scans disabled the low user still gets exactly the low chunk');
+reset role;
+select ok(
+  pg_stat_get_xact_numscans('public.idx_document_chunks_embedding_1024'::regclass) > current_setting('test.scans_before')::bigint,
+  'search_chunks_vector uses the 1,024-d HNSW index for a 1,024-d model');
 reset enable_seqscan;
+reset enable_bitmapscan;
+reset enable_sort;
 
 select * from finish();
 rollback;

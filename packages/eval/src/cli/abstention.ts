@@ -1,13 +1,15 @@
 /**
- * pnpm --filter @kit/eval eval:abstention --run <label> [--mode rerank|hybrid]
+ * pnpm --filter @kit/eval eval:abstention --run <label> [--mode rerank|hybrid] [--out <model.json>] [--report <report.md>]
  *
  * Fits the abstention model on the samples saved by a retrieval run
  * (reports/eval/retrieval-<label>.json), reports cross-validated metrics
  * against the legacy similarity rule in reports/abstention.md, and writes the
  * model fitted on all samples to packages/llm/data/abstention-model.json.
+ * --out and --report (paths relative to the repository root) write elsewhere,
+ * for the model of another embedding model.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { type AbstentionModel, FEATURE_NAMES, type FeatureName, abstentionModelSchema, legacyGuard, retrievalFeatures } from '@kit/llm/abstention';
@@ -37,7 +39,13 @@ const FEATURES_BY_MODE: Record<'rerank' | 'hybrid', FeatureName[]> = {
 };
 
 const argv = process.argv.slice(2).filter((a, i) => !(i === 0 && a === '--'));
-const { values } = parseArgs({ args: argv, options: { run: { type: 'string' }, mode: { type: 'string', default: 'rerank' } } });
+const { values } = parseArgs({ args: argv, options: {
+    run: { type: 'string' },
+    mode: { type: 'string', default: 'rerank' },
+    out: { type: 'string', default: 'packages/llm/data/abstention-model.json' },
+    report: { type: 'string', default: 'reports/abstention.md' },
+  },
+});
 const mode = values.mode as 'rerank' | 'hybrid';
 if (!values.run || !(mode in FEATURES_BY_MODE)) throw new Error('Usage: eval:abstention --run <label> [--mode rerank|hybrid]');
 
@@ -110,9 +118,9 @@ const model: AbstentionModel = abstentionModelSchema.parse({
   provenance: { command: context.command, commit: context.commit, date: context.date, samples: samples.length, run: values.run },
 });
 
-const modelDir = join(REPO_ROOT, 'packages', 'llm', 'data');
-mkdirSync(modelDir, { recursive: true });
-writeFileSync(join(modelDir, 'abstention-model.json'), `${JSON.stringify(model, null, 2)}\n`);
+const modelPath = join(REPO_ROOT, values.out);
+mkdirSync(dirname(modelPath), { recursive: true });
+writeFileSync(modelPath, `${JSON.stringify(model, null, 2)}\n`);
 
 const positives = y.filter((v) => v === 1).length;
 const report = [
@@ -122,6 +130,7 @@ const report = [
   '',
   `- Command: \`${context.command}\``,
   `- Commit: \`${context.commit}\`${context.dirty ? ` (with uncommitted changes, diff ${context.diffHash ?? 'not recorded'})` : ''}; date ${context.date}; retrieval run \`${values.run}\` (commit \`${saved.context.commit}\`), mode \`${mode}\``,
+  `- Embedding model of the retrieval run: \`${saved.run.embeddingModel}\` (the model applies only to searches embedded by it)`,
   `- Samples: ${samples.length} queries (${positives} answerable with the evidence in the top 5, ${samples.length - positives} that must be refused: unanswerable questions, questions whose evidence was not retrieved, and questions asked by a user without clearance for the evidence; for the last group retrieval correctly returned nothing from the restricted document, so refusing is the only grounded reply)`,
   `- Model: logistic regression on ${featureNames.map((n) => `\`${n}\``).join(', ')}; standardised features, L2 = ${DEFAULT_L2}; answer when p >= ${DECISION_THRESHOLD}`,
   `- Metrics are out-of-fold (${CV_FOLDS}-fold stratified cross-validation, seed ${CV_SEED}); brackets are 95 % bootstrap intervals. The legacy rule is the original "answer when any dense similarity >= 0.35".`,
@@ -148,5 +157,5 @@ const report = [
   'Limitation: the sample is small and from one synthetic corpus whose questions were written by its author; the threshold and weights should be refitted on real plant questions before relying on them.',
   '',
 ];
-writeFileSync(join(REPO_ROOT, 'reports', 'abstention.md'), report.join('\n'));
-process.stdout.write(`${report.slice(10, 14).join('\n')}\nWrote reports/abstention.md and packages/llm/data/abstention-model.json\n`);
+writeFileSync(join(REPO_ROOT, values.report), report.join('\n'));
+process.stdout.write(`${report.slice(11, 15).join('\n')}\nWrote ${values.report} and ${values.out}\n`);

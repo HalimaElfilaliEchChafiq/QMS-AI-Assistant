@@ -2,15 +2,18 @@ import { describe, expect, it } from 'vitest';
 
 import { IGNORED_PATHSPECS, runContext, workingTreeFingerprint } from '../run-context';
 
-type Runner = (args: readonly string[]) => string | null;
+type Runner = (args: readonly string[], input?: string) => string | null;
 
 function fakeGit(answers: { diff?: string | null; untracked?: string | null; blobs?: Record<string, string | null> }): { run: Runner; calls: string[][] } {
   const calls: string[][] = [];
-  const run: Runner = (args) => {
+  const run: Runner = (args, input) => {
     calls.push([...args]);
     if (args[0] === 'diff') return answers.diff === undefined ? '' : answers.diff;
     if (args[0] === 'ls-files') return answers.untracked === undefined ? '' : answers.untracked;
-    if (args[0] === 'hash-object') return answers.blobs?.[args[2] ?? ''] ?? null;
+    if (args[0] === 'hash-object') {
+      const hashes = (input ?? '').split('\n').filter((f) => f !== '').map((f) => answers.blobs?.[f]);
+      return hashes.some((h) => h === undefined || h === null) ? null : hashes.join('\n');
+    }
     return null;
   };
   return { run, calls };
@@ -34,6 +37,12 @@ describe('workingTreeFingerprint', () => {
     expect(workingTreeFingerprint(run)).toBe('untracked supabase/migrations/new.sql abc123');
   });
 
+  it('hashes all untracked files in one git call', () => {
+    const { run, calls } = fakeGit({ untracked: 'a.ts\0b.ts\0', blobs: { 'a.ts': '1', 'b.ts': '2' } });
+    workingTreeFingerprint(run);
+    expect(calls.filter((c) => c[0] === 'hash-object')).toEqual([['hash-object', '--stdin-paths']]);
+  });
+
   it('changes when an untracked file changes content', () => {
     const a = workingTreeFingerprint(fakeGit({ untracked: 'x.sql\0', blobs: { 'x.sql': 'aaa' } }).run);
     const b = workingTreeFingerprint(fakeGit({ untracked: 'x.sql\0', blobs: { 'x.sql': 'bbb' } }).run);
@@ -53,9 +62,10 @@ describe('workingTreeFingerprint', () => {
 });
 
 describe('runContext', () => {
-  it('records a commit hash and a consistent dirty flag for this repository', () => {
+  it('records a short commit hash and a 12-hex diff hash exactly when the tree is dirty', () => {
     const context = runContext('test');
     expect(context.commit).toMatch(/^[0-9a-f]{7,}$/);
-    expect(context.dirty).toBe(context.diffHash !== null);
+    if (context.dirty) expect(context.diffHash).toMatch(/^(?:[0-9a-f]{12}|unknown)$/);
+    else expect(context.diffHash).toBeNull();
   });
 });

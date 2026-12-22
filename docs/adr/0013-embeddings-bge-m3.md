@@ -29,7 +29,9 @@ For storage of more than one dimension, three designs were considered:
 
 ## Consequences
 - End to end through the database (HNSW, RLS, reranker), the application's retrieval path moves from recall@5 0.988 and MRR@10 0.947 to 1.000 and 0.959 [0.92, 0.99] (`reports/model_selection.md`); dense retrieval through HNSW matches the exact in-memory result.
-- Indexing is 33 % slower (46.8 against 69.6 chunks/s) and the embedder takes 342 MiB more VRAM; the full stack still fits (about 2,000 MiB desktop + 4,546 + 812 + about 1,200 of 8,151 MiB).
+- Indexing is 33 % slower (46.8 against 69.6 chunks/s) and the embedder takes 342 MiB more VRAM. Measured with Gemma 4 E4B, BGE-M3 and the reranker loaded at once, plus the desktop: 7,517 of 8,151 MiB in use, about 630 MiB free (`reports/llm/vram-stack.txt`); the answer evaluation ran in that configuration without running out of memory.
+- CI pulls `bge-m3` (1.2 GB, against 274 MB for nomic) in the integration job on every run; the model is not cached between runs.
 - A new dimension needs one `create index` statement; without it, searches at that dimension are correct but scan sequentially.
 - BGE-M3 can also produce sparse lexical weights; they are not used, because BM25 in SQL (ADR 0006) already gives the lexical branch.
-- Tests: pgTAP covers 1,024-d search, RLS on it, the dimension-mismatch error and the use of the 1,024-d index; the integration test re-indexes the corpus from 1,024 to 768 dimensions and back.
+- Tests: pgTAP covers 1,024-d search under RLS, exclusion of another 1,024-d model's chunks, the dimension-mismatch error, a NULL vector, and the function's own use of the 1,024-d index (per-transaction index scan counter, as a low user); the integration test re-indexes the corpus from 1,024 to 768 dimensions and back.
+- Review fixes (migration `20261222000200_vector_search_review_fixes.sql`): a NULL query vector returns no dense rows instead of a syntax error; `HybridSearch` checks the size of the query vector against the registry and falls back to lexical search, so the database's mismatch error is never what a user sees; the calibrated abstention model is bound to the embedding model it was fitted on, and a fit is shipped for both BGE-M3 and nomic (ADR 0008 amendment); a database that keeps nomic gets a notice with the switch command.

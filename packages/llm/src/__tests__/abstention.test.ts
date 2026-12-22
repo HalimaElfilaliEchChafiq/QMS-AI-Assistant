@@ -59,15 +59,15 @@ describe('answerProbability and decideAbstention', () => {
   });
 
   it('falls back to the legacy rule when the model needs a reranker that did not run, or there is no model', () => {
-    expect(decideAbstention(model, weak, false)).toEqual({ answer: true, probability: null, method: 'legacy' });
-    expect(decideAbstention(null, [{ similarity: 0.2, fulltextRank: 9 }], true).answer).toBe(false);
+    expect(decideAbstention(model, weak, false)).toEqual({ answer: true, probability: null, method: 'legacy', fallback: 'no-reranker' });
+    expect(decideAbstention(null, [{ similarity: 0.2, fulltextRank: 9 }], true)).toMatchObject({ answer: false, fallback: 'no-model' });
   });
 
   it('applies only to searches embedded by the model it was fitted on', () => {
     const fitted = { ...model, embeddingModelId: 'ollama/bge-m3' };
     expect(decideAbstention(fitted, weak, true, 'ollama/bge-m3')).toMatchObject({ answer: false, method: 'calibrated' });
     // Another embedder's similarity scale: the legacy rule decides (weak has similarity 0.4 >= 0.35).
-    expect(decideAbstention(fitted, weak, true, 'ollama/nomic-embed-text-v1.5-prefixed')).toEqual({ answer: true, probability: null, method: 'legacy' });
+    expect(decideAbstention(fitted, weak, true, 'ollama/nomic-embed-text-v1.5-prefixed')).toEqual({ answer: true, probability: null, method: 'legacy', fallback: 'other-embedder' });
     // Lexical-only search (no query embedding).
     expect(decideAbstention(fitted, weak, true, null)).toMatchObject({ method: 'legacy' });
     // Callers that cannot know the embedder, and models fitted before the field existed, keep the calibrated path.

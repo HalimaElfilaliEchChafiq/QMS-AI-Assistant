@@ -2,7 +2,7 @@ import { type SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 
 import { type EmbeddingProvider } from '../embeddings';
-import { EmbeddingModelMismatchError, HybridSearch, type SearchResult, applyFilters, assertQueryModelMatchesIndex } from '../hybrid-search';
+import { EmbeddingDimensionMismatchError, EmbeddingModelMismatchError, HybridSearch, type SearchResult, applyFilters, assertQueryModelMatchesIndex } from '../hybrid-search';
 
 const ACTIVE = { id: 'ollama/nomic-embed-text', provider: 'ollama', model: 'nomic-embed-text', dimension: 3 };
 
@@ -57,8 +57,8 @@ const hybridRow = {
 };
 
 describe('assertQueryModelMatchesIndex', () => {
-  it('accepts the active model', async () => {
-    await expect(assertQueryModelMatchesIndex(stubClient({ active: ACTIVE }).client, ACTIVE.id)).resolves.toBeUndefined();
+  it('accepts the active model and returns its registry row', async () => {
+    await expect(assertQueryModelMatchesIndex(stubClient({ active: ACTIVE }).client, ACTIVE.id)).resolves.toEqual(ACTIVE);
   });
 
   it('rejects any other model (finding A.1.3)', async () => {
@@ -113,6 +113,20 @@ describe('HybridSearch', () => {
     expect(rpcCalls.map((c) => c.fn)).toEqual(['search_chunks_bm25']);
     expect(warnings[0]).toBeInstanceOf(EmbeddingModelMismatchError);
     expect(results[0]).toMatchObject({ similarity: 0, fulltextRank: 0.4, document: { title: 'Doc' } });
+  });
+
+  it('falls back to lexical search when the embedder returns another dimension than the registry', async () => {
+    const { client, rpcCalls } = stubClient({ active: ACTIVE });
+    const wrongSize: EmbeddingProvider = { ...provider(ACTIVE.id), embedQuery: () => Promise.resolve([0.1, 0.2, 0.3, 0.4]) };
+    const warnings: unknown[] = [];
+    const search = new HybridSearch(client, wrongSize, undefined, (_m, e) => warnings.push(e));
+    await search.search('q');
+
+    expect(search.lastMode).toBe('lexical');
+    expect(search.lastEmbeddingModelId).toBeNull();
+    expect(rpcCalls.map((c) => c.fn)).toEqual(['search_chunks_bm25']);
+    expect(warnings[0]).toBeInstanceOf(EmbeddingDimensionMismatchError);
+    expect(warnings[0]).toMatchObject({ expected: 3, actual: 4 });
   });
 
   it('falls back to lexical search when the embedder is down', async () => {

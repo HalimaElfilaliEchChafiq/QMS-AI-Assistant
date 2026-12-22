@@ -102,6 +102,8 @@ export interface AbstentionDecision {
   /** Calibrated probability, or null when the legacy rule decided. */
   probability: number | null;
   method: 'calibrated' | 'legacy';
+  /** Why the legacy rule decided, so callers can log a degraded guard. */
+  fallback?: 'no-model' | 'no-reranker' | 'other-embedder';
 }
 
 /**
@@ -120,8 +122,10 @@ export function decideAbstention(
   embeddingModelId?: string | null,
 ): AbstentionDecision {
   if (results.length === 0) return { answer: false, probability: model ? 0 : null, method: model ? 'calibrated' : 'legacy' };
-  const wrongEmbedder = model?.embeddingModelId !== undefined && embeddingModelId !== undefined && embeddingModelId !== model.embeddingModelId;
-  if (!model || (model.requiresReranker && !reranked) || wrongEmbedder) return { answer: legacyGuard(results), probability: null, method: 'legacy' };
+  const legacy = (fallback: NonNullable<AbstentionDecision['fallback']>): AbstentionDecision => ({ answer: legacyGuard(results), probability: null, method: 'legacy', fallback });
+  if (!model) return legacy('no-model');
+  if (model.requiresReranker && !reranked) return legacy('no-reranker');
+  if (model.embeddingModelId !== undefined && embeddingModelId !== undefined && embeddingModelId !== model.embeddingModelId) return legacy('other-embedder');
   const probability = answerProbability(model, results);
   return { answer: probability >= model.threshold, probability, method: 'calibrated' };
 }

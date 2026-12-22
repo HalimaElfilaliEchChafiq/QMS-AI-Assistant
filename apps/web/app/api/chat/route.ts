@@ -38,6 +38,7 @@ import {
   selectContext,
 } from '@kit/llm/prompts';
 
+import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
@@ -144,7 +145,19 @@ export async function POST(request: NextRequest) {
 
     // 6-7. Calibrated abstention (reports/abstention.md): features come from
     // the raw ranking, as at fit time, not from the diversified list.
-    const abstention = decideAbstention(getAbstentionModel(), searchResultsRaw, search.lastReranked, search.lastEmbeddingModelId);
+    const abstention = decideAbstention(
+      getAbstentionModel(process.env, search.lastEmbeddingModelId),
+      searchResultsRaw,
+      search.lastReranked,
+      search.lastEmbeddingModelId,
+    );
+    if (abstention.fallback) {
+      // The calibrated guard did not apply: answers rely on the uncalibrated similarity rule.
+      (await getLogger()).warn(
+        { fallback: abstention.fallback, embeddingModelId: search.lastEmbeddingModelId },
+        'Abstention used the uncalibrated similarity rule',
+      );
+    }
     const guardPassed = abstention.answer;
     const confidenceResult = { level: confidenceFromDecision(abstention), score: abstention.probability };
 

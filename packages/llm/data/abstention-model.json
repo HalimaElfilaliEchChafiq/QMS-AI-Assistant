@@ -30,8 +30,8 @@
   "embeddingModelId": "ollama/bge-m3",
   "provenance": {
     "command": "pnpm --filter @kit/eval eval:abstention --run bge-m3",
-    "commit": "1da77f8",
-    "date": "2026-12-22T05:49:23.708Z",
+    "commit": "2635e96",
+    "date": "2026-12-22T05:58:02.778Z",
     "samples": 116,
     "run": "bge-m3"
   }

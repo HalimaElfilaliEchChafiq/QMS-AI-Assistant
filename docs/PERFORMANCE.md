@@ -16,7 +16,18 @@ The first implementation was quadratic in two places (see ADR 0006). `ts_rank_cd
 
 ## Retrieval latency in the evaluation
 
-From `reports/eval.md` (52 chunks, end-to-end through PostgREST from Node, including query embedding with Ollama `nomic-embed-text` for the dense and hybrid modes):
+From `reports/eval.md`, end-to-end through PostgREST from Node, query embedding included for the dense, hybrid and rerank modes.
+
+Current configuration (run `bge-m3`, commit `7941e7b`: 169 clause chunks, BGE-M3 embeddings, bge-reranker-v2-m3 over 30 candidates):
+
+| Mode | p50 ms | p95 ms |
+|---|---:|---:|
+| hybrid + reranker (the application's path) | 199 | 313 |
+| hybrid (dense + BM25) | 95 | 125 |
+| dense only | 74 | 106 |
+| BM25 only | 16 | 25 |
+
+Historical baseline (run `baseline`, 52 paragraph chunks, Ollama `nomic-embed-text` without task prefixes, before BM25):
 
 | Mode | p50 ms | p95 ms |
 |---|---:|---:|
@@ -25,4 +36,4 @@ From `reports/eval.md` (52 chunks, end-to-end through PostgREST from Node, inclu
 | BM25 only | 16 | 32 |
 | ts_rank_cd (legacy) | 15 | 24 |
 
-Not yet measured: CPU vs GPU embedding throughput, reranker latency, time to first token and full-answer latency (phase 3 and 4 work, scorecard in CLAUDE.md A.1c).
+Answer latency with Gemma 4 E4B on this path: time to first token p95 1.15 s, full answer p95 2.19 s (`reports/answers.md`, run `gemma4-e4b-bge-m3`). Reranker latency per candidate count: `reports/model_selection.md`. Embedding throughput per model on the GPU: `reports/embeddings.md`. Not yet measured: CPU against GPU embedding throughput.
