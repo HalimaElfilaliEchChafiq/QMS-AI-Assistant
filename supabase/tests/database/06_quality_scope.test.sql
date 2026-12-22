@@ -2,14 +2,14 @@
 -- actions they raised, are read under the clearance of the documents the
 -- report was drafted from; quality records outlive a deleted user; the Action
 -- Priority of an action is read from the PFMEA row it cites by id, wherever
--- that row moves; only the server writes the audit trail; creators and admins
--- can still delete.
+-- that row moves; only the server writes the audit trail; quality records
+-- cannot be deleted through the table (migration 20261222001200).
 -- Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(25);
+select plan(27);
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
 values
@@ -148,19 +148,21 @@ select throws_ok(
      values ('00000000-0000-0000-0000-0000000006c1', 'eight_d_edit', 'Saved 8D 8D-FORGED') $$,
   '42501', null, 'a user cannot forge an audit-trail entry');
 
--- -------------------------------------------- creators and admins can delete
+-- --------------------------------- quality records cannot be deleted directly
 reset role;
 select pg_temp.login('00000000-0000-0000-0000-0000000006b1');
-delete from public.eight_d_reports where id = '60000000-0000-0000-0000-000000000002';
+select throws_ok($$ delete from public.eight_d_reports where id = '60000000-0000-0000-0000-000000000002' $$,
+  '42501', null, 'the creator cannot delete their 8D report through the table');
 reset role;
-select is((select count(*)::int from public.eight_d_reports where id = '60000000-0000-0000-0000-000000000002'), 0,
-  'the creator can delete their 8D report');
-
 select pg_temp.login('00000000-0000-0000-0000-0000000006a1');
-delete from public.audit_programs where id = '63000000-0000-0000-0000-000000000001';
+select throws_ok($$ delete from public.audit_programs where id = '63000000-0000-0000-0000-000000000001' $$,
+  '42501', null, 'nor can an admin delete an audit programme');
+select throws_ok($$ delete from public.pfmea_reports where id = '61000000-0000-0000-0000-000000000001' $$,
+  '42501', null, 'nor a PFMEA');
 reset role;
-select is((select count(*)::int from public.audit_programs where id = '63000000-0000-0000-0000-000000000001'), 0,
-  'an admin can delete another user''s audit programme');
+select ok(not has_table_privilege('authenticated', 'public.audit_checklists', 'DELETE')
+          and not has_table_privilege('authenticated', 'public.audit_plans', 'DELETE'),
+  'audit checklists and plans cannot be deleted by users either');
 
 -- ---------------------------------------- records outlive a deleted user
 insert into public.audit_trail (user_id, action, query)

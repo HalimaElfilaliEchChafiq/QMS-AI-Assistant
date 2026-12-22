@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(22);
+select plan(23);
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
 values
@@ -94,10 +94,11 @@ select throws_ok(
   $$ update public.eight_d_reports set title = 'Changed by another user' where id = '40000000-0000-0000-0000-000000000001' $$,
   '42501', null, 'a user cannot update an 8D report directly');
 
-delete from public.eight_d_reports where id = '40000000-0000-0000-0000-000000000001';
+select throws_ok($$ delete from public.eight_d_reports where id = '40000000-0000-0000-0000-000000000001' $$,
+  '42501', null, 'a user cannot delete an 8D report through the table');
 reset role;
 select is((select title from public.eight_d_reports where id = '40000000-0000-0000-0000-000000000001'),
-  'Burr on bracket edge', 'another user cannot delete an 8D report');
+  'Burr on bracket edge', 'the 8D report is still there');
 
 select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
 select throws_ok(
