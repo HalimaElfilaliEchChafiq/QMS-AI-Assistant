@@ -155,7 +155,7 @@ export function EightDEditor({
             <dt className="text-muted-foreground text-xs">
               Customer complaint
             </dt>
-            <dd className="font-mono">{report.complaint.reference}</dd>
+            <dd className="tabular-nums">{report.complaint.reference}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground text-xs">Customer</dt>
@@ -254,7 +254,9 @@ export function EightDEditor({
                         aria-label="incomplete"
                       />
                     )}
-                    <span className="font-mono text-xs">{d}</span>
+                    <span className="text-muted-foreground w-6 text-xs font-medium tabular-nums">
+                      {d}
+                    </span>
                     <span className="min-w-0 flex-1 truncate">{NAMES[d]}</span>
                     {!c.complete ? (
                       <span className="text-muted-foreground text-xs tabular-nums">

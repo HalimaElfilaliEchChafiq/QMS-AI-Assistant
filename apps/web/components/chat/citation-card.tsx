@@ -29,7 +29,7 @@ export function CitationDetails({
   return (
     <div className="flex flex-col">
       <div className="flex items-start gap-2 border-b px-3 py-2.5">
-        <span className="bg-surface-sunken text-muted-foreground mt-0.5 rounded-sm px-1 font-mono text-xs">
+        <span className="bg-surface-sunken text-muted-foreground mt-0.5 rounded-sm px-1 text-xs tabular-nums">
           {label}
         </span>
         <div className="min-w-0">
@@ -100,7 +100,7 @@ export function CitationChip({
           }}
           aria-label={`Source ${label}: ${source.documentTitle}${source.clause ? `, clause ${source.clause}` : ''}`}
           className={cn(
-            'border-border bg-surface-sunken text-muted-foreground mx-0.5 inline-flex h-4.5 items-center rounded-sm border px-1 align-baseline font-mono text-[0.7rem] leading-none font-medium',
+            'border-border bg-surface-sunken text-muted-foreground mx-0.5 inline-flex h-4.5 items-center rounded-sm border px-1 align-baseline text-[0.7rem] leading-none font-medium tabular-nums',
             'hover:border-primary hover:text-primary focus-visible:border-primary focus-visible:text-primary focus-visible:outline-none',
             open && 'border-primary text-primary',
           )}

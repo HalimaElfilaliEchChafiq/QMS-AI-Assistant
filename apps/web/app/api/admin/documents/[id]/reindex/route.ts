@@ -77,14 +77,12 @@ export async function POST(
       doc.file_path,
     );
 
-    await db
-      .from('audit_trail')
-      .insert({
-        user_id: user.id,
-        action: 'document_reindex',
-        document_id: id,
-        query: `Re-indexed: ${doc.title}`,
-      });
+    await db.from('audit_trail').insert({
+      user_id: user.id,
+      action: 'document_reindex',
+      document_id: id,
+      query: `Re-indexed: ${doc.title}`,
+    });
 
     try {
       const result = await ingestDocumentText(db, id, text);

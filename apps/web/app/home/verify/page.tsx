@@ -246,7 +246,7 @@ function Results({ result }: { result: VerifyResult }) {
           {findings.map((f) => (
             <Tr key={f.clause} className="align-top">
               <Td>
-                <span className="font-mono text-xs tabular-nums">
+                <span className="text-muted-foreground text-xs tabular-nums">
                   {f.clause}
                 </span>
                 <span className="block font-medium">{f.title}</span>
@@ -260,7 +260,7 @@ function Results({ result }: { result: VerifyResult }) {
                 {f.quote ? (
                   <blockquote className="border-l-2 pl-3">
                     <p>&ldquo;{f.quote}&rdquo;</p>
-                    <footer className="text-muted-foreground mt-1 font-mono text-xs">
+                    <footer className="text-muted-foreground mt-1 text-xs tabular-nums">
                       {f.passageId}
                       {f.heading ? `, ${f.heading}` : ''}
                     </footer>
@@ -468,7 +468,7 @@ export default function VerifyPage() {
                       <button
                         type="button"
                         onClick={() => toggle(c.clause)}
-                        className="bg-muted hover:bg-accent focus-visible:ring-ring inline-flex h-6 items-center gap-1 rounded-sm px-1.5 font-mono text-xs focus-visible:ring-1 focus-visible:outline-hidden"
+                        className="bg-muted hover:bg-accent focus-visible:ring-ring inline-flex h-6 items-center gap-1 rounded-sm px-1.5 text-xs tabular-nums focus-visible:ring-1 focus-visible:outline-hidden"
                         aria-label={`Remove ${c.clause} ${c.title}`}
                       >
                         {c.clause}
@@ -567,7 +567,7 @@ export default function VerifyPage() {
                       className="bg-muted/40 text-muted-foreground border-b px-3 py-1 text-xs font-medium"
                       aria-hidden
                     >
-                      <span className="font-mono">{chapter}</span>{' '}
+                      <span className="tabular-nums">{chapter}</span>{' '}
                       {CHAPTERS[chapter] ?? ''}
                     </div>
                     <ul className="divide-y">
@@ -594,7 +594,7 @@ export default function VerifyPage() {
                                 onCheckedChange={() => toggle(c.clause)}
                                 aria-describedby={`${id}-summary`}
                               />
-                              <span className="font-mono text-xs tabular-nums">
+                              <span className="text-muted-foreground text-xs tabular-nums">
                                 {c.clause}
                               </span>
                               <span className="flex min-w-0 items-baseline gap-1.5">

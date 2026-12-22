@@ -255,7 +255,7 @@ export function PlanProgramDialog({ initial }: { initial: ProgramForm }) {
                           setProcess(i, { clauses: e.target.value })
                         }
                         placeholder="8.5.1, 7.1.5"
-                        className={`${cellInput} font-mono`}
+                        className={`${cellInput} tabular-nums`}
                       />
                     </td>
                     <td className="p-1">

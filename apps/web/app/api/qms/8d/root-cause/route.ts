@@ -80,13 +80,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await supabase
-      .from('audit_trail')
-      .insert({
-        user_id: user.id,
-        action: '8d_root_cause',
-        query: `8D D4: ${parsed.data.part}`,
-      });
+    await supabase.from('audit_trail').insert({
+      user_id: user.id,
+      action: '8d_root_cause',
+      query: `8D D4: ${parsed.data.part}`,
+    });
     return NextResponse.json({
       analysis: draft.analysis,
       repairRequested: draft.repairRequested,

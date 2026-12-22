@@ -25,7 +25,7 @@ A plant quality engineer or quality manager at an automotive supplier, working o
 - Every list and table: sortable columns, a filter bar, an empty state with one action, skeleton rows while loading.
 
 ## Type
-Inter (variable, SIL OFL 1.1) for the interface and JetBrains Mono (SIL OFL 1.1) for clause numbers, ratings, ids and code, both loaded with `next/font` (self-hosted, `font-display: swap`, size-adjusted fallback, so no layout shift). Both are loaded by `apps/web/lib/fonts.ts` (`--font-inter`, `--font-jetbrains-mono`) and mapped to Tailwind's `font-sans`, `font-heading` and `font-mono` in `theme.css`. Tabular numerals (`font-variant-numeric: tabular-nums`) on every metric and rating.
+Inter (variable, SIL OFL 1.1) for the interface, including clause numbers, ratings and document or report ids, which use tabular numerals (round 3: JetBrains Mono's slashed zero read as a glyph in dense tables). JetBrains Mono (SIL OFL 1.1) is kept for what is literally code: environment variable names, file and schema paths, model ids and code in answers. Both are loaded with `next/font` (self-hosted, `font-display: swap`, size-adjusted fallback, so no layout shift). Both are loaded by `apps/web/lib/fonts.ts` (`--font-inter`, `--font-jetbrains-mono`) and mapped to Tailwind's `font-sans`, `font-heading` and `font-mono` in `theme.css`. Tabular numerals (`font-variant-numeric: tabular-nums`) on every metric and rating.
 
 | Token | Size / line height | Weight | Use |
 |---|---|---|---|

@@ -31,7 +31,7 @@ export function ApBadge({
       )}
       title={`Action Priority ${LABEL[ap]}`}
     >
-      <span className="font-mono font-semibold" aria-hidden>
+      <span className="font-semibold" aria-hidden>
         {ap}
       </span>
       <span>{LABEL[ap]}</span>

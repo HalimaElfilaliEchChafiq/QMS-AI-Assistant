@@ -281,15 +281,12 @@ export interface HeatmapRows {
   label: (row: string) => string;
   /** Note on an uncovered row, for example "1 of 12 not covered". */
   uncoveredNote: (row: string) => string;
-  /** Monospace labels for clause numbers. */
-  mono: boolean;
 }
 
 const CLAUSE_ROWS: HeatmapRows = {
   header: 'Clause',
   label: (c) => c,
   uncoveredNote: () => 'not covered',
-  mono: false,
 };
 
 export function CoverageHeatmapView({
@@ -313,7 +310,7 @@ export function CoverageHeatmapView({
       <table
         className="w-full table-fixed border-separate border-spacing-0.5 text-xs"
         style={{
-          minWidth: `${(rows.mono ? 8 : 12) + map.processes.length * 5.5}rem`,
+          minWidth: `${12 + map.processes.length * 5.5}rem`,
         }}
       >
         <caption className="sr-only">
@@ -321,7 +318,7 @@ export function CoverageHeatmapView({
           {programTitle}. Empty cells: the process does not include the clause.
         </caption>
         <colgroup>
-          <col className={rows.mono ? 'w-32' : 'w-48'} />
+          <col className="w-48" />
           {map.processes.map((p) => (
             <col key={p.id} />
           ))}
@@ -350,14 +347,11 @@ export function CoverageHeatmapView({
             <tr key={clause}>
               <th
                 scope="row"
-                className={cn(
-                  'pr-2 text-left font-normal whitespace-nowrap tabular-nums',
-                  rows.mono && 'font-mono',
-                )}
+                className="pr-2 text-left font-normal whitespace-nowrap tabular-nums"
               >
                 {rows.label(clause)}
                 {uncovered.has(clause) ? (
-                  <span className="text-warning ml-1.5 font-sans font-medium">
+                  <span className="text-warning ml-1.5 font-medium">
                     {rows.uncoveredNote(clause)}
                   </span>
                 ) : null}

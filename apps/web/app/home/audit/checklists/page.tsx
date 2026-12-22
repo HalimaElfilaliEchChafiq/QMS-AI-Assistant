@@ -280,7 +280,7 @@ function ChecklistRow({
               <tbody>
                 {items.map((item, i) => (
                   <tr key={i} className="border-b align-top last:border-b-0">
-                    <td className="py-1.5 pr-4 font-mono text-xs">
+                    <td className="py-1.5 pr-4 text-xs tabular-nums">
                       {item.clause ?? '-'}
                     </td>
                     <td className="py-1.5 pr-4">{item.requirement ?? '-'}</td>
@@ -353,7 +353,9 @@ function PlanRow({ plan }: { plan: AuditPlan }) {
                 <li key={i} className="py-2 text-sm">
                   <p className="flex items-baseline gap-2">
                     {item.clause ? (
-                      <span className="font-mono text-xs">{item.clause}</span>
+                      <span className="text-xs tabular-nums">
+                        {item.clause}
+                      </span>
                     ) : null}
                     <span className="font-medium">{item.area ?? '-'}</span>
                     {item.priority ? (

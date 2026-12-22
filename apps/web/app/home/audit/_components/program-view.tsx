@@ -448,7 +448,7 @@ export function AuditList({
                         key={`${item.standard}-${item.clause}-${i}`}
                         className="border-b align-top last:border-b-0"
                       >
-                        <td className="py-1.5 pr-4 font-mono text-xs">
+                        <td className="py-1.5 pr-4 text-xs tabular-nums">
                           {item.clause}
                         </td>
                         <td className="py-1.5 pr-4">{item.title}</td>

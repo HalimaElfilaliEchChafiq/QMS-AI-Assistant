@@ -246,7 +246,6 @@ export default async function CockpitPage() {
                       label: (c) => `${c} ${CHAPTER_TITLE[c] ?? ''}`.trim(),
                       uncoveredNote: (c) =>
                         `${heatmap.uncoveredCount[c]} of ${heatmap.clauseCount[c]} clauses not covered`,
-                      mono: false,
                     }}
                   />
                 ) : (
