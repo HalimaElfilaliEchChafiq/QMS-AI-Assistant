@@ -244,11 +244,24 @@ export function demoAuditRequest(base: Date): AuditProgramRequest {
   };
 }
 
+export interface DemoPfmea {
+  /** The code seeded actions use to cite a row: "PFMEA <code> row N". */
+  code: string;
+  process: string;
+  product: string;
+  defects: string[];
+  rows: PfmeaDraftRow[];
+  /** Days before the base date the PFMEA was created, so the list is not all one day. */
+  createdDaysAgo: number;
+}
+
 /**
  * The HSG-100 housing PFMEA the seeded PFMEA actions refer to ("PFMEA HSG-100
  * row N"). Ratings are written here; Action Priority is computed on seeding.
  */
-export const DEMO_PFMEA = {
+export const DEMO_PFMEA: DemoPfmea = {
+  code: 'HSG-100',
+  createdDaysAgo: 2,
   process: 'HSG-100 housing line',
   product: 'HSG-100 pump housing',
   defects: ['Bore diameter out of tolerance', 'O-ring missing or damaged', 'Leak rate above limit', 'Machining residue in ports'],
@@ -263,8 +276,52 @@ export const DEMO_PFMEA = {
     { processStep: 'OP 40 O-ring assembly', processFunction: 'Fit O-ring 28 x 2 in groove', failureMode: 'O-ring twisted or cut', failureEffect: 'Leak at end-of-line test; scrap', failureCause: 'Worn insertion tool', preventionControl: 'Insertion tool life counter', detectionControl: 'Leak test OP 50, 100 %', severity: 8, occurrence: 2, detection: 4 },
     { processStep: 'OP 40 O-ring assembly', processFunction: 'Fit O-ring 28 x 2 in groove', failureMode: 'O-ring missing', failureEffect: 'Housing leaks at the customer; possible field return', failureCause: 'Operator skips insertion after interruption', preventionControl: 'Work instruction WI-OP40-01', detectionControl: 'Leak test OP 50 does not detect a missing ring at low test pressure', severity: 9, occurrence: 3, detection: 7 },
     { processStep: 'OP 50 Leak test', processFunction: 'Reject housings leaking above 2 cc/min at 3 bar', failureMode: 'Leaking housing passes the test', failureEffect: 'Leak at the customer; complaint and containment', failureCause: 'Leak-rate reading drifts with temperature', preventionControl: 'Temperature compensation in tester', detectionControl: 'Master part check, weekly', severity: 8, occurrence: 5, detection: 6 },
-  ] satisfies PfmeaDraftRow[],
+  ],
 };
+
+const ASM_210: DemoPfmea = {
+  code: 'ASM-210',
+  createdDaysAgo: 9,
+  process: 'ASM-210 cover assembly',
+  product: 'ASM-210 pump cover',
+  defects: ['Bearing not fully seated', 'Cover screws under-torqued', 'Gasket misaligned'],
+  rows: [
+    { processStep: 'Station 10 Bearing press', processFunction: 'Press bearing to depth 14.0 +/- 0.1 mm', failureMode: 'Bearing short of depth', failureEffect: 'Shaft axial play; noise at the vehicle', failureCause: 'Press stop block worn', preventionControl: 'Stop block in the preventive maintenance plan', detectionControl: 'Depth gauge, 1 part per hour', severity: 7, occurrence: 4, detection: 6 },
+    { processStep: 'Station 30 Cover screwing', processFunction: 'Tighten 6 cover screws to 9 Nm', failureMode: 'Screw under-torqued', failureEffect: 'Cover loosens; coolant leak at the customer', failureCause: 'Nutrunner torque drifts between calibrations', preventionControl: 'Nutrunner calibration every 6 months', detectionControl: 'Torque audit with a wrench, 1 part per shift', severity: 9, occurrence: 4, detection: 6 },
+    { processStep: 'Station 20 Gasket placement', processFunction: 'Seat gasket fully in the cover groove', failureMode: 'Gasket out of groove', failureEffect: 'Leak at end-of-line test; rework', failureCause: 'Gasket placed by hand without a locating fixture', preventionControl: 'Groove geometry centres the gasket', detectionControl: 'Leak test, 100 %', severity: 7, occurrence: 3, detection: 3 },
+    { processStep: 'Station 40 Marking', processFunction: 'Laser-mark date code on the cover', failureMode: 'Date code unreadable', failureEffect: 'Traceability lost for the batch', failureCause: 'Laser lens contaminated', preventionControl: 'Lens cleaning each shift', detectionControl: 'Vision check of the code, 100 %', severity: 4, occurrence: 3, detection: 4 },
+  ],
+};
+
+const PKG_050: DemoPfmea = {
+  code: 'PKG-050',
+  createdDaysAgo: 23,
+  process: 'PKG-050 packaging and labelling',
+  product: 'Shipping packaging, all housings',
+  defects: ['Wrong part number on label', 'Short quantity in box'],
+  rows: [
+    { processStep: 'Label printing', processFunction: 'Print the customer label for the packed part number', failureMode: 'Label shows the wrong part number', failureEffect: 'Wrong part delivered; customer line stop', failureCause: 'Label template selected by hand from a list', preventionControl: 'Template list sorted by part number', detectionControl: 'Packer compares label with the part drawing number', severity: 8, occurrence: 3, detection: 5 },
+    { processStep: 'Packing', processFunction: 'Pack 48 housings per box', failureMode: 'Box packed with fewer than 48 parts', failureEffect: 'Customer short shipment; claim', failureCause: 'Count interrupted at shift change', preventionControl: 'Layer pads hold 12 parts each', detectionControl: 'Box weight check against the nominal weight', severity: 5, occurrence: 4, detection: 5 },
+    { processStep: 'Packing', processFunction: 'Separate parts with dunnage between layers', failureMode: 'Layer separator missing', failureEffect: 'Sealing faces damaged in transit; leak at the customer', failureCause: 'Separator stock runs out at the station', preventionControl: 'Kanban for separators', detectionControl: 'Visual check by the packer only', severity: 6, occurrence: 4, detection: 7 },
+  ],
+};
+
+const BR_100: DemoPfmea = {
+  code: 'BR-100',
+  createdDaysAgo: 41,
+  process: 'BR-100 bracket line',
+  product: 'BR-100 mounting bracket',
+  defects: ['Hole position out of tolerance', 'Burr on cut edges'],
+  rows: [
+    { processStep: 'OP 10 Laser cutting', processFunction: 'Cut mounting holes at position +/- 0.2 mm', failureMode: 'Hole position out of tolerance', failureEffect: 'Bracket cannot be bolted at the customer', failureCause: 'Sheet not square on the cutting table', preventionControl: 'Corner stops on the table', detectionControl: 'Go/no-go pin gauge, first and last part of the batch', severity: 8, occurrence: 2, detection: 7 },
+    { processStep: 'OP 20 Bending', processFunction: 'Bend flange to 90 +/- 1 deg', failureMode: 'Bend angle out of tolerance', failureEffect: 'Bracket fitted with force; stress at the mounting point', failureCause: 'Springback varies between coil batches', preventionControl: 'Bending program per material batch', detectionControl: 'Angle gauge, 1 part per 50', severity: 6, occurrence: 4, detection: 5 },
+    { processStep: 'OP 30 Deburring', processFunction: 'Remove burrs from cut edges', failureMode: 'Burr left on edge', failureEffect: 'Cut hazard for the assembler; paint defect', failureCause: 'Deburring brush worn', preventionControl: 'Brush replaced every 5,000 parts', detectionControl: 'Visual check against the burr standard', severity: 5, occurrence: 3, detection: 4 },
+    { processStep: 'OP 40 Oiling', processFunction: 'Apply corrosion-protection oil', failureMode: 'Bracket not oiled', failureEffect: 'Surface rust before assembly', failureCause: 'Oil nozzle blocked', preventionControl: 'Nozzle check at start of shift', detectionControl: 'Visual check of the oil film', severity: 4, occurrence: 2, detection: 3 },
+  ],
+};
+
+/** Every seeded PFMEA, newest first. */
+export const DEMO_PFMEAS: readonly DemoPfmea[] = [DEMO_PFMEA, ASM_210, PKG_050, BR_100];
 
 /**
  * Insert the workspace records as `creatorId` (the quality manager). Rows are
@@ -314,22 +371,26 @@ export async function seedWorkspace(admin: SupabaseClient, creatorId: string, ba
   if (programError) throw new Error(`Could not seed the audit programme: ${programError.message}`);
 
   // Seeded as the server writes it: rows validated and AP computed by @kit/quality.
-  const pfmea = validatePfmeaRows(DEMO_PFMEA.rows);
-  if (pfmea.invalid.length > 0) throw new Error('The demo PFMEA has invalid rows.');
-  const { error: pfmeaError } = await admin.from('pfmea_reports').insert({
-    user_id: creatorId,
-    process: DEMO_PFMEA.process,
-    product: DEMO_PFMEA.product,
-    defects: DEMO_PFMEA.defects.map((description) => ({ description })),
-    rows: pfmea.rows,
-    invalid_rows: [],
-    ap_table_id: DEFAULT_AP_TABLE.id,
+  const pfmeas = DEMO_PFMEAS.map((p) => {
+    const validated = validatePfmeaRows(p.rows);
+    if (validated.invalid.length > 0) throw new Error(`The demo PFMEA ${p.code} has invalid rows.`);
+    return {
+      user_id: creatorId,
+      process: p.process,
+      product: p.product,
+      defects: p.defects.map((description) => ({ description })),
+      rows: validated.rows,
+      invalid_rows: [],
+      ap_table_id: DEFAULT_AP_TABLE.id,
+      created_at: new Date(base.getTime() - p.createdDaysAgo * MS_PER_DAY).toISOString(),
+    };
   });
-  if (pfmeaError) throw new Error(`Could not seed the PFMEA: ${pfmeaError.message}`);
+  const { error: pfmeaError } = await admin.from('pfmea_reports').insert(pfmeas);
+  if (pfmeaError) throw new Error(`Could not seed the PFMEAs: ${pfmeaError.message}`);
 
   for (const [docId, days] of Object.entries(DEMO_REVIEW_DUE)) {
     const { error } = await admin.from('documents').update({ review_due: isoDay(base, days) }).like('title', `${docId} %`);
     if (error) throw new Error(`Could not set the review date of ${docId}: ${error.message}`);
   }
-  log(`Seeded ${actions.length} actions, ${reports.length} 8D reports, 1 PFMEA (${pfmea.rows.length} rows), 1 audit programme (${program.audits.length} audits) and ${Object.keys(DEMO_REVIEW_DUE).length} review dates.`);
+  log(`Seeded ${actions.length} actions, ${reports.length} 8D reports, ${pfmeas.length} PFMEAs (${pfmeas.reduce((n, p) => n + p.rows.length, 0)} rows), 1 audit programme (${program.audits.length} audits) and ${Object.keys(DEMO_REVIEW_DUE).length} review dates.`);
 }

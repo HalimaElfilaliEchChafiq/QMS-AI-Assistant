@@ -4,7 +4,7 @@ import { planAuditProgram } from '@kit/quality/audit-program';
 import { validatePfmeaRows } from '@kit/quality/pfmea';
 import { EightDReportSchema, checkEightD } from '@kit/quality/eight-d';
 
-import { DEMO_ACTIONS, DEMO_EIGHT_DS, DEMO_PFMEA, DEMO_REVIEW_DUE, demoAuditRequest, isoDay, isoMonth } from '../demo-workspace';
+import { DEMO_ACTIONS, DEMO_EIGHT_DS, DEMO_PFMEAS, DEMO_REVIEW_DUE, demoAuditRequest, isoDay, isoMonth } from '../demo-workspace';
 import { loadCorpus } from '../corpus';
 
 const BASE = new Date('2026-12-22T15:00:00Z');
@@ -62,24 +62,31 @@ describe('demo review dates', () => {
   });
 });
 
-describe('demo PFMEA', () => {
-  const result = validatePfmeaRows(DEMO_PFMEA.rows);
+describe('demo PFMEAs', () => {
+  const results = new Map(DEMO_PFMEAS.map((p) => [p.code, validatePfmeaRows(p.rows)]));
 
-  it('validates without repair', () => {
-    expect(result.invalid).toEqual([]);
-    expect(result.firstPassValidRate).toBe(1);
-  });
-
-  it('agrees with the Action Priority of every seeded action that cites one of its rows', () => {
-    const cited = DEMO_ACTIONS.filter((a) => a.sourceRef.startsWith('PFMEA HSG-100 row '));
-    expect(cited.length).toBeGreaterThan(0);
-    for (const a of cited) {
-      const row = Number(a.sourceRef.split(' ').at(-1));
-      expect(result.rows[row - 1]?.actionPriority, a.sourceRef).toBe(a.ap);
+  it('validate without repair and have unique codes', () => {
+    expect(results.size).toBe(DEMO_PFMEAS.length);
+    for (const [code, result] of results) {
+      expect(result.invalid, code).toEqual([]);
+      expect(result.firstPassValidRate, code).toBe(1);
     }
   });
 
-  it('shows every Action Priority level', () => {
-    expect(new Set(result.rows.map((r) => r.actionPriority))).toEqual(new Set(['H', 'M', 'L']));
+  it('agree with the Action Priority of every seeded action that cites one of their rows', () => {
+    const cited = DEMO_ACTIONS.filter((a) => a.sourceRef.startsWith('PFMEA '));
+    expect(cited.length).toBeGreaterThan(0);
+    for (const a of cited) {
+      const match = /^PFMEA (\S+) row (\d+)$/.exec(a.sourceRef);
+      expect(match, a.sourceRef).not.toBeNull();
+      const result = results.get(match![1]!);
+      expect(result, `${a.sourceRef} cites a PFMEA that is not seeded`).toBeDefined();
+      expect(result!.rows[Number(match![2]) - 1]?.actionPriority, a.sourceRef).toBe(a.ap);
+    }
+  });
+
+  it('show every Action Priority level across the workspace', () => {
+    const levels = new Set([...results.values()].flatMap((r) => r.rows.map((row) => row.actionPriority)));
+    expect(levels).toEqual(new Set(['H', 'M', 'L']));
   });
 });
