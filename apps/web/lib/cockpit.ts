@@ -32,6 +32,16 @@ export const REVIEW_HORIZON_DAYS = 30;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
+/** Days a document is overdue for review on `today`, or null when it is not overdue or has no date. */
+export function reviewDaysOverdue(
+  reviewDue: string | null | undefined,
+  today: string,
+): number | null {
+  if (!reviewDue) return null;
+  const late = daysBetween(reviewDue, today);
+  return late > 0 ? late : null;
+}
+
 export function daysBetween(from: string, to: string): number {
   return Math.round(
     (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
@@ -115,8 +125,16 @@ export function summarizeActions(
   const list = [...open].sort((a, b) => {
     const rank = (x: ActionRecord) =>
       x.action_priority ? AP_RANK[x.action_priority] : AP_ORDER.length;
+    const late = Number(isOverdue(b)) - Number(isOverdue(a));
+    if (late !== 0) return late;
+    // Overdue actions: most overdue first, as in the owner panel.
+    if (isOverdue(a))
+      return (
+        a.due_date.localeCompare(b.due_date) ||
+        rank(a) - rank(b) ||
+        a.title.localeCompare(b.title)
+      );
     return (
-      Number(isOverdue(b)) - Number(isOverdue(a)) ||
       rank(a) - rank(b) ||
       a.due_date.localeCompare(b.due_date) ||
       a.title.localeCompare(b.title)

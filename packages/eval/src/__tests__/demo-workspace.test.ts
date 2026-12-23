@@ -18,6 +18,7 @@ import {
   isoMonth,
   pfmeaCitation,
   seedAuditTrail,
+  trailTime,
   withPlannedActions,
 } from '../demo-workspace';
 
@@ -181,6 +182,17 @@ describe('demo PFMEAs', () => {
 });
 
 describe('demo audit trail', () => {
+  it('never dates an entry after the seed time, even when seeded at night', () => {
+    const night = new Date(2026, 11, 23, 4, 30);
+    for (const entry of DEMO_AUDIT_TRAIL)
+      expect(trailTime(night, entry).getTime()).toBeLessThanOrEqual(
+        night.getTime(),
+      );
+    const today = trailTime(night, { daysAgo: 0, at: '08:12' });
+    expect([today.getDate(), today.getHours()]).toEqual([22, 8]);
+    expect(trailTime(night, { daysAgo: 0, at: '03:10' }).getDate()).toBe(23);
+  });
+
   const ids = new Map(DEMO_USERS.map((u, i) => [u.email, `user-${i}`]));
 
   function fakeAdmin(error: { message: string } | null = null) {

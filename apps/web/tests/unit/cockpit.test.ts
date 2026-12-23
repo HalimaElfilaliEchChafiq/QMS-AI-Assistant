@@ -14,6 +14,7 @@ import {
   daysBetween,
   heatmapByChapter,
   processesByRisk,
+  reviewDaysOverdue,
   reviewsDue,
   summarizeActions,
 } from '../../lib/cockpit';
@@ -84,10 +85,39 @@ describe('summarizeActions', () => {
     ]);
   });
 
+  it('puts the most overdue action first, whatever its AP', () => {
+    const list = summarizeActions(
+      [
+        action({
+          title: 'H, 2 d late',
+          action_priority: 'H',
+          due_date: '2026-12-20',
+        }),
+        action({
+          title: 'no AP, 14 d late',
+          action_priority: null,
+          due_date: '2026-12-08',
+        }),
+      ],
+      TODAY,
+    ).list.map((a) => a.title);
+    expect(list).toEqual(['no AP, 14 d late', 'H, 2 d late']);
+  });
+
   it('handles no actions', () => {
     const empty = summarizeActions([], TODAY);
     expect(empty.open).toBe(0);
     expect(empty.list).toEqual([]);
+  });
+});
+
+describe('reviewDaysOverdue', () => {
+  it('counts the days past the review date and nothing before it', () => {
+    expect(reviewDaysOverdue('2026-12-17', TODAY)).toBe(5);
+    expect(reviewDaysOverdue(TODAY, TODAY)).toBeNull();
+    expect(reviewDaysOverdue('2027-01-10', TODAY)).toBeNull();
+    expect(reviewDaysOverdue(null, TODAY)).toBeNull();
+    expect(reviewDaysOverdue(undefined, TODAY)).toBeNull();
   });
 });
 

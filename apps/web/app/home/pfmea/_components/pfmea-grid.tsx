@@ -151,11 +151,8 @@ const OPTIONAL_TEXT: ReadonlySet<FreeTextField> = new Set([
   'responsible',
   'actionTaken',
 ]);
-const AP_MARKER: Record<ActionPriority, string> = {
-  H: 'bg-ap-high',
-  M: 'bg-ap-medium',
-  L: 'bg-ap-low',
-};
+/** Left stripe of a row with open High risk. */
+const HIGH_RISK_MARKER = 'bg-ap-high';
 const STEP6_TEXT: ReadonlySet<FreeTextField> = new Set([
   'preventionAction',
   'detectionAction',
@@ -1399,6 +1396,10 @@ export function PfmeaGrid({
             ) : (
               shown.map((row) => {
                 const ap = apOf(row.original);
+                const revised = revisedApOf(row.original);
+                // The stripe marks open High risk: a completed action that lowered the AP clears it.
+                const highRisk =
+                  ap === 'H' && (revised === null || revised === 'H');
                 return (
                   <tr
                     key={row.id}
@@ -1410,13 +1411,17 @@ export function PfmeaGrid({
                         'text-muted-foreground bg-surface group-hover:bg-surface-sunken sticky left-0 z-10 px-2 pt-2 text-right text-xs tabular-nums',
                         STICKY_EDGE,
                       )}
-                      title={ap ? `Action Priority ${apLabel(ap)}` : undefined}
+                      title={
+                        ap
+                          ? `Action Priority ${apLabel(ap)}${revised && revised !== ap ? `, ${apLabel(revised)} after the action` : ''}`
+                          : undefined
+                      }
                     >
-                      {ap === 'H' ? (
+                      {highRisk ? (
                         <span
                           className={cn(
                             'absolute inset-y-0 left-0 w-1',
-                            AP_MARKER[ap],
+                            HIGH_RISK_MARKER,
                           )}
                           aria-hidden
                         />

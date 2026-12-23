@@ -9,6 +9,7 @@ import {
   plannedActions,
   plannedSource,
   repeatedAction,
+  runVerdict,
   splitEightDReferences,
   storedRecords,
 } from '~/lib/insight-records';
@@ -229,6 +230,30 @@ describe('describeRecords', () => {
     expect(describeRecords(['8D-2026-017'])).toBe('1 8D report');
     expect(describeRecords(['Lot 26-1182', 'Lot 26-1183'])).toBe(
       '2 other records',
+    );
+  });
+});
+
+describe('runVerdict', () => {
+  const lesson = { linked_documents: ['8D-2026-017', 'PFMEA Line, OP 40'] };
+  const theme = { linked_documents: ['8D-2026-014', '8D-2026-019'] };
+
+  it('says when every insight rests on a single 8D', () => {
+    expect(runVerdict([lesson, lesson], 5)).toBe(
+      'No recurring theme across 5 8D reports; 2 lessons to read across.',
+    );
+  });
+
+  it('counts recurring themes and lessons separately', () => {
+    expect(runVerdict([theme, lesson], 5)).toBe(
+      '1 recurring theme and 1 lesson to read across.',
+    );
+    expect(runVerdict([theme, theme], 5)).toBe('2 recurring themes.');
+  });
+
+  it('says when nothing was found', () => {
+    expect(runVerdict([], 5)).toBe(
+      'No theme was supported by two or more records.',
     );
   });
 });

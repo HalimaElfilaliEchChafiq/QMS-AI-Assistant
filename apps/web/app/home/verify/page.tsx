@@ -13,7 +13,7 @@ import { cn } from '@kit/ui/utils';
 
 import { StatusPill, type StatusTone } from '~/components/quality/pills';
 import { DataTable, HeadRow, Td, Th, Tr } from '~/components/quality/table';
-import { handOverTargets } from '~/lib/hand-over';
+import { referral } from '~/lib/hand-over';
 
 interface CatalogueEntry {
   standard: 'ISO9001' | 'IATF16949';
@@ -36,28 +36,6 @@ interface Finding {
   explanation: string;
 }
 
-/**
- * A gap whose evidence hands the point over to another company document:
- * the reader checks that document before raising a finding.
- */
-function HandOverNote({
-  finding,
-  fileName,
-}: {
-  finding: Finding;
-  fileName: string;
-}) {
-  if (finding.status !== 'partial' && finding.status !== 'missing') return null;
-  const targets = finding.quote ? handOverTargets(finding.quote, fileName) : [];
-  if (targets.length === 0) return null;
-  return (
-    <span className="text-foreground mt-1 block text-xs">
-      The quoted passage hands this over to {targets.join(' and ')}: check that
-      document before raising these points as gaps.
-    </span>
-  );
-}
-
 interface VerifyResult {
   fileName: string;
   standard: string;
@@ -71,13 +49,40 @@ interface VerifyResult {
 /** Cells in a finding row start at the top, so clause, status, quote and assessment line up. */
 const TOP = 'py-2.5 align-top';
 
-const STATUS: Record<FindingStatus, { label: string; tone: StatusTone }> = {
+/** A referred finding hands its point to another company document (see referral()). */
+type ShownStatus = FindingStatus | 'referred';
+
+const STATUS: Record<ShownStatus, { label: string; tone: StatusTone }> = {
   missing: { label: 'Missing', tone: 'danger' },
   partial: { label: 'Partial', tone: 'warning' },
+  referred: { label: 'Referred', tone: 'neutral' },
   'needs-review': { label: 'Needs review', tone: 'info' },
   met: { label: 'Met', tone: 'success' },
 };
-const STATUS_ORDER = Object.keys(STATUS) as FindingStatus[];
+const STATUS_ORDER = Object.keys(STATUS) as ShownStatus[];
+
+interface ShownFinding extends Finding {
+  shown: ShownStatus;
+  referredTo: string[];
+}
+
+function shownFindings(result: VerifyResult): ShownFinding[] {
+  return result.findings
+    .map((f): ShownFinding => {
+      const r = referral(f, result.fileName);
+      return r
+        ? {
+            ...f,
+            shown: 'referred',
+            referredTo: r.targets,
+            explanation: r.explanation,
+          }
+        : { ...f, shown: f.status, referredTo: [] };
+    })
+    .sort(
+      (a, b) => STATUS_ORDER.indexOf(a.shown) - STATUS_ORDER.indexOf(b.shown),
+    );
+}
 /** Assessments longer than this are clamped to two lines (about two lines at the column width). */
 
 const STANDARDS: { value: Standard; label: string; hint: string }[] = [
@@ -206,9 +211,9 @@ function passageLabel(id: string): string {
 }
 
 function Results({ result }: { result: VerifyResult }) {
-  const findings = [...result.findings].sort(
-    (a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status),
-  );
+  const findings = shownFindings(result);
+  const count = (s: ShownStatus) =>
+    findings.filter((f) => f.shown === s).length;
   return (
     <section
       aria-labelledby="results-title"
@@ -236,9 +241,9 @@ function Results({ result }: { result: VerifyResult }) {
         >
           {STATUS_ORDER.map((s) => (
             <li key={s}>
-              {result.summary[s] > 0 ? (
+              {count(s) > 0 ? (
                 <StatusPill tone={STATUS[s].tone}>
-                  <span className="tabular-nums">{result.summary[s]}</span>
+                  <span className="tabular-nums">{count(s)}</span>
                   &nbsp;{STATUS[s].label.toLowerCase()}
                 </StatusPill>
               ) : (
@@ -272,9 +277,14 @@ function Results({ result }: { result: VerifyResult }) {
               </Td>
               <Td className={TOP}>
                 {/* Nudged to the first text line of the neighbouring cells. */}
-                <StatusPill className="mt-0.5" tone={STATUS[f.status].tone}>
-                  {STATUS[f.status].label}
+                <StatusPill className="mt-0.5" tone={STATUS[f.shown].tone}>
+                  {STATUS[f.shown].label}
                 </StatusPill>
+                {f.referredTo.length > 0 ? (
+                  <span className="text-muted-foreground mt-1 block text-xs">
+                    to {f.referredTo.join(', ')}
+                  </span>
+                ) : null}
               </Td>
               <Td className={TOP}>
                 {f.quote ? (
@@ -293,7 +303,6 @@ function Results({ result }: { result: VerifyResult }) {
               </Td>
               <Td className={cn(TOP, 'text-muted-foreground')}>
                 {f.explanation}
-                <HandOverNote finding={f} fileName={result.fileName} />
               </Td>
             </Tr>
           ))}

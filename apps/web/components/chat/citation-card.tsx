@@ -7,6 +7,9 @@ import { FileText } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@kit/ui/popover';
 import { cn } from '@kit/ui/utils';
 
+import { todayIso } from '~/components/quality/format';
+import { reviewDaysOverdue } from '~/lib/cockpit';
+
 import type { Source } from './types';
 
 /** Delay before a hover-card closes, so the pointer can travel from the chip into the card. */
@@ -139,6 +142,17 @@ export function CitationChip({
   );
 }
 
+/** A muted note on a cited document that is overdue for its periodic review. */
+function ReviewOverdue({ reviewDue }: { reviewDue?: string | null }) {
+  const late = reviewDaysOverdue(reviewDue, todayIso());
+  if (late === null) return null;
+  return (
+    <span className="text-muted-foreground font-normal">
+      {` \u00b7 review ${late} d overdue`}
+    </span>
+  );
+}
+
 /** Compact list of the passages an answer cites, in source order, each with the same hover-card as the inline chips. */
 export function SourceList({
   sources,
@@ -163,7 +177,10 @@ export function SourceList({
             aria-hidden
           />
           <span className="grid min-w-0 gap-1">
-            <span className="font-medium">{title}</span>
+            <span className="font-medium">
+              {title}
+              <ReviewOverdue reviewDue={sources[indexes[0]!]!.reviewDue} />
+            </span>
             {indexes.map((index) => {
               const source = sources[index]!;
               const label = source.label ?? `S${index + 1}`;

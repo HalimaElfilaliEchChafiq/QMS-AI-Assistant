@@ -13,3 +13,22 @@ export function handOverTargets(quote: string, fileName: string): string[] {
     if (!own.startsWith(`${id}-`) && !own.startsWith(`${id}.`)) ids.add(id);
   return [...ids];
 }
+
+/**
+ * A partial or missing finding whose evidence hands the point to another
+ * company document is shown as referred: the gaps become points to confirm
+ * in that document, not findings against this one.
+ */
+export function referral(
+  finding: { status: string; quote: string | null; explanation: string },
+  fileName: string,
+): { targets: string[]; explanation: string } | null {
+  if (finding.status !== 'partial' && finding.status !== 'missing') return null;
+  const targets = finding.quote ? handOverTargets(finding.quote, fileName) : [];
+  if (targets.length === 0) return null;
+  const points = finding.explanation.replace(/^\s*Missing:\s*/i, '');
+  return {
+    targets,
+    explanation: `To confirm in ${targets.join(' and ')}: ${points}`,
+  };
+}

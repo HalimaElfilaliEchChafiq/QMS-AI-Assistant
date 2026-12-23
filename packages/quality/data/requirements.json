@@ -166,7 +166,7 @@
       "standard": "ISO9001",
       "clause": "8.7",
       "title": "Control of nonconforming outputs",
-      "summary": "Bad or suspect parts are marked and kept apart so they cannot be used or shipped by mistake. Someone decides what happens to them (rework, scrap, return, or use with the customer's agreement) and that decision is recorded.",
+      "summary": "Bad or suspect parts are marked and kept apart so they cannot be used or shipped by mistake. An authorised person decides their disposition (rework, scrap, return, or use with the customer's agreement) and the decision is recorded.",
       "evidenceQuestions": ["Where is suspect or nonconforming material held and how is it identified?", "Show the disposition record of a recent nonconformity."],
       "keywords": ["nonconforming", "quarantine", "segregation", "concession", "disposition", "scrap"]
     },

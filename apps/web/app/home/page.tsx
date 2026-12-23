@@ -198,7 +198,7 @@ export default async function CockpitPage({
                 href: '#open-actions',
               },
               {
-                label: 'AP High open',
+                label: 'Open AP High actions',
                 value: actions.byPriority.H.open,
                 detail: `${actions.byPriority.H.overdue} overdue`,
                 alert: actions.byPriority.H.overdue > 0,
@@ -213,7 +213,7 @@ export default async function CockpitPage({
                 href: pathsConfig.app.eightD,
               },
               {
-                label: 'Document reviews due in 30 d',
+                label: 'Document reviews overdue or due in 30 d',
                 value: reviews.length,
                 detail: `${overdueReviews} overdue`,
                 alert: overdueReviews > 0,
@@ -227,7 +227,7 @@ export default async function CockpitPage({
               <div id="open-actions">
                 <Panel
                   title="Open actions"
-                  description="Overdue first, then highest Action Priority and due date. AP is computed from S, O and D, never by the model."
+                  description="Overdue first, most overdue at the top; then highest Action Priority and due date. AP is computed from S, O and D, never by the model."
                 >
                   <OpenActionsTable
                     actions={actions.list}

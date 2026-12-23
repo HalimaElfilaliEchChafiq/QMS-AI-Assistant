@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { handOverTargets } from '~/lib/hand-over';
+import { handOverTargets, referral } from '~/lib/hand-over';
 
 describe('handOverTargets', () => {
   it('names the other documents a quoted passage hands over to, once each', () => {
@@ -26,5 +26,31 @@ describe('handOverTargets', () => {
     expect(
       handOverTargets('See WI-ASM-021 and QM-001.', 'PR-QA-07-msa.md'),
     ).toEqual(['WI-ASM-021', 'QM-001']);
+  });
+});
+
+describe('referral', () => {
+  const finding = {
+    status: 'partial',
+    quote:
+      'Records are kept under PR-DOC-01 Control of Documented Information.',
+    explanation:
+      'Missing: availability at the point of use; obsolete documents.',
+  };
+
+  it('turns the gaps of a handed-over point into points to confirm there', () => {
+    expect(referral(finding, 'PR-QA-08-calibration.md')).toEqual({
+      targets: ['PR-DOC-01'],
+      explanation:
+        'To confirm in PR-DOC-01: availability at the point of use; obsolete documents.',
+    });
+  });
+
+  it('leaves met findings and evidence without a hand-over alone', () => {
+    expect(referral({ ...finding, status: 'met' }, 'x.md')).toBeNull();
+    expect(
+      referral({ ...finding, quote: 'Labels show the due date.' }, 'x.md'),
+    ).toBeNull();
+    expect(referral({ ...finding, quote: null }, 'x.md')).toBeNull();
   });
 });

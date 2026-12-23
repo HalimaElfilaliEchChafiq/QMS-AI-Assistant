@@ -132,7 +132,7 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
           {visible.length === reports.length
             ? `${reports.length} PFMEAs`
             : `${visible.length} of ${reports.length} PFMEAs`}
-          {` · ${totalRows} failure chains · ${totalOpen} open action${totalOpen === 1 ? '' : 's'}`}
+          {` · ${totalRows} failure chains · ${totalOpen} open PFMEA action${totalOpen === 1 ? '' : 's'}`}
         </FilterSummary>
       </FilterBar>
       <section className="bg-surface rounded-md border" aria-label="PFMEAs">

@@ -12,6 +12,8 @@ export interface Source {
   version: string | null;
   clause?: string | null;
   clauseTitle?: string | null;
+  /** Next periodic review date (YYYY-MM-DD); absent on messages stored before it was sent. */
+  reviewDue?: string | null;
 }
 
 export interface ChatMessage {

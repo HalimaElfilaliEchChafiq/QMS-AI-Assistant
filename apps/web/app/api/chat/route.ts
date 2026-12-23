@@ -202,6 +202,29 @@ export async function POST(request: NextRequest) {
       passedGuard: guardPassed,
     });
 
+    // 9a. Review dates of the cited documents, read under the user's own access,
+    // so the answer can show a source that is overdue for review.
+    const sourceIds = [...new Set(sources.map((s) => s.documentId))];
+    if (sourceIds.length > 0) {
+      const { data: reviews, error: reviewError } = await supabase
+        .from('documents')
+        .select('id, review_due')
+        .in('id', sourceIds);
+      if (reviewError)
+        logger.warn(
+          { err: reviewError },
+          'Review dates of sources unavailable',
+        );
+      const due = new Map(
+        (reviews ?? []).map((r) => [
+          r.id as string,
+          r.review_due as string | null,
+        ]),
+      );
+      for (const source of sources)
+        source.reviewDue = due.get(source.documentId) ?? null;
+    }
+
     // 9b. [Phase 6] Inject attachment context if present
     let finalSystemPrompt = systemPrompt;
     if (attachmentContext && attachmentContext.trim()) {

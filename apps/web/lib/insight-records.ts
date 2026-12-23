@@ -231,3 +231,29 @@ export function repeatedAction(
   }
   return null;
 }
+
+function countOf(n: number, noun: string): string {
+  return `${n} ${noun}${n === 1 ? '' : 's'}`;
+}
+
+/**
+ * What a drafting run found, in words: recurring themes are told apart from
+ * lessons that rest on a single 8D (see eventsBehind).
+ */
+export function runVerdict(
+  insights: readonly { linked_documents: unknown }[],
+  eightDReports: number,
+): string {
+  if (insights.length === 0)
+    return 'No theme was supported by two or more records.';
+  const lessons = insights.filter(
+    (i) => eventsBehind(linkedRecords(i.linked_documents)).length === 1,
+  ).length;
+  const recurring = insights.length - lessons;
+  const toRead = `${countOf(lessons, 'lesson')} to read across`;
+  if (recurring === 0)
+    return `No recurring theme across ${countOf(eightDReports, '8D report')}; ${toRead}.`;
+  return lessons === 0
+    ? `${countOf(recurring, 'recurring theme')}.`
+    : `${countOf(recurring, 'recurring theme')} and ${toRead}.`;
+}

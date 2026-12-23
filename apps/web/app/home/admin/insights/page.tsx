@@ -23,6 +23,7 @@ import {
   plannedActions,
   plannedSource,
   repeatedAction,
+  runVerdict,
   splitEightDReferences,
   storedRecords,
 } from '~/lib/insight-records';
@@ -107,7 +108,7 @@ function InsightRow({
   const detail = insight.theme ? insight.recurring_finding : null;
 
   return (
-    <li className="group grid gap-x-8 gap-y-3 px-4 py-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+    <li className="group grid gap-x-8 gap-y-3 px-4 py-4 xl:grid-cols-[22.5rem_minmax(0,1fr)]">
       <div className="grid content-start gap-1.5">
         <h3 className="text-base leading-6 font-semibold text-pretty">
           {headline}
@@ -299,6 +300,7 @@ export default function InsightsPage() {
     scope: Scope;
     added: number;
     dropped: number;
+    verdict: string;
   } | null>(null);
 
   const load = useCallback(async () => {
@@ -337,6 +339,7 @@ export default function InsightsPage() {
         scope: data.scope,
         added: data.insights.length,
         dropped: data.dropped,
+        verdict: runVerdict(data.insights, data.scope.eightD),
       });
       setInsights((current) => [...data.insights, ...(current ?? [])]);
     } catch {
@@ -374,14 +377,12 @@ export default function InsightsPage() {
               className="bg-surface-sunken text-muted-foreground rounded-md border px-3 py-2 text-xs"
             >
               <span className="text-foreground font-medium">
-                Drafted by the model today.
+                {lastRun.verdict}
               </span>{' '}
-              Read {plural(lastRun.scope.eightD, '8D report')},{' '}
+              Drafted by the model today from{' '}
+              {plural(lastRun.scope.eightD, '8D report')},{' '}
               {plural(lastRun.scope.actions, 'open action')} and{' '}
-              {plural(lastRun.scope.pfmeaRows, 'AP High PFMEA row')}.{' '}
-              {lastRun.added === 0
-                ? 'No theme was supported by two or more records.'
-                : `${plural(lastRun.added, 'new insight')}.`}
+              {plural(lastRun.scope.pfmeaRows, 'AP High PFMEA row')}.
               {lastRun.dropped > 0
                 ? ` ${plural(lastRun.dropped, 'theme')} without enough supporting records ${lastRun.dropped === 1 ? 'was' : 'were'} dropped.`
                 : ''}

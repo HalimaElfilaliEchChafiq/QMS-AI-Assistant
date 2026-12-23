@@ -595,14 +595,14 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
   },
   {
     reference: '8D-2026-014',
-    title: 'Missing cover screw on pump assembly',
+    title: 'Missing cover screw on pump cover',
     receivedInDays: -48,
     closedInDays: -6,
     report: (b) => ({
       complaint: {
         reference: 'NWM-QN-43390',
         customer: 'Northwind Motors',
-        part: 'ASM-210 pump assembly',
+        part: 'ASM-210 pump cover',
         receivedOn: isoDay(b, -48),
       },
       d1Team: { leader: 'Tomas Reyes', members: [team[1]!, team[2]!] },
@@ -740,10 +740,17 @@ export const DEMO_REVIEW_DUE: Readonly<Record<string, number>> = {
 const PROGRAM_PLANNED = { daysAgo: 6, at: '09:30' } as const;
 
 /** A local time of day, some days before the seed's base date. */
-function trailTime(base: Date, moment: { daysAgo: number; at: string }): Date {
+export function trailTime(
+  base: Date,
+  moment: { daysAgo: number; at: string },
+): Date {
   const [hours, minutes] = moment.at.split(':').map(Number);
   const when = new Date(base.getTime() - moment.daysAgo * MS_PER_DAY);
   when.setHours(hours ?? 0, minutes ?? 0, 0, 0);
+  // Seeded early in the morning, "today at 08:12" would lie in the future:
+  // such an entry moves to the day before, so the trail never runs ahead of now.
+  if (when.getTime() > base.getTime())
+    when.setTime(when.getTime() - MS_PER_DAY);
   return when;
 }
 
@@ -994,7 +1001,8 @@ export const DEMO_PFMEA: DemoPfmea = {
       failureCause:
         'Worn insertion tool rolls the ring over the groove edge; tool life not counted',
       preventionControl: 'Visual check of the insertion tool at tool change',
-      detectionControl: 'Leak test OP 50, 100 %; small cuts can pass at 3 bar',
+      detectionControl:
+        'Leak test OP 50, 100 %; since 8D-2026-017 the limit rejects pinched rings, but small cuts can pass at 3 bar',
       severity: 8,
       occurrence: 4,
       detection: 7,

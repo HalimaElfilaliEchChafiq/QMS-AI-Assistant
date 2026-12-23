@@ -66,6 +66,8 @@ export interface SourceForMessage {
   /** Clause number and title of the passage, when the chunker found one. */
   clause: string | null;
   clauseTitle: string | null;
+  /** Next periodic review date of the document (YYYY-MM-DD), added by the chat route. */
+  reviewDue?: string | null;
 }
 
 function metadataString(
