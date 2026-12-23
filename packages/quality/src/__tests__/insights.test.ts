@@ -697,27 +697,30 @@ describe('validateInsights: reader-facing text', () => {
       ],
     });
 
-  it('rejects record identifiers in the text', () => {
+  it('replaces record identifiers with the record labels', () => {
     const result = validateInsights(
       draft(
         'Add a screw count to release',
-        'As shown in E1, a screw is missing',
+        'As shown in e1, a screw is missing',
       ),
       records,
     );
-    expect(result.insights).toEqual([]);
-    expect(result.issues[0]).toContain('record identifiers');
+    expect(result.issues).toEqual([]);
+    expect(result.insights[0]!.finding).toBe(
+      'As shown in 8D-2026-014, a screw is missing',
+    );
   });
 
-  it('rejects a recommendation that repeats a planned or taken action', () => {
+  it('asks again when a recommendation repeats a planned action, but keeps the theme', () => {
     const result = validateInsights(
       draft(
         'Implement torque-angle monitoring on the cover screws at station 30',
       ),
       records,
     );
-    expect(result.insights).toEqual([]);
     expect(result.issues[0]).toContain('is already planned');
+    expect(result.insights).toHaveLength(1);
+    expect(result.rejected).toBe(0);
   });
 
   it('keeps a recommendation that adds a new step', () => {

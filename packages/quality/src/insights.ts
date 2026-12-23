@@ -373,7 +373,7 @@ export function recordSupportsTheme(
 }
 
 /** "E3" or "e12": the numbering the model sees, never shown to a reader. */
-const RECORD_ID = /\bE\d{1,3}\b/i;
+const RECORD_IDS = /\bE\d{1,3}\b/gi;
 /** Share of an action's content words a recommendation must repeat to count as the same action. */
 const REPEAT_SHARE = 0.6;
 
@@ -426,6 +426,7 @@ export function validateInsights(
 
   const known = new Set(evidence.map((e) => e.id));
   const textOf = new Map(evidence.map((e) => [e.id, e.text]));
+  const labelOf = new Map(evidence.map((e) => [e.id, e.label]));
   const insights: InsightDraft[] = [];
   const issues: string[] = [];
   let rejected = 0;
@@ -458,25 +459,21 @@ export function validateInsights(
       rejected++;
       return;
     }
-    // Record identifiers mean nothing to a reader: the text must say what the record says.
-    const { theme, finding, recommendation } = parsed.data;
-    if (RECORD_ID.test(`${theme} ${finding} ${recommendation}`)) {
-      issues.push(
-        `insights.${index}: do not write record identifiers such as E3 in the theme, finding or recommendation; name the report, part or station instead.`,
-      );
-      rejected++;
-      return;
-    }
+    // A record identifier means nothing to a reader: it becomes the record's label.
+    const named = (text: string) =>
+      text.replace(RECORD_IDS, (id) => labelOf.get(id.toUpperCase()) ?? id);
+    const theme = named(parsed.data.theme);
+    const finding = named(parsed.data.finding);
+    const recommendation = named(parsed.data.recommendation);
+    // A repeated action is sent back for repair but does not drop the theme:
+    // the evidence still holds, and the page marks the repeat.
     const repeated = evidence
       .flatMap((e) => e.plannedActions ?? [])
       .find((action) => restatesAction(recommendation, action));
-    if (repeated) {
+    if (repeated)
       issues.push(
         `insights.${index}.recommendation: "${clip(repeated)}" is already planned; recommend the next system-level step instead.`,
       );
-      rejected++;
-      return;
-    }
     // A citation must show the theme, not only sit next to it.
     const themeText = parsed.data.theme;
     const supporting = cited.filter((id) =>
@@ -490,7 +487,13 @@ export function validateInsights(
       rejected++;
       return;
     }
-    insights.push({ ...parsed.data, evidence: supporting });
+    insights.push({
+      ...parsed.data,
+      theme,
+      finding,
+      recommendation,
+      evidence: supporting,
+    });
   });
   return { insights, issues: issues.slice(0, MAX_REPAIR_ISSUES), rejected };
 }
