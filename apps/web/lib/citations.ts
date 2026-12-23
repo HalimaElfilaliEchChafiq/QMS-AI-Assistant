@@ -83,17 +83,43 @@ export function lacksCitations(
 }
 
 /**
+ * The display order of an answer's sources: the order kept so far, then every
+ * source the answer cites for the first time, in order of first citation.
+ * While an answer streams, each new fragment extends the order and never
+ * reorders it, so a source keeps the number it was given when first cited even
+ * if a later fragment changes the text before it (for example a trailing
+ * source dump that `cleanAnswer` strips). Returns `previous` itself when
+ * nothing new is cited, so callers can detect "no change" by identity.
+ */
+export function extendCitationOrder(
+  previous: readonly number[],
+  answer: string,
+  sourceCount: number,
+): readonly number[] {
+  const added = citedSources(answer, sourceCount).filter(
+    (i) => !previous.includes(i),
+  );
+  return added.length === 0 ? previous : [...previous, ...added];
+}
+
+/**
  * Renumber an answer's citations S1, S2, ... in order of first citation, and
  * reorder its sources to match: cited passages first in that order, then the
  * rest. The model cites passages by their retrieval rank, so an answer may
  * cite S2, S3, S6 and leave the reader looking for S1; the passage behind
- * each label is unchanged.
+ * each label is unchanged. Pass the order kept during streaming
+ * (`extendCitationOrder`) so numbers already shown never change.
  */
 export function renumberCitations<S extends { label?: string }>(
   answer: string,
   sources: S[],
+  keptOrder: readonly number[] = [],
 ): { answer: string; sources: S[] } {
-  const cited = citedSources(answer, sources.length);
+  const cited = extendCitationOrder(
+    keptOrder.filter((i) => i >= 0 && i < sources.length),
+    answer,
+    sources.length,
+  );
   const order = [
     ...cited,
     ...sources.map((_, i) => i).filter((i) => !cited.includes(i)),

@@ -12,6 +12,7 @@ import { nestItems, parseBlocks } from '~/lib/chat-markdown';
 import {
   citedSources,
   cleanAnswer,
+  extendCitationOrder,
   lacksCitations,
   renumberCitations,
   splitCitations,
@@ -250,11 +251,25 @@ export function MessageBubble({
     );
   }
 
-  // Labels follow reading order (S1, S2, ...) rather than retrieval rank.
-  const { answer, sources } = renumberCitations(
-    cleanAnswer(msg.content),
-    msg.sources ?? [],
-  );
+  return <AssistantMessage msg={msg} streaming={streaming} />;
+}
+
+function AssistantMessage({
+  msg,
+  streaming,
+}: {
+  msg: ChatMessage;
+  streaming: boolean;
+}) {
+  // Labels follow reading order (S1, S2, ...) rather than retrieval rank. The
+  // order is kept across renders so a number shown while the answer streams
+  // never changes later (React's "adjust state while rendering" pattern).
+  const content = cleanAnswer(msg.content);
+  const sourceList = msg.sources ?? [];
+  const [order, setOrder] = useState<readonly number[]>([]);
+  const nextOrder = extendCitationOrder(order, content, sourceList.length);
+  if (nextOrder !== order) setOrder(nextOrder);
+  const { answer, sources } = renumberCitations(content, sourceList, nextOrder);
   const cited = citedSources(answer, sources.length);
   return (
     <article className="flex flex-col gap-2" aria-busy={streaming || undefined}>

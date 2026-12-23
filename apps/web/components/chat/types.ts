@@ -25,6 +25,12 @@ export interface ChatMessage {
   createdAt: string;
   /** Names of the files attached to a user message, for display. */
   attachmentName?: string;
+  /**
+   * The id the message had while it streamed. The stored id replaces `id`
+   * when the answer ends; rendering keys on this one so the bubble is not
+   * remounted and keeps its citation numbers.
+   */
+  streamKey?: string;
 }
 
 export interface ChatSession {

@@ -233,7 +233,12 @@ export default function ChatPage() {
           setMessages((prev) =>
             prev.map((m) =>
               m.id === assistantId
-                ? { ...m, id: id ?? m.id, createdAt: createdAt ?? m.createdAt }
+                ? {
+                    ...m,
+                    id: id ?? m.id,
+                    streamKey: m.id,
+                    createdAt: createdAt ?? m.createdAt,
+                  }
                 : m,
             ),
           );
@@ -326,7 +331,7 @@ export default function ChatPage() {
             <div className="mx-auto flex max-w-4xl flex-col gap-6">
               {messages.map((msg) => (
                 <MessageBubble
-                  key={msg.id}
+                  key={msg.streamKey ?? msg.id}
                   msg={msg}
                   streaming={msg.id === streamingId}
                 />

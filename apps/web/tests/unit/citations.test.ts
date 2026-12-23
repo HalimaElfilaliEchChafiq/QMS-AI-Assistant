@@ -5,6 +5,7 @@ import { ABSTENTION_MESSAGE } from '@kit/llm/abstention-message';
 import {
   citedSources,
   cleanAnswer,
+  extendCitationOrder,
   lacksCitations,
   renumberCitations,
   splitCitations,
@@ -134,5 +135,76 @@ describe('renumberCitations', () => {
       'c',
       'd',
     ]);
+  });
+});
+
+describe('citation numbers while an answer streams', () => {
+  const sources = ['a', 'b', 'c', 'd', 'e'].map((id, i) => ({
+    id,
+    label: `S${i + 1}`,
+  }));
+  const label = (answer: string, sourceId: string, kept: readonly number[]) =>
+    renumberCitations(answer, sources, kept).sources.find(
+      (s) => s.id === sourceId,
+    )?.label;
+
+  /** Feed the answer in fragments of every size, as the chat stream does. */
+  function stream(full: string, size: number) {
+    let kept: readonly number[] = [];
+    const shown = new Map<string, string>();
+    for (let end = size; end < full.length + size; end += size) {
+      const prefix = cleanAnswer(full.slice(0, end));
+      kept = extendCitationOrder(kept, prefix, sources.length);
+      for (const i of kept) {
+        const id = sources[i]!.id;
+        const now = label(prefix, id, kept);
+        const before = shown.get(id);
+        if (before) expect(now, `${id} after ${end} chars`).toBe(before);
+        shown.set(id, now!);
+      }
+    }
+    return { kept, shown };
+  }
+
+  it('gives each source its number on first citation and keeps it', () => {
+    const full =
+      'Calibrate yearly [S4]. Record results [S2][S4]. Escalate to [S5] and [S2].';
+    for (const size of [1, 2, 3, 5, 8, 13]) {
+      const { shown } = stream(full, size);
+      expect(Object.fromEntries(shown)).toEqual({ d: 'S1', b: 'S2', e: 'S3' });
+    }
+  });
+
+  it('keeps numbers already shown even if the text before them changes', () => {
+    // Shown so far: "b" as S1 and "c" as S2.
+    const shown = 'Limit is 10 % [S2]. Gauges in [S3].';
+    const kept = extendCitationOrder([], shown, sources.length);
+    // A later version of the text cites "a" before them; without the kept
+    // order [S1] would become S1 and push "b" and "c" to S2 and S3.
+    const later = 'See [S1]. Limit is 10 % [S2]. Gauges in [S3].';
+    const next = extendCitationOrder(kept, later, sources.length);
+    expect(renumberCitations(later, sources, next).answer).toBe(
+      'See [S3]. Limit is 10 % [S1]. Gauges in [S2].',
+    );
+  });
+
+  it('does not number a citation inside a source dump that is stripped', () => {
+    const prefix = cleanAnswer(
+      'Limit is 10 % [S2].\nSources: [S3] explains it',
+    );
+    expect(extendCitationOrder([], prefix, sources.length)).toEqual([1]);
+  });
+
+  it('returns the same order object when nothing new is cited', () => {
+    const kept = extendCitationOrder([], 'One [S2].', sources.length);
+    expect(extendCitationOrder(kept, 'One [S2]. Two', sources.length)).toBe(
+      kept,
+    );
+  });
+
+  it('ignores kept indexes that no longer name a source', () => {
+    expect(renumberCitations('A [S1].', sources.slice(0, 2), [4]).answer).toBe(
+      'A [S1].',
+    );
   });
 });
