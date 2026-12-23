@@ -415,4 +415,4 @@ Round 20 fixes (7d82394):
 Declined or left open in round 20, with the reason:
 - Chat page header: unchanged from round 18; the conversation keeps the height.
 - Moving "Check N requirements" to the page header: the button belongs to the selection it checks and stays pinned under it.
-- Row height of 32 px on Documents and Users: their rows hold two-line content on narrower screens; kept.
+- Row height of 32 px on Documents and Users: not changed in this round; both use the shared table row.
