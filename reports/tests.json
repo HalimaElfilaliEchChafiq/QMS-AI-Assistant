@@ -1,0 +1,66 @@
+{
+  "context": {
+    "command": "python scripts/test_summary.py",
+    "commit": "06761e1",
+    "dirty": false,
+    "date": "2026-12-23T03:44:35+00:00",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
+  },
+  "suites": {
+    "llm": {
+      "tests": 121,
+      "passed": 121,
+      "failed": 0,
+      "coverage": {
+        "lines": 92.3,
+        "branches": 90.07
+      }
+    },
+    "ingestion": {
+      "tests": 128,
+      "passed": 128,
+      "failed": 0,
+      "coverage": {
+        "lines": 83.63,
+        "branches": 92.06
+      }
+    },
+    "quality": {
+      "tests": 204,
+      "passed": 204,
+      "failed": 0,
+      "coverage": {
+        "lines": 99.51,
+        "branches": 96.01
+      }
+    },
+    "eval": {
+      "tests": 179,
+      "passed": 179,
+      "failed": 0,
+      "coverage": {
+        "lines": 75,
+        "branches": 93.01
+      }
+    },
+    "web": {
+      "tests": 222,
+      "passed": 222,
+      "failed": 0
+    },
+    "scripts": {
+      "tests": 3,
+      "passed": 3,
+      "failed": 0
+    },
+    "pgtap": {
+      "files": 6,
+      "tests": 133,
+      "passed": 133,
+      "failed": 0
+    }
+  },
+  "unitTests": 857,
+  "totalTests": 990,
+  "failed": 0
+}
