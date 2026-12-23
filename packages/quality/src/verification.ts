@@ -270,6 +270,21 @@ export function containsWholeWords(text: string, quote: string): boolean {
 }
 
 /** Problems with a verdict, checked against the candidate passages. Empty when it can be trusted. */
+/** Hedges and open lists that the explanation rule forbids. */
+const HEDGE = /\bexplicitly\b|\betc\b\.?/i;
+
+/**
+ * Wording problems of an explanation. They earn the one repair request but
+ * never make a sound finding unusable: the evidence decides that.
+ */
+export function explanationProblems(verdict: Verdict): string[] {
+  return HEDGE.test(verdict.explanation)
+    ? [
+        '"explanation": drop hedges such as "explicitly" and open lists ending in "etc."; start with the gap and name each missing element.',
+      ]
+    : [];
+}
+
 export function verdictProblems(
   verdict: Verdict,
   candidates: Passage[],
@@ -428,8 +443,11 @@ export async function verifyRequirement(
   let problems = attempt.verdict
     ? verdictProblems(attempt.verdict, candidates)
     : attempt.problems;
+  const firstAttempt = attempt;
+  const firstEvidenceSound = attempt.verdict !== null && problems.length === 0;
+  const wording = attempt.verdict ? explanationProblems(attempt.verdict) : [];
   let repairRequested = false;
-  if (problems.length > 0) {
+  if (problems.length > 0 || wording.length > 0) {
     repairRequested = true;
     attempt = await ask(
       llm,
@@ -441,7 +459,7 @@ export async function verifyRequirement(
         },
         {
           role: 'user',
-          content: `Fix these problems and answer again with the complete JSON object:\n${problems.join('\n')}`,
+          content: `Fix these problems and answer again with the complete JSON object:\n${[...problems, ...wording].join('\n')}`,
         },
       ],
       signal,
@@ -449,6 +467,11 @@ export async function verifyRequirement(
     problems = attempt.verdict
       ? verdictProblems(attempt.verdict, candidates)
       : attempt.problems;
+    // A repair asked for wording must not cost evidence that was already sound.
+    if (problems.length > 0 && firstEvidenceSound) {
+      attempt = firstAttempt;
+      problems = [];
+    }
   }
 
   const verdict = attempt.verdict;

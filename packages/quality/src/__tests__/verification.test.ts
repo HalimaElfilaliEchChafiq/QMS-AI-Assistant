@@ -13,6 +13,7 @@ import {
   VERDICT_JSON_SCHEMA,
   containsInstruction,
   containsWholeWords,
+  explanationProblems,
   normalizeForQuote,
   rankPassages,
   splitPassages,
@@ -258,6 +259,59 @@ describe('verifyRequirement', () => {
     expect(calls[1]!.messages.at(-1)!.content).toMatch(
       /does not appear word for word/,
     );
+  });
+
+  const QUOTE =
+    'A gauge R&R study is performed for every gauge listed in a control plan';
+
+  it('flags hedges and open lists in the explanation', () => {
+    const base = { status: 'partial', passage: 'P2', quote: QUOTE } as const;
+    expect(
+      explanationProblems({
+        ...base,
+        explanation: 'It does not explicitly state the interval.',
+      }),
+    ).toHaveLength(1);
+    expect(
+      explanationProblems({
+        ...base,
+        explanation: 'Missing: rework, scrap, etc.',
+      }),
+    ).toHaveLength(1);
+    expect(
+      explanationProblems({
+        ...base,
+        explanation: 'Missing: the study interval.',
+      }),
+    ).toEqual([]);
+  });
+
+  it('asks once to fix a hedged explanation and keeps the clean answer', async () => {
+    const { llm, calls } = scripted(
+      verdict({ quote: QUOTE, explanation: 'Does not explicitly cover it.' }),
+      verdict({ quote: QUOTE, explanation: 'Covered in section 4.' }),
+    );
+    const { finding, llmCalls } = await verifyRequirement(llm, msa, passages);
+    expect(finding).toMatchObject({
+      status: 'met',
+      explanation: 'Covered in section 4.',
+      repairRequested: true,
+    });
+    expect(llmCalls).toBe(2);
+    expect(calls[1]!.messages.at(-1)!.content).toMatch(/hedges/);
+  });
+
+  it('keeps sound evidence when a wording repair breaks the quote', async () => {
+    const { llm } = scripted(
+      verdict({ quote: QUOTE, explanation: 'Does not explicitly cover it.' }),
+      verdict({ quote: 'An invented sentence about gauges and studies.' }),
+    );
+    const { finding } = await verifyRequirement(llm, msa, passages);
+    expect(finding).toMatchObject({
+      status: 'met',
+      passageId: 'P2',
+      explanation: 'Does not explicitly cover it.',
+    });
   });
 
   it('reports needs-review when the evidence still cannot be verified', async () => {

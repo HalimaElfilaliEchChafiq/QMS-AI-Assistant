@@ -316,6 +316,30 @@ describe('validateInsights', () => {
     expect(result.insights[0]!.evidence).toEqual(['E1', 'E3']);
   });
 
+  it('sends back a recommendation that only edits the PFMEA, keeping the theme', () => {
+    const edit = (recommendation: string) =>
+      validateInsights(
+        answer([
+          {
+            theme: 'Stop blocks wear out',
+            finding: 'Worn stop blocks',
+            evidence: ['E1', 'E3'],
+            recommendation,
+          },
+        ]),
+        evidence,
+      );
+    for (const text of [
+      'Update the PFMEA to include a preventive action',
+      'Add a preventive control to the PFMEA for station 30',
+    ]) {
+      const result = edit(text);
+      expect(result.insights).toHaveLength(1);
+      expect(result.issues[0]).toMatch(/PFMEA update is not an action/);
+    }
+    expect(edit('Add stop blocks to TPM').issues).toEqual([]);
+  });
+
   it('rejects citations to records that were not sent', () => {
     const result = validateInsights(
       answer([

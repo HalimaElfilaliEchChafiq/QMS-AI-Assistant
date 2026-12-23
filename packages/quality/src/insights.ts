@@ -397,6 +397,10 @@ export interface ValidatedInsights {
   rejected: number;
 }
 
+/** A recommendation that only edits the PFMEA ("update the PFMEA to include..."). */
+const PFMEA_EDIT =
+  /\b(?:update|revise|amend|add\s+(?:\w+\s+){0,3}to)\s+the\s+PFMEA\b/i;
+
 /** Keeps the themes whose citations are well formed and point at records that were sent. */
 export function validateInsights(
   content: string,
@@ -495,6 +499,10 @@ export function validateInsights(
     const repeated = evidence
       .flatMap((e) => e.plannedActions ?? [])
       .find((action) => restatesAction(recommendation, action));
+    if (PFMEA_EDIT.test(recommendation))
+      issues.push(
+        `insights.${index}.recommendation: a PFMEA update is not an action; name the action that removes the cause or detects the failure.`,
+      );
     if (repeated)
       issues.push(
         `insights.${index}.recommendation: "${clip(repeated)}" is already planned; recommend the next system-level step instead.`,
