@@ -25,6 +25,7 @@ import {
   plannedSource,
   repeatedAction,
   runVerdict,
+  sentence,
   splitEightDReferences,
   storedRecords,
 } from '~/lib/insight-records';
@@ -385,7 +386,7 @@ export default function InsightsPage() {
               {plural(lastRun.scope.actions, 'open action')} and{' '}
               {plural(lastRun.scope.pfmeaRows, 'AP High PFMEA row')}.
               {lastRun.dropped > 0
-                ? ` ${plural(lastRun.dropped, 'theme')} without enough supporting records ${lastRun.dropped === 1 ? 'was' : 'were'} dropped.`
+                ? ` ${sentence(`${plural(lastRun.dropped, 'theme')} without enough supporting records ${lastRun.dropped === 1 ? 'was' : 'were'} dropped.`)}`
                 : ''}
             </p>
           ) : null}

@@ -10,6 +10,7 @@ import {
   plannedSource,
   repeatedAction,
   runVerdict,
+  sentence,
   splitEightDReferences,
   storedRecords,
 } from '~/lib/insight-records';
@@ -265,5 +266,14 @@ describe('runVerdict', () => {
     expect(runVerdict([], 5)).toBe(
       'No theme was supported by two or more records.',
     );
+  });
+});
+
+describe('sentence', () => {
+  it('capitalises a sentence that starts with a count word', () => {
+    expect(sentence('three themes were dropped.')).toBe(
+      'Three themes were dropped.',
+    );
+    expect(sentence('14 open actions.')).toBe('14 open actions.');
   });
 });

@@ -49,6 +49,11 @@ export function countWord(n: number): string {
   return NUMBER_WORDS[n] ?? String(n);
 }
 
+/** A sentence that may start with a count word, with its first letter capitalised. */
+export function sentence(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /**
  * The supporting records counted by kind ("1 8D report and 1 PFMEA row"), so
  * one occurrence and the PFMEA row that anticipated it do not read as two events.
@@ -283,6 +288,5 @@ export function runVerdict(
   if (recurring === 0)
     return `No recurring theme across ${countOf(eightDReports, '8D report')}; ${toRead}.`;
   const themes = countOf(recurring, 'recurring theme');
-  const sentence = lessons === 0 ? `${themes}.` : `${themes} and ${toRead}.`;
-  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+  return sentence(lessons === 0 ? `${themes}.` : `${themes} and ${toRead}.`);
 }
