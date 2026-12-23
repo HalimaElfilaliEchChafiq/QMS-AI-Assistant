@@ -953,7 +953,8 @@ export function PfmeaGrid({
         header: 'Structure analysis',
         columns: [
           {
-            // Wide enough for its "Structure analysis" group header.
+            // Wide enough for its "Structure analysis" group header; the
+            // scroll container's snap padding (scroll-pl) assumes this width.
             ...text('processStep', 'w-36'),
             meta: { width: 'w-36', sortKey: 'processStep', sticky: true },
           },
@@ -1261,8 +1262,8 @@ export function PfmeaGrid({
         onScroll={updateMoreRight}
         className={cn(
           // Hand scrolling settles on column edges just after the sticky row
-          // number and process step (2.5rem + 7rem).
-          'bg-surface snap-x snap-proximity scroll-pl-[9.5rem] overflow-x-auto rounded-md border',
+          // number and process step (2.5rem + 9rem, the w-10 and w-36 columns).
+          'bg-surface snap-x snap-proximity scroll-pl-[11.5rem] overflow-x-auto rounded-md border',
           moreRight &&
             '[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]',
         )}
@@ -1306,7 +1307,12 @@ export function PfmeaGrid({
                             ? header.column.columnDef.header
                             : undefined
                         }
-                        className="text-muted-foreground overflow-hidden border-r px-2 py-1.5 text-left text-xs font-medium text-ellipsis whitespace-nowrap last:border-r-0"
+                        className={cn(
+                          'text-muted-foreground overflow-hidden border-r px-2 py-1.5 text-left text-xs font-medium text-ellipsis whitespace-nowrap last:border-r-0',
+                          // The structure group holds only the frozen process step, so its name stays with it.
+                          header.column.id === 'structure' &&
+                            'bg-surface-sunken sticky left-10 z-20',
+                        )}
                       >
                         {typeof header.column.columnDef.header === 'string' &&
                         header.colSpan === 1 &&
