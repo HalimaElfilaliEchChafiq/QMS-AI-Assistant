@@ -432,7 +432,7 @@ export function ReviewsDueList({ items }: { items: ReviewDue[] }) {
           className="flex items-start justify-between gap-4 px-4 py-2.5 text-sm"
         >
           <div className="min-w-0">
-            <div className="truncate">{d.title}</div>
+            <div className="line-clamp-2">{d.title}</div>
             {d.owner ? (
               <div className="text-muted-foreground text-xs">{d.owner}</div>
             ) : null}

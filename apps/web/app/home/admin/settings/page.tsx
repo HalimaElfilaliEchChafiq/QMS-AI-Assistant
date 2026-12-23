@@ -19,7 +19,7 @@ import {
 import { Skeleton } from '@kit/ui/skeleton';
 import { cn } from '@kit/ui/utils';
 
-import { formatDateTime, formatTime } from '~/components/quality/format';
+import { formatDateTime } from '~/components/quality/format';
 import { StatusPill, humanise } from '~/components/quality/pills';
 import { type LlmConfigInput, llmConfigSchema } from '~/lib/llm-config.schema';
 
@@ -552,7 +552,7 @@ export default function AdminSettingsPage() {
                     {connection.kind === 'checking'
                       ? 'Checking the connection...'
                       : connection.kind === 'ok'
-                        ? `First reply in ${connection.latencyMs} ms, checked at ${formatTime(connection.checkedAt)}.${
+                        ? `Connected: a test reply of up to 10 tokens took ${connection.latencyMs} ms, ${formatDateTime(connection.checkedAt)}.${
                             connection.model !==
                             (config.deployment_mode === 'local'
                               ? config.local_model
@@ -587,35 +587,55 @@ export default function AdminSettingsPage() {
                   <legend className="mb-2 text-sm font-medium">
                     Where the model runs
                   </legend>
-                  {MODES.map((mode) => (
-                    <label
-                      key={mode.value}
-                      className="has-[:checked]:border-primary has-[:focus-visible]:ring-ring flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 has-[:focus-visible]:ring-1"
-                    >
-                      <input
-                        type="radio"
-                        name="deployment_mode"
-                        value={mode.value}
-                        checked={config.deployment_mode === mode.value}
-                        onChange={() =>
-                          setConfig({ ...config, deployment_mode: mode.value })
-                        }
-                        className="accent-primary mt-1"
-                      />
-                      <span className="grid gap-0.5">
-                        <span className="text-sm font-medium">
-                          {mode.label}
+                  {MODES.map((mode) => {
+                    // Cloud cannot run without a provider key on the server; it stays
+                    // selectable only if it is already the saved mode, so it can be left.
+                    const unavailable =
+                      mode.value === 'cloud' &&
+                      !Object.values(cloudKeys).some(Boolean) &&
+                      config.deployment_mode !== 'cloud';
+                    return (
+                      <label
+                        key={mode.value}
+                        className={cn(
+                          'has-[:checked]:border-primary has-[:focus-visible]:ring-ring flex items-start gap-2 rounded-md border px-3 py-2 has-[:focus-visible]:ring-1',
+                          unavailable ? 'cursor-not-allowed' : 'cursor-pointer',
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="deployment_mode"
+                          value={mode.value}
+                          disabled={unavailable}
+                          checked={config.deployment_mode === mode.value}
+                          onChange={() =>
+                            setConfig({
+                              ...config,
+                              deployment_mode: mode.value,
+                            })
+                          }
+                          className="accent-primary mt-1"
+                        />
+                        <span className="grid gap-0.5">
+                          <span
+                            className={cn(
+                              'text-sm font-medium',
+                              unavailable && 'text-muted-foreground',
+                            )}
+                          >
+                            {mode.label}
+                          </span>
+                          <span className="text-muted-foreground text-xs">
+                            {mode.description}
+                            {mode.value === 'cloud' &&
+                            !Object.values(cloudKeys).some(Boolean)
+                              ? ' No provider key is set on the server.'
+                              : ''}
+                          </span>
                         </span>
-                        <span className="text-muted-foreground text-xs">
-                          {mode.description}
-                          {mode.value === 'cloud' &&
-                          !Object.values(cloudKeys).some(Boolean)
-                            ? ' No provider key is set on the server.'
-                            : ''}
-                        </span>
-                      </span>
-                    </label>
-                  ))}
+                      </label>
+                    );
+                  })}
                 </fieldset>
 
                 {config.deployment_mode === 'local' ? (

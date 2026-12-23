@@ -8,6 +8,7 @@ import {
   formatTime,
   laterOf,
   programmeName,
+  readableProgrammeMonth,
   relativeDue,
   todayIso,
 } from '../../components/quality/format';
@@ -68,5 +69,26 @@ describe('programmeName', () => {
       'IATF 16949 internal audit programme',
     );
     expect(programmeName('Supplier audits')).toBe('Supplier audits');
+  });
+});
+
+describe('readableProgrammeMonth', () => {
+  it('writes the start month of a programme title in words', () => {
+    expect(
+      readableProgrammeMonth(
+        'Planned IATF 16949 internal audit programme 2026-12 (17 audits)',
+      ),
+    ).toBe(
+      'Planned IATF 16949 internal audit programme starting Dec 2026 (17 audits)',
+    );
+  });
+
+  it('leaves other text and impossible months alone', () => {
+    expect(readableProgrammeMonth('Saved 8D-2026-017')).toBe(
+      'Saved 8D-2026-017',
+    );
+    expect(readableProgrammeMonth('programme 2026-13')).toBe(
+      'programme 2026-13',
+    );
   });
 });

@@ -11,7 +11,9 @@ import { boneRise, wrapCause } from '~/lib/ishikawa';
 
 const WIDTH = 1200;
 const SPINE_START = 16;
-const HEAD_X = 960;
+const HEAD_X = 1040;
+/** Where the rightmost bones meet the spine; the head sits further right so their causes clear it. */
+const BONES_RIGHT = 900;
 const HEAD_WIDTH = WIDTH - HEAD_X - 24;
 /** Horizontal reach of a bone from the spine to its tip, and the gap between bones. */
 const BONE_RUN = 110;
@@ -21,13 +23,20 @@ const LABEL_MARGIN = 48;
 const LINE_HEIGHT = 16;
 /** Narrow enough that 13 px text stops at least 20 px short of the next bone's tip. */
 const CAUSE_CHARS_PER_LINE = 24;
+/** Fewest characters per line on the bone nearest the head before it wraps further. */
+const MIN_CHARS_PER_LINE = 12;
+/** Approximate advance of one 13 px character, for fitting text before the head. */
+const CHAR_WIDTH = 7.2;
+const CAUSE_MAX_LINES = 3;
+/** Text that marks a cause as checked and excluded. */
+const RULED_OUT = /\(ruled out\b/i;
 /** Space between the arrowhead and the effect box. */
 const HEAD_GAP = 8;
 
 /**
  * Fishbone diagram rendered from the structured Ishikawa data: six bones
  * (three above, three below the spine), causes listed along each bone, the
- * effect in the head. Causes wrap onto two lines; the full text is in the
+ * effect in the head. Causes wrap onto up to three lines; the full text is in the
  * editor below and in the title of each cause. Drawn at its native size
  * (one unit per CSS pixel) so text stays legible; narrow screens scroll it.
  */
@@ -40,7 +49,7 @@ export function IshikawaDiagram({ data }: { data: Ishikawa }) {
   const top = ISHIKAWA_CATEGORIES.slice(0, 3);
   const bottom = ISHIKAWA_CATEGORIES.slice(3);
   // Bones meet the spine at evenly spaced points left of the head.
-  const joinX = (i: number) => HEAD_X - 60 - (2 - i) * BONE_SPACING;
+  const joinX = (i: number) => BONES_RIGHT - (2 - i) * BONE_SPACING;
 
   const bone = (
     category: (typeof ISHIKAWA_CATEGORIES)[number],
@@ -88,7 +97,17 @@ export function IshikawaDiagram({ data }: { data: Ishikawa }) {
           const t = (k + 0.7) / (causes.length + 0.4);
           const cx = tipX + t * BONE_RUN;
           const cy = tipY + t * (spineY - tipY);
-          const lines = wrapCause(cause, CAUSE_CHARS_PER_LINE);
+          // On the bone nearest the head, lines end before the effect box.
+          const room = HEAD_X + 8 - (cx + 20);
+          const perLine =
+            i === 2
+              ? Math.max(
+                  MIN_CHARS_PER_LINE,
+                  Math.min(CAUSE_CHARS_PER_LINE, Math.floor(room / CHAR_WIDTH)),
+                )
+              : CAUSE_CHARS_PER_LINE;
+          const lines = wrapCause(cause, perLine, CAUSE_MAX_LINES);
+          const ruledOut = RULED_OUT.test(cause);
           return (
             <g key={k}>
               <line
@@ -105,7 +124,11 @@ export function IshikawaDiagram({ data }: { data: Ishikawa }) {
                 // from below, so wrapped lines grow away from it: upwards on
                 // the top bones, downwards on the bottom ones.
                 y={cy + 4 - (above ? (lines.length - 1) * LINE_HEIGHT : 0)}
-                className="fill-foreground text-[13px]"
+                // A ruled-out cause stays on the diagram, muted, so the analysis shows what was checked.
+                className={cn(
+                  'text-[13px]',
+                  ruledOut ? 'fill-muted-foreground italic' : 'fill-foreground',
+                )}
               >
                 <title>{cause}</title>
                 {lines.map((line, n) => (

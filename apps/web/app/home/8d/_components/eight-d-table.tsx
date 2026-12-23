@@ -246,9 +246,17 @@ export function EightDTable({ rows }: { rows: EightDRow[] }) {
                   <Td align="right" className="whitespace-nowrap tabular-nums">
                     {r.status ? (
                       r.status.closed ? (
-                        <span className="text-muted-foreground">
-                          Closed in {r.status.ageDays} d
-                        </span>
+                        <>
+                          <div className="text-muted-foreground">
+                            Closed in {r.status.ageDays} d
+                          </div>
+                          {/* A late closure stays visible after the report is closed. */}
+                          {r.status.ageDays > CLOSURE_TARGET_DAYS ? (
+                            <div className="text-warning mt-0.5 text-xs">
+                              {r.status.ageDays - CLOSURE_TARGET_DAYS} d late
+                            </div>
+                          ) : null}
+                        </>
                       ) : (
                         <>
                           <div>{r.status.ageDays} d</div>

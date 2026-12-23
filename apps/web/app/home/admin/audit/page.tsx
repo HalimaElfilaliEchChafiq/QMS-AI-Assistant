@@ -35,7 +35,10 @@ import {
 import { Skeleton } from '@kit/ui/skeleton';
 
 import { FilterBar, SearchField } from '~/components/quality/filter-bar';
-import { formatDateTime } from '~/components/quality/format';
+import {
+  formatDateTime,
+  readableProgrammeMonth,
+} from '~/components/quality/format';
 import { humanise } from '~/components/quality/pills';
 import {
   DataTable,
@@ -91,7 +94,7 @@ const ACTION_GROUPS: {
     actions: {
       document_upload: 'Upload',
       document_edit: 'Document edit',
-      document_reindex: 'Re-index',
+      document_reindex: 'Document re-index',
       export_document: 'Export',
     },
   },
@@ -196,7 +199,7 @@ function ActionCell({ action }: { action: string }) {
 function DetailsText({ text }: { text: string }) {
   return (
     <>
-      {splitEightDReferences(text).map((segment, i) =>
+      {splitEightDReferences(readableProgrammeMonth(text)).map((segment, i) =>
         segment.kind === 'text' ? (
           segment.text
         ) : (

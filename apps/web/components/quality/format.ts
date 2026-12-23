@@ -36,6 +36,14 @@ export function formatMonth(month: string): string {
   return `${MONTHS[m - 1]} ${year}`;
 }
 
+/** A stored programme title's start month in words: "programme 2026-12" reads "programme starting Dec 2026". */
+export function readableProgrammeMonth(text: string): string {
+  return text.replace(
+    /\bprogramme (\d{4}-(?:0[1-9]|1[0-2]))\b/g,
+    (_, month: string) => `programme starting ${formatMonth(month)}`,
+  );
+}
+
 /** "Jan" for a YYYY-MM month. */
 export function formatMonthShort(month: string): string {
   return MONTHS[Number(month.slice(5, 7)) - 1]!;
