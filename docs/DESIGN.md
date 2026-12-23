@@ -292,3 +292,23 @@ Round 12 fixes (b54104e to 5ba4323):
 Declined in round 12, with the reason:
 - Done and overdue states on the audit calendar: the programme stores planned audits only, with no execution record; showing "done" would invent data. Logged under open issues.
 - Tighter Auditors table: numbers sit right-aligned at the table edge as in every other table; the gap is the full-width layout, not missing content.
+
+Round 13 independent review (commit e2391aa). No forbidden pattern found. The reviewer checked every HSG-100 AP letter against the AIAG-VDA table by hand and found them correct. Scores: cockpit 8.5, chat 8, PFMEA list 8, PFMEA grid 7.5, PFMEA optimisation 8, document check 7.5, 8D list 8.5, 8D root cause 7, Ishikawa 8, audit programme 7.5, documents 8, users 8, audit trail 7, insights 6.5, SharePoint 8, model settings 8.
+
+Most round 13 findings were about content, not layout. The fixes (dc34f5e, f40fee9):
+- PFMEA grid: the HSG-100 ratings were inconsistent. Every row that ends in a leak at the customer is now S8. Manual gauging, sampled or first part, is D7, and visual-only detection is D8. Row 3 keeps AP High with no action, because a gauge sample of 1 in 50 cannot catch a thermal drift at shift start. A test now checks that each seeded action carries the AP of the row it cites.
+- 8D root cause: the escape chain blamed the weekly master check. That explains late detection, not why the defect escaped. The chain now reads: the copied limit was released without a reject-master check, because leak-test program changes have no change-control step. The Ishikawa cause and the D5 action match it. The verification gives both halves: with a worn tool, 6 of 20 rings pinched; with a new tool, none did. Each 5-Why answer grows to show its whole text, and a redraft asks before it replaces the analysis.
+- Audit programme: IAR-2026-03 is a Machining audit, so its finding is a Machining one, owned by the Machining owner. The "Leak test" process is folded into Assembly. QA's scope includes 8.7.
+- Audit trail: the 22 Dec re-index on Model settings was a leftover from a test run on the demo database, before the eval stack was separate, so it was removed. Model settings now shows "None run yet". The 8D entries use the sidebar's 8D icon.
+- Insights: each card counts its supporting records by kind ("1 8D report and 1 PFMEA row"). A recommendation that falls back to a planned action names the record that holds it.
+- Document check: PR-QA-08 now hands its records to PR-DOC-01, as a real calibration procedure would. Assessments name each missing element, and the Status column is narrower.
+- Chat: when the question asks about "our procedure", the opening sentence rests on the company procedure, not on a summary of the standard.
+- PFMEA list: the AP High gap is red, as in the grid's own notice. Model settings explains why the switch button is disabled.
+- Prompt rules alone did not hold on the local model, so two checks now back them (47ed77c). A verifier explanation that hedges ("explicitly", a trailing "etc.") is sent back once, and a recommendation that only says to update the PFMEA is sent back to name the action. A wording repair never costs a quote that was already verified.
+
+Declined in round 13, with the reason:
+- Capture-time entries at 02:17 on the trail, in Last active and in the chat: they are real events from the capture run, recorded when it ran. The demo video will be recorded in working hours. Faking the timestamps would contradict the audit trail's purpose.
+- Users "clearance below complaint criticality": the only complaint record in the corpus, CC-2026-017, belongs to 8D-2026-017, whose leader holds High clearance. No 8D owner is denied the complaint they work from.
+- Auditor independence based on action and 8D ownership: the planner checks department and process ownership. Wider checks are logged under open issues.
+- An "AP High without action" tile on the cockpit: the tiles count actions. The gap is a property of PFMEA rows and is shown on the PFMEA list and in the grid.
+- Customer-impact signal on the 8D list, approval and effective dates on Documents, a source chip on the optimisation view: these need fields the records do not have yet. Logged under open issues.
