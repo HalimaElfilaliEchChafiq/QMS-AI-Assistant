@@ -57,6 +57,8 @@ export interface Evidence {
   pfmeaId?: string;
   /** One line of facts sent to the model. */
   text: string;
+  /** Actions the record already plans or took: a recommendation must not repeat them. */
+  plannedActions?: string[];
 }
 
 export interface EightDSource {
@@ -155,16 +157,21 @@ export function buildEvidence(sources: {
       kind: '8d',
       label: eightDLabel(r.reference),
       text: facts.join('; '),
+      ...(parsed.success && parsed.data.d5Actions.length > 0
+        ? { plannedActions: parsed.data.d5Actions.map((a) => a.action) }
+        : {}),
     });
   }
 
   for (const a of sources.actions.slice(0, MAX_EVIDENCE_PER_SOURCE)) {
-    const origin = a.sourceRef ? `${a.source} ${a.sourceRef}` : a.source;
+    // The reference already names its source ("PFMEA HSG-100 row 4", "8D-2026-017 D5").
+    const origin = a.sourceRef ?? a.source;
     const priority = a.actionPriority ? `, AP ${a.actionPriority}` : '';
     items.push({
       kind: 'action',
       label: `Action: ${clip(a.title)}`,
       text: `Open action (${clip(a.process)}, from ${clip(origin)}${priority}, due ${a.dueDate}): ${clip(a.title)}`,
+      plannedActions: [a.title],
     });
   }
 
@@ -245,7 +252,7 @@ For each theme give:
 - "theme": a headline of at most ${MAX_THEME_WORDS} words that names the shared subject in words the records use, for example "O-ring presence not verified at assembly". Name the failure as precisely as the records do ("bore diameter oversize", not "bore diameter issue" or "out of tolerance").
 - "finding": one or two plain sentences with the evidence behind the headline: where it happened, how many parts or lots, and which record anticipated it, with no filler such as "exhibits issues" or "there are instances where". Do not restate the headline.
 - "evidence": the identifiers (E1, E2, ...) of every record that shows the theme, at least ${MIN_EVIDENCE_PER_INSIGHT}.
-- "recommendation": one concrete system-level action (a procedure, control-plan, PFMEA or training change) that names the process, step, document or control to change, for example "Add a vision check for O-ring presence at OP 40 on the HSG-100 line and add it to the control plan". Not generic advice such as "improve training". The records list the corrective actions already taken and the open actions: recommend what they do not yet cover (for example carrying the fix to similar stations or products, or the PFMEA or control-plan update), never an action already listed.
+- "recommendation": one concrete system-level action (a procedure, control-plan, PFMEA or training change) that names the process, step, document or control to change, for example "Add a vision check for O-ring presence at OP 40 on the HSG-100 line and add it to the control plan". Not generic advice such as "improve training". Never recommend an action that already appears in the records, as a corrective action or as an open action: recommend the next system-level step instead, for example applying the fix to similar stations or products, or updating the PFMEA and the control plan. Never write record identifiers such as E3; name the report, part or station.
 Cite only records that show the theme itself; a record that merely shares the same part or line is not evidence.
 Write in British English (standardise, analyse, behaviour, labelling) and in sentence case: common nouns such as poka-yoke, kanban or andon stay lower case mid-sentence.
 Report at most ${MAX_INSIGHTS} themes, strongest first. Report no theme that fewer than ${MIN_EVIDENCE_PER_INSIGHT} records support; an empty list is a valid answer. Answer with a JSON object only.`;
@@ -309,6 +316,11 @@ const GENERIC_TERMS = new Set([
   'across',
   'several',
   'multiple',
+  // Most records name a part and a station: sharing them shows no common subject.
+  'part',
+  'parts',
+  'station',
+  'stations',
   // Words the model uses to frame any theme.
   'issue',
   'issues',
@@ -358,6 +370,24 @@ export function recordSupportsTheme(
     if (theme.some((t) => t.startsWith(stem) || stem.startsWith(t)))
       return true;
   return false;
+}
+
+/** "E3" or "e12": the numbering the model sees, never shown to a reader. */
+const RECORD_ID = /\bE\d{1,3}\b/i;
+/** Share of an action's content words a recommendation must repeat to count as the same action. */
+const REPEAT_SHARE = 0.6;
+
+/** True when the recommendation repeats most of the action's content words. */
+export function restatesAction(
+  recommendation: string,
+  action: string,
+): boolean {
+  const words = contentStems(action);
+  if (words.size === 0) return false;
+  const said = contentStems(recommendation);
+  let shared = 0;
+  for (const w of words) if (said.has(w)) shared++;
+  return shared / words.size >= REPEAT_SHARE;
 }
 
 export interface ValidatedInsights {
@@ -424,6 +454,25 @@ export function validateInsights(
     if (cited.length < MIN_EVIDENCE_PER_INSIGHT) {
       issues.push(
         `insights.${index}.evidence: cite at least ${MIN_EVIDENCE_PER_INSIGHT} different records, or drop the theme.`,
+      );
+      rejected++;
+      return;
+    }
+    // Record identifiers mean nothing to a reader: the text must say what the record says.
+    const { theme, finding, recommendation } = parsed.data;
+    if (RECORD_ID.test(`${theme} ${finding} ${recommendation}`)) {
+      issues.push(
+        `insights.${index}: do not write record identifiers such as E3 in the theme, finding or recommendation; name the report, part or station instead.`,
+      );
+      rejected++;
+      return;
+    }
+    const repeated = evidence
+      .flatMap((e) => e.plannedActions ?? [])
+      .find((action) => restatesAction(recommendation, action));
+    if (repeated) {
+      issues.push(
+        `insights.${index}.recommendation: "${clip(repeated)}" is already planned; recommend the next system-level step instead.`,
       );
       rejected++;
       return;

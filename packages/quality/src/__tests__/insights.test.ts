@@ -18,6 +18,7 @@ import {
   eightDLabel,
   insightMessages,
   recordSupportsTheme,
+  restatesAction,
   validateInsights,
   verifyMessages,
 } from '../insights';
@@ -217,7 +218,7 @@ describe('buildEvidence', () => {
     expect(items[0]!.text).toContain(
       'escape cause: Gauge checked one part per shift; open',
     );
-    expect(items[1]!.text).toContain('from eight_d CC-2026-014');
+    expect(items[1]!.text).toContain('from CC-2026-014');
     expect(items[2]!.label).toBe('PFMEA Water pump, Press');
     expect(items[2]!.pfmeaId).toBe('pfmea-1');
     expect(items[0]!.pfmeaId).toBeUndefined();
@@ -664,5 +665,86 @@ describe('verifyMessages', () => {
       '<records>',
       '</records>',
     ]);
+  });
+});
+
+describe('validateInsights: reader-facing text', () => {
+  const records: Evidence[] = [
+    {
+      id: 'E1',
+      kind: '8d',
+      label: '8D-2026-014',
+      text: 'Missing cover screw; root cause: part tracking not enabled',
+      plannedActions: ['Enable part tracking on station 30'],
+    },
+    {
+      id: 'E2',
+      kind: 'action',
+      label: 'Action: Torque-angle monitoring on the cover screws',
+      text: 'Open action: Torque-angle monitoring on the cover screws',
+      plannedActions: ['Torque-angle monitoring on the cover screws'],
+    },
+  ];
+  const draft = (recommendation: string, finding = 'Cover screw missing') =>
+    JSON.stringify({
+      insights: [
+        {
+          theme: 'Missing cover screw',
+          finding,
+          evidence: ['E1', 'E2'],
+          recommendation,
+        },
+      ],
+    });
+
+  it('rejects record identifiers in the text', () => {
+    const result = validateInsights(
+      draft(
+        'Add a screw count to release',
+        'As shown in E1, a screw is missing',
+      ),
+      records,
+    );
+    expect(result.insights).toEqual([]);
+    expect(result.issues[0]).toContain('record identifiers');
+  });
+
+  it('rejects a recommendation that repeats a planned or taken action', () => {
+    const result = validateInsights(
+      draft(
+        'Implement torque-angle monitoring on the cover screws at station 30',
+      ),
+      records,
+    );
+    expect(result.insights).toEqual([]);
+    expect(result.issues[0]).toContain('is already planned');
+  });
+
+  it('keeps a recommendation that adds a new step', () => {
+    const result = validateInsights(
+      draft('Apply the screw-count release check to every screwing station'),
+      records,
+    );
+    expect(result.issues).toEqual([]);
+    expect(result.insights).toHaveLength(1);
+  });
+});
+
+describe('restatesAction', () => {
+  it("counts most of the action's content words as a repeat", () => {
+    expect(
+      restatesAction(
+        'Enable part tracking on station 30 and update the control plan',
+        'Enable part tracking on station 30',
+      ),
+    ).toBe(true);
+    // Extending a fix to other stations is a new step, not a repeat.
+    expect(
+      restatesAction(
+        'Carry the part-tracking fix to the other screwing stations',
+        'Enable part tracking on station 30',
+      ),
+    ).toBe(false);
+    expect(restatesAction('Anything', 'a b')).toBe(false);
   });
 });
