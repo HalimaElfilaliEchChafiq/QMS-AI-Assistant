@@ -1,6 +1,6 @@
 {
   "$comment": "Requirement summaries written in our own words for planning and verification. Clause numbers and short headings only identify the requirement; no text of ISO 9001:2015 or IATF 16949:2016 is reproduced. Read the purchased standards for the normative wording.",
-  "version": "2026-12-22",
+  "version": "2026-12-23",
   "clauses": [
     {
       "standard": "ISO9001",
@@ -73,6 +73,30 @@
       "summary": "Statistical studies such as gauge repeatability and reproducibility analyse the variation of every measurement system named in the control plan, using methods and acceptance criteria accepted by the customer.",
       "evidenceQuestions": ["Show the MSA study for a gauge listed in the control plan and its acceptance result.", "Which acceptance criteria are used, and where does the customer accept them?"],
       "keywords": ["msa", "gauge r&r", "grr", "repeatability", "reproducibility", "ndc", "measurement system"]
+    },
+    {
+      "standard": "IATF16949",
+      "clause": "7.1.5.2.1",
+      "title": "Calibration and verification records",
+      "summary": "A documented process keeps calibration or verification records for every gauge and measuring or test instrument that gives evidence of conformity, including employee-owned and customer-owned equipment and the software used for product and process control. Each record shows the as-found reading, the result against specification and a statement of conformity; when equipment is found out of tolerance, the risk to product already measured is assessed, suspect product is contained, and the customer is told if it was shipped.",
+      "evidenceQuestions": ["Show the calibration record of a gauge named in the control plan: as-found reading, result and conformity statement.", "Take the last out-of-tolerance finding: which product was assessed, and was the customer notified?", "Which software used to accept product is verified, and where is the record?"],
+      "keywords": ["calibration record", "verification record", "as found", "out of tolerance", "conformity statement", "gauge", "suspect product"]
+    },
+    {
+      "standard": "IATF16949",
+      "clause": "7.1.5.3.1",
+      "title": "Internal laboratory",
+      "summary": "The plant's own inspection, test or calibration laboratory has a documented scope covering the tests it is able to perform, and shows that its procedures, staff competence, equipment and test methods meet the relevant standards for each test in that scope; accreditation to ISO/IEC 17025 can show this but is not required.",
+      "evidenceQuestions": ["Show the laboratory scope: which tests and calibrations are in it?", "For one test in the scope, show the procedure, the method standard and the competence record of the person who ran it."],
+      "keywords": ["laboratory scope", "internal laboratory", "test method", "iso/iec 17025", "competence", "test procedure"]
+    },
+    {
+      "standard": "IATF16949",
+      "clause": "7.1.5.3.2",
+      "title": "External laboratory",
+      "summary": "Outside laboratories used for inspection, test or calibration are accredited to ISO/IEC 17025 or a national equivalent with the service in their accredited scope, and their certificates carry the accreditation mark; otherwise the customer has accepted the laboratory. Where no qualified laboratory exists, calibration by the equipment manufacturer is allowed if the requirements are verified.",
+      "evidenceQuestions": ["Show an external calibration certificate: does it carry the accreditation mark, and is the service in the laboratory's scope?", "Which external laboratory is not accredited, and where did the customer accept it?"],
+      "keywords": ["external laboratory", "accreditation", "calibration certificate", "iso/iec 17025", "accredited scope", "commercial laboratory"]
     },
     {
       "standard": "ISO9001",
