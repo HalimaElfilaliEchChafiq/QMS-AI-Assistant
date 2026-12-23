@@ -28,7 +28,7 @@ Excel library (checked on 2026-12-22 with `npm view` and `npm audit`):
 
 Chosen: write-excel-file. It supports merged cells, styles, column widths and frozen rows, which the form layout needs. read-excel-file 9.3.31 (MIT, same author) is a development dependency, used only so the tests can read the workbook back.
 
-Requirement catalogue: `packages/quality/data/requirements.json` holds 32 requirements (ISO 9001 and IATF 16949 additions). Each has a summary and evidence questions written in our own words, and is identified by clause number and a short heading only.
+Requirement catalogue: `packages/quality/data/requirements.json` holds 35 requirements (ISO 9001 and IATF 16949 additions). Each has a summary and evidence questions written in our own words, and is identified by clause number and a short heading only.
 
 ## Consequences
 - Audit programmes are reproducible and explainable. A missing auditor or an uncovered clause becomes an issue the user sees, never a silent gap.

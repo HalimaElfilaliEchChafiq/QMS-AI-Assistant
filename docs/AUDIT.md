@@ -206,7 +206,8 @@ Phase 6 review (eeac54b to the round-9 commit, 7/10). Fixed: the "no passage cit
 
 ## Open issues
 
-- PFMEA register: a stored report has no revision, team or last-edited fields, so the PFMEA list cannot show them (design round 11).
+- PFMEA register: a stored report has no revision number or team; the last-revised date exists since migration 20261223000100 (design rounds 11 and 23). An Owner column needs colleagues' names, which row-level security lets each user read only for their own account; showing them needs a reviewed exception.
+- Audit programme: the planner schedules process-based QMS audits only; IATF 16949 manufacturing-process audits (all shifts) and product audits are not planned, and audits have no done or overdue record, so the calendar cannot show their status (design round 23).
 - Insight recommendations are only as good as the local model's reading of the records: on the demo seed it proposed a visual presence check for an O-ring that was pinched, not missing (round 18 review). The page labels the wording as the model's and lists the actions already planned beside it; improving the recommendation itself needs prompt or model work measured on a gold set of insights, which does not exist yet.
 - Insights depend on the local model following the citation format; the validator and the verification pass drop what they cannot confirm, so a run can return no theme. Measured on the demo seed: two themes on each of three runs of the 06f3313 code (two direct runs, one in the app).
 - Upgrade path: migration 20261222001100 cannot backfill an action whose cited PFMEA row was deleted before the upgrade, and fails. No such database exists; before upgrading one, point those actions at an existing row or clear their PFMEA link.

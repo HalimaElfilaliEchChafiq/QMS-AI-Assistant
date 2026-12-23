@@ -450,3 +450,16 @@ Declined in round 22, with the reason (see "Settled conventions"):
 - Clamping requirement text, numerals below ten in insights, inline record chips, moving the check button: each reverses a settled convention.
 - Dropping the warning triangle on row 3: it marks the one AP High row without an action, the count the footer gives.
 - A right-edge fade on the grid: the scroll container already fades its right edge while more columns are hidden.
+
+Round 23 independent review (captures at c3bab06). No forbidden pattern found; cross-screen counts consistent except the points below. Scores: PFMEA grid 8.5, 8D root cause 8.5, documents 8.5, SharePoint 8.5, cockpit 8, chat 8, 8D list 8, Ishikawa 8, users 8, audit trail 8, insights 8, model settings 8, PFMEA list 7.5, PFMEA optimisation 7.5, document check 7.5, audit programme 7.5. Twelve of 16 screens reach 8.
+
+Round 23 fixes (f6ecf13, 7056452, e4f8d76):
+- PFMEA list. "Last revised" replaces "Created" and is the default sort; it comes from a new `updated_at` column that a trigger moves on every content change and that clients cannot write (pgTAP). The PFMEA page names both dates. The uncovered AP High count carries the grid's warning icon.
+- PFMEA optimisation. The failure mode stays beside the process step, so the four OP 20 rows can be told apart. Row 8's detection control now states first why D stays 7 (small cuts pass at 3 bar), before the 8D note.
+- Document check. The catalogue adds the IATF clauses a calibration procedure is checked against: 7.1.5.2.1 calibration and verification records, 7.1.5.3.1 internal laboratory, 7.1.5.3.2 external laboratory (35 requirements). The result header says when the check ran; Requirement and Evidence are wider than the model's assessment.
+- Audit programme. Named "IATF 16949 QMS audit programme": it plans process-based QMS audits, not manufacturing-process or product audits, and no longer claims to. Procedure checklists is the primary action once a programme exists. Assembly covers 7.1.5.1.1 for its leak tester.
+
+Declined or left open in round 23, with the reason:
+- An Owner column on the PFMEA list: account names are readable only by their owner under row-level security; showing colleagues' names needs a reviewed exception, logged in AUDIT.md.
+- Manufacturing-process and product audits (IATF 9.2.2.3, 9.2.2.4) in the planner: a feature, not a layout fix; logged in AUDIT.md.
+- Status of current-month audits on the calendar: audits have no done/overdue record yet; logged with the above.
