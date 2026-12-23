@@ -463,3 +463,11 @@ Declined or left open in round 23, with the reason:
 - An Owner column on the PFMEA list: account names are readable only by their owner under row-level security; showing colleagues' names needs a reviewed exception, logged in AUDIT.md.
 - Manufacturing-process and product audits (IATF 9.2.2.3, 9.2.2.4) in the planner: a feature, not a layout fix; logged in AUDIT.md.
 - Status of current-month audits on the calendar: audits have no done/overdue record yet; logged with the above.
+
+Round 24 independent review (captures at 96caae0). No forbidden pattern found; counts, AP letters and dates consistent across screens. Scores: cockpit 8.5, 8D list 8.5, documents 8.5, chat 8, PFMEA list 8, PFMEA grid 8, document check 8, 8D root cause 8, Ishikawa 8, audit programme 8, users 8, audit trail 8, insights 8, SharePoint 8, model settings 8, PFMEA optimisation 7.5. Fifteen of 16 screens reach 8.
+
+Round 24 fix (see the commit after 96caae0): the optimisation view had pushed the result's O, D and AP off screen when the failure mode was added. It now leaves out the current S (the current AP carries it and the result shows the revised S) and narrows the AP, action and failure-mode columns: the table is 1,620 px wide in the 1,630 px viewport, and row 10 shows its AP lowered from H to M.
+
+Declined in round 24, with the reason:
+- "Action needed" as a status pill: it is the placeholder of the empty action cell, styled as a prompt, so it sits where the action is written (round 20); the Status column stays empty because there is no action to have a status.
+- Primary button on the audit programme: settled in round 23 (re-planning is never primary).
