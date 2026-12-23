@@ -484,3 +484,7 @@ Declined or left open in round 25, with the reason:
 - A Department column on Users: departments live in the audit programme's request, not on accounts; logged with the PFMEA owner issue in AUDIT.md.
 - A combined "Action" column in the full PFMEA view: the AIAG-VDA form keeps prevention and detection actions apart.
 - The referred document's review status on the document check: a useful link between screens, logged for the next pass.
+
+Round 26 independent review (captures at 1e9eb29). No forbidden pattern found; every count, AP letter and date checked across screens agrees. The reviewer brief gained one rubric note this round: a wide AIAG-VDA table that scrolls sideways, with a fade at its right edge and a footer hint, is expected, and a column under the fade is not a rendering defect. Scores: cockpit 8.5, PFMEA optimisation 8.5, 8D list 8.5, 8D root cause 8.5, documents 8.5, audit trail 8.5, chat 8, PFMEA list 8, PFMEA grid 8, document check 8, Ishikawa 8, audit programme 8, users 8, insights 8, SharePoint 8, model settings 8. All 16 key screens reach 8: the Q6 design-review gate is met.
+
+Suggestions from round 26 kept for the next pass (none below 8): a work-element (4M) column in the PFMEA grid; the referred document's review status on the document check; an auditor own-work warning beside the department independence rule; one step-naming convention across PFMEAs ("OP" versus "Station"); cross-references between a complaint record and its 8D.
