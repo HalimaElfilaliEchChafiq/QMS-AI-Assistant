@@ -139,6 +139,19 @@ describe('renderResults', () => {
       '| Recall@5 | 0.500 | `reports/eval/run.json` | `abc1234` | 2026-12-22 | `run \\| tee` |',
     );
   });
+
+  it('prints a section note under its heading only', () => {
+    const { rows } = resolveResults(
+      [
+        spec(),
+        spec({ section: 'Latency', metric: 'p95', path: ['ms'], format: 'ms' }),
+      ],
+      () => ({ context: clean, summary: { recall: 0.5 }, ms: 10 }),
+    );
+    const md = renderResults(rows, { Latency: 'Runs from two commits.' });
+    expect(md).toContain('## Latency\n\nRuns from two commits.\n\n| Metric');
+    expect(md).toContain('## Retrieval\n\n| Metric');
+  });
 });
 
 describe('RESULT_SPECS', () => {

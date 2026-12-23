@@ -146,7 +146,14 @@ function cell(text: string): string {
   return text.replace(/\|/g, '\\|');
 }
 
-export function renderResults(rows: ResolvedRow[]): string {
+/**
+ * @param notes optional sentence printed under a section heading, for context a
+ *   row cannot carry (for example runs from different commits in one table).
+ */
+export function renderResults(
+  rows: ResolvedRow[],
+  notes: Readonly<Record<string, string>> = {},
+): string {
   const lines = [
     '# Results',
     '',
@@ -158,6 +165,7 @@ export function renderResults(rows: ResolvedRow[]): string {
     lines.push(
       `## ${section}`,
       '',
+      ...(notes[section] ? [notes[section], ''] : []),
       '| Metric | Value | Report | Commit | Date | Command |',
       '|---|---|---|---|---|---|',
     );

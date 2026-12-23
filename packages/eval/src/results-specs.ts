@@ -57,6 +57,12 @@ const RERANKERS = [
   'qwen3-reranker-0.6b',
   'mxbai-rerank-large-v2',
 ];
+/** Context printed under a section heading in docs/RESULTS.md. */
+export const SECTION_NOTES: Readonly<Record<string, string>> = {
+  'LLM bake-off':
+    'The Qwen rows come from the bake-off run; the Gemma row is the final run of the selected model, made later with the current prompts (see the Commit column). The bake-off table with all three models on one commit is in `reports/model_selection.md`.',
+};
+
 const LLMS = ['gemma4-e4b-text', 'qwen3.5-4b', 'qwen3.5-9b'];
 
 export const RESULT_SPECS: ResultSpec[] = [
@@ -199,7 +205,14 @@ export const RESULT_SPECS: ResultSpec[] = [
   ),
   {
     section: 'Grounded answers (gemma4-e4b-text, full gold set)',
-    metric: 'Time to first token p95',
+    metric: 'Time to first token p95 (retrieval + model, as the user waits)',
+    source: ANSWERS_FINAL,
+    path: ['run', 'summary', 'latencyMs', 'firstTokenP95'],
+    format: 'ms',
+  },
+  {
+    section: 'Grounded answers (gemma4-e4b-text, full gold set)',
+    metric: 'Model time to first token p95 (after retrieval)',
     source: ANSWERS_FINAL,
     path: ['run', 'summary', 'latencyMs', 'timeToFirstTokenP95'],
     format: 'ms',
@@ -244,9 +257,9 @@ export const RESULT_SPECS: ResultSpec[] = [
     },
     {
       section: 'LLM bake-off',
-      metric: `${m} time to first token p95`,
+      metric: `${m} time to first token p95 (retrieval + model)`,
       source: `reports/eval/answers-${m}.json`,
-      path: ['run', 'summary', 'latencyMs', 'timeToFirstTokenP95'],
+      path: ['run', 'summary', 'latencyMs', 'firstTokenP95'],
       format: 'ms',
     },
     {
@@ -346,16 +359,16 @@ export const RESULT_SPECS: ResultSpec[] = [
   },
   {
     section: 'GPU memory and latency',
-    metric: 'Time to first token p95, CI subset, before',
+    metric: 'Time to first token p95 (retrieval + model), CI subset, before',
     source: VRAM_BEFORE,
-    path: ['run', 'summary', 'latencyMs', 'timeToFirstTokenP95'],
+    path: ['run', 'summary', 'latencyMs', 'firstTokenP95'],
     format: 'ms',
   },
   {
     section: 'GPU memory and latency',
-    metric: 'Time to first token p95, CI subset, after',
+    metric: 'Time to first token p95 (retrieval + model), CI subset, after',
     source: VRAM_AFTER,
-    path: ['run', 'summary', 'latencyMs', 'timeToFirstTokenP95'],
+    path: ['run', 'summary', 'latencyMs', 'firstTokenP95'],
     format: 'ms',
   },
   {
