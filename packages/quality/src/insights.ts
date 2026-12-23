@@ -252,7 +252,7 @@ For each theme give:
 - "theme": a headline of at most ${MAX_THEME_WORDS} words that names the shared subject in words the records use, for example "O-ring presence not verified at assembly". Name the failure as precisely as the records do ("bore diameter oversize", not "bore diameter issue" or "out of tolerance").
 - "finding": one or two plain sentences with the evidence behind the headline: where it happened, how many parts or lots, and which record anticipated it, with no filler such as "exhibits issues" or "there are instances where". Do not restate the headline.
 - "evidence": the identifiers E1, E2, ... of every record that shows the theme, at least ${MIN_EVIDENCE_PER_INSIGHT}; only the identifiers, never the record text.
-- "recommendation": one concrete system-level action (a procedure, control-plan, PFMEA or training change) that names the process, step, document or control to change, for example "Add a vision check for O-ring presence at OP 40 on the HSG-100 line and add it to the control plan". Not generic advice such as "improve training". Never recommend an action that already appears in the records, as a corrective action or as an open action: recommend the next system-level step instead, for example applying the fix to similar stations or products, or updating the PFMEA and the control plan. In the theme, finding and recommendation, name the report, part or station rather than writing E3.
+- "recommendation": one concrete system-level action (a procedure, control-plan, PFMEA or training change) that names the process, step, document or control to change, for example "Add a vision check for O-ring presence at OP 40 on the HSG-100 line and add it to the control plan". Not generic advice such as "improve training". Never recommend an action that already appears in the records, as a corrective action or as an open action: recommend the next system-level step instead, for example applying the fix to similar stations or products, or updating the PFMEA and the control plan. A cited PFMEA row already contains its failure mode and cause, so never recommend adding them to the PFMEA; when the row has no planned action, recommend the action. In the theme, finding and recommendation, name the report, part or station rather than writing E3.
 Cite only records that show the theme itself; a record that merely shares the same part or line is not evidence.
 Write in British English (standardise, analyse, behaviour, labelling) and in sentence case: common nouns such as poka-yoke, kanban or andon stay lower case mid-sentence.
 Report at most ${MAX_INSIGHTS} themes, strongest first. Report no theme that fewer than ${MIN_EVIDENCE_PER_INSIGHT} records support; an empty list is a valid answer. Answer with a JSON object only.`;
@@ -640,9 +640,10 @@ export async function draftInsights(
       evidence,
       signal,
     );
+    const final = withoutRepeatedActions(verified.kept, evidence);
     return {
-      insights: withLabels(verified.kept, evidence),
-      dropped: verified.dropped,
+      insights: withLabels(final.kept, evidence),
+      dropped: verified.dropped + final.dropped,
       repairRequested: false,
     };
   }
@@ -665,11 +666,45 @@ export async function draftInsights(
       ? secondResult
       : firstResult;
   const verified = await verifyDrafts(llm, kept.insights, evidence, signal);
+  const final = withoutRepeatedActions(verified.kept, evidence);
   return {
-    insights: withLabels(verified.kept, evidence),
-    dropped: kept.rejected + verified.dropped,
+    insights: withLabels(final.kept, evidence),
+    dropped: kept.rejected + verified.dropped + final.dropped,
     repairRequested: true,
   };
+}
+
+/**
+ * A recommendation that still repeats a planned action after the repair is
+ * not shown as new advice: it is replaced by what the theme's own records
+ * already plan, or the theme is dropped when they plan nothing.
+ */
+export function withoutRepeatedActions(
+  drafts: InsightDraft[],
+  evidence: Evidence[],
+): { kept: InsightDraft[]; dropped: number } {
+  const byId = new Map(evidence.map((e) => [e.id, e]));
+  const planned = evidence.flatMap((e) => e.plannedActions ?? []);
+  const kept: InsightDraft[] = [];
+  let dropped = 0;
+  for (const draft of drafts) {
+    if (!planned.some((a) => restatesAction(draft.recommendation, a))) {
+      kept.push(draft);
+      continue;
+    }
+    const own = draft.evidence.flatMap(
+      (id) => byId.get(id)?.plannedActions ?? [],
+    );
+    if (own.length === 0) {
+      dropped++;
+      continue;
+    }
+    kept.push({
+      ...draft,
+      recommendation: `Already planned: "${own[0]}". Check that it also covers similar stations and products.`,
+    });
+  }
+  return { kept, dropped };
 }
 
 async function verifyDrafts(

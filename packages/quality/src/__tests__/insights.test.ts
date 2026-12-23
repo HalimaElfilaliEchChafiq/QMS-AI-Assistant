@@ -21,6 +21,7 @@ import {
   restatesAction,
   validateInsights,
   verifyMessages,
+  withoutRepeatedActions,
 } from '../insights';
 
 /** The verification pass's answer: the records the model confirms. */
@@ -798,5 +799,57 @@ describe('validateInsights: citations by label', () => {
     );
     expect(result.insights).toEqual([]);
     expect(result.issues[0]).toContain('not in the records');
+  });
+});
+
+describe('withoutRepeatedActions', () => {
+  const records: Evidence[] = [
+    {
+      id: 'E1',
+      kind: '8d',
+      label: '8D-2026-017',
+      text: 'O-ring cut',
+      plannedActions: ['Add a tool-life counter to the insertion tool'],
+    },
+    { id: 'E2', kind: 'pfmea', label: 'PFMEA Line, OP 40', text: 'O-ring cut' },
+    {
+      id: 'E3',
+      kind: 'action',
+      label: 'Action: Poka-yoke fixture for O-ring presence',
+      text: 'Open action: Poka-yoke fixture for O-ring presence',
+      plannedActions: ['Poka-yoke fixture for O-ring presence'],
+    },
+  ];
+  const draft = (recommendation: string, evidence = ['E1', 'E2']) => ({
+    theme: 'O-ring cut at OP 40',
+    finding: 'Cut rings',
+    evidence,
+    recommendation,
+  });
+
+  it('keeps a recommendation that plans something new', () => {
+    const fresh = draft('Gauge the insertion tool nose at every tool change');
+    expect(withoutRepeatedActions([fresh], records)).toEqual({
+      kept: [fresh],
+      dropped: 0,
+    });
+  });
+
+  it("replaces a repeated action with what the theme's own records plan", () => {
+    const result = withoutRepeatedActions(
+      [draft('Install a poka-yoke fixture for O-ring presence')],
+      records,
+    );
+    expect(result.kept[0]!.recommendation).toBe(
+      'Already planned: "Add a tool-life counter to the insertion tool". Check that it also covers similar stations and products.',
+    );
+  });
+
+  it('drops the theme when its own records plan nothing', () => {
+    const result = withoutRepeatedActions(
+      [draft('Install a poka-yoke fixture for O-ring presence', ['E2'])],
+      records,
+    );
+    expect(result).toEqual({ kept: [], dropped: 1 });
   });
 });
