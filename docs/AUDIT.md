@@ -84,6 +84,7 @@ The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was buil
 | 2026-12-22 | Phase 4 (`06641cb..db27212`) and the SharePoint sync | 6.5/10 | 17 (3 high: SharePoint criticality failed open, duplicates on every sync, deleted files stayed searchable) | All 17 addressed: SharePoint in `20eeb94`; verifier, audit planner and export in `b879953`, `168b98d`; partial-gap gold cases in `6d9c03b`; route tests in `0802a9d` (see table below) |
 | 2026-12-22 | Phase 4 fixes and phase 5 (`b879953..8ae9426`) | 6.5/10 | 19 (4 high: duplicate adversarial queries, hybrid attacked with 41 queries, a broken channel could pass the leakage gate, uninformative partial recall) | 18 fixed in `68a778e`, `1877c7f`, `42eb4e3`, `0e276ef`, `c2e725b`; finding 14 documented as a limit (see table below) |
 | 2026-12-22 | Embedding bake-off and BGE-M3 adoption (`ba03684..6135777`) | 7/10 | 12 (no high; 6 medium: NULL vector broke both search RPCs, a wrong-size embedder failed requests instead of degrading, databases kept on nomic silently lost calibrated abstention, the index test did not exercise the function, a test claim without a fixture, the VRAM sum exceeded the GPU) | 11 fixed in `9496353`; finding 10 needs no change (see table below) |
+| 2026-12-23 | Phase 6 design-round fixes (`9b206b1..8cf2d5b`) | 7/10 | 13 (1 high: an insight theme could exceed its column after id expansion and fail the run) | 12 fixed in `167f257`; finding 13 noted (see the phase 6 closing review below) |
 
 ### Second review: findings and resolution
 
@@ -203,6 +204,24 @@ Second pass by a fresh reviewer (7.5/10): 14 findings closed, 12 and 13 partly c
 Also fixed: duplicated calendar-date check moved to `packages/quality/src/dates.ts`; duplicate React keys when two PFMEA records share a label; the "indexed pass" comment.
 
 Phase 6 review (eeac54b to the round-9 commit, 7/10). Fixed: the "no passage cited" warning showed on abstentions (`lacksCitations` now skips the refusal sentence, which moved to `@kit/llm/abstention-message` so client code does not load the LLM client); AP High rows without a planned action left their step-6 cells blank instead of marking the gap; due dates in the grid ignored the server's today; insights' evidence check matched bare numbers; the profile menu had no accessible name; stale comments and a misplaced JSDoc. Documented: the axe and workshop scans run by hand and count violations only (ADR 0014). Not changed: a latent nesting of a collapsible list item inside the sidebar `<ul>` (renders valid markup today), and the "Account" label not going through i18n (the app ships English only).
+
+Phase 6 closing review (`9b206b1..8cf2d5b`, the design-round fixes: 78 files, about 3,800 lines; 7/10, 13 findings). All fixed in `167f257` unless stated:
+
+| # | Sev. | Finding | Resolution |
+|---|---|---|---|
+| 1 | High | An insight theme was length-checked before record ids were expanded to labels, so it could break the 80-character column and fail the whole run | Ids are dropped from the theme (`withoutRecordIds`) and sent back as a repair note; finding and recommendation still name the records (tests) |
+| 2 | Medium | A repeated action was replaced with another action of a cited record | The matched action is quoted with its own record; a repeat of an action planned only on an uncited record drops the theme, as intended (tests; the old test asserted the bug) |
+| 3 | Medium | The verifier took a document's own code for a referral when the file name used `_` or a space | `handOverTargets` reads the code with `documentCode()` (tests) |
+| 4 | Medium | The demo reset deleted every insight | Only insights citing a demo 8D reference, PFMEA process or action title are deleted (`citesDemoRecord`, tests); the reset already refuses a non-local database |
+| 5 | Low | Title lookup on verify: no order, unescaped LIKE pattern | Escaped and newest first. Not changed: the header shows the library title of the document the file is named after, with the file name beneath; a route test of the clearance rule would test the mock, the rule itself is RLS (pgTAP 01) |
+| 6 | Low | A model switch was not audited when the re-index worker failed | The request and a failure are recorded (tests) |
+| 7 | Low | Changing a PFMEA's AP table did not count as a revision; comment overstated | Migration 20261223000200 (the committed one is not edited); pgTAP 07 has 6 assertions |
+| 8 | Low | A theme with no 8D behind it was called recurring | Counted as "a risk with no complaint yet", on the page and in the verdict (tests) |
+| 9 | Low | The PFMEA row number hid while its row was edited and on touch screens | Hidden only under the mouse or when the delete button has keyboard focus; on touch the button sits below the number |
+| 10 | Nit | Dead table meta `remove`; unused `VerifyResult.summary` | Removed |
+| 11 | Nit | Heat-map process order relied on object key order | `coverageHeatmap` takes an ordered array (test with integer-like ids) |
+| 12 | Nit | `describeDates` printed "null" for a missing creation date | Handled |
+| 13 | Nit | Citation chips renumber while an answer streams | Not changed: the order settles when the answer ends; noted here |
 
 ## Open issues
 
