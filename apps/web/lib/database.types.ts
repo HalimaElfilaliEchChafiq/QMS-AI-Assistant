@@ -547,6 +547,7 @@ export type Database = {
           product: string;
           rows: Json;
           template_ids: Json;
+          updated_at: string;
           user_id: string | null;
         };
         Insert: {
@@ -560,6 +561,7 @@ export type Database = {
           product: string;
           rows?: Json;
           template_ids?: Json;
+          updated_at?: string;
           user_id?: string | null;
         };
         Update: {
@@ -573,6 +575,7 @@ export type Database = {
           product?: string;
           rows?: Json;
           template_ids?: Json;
+          updated_at?: string;
           user_id?: string | null;
         };
         Relationships: [];

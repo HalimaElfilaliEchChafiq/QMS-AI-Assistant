@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 
 import Link from 'next/link';
 
+import { TriangleAlert } from 'lucide-react';
+
 import { cn } from '@kit/ui/utils';
 
 import { ApBadge } from '~/components/quality/ap-badge';
@@ -39,7 +41,8 @@ export interface PfmeaSummary {
   overdueActions: number;
   /** AP High rows with no prevention or detection action. */
   highWithoutAction: number;
-  createdOn: string;
+  /** When the report's content last changed: a PFMEA is a living document. */
+  revisedOn: string;
 }
 
 type SortKey =
@@ -48,7 +51,7 @@ type SortKey =
   | ActionPriority
   | 'open'
   | 'uncovered'
-  | 'created';
+  | 'revised';
 type Scope = 'all' | 'high';
 
 /** Column headers name the measure, so the counts do not read as a generic priority. */
@@ -64,7 +67,7 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
   const [sort, setSort] = useState<{
     key: SortKey;
     direction: 'asc' | 'desc';
-  } | null>({ key: 'created', direction: 'desc' });
+  } | null>({ key: 'revised', direction: 'desc' });
 
   const withHigh = reports.filter((r) => r.counts.H > 0).length;
   const visible = useMemo(() => {
@@ -85,8 +88,8 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
           return r.openActions;
         case 'uncovered':
           return r.highWithoutAction;
-        case 'created':
-          return r.createdOn;
+        case 'revised':
+          return r.revisedOn;
         default:
           return r.counts[sort.key];
       }
@@ -181,11 +184,11 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
               </Th>
             ) : null}
             <SortTh
-              label="Created"
+              label="Last revised"
               align="right"
-              direction={direction('created')}
-              onSort={() => setSort(nextSort(sort, 'created'))}
-              className="w-32"
+              direction={direction('revised')}
+              onSort={() => setSort(nextSort(sort, 'revised'))}
+              className="w-36"
             />
           </HeadRow>
           <tbody>
@@ -253,7 +256,15 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
                         : 'text-muted-foreground',
                     )}
                   >
-                    {r.highWithoutAction}
+                    {/* The icon, as in the grid, so colour is not the only signal. */}
+                    {r.highWithoutAction > 0 ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <TriangleAlert className="h-3.5 w-3.5" aria-hidden />
+                        {r.highWithoutAction}
+                      </span>
+                    ) : (
+                      0
+                    )}
                   </Td>
                   {showReview ? (
                     <Td
@@ -269,7 +280,7 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
                     </Td>
                   ) : null}
                   <Td align="right" className="whitespace-nowrap tabular-nums">
-                    {formatDate(r.createdOn)}
+                    {formatDate(r.revisedOn)}
                   </Td>
                 </Tr>
               ))

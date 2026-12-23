@@ -735,8 +735,18 @@ export const DEMO_REVIEW_DUE: Readonly<Record<string, number>> = {
   'SQM-001': 330,
 };
 
+/**
+ * The seeded programme plans process-based QMS audits (IATF 16949 9.2.2.2);
+ * manufacturing-process and product audits are not planned by this tool.
+ */
+export const DEMO_PROGRAMME_NAME = 'IATF 16949 QMS audit programme';
+
 /** When the seeded programme was planned: its row and its audit-trail entry share it. */
 const PROGRAM_PLANNED = { daysAgo: 6, at: '09:30' } as const;
+
+/** Last saves of the two edited PFMEAs: each report and its audit-trail entry share them. */
+const HSG_100_SAVED = { daysAgo: 4, at: '17:10' } as const;
+const ASM_210_SAVED = { daysAgo: 1, at: '16:05' } as const;
 
 /** A local time of day, some days before the seed's base date. */
 export function trailTime(
@@ -808,7 +818,8 @@ export function demoAuditRequest(base: Date): AuditProgramRequest {
         department: 'Production',
         ownerId: 'o-sofia-marin',
         risk: 'high',
-        clauses: ['8.5.1', '8.5.1.1', '8.6', '8.7', '8.7.1.4'],
+        // 7.1.5.1.1: the OP 50 leak tester is a measurement system in the control plan.
+        clauses: ['8.5.1', '8.5.1.1', '7.1.5.1.1', '8.6', '8.7', '8.7.1.4'],
       },
       {
         id: 'LOG',
@@ -833,6 +844,10 @@ export function demoAuditRequest(base: Date): AuditProgramRequest {
           '7.5',
           '9.2',
           '9.2.2.3',
+          // The metrology laboratory belongs to quality assurance.
+          '7.1.5.2.1',
+          '7.1.5.3.1',
+          '7.1.5.3.2',
         ],
       },
       {
@@ -887,6 +902,8 @@ export interface DemoPfmea {
   rows: PfmeaDraftRow[];
   /** Days before the base date the PFMEA was created, so the list is not all one day. */
   createdDaysAgo: number;
+  /** When it was last saved; its "Saved PFMEA" audit-trail entry shares the moment. */
+  revised?: { daysAgo: number; at: string };
 }
 
 /**
@@ -896,6 +913,7 @@ export interface DemoPfmea {
 export const DEMO_PFMEA: DemoPfmea = {
   code: 'HSG-100',
   createdDaysAgo: 210,
+  revised: HSG_100_SAVED,
   process: 'HSG-100 housing line',
   product: 'HSG-100 pump housing',
   defects: [
@@ -1001,7 +1019,7 @@ export const DEMO_PFMEA: DemoPfmea = {
         'Worn insertion tool rolls the ring over the groove edge; tool life not counted',
       preventionControl: 'Visual check of the insertion tool at tool change',
       detectionControl:
-        'Leak test OP 50, 100 %; since 8D-2026-017 the limit rejects pinched rings, but small cuts can pass at 3 bar',
+        'Leak test OP 50, 100 %; small cuts can pass at 3 bar (the limit rejects pinched rings since 8D-2026-017)',
       severity: 8,
       occurrence: 4,
       detection: 7,
@@ -1051,6 +1069,7 @@ export const DEMO_PFMEA: DemoPfmea = {
 const ASM_210: DemoPfmea = {
   code: 'ASM-210',
   createdDaysAgo: 200,
+  revised: ASM_210_SAVED,
   process: 'ASM-210 cover assembly',
   product: 'ASM-210 pump cover',
   defects: [
@@ -1320,7 +1339,7 @@ export async function seedWorkspace(
   const request = demoAuditRequest(base);
   const program = planAuditProgram(request);
   const { error: programError } = await admin.from('audit_programs').insert({
-    title: `IATF 16949 internal audit programme ${request.startMonth}`,
+    title: `${DEMO_PROGRAMME_NAME} ${request.startMonth}`,
     standard: request.standard,
     request,
     program,
@@ -1338,6 +1357,7 @@ export async function seedWorkspace(
     const validated = validatePfmeaRows(withPlannedActions(p, base));
     if (validated.invalid.length > 0)
       throw new Error(`The demo PFMEA ${p.code} has invalid rows.`);
+    const created = new Date(base.getTime() - p.createdDaysAgo * MS_PER_DAY);
     return {
       user_id: creatorId,
       process: p.process,
@@ -1346,8 +1366,10 @@ export async function seedWorkspace(
       rows: withRowIds(validated.rows),
       invalid_rows: [],
       ap_table_id: DEFAULT_AP_TABLE.id,
-      created_at: new Date(
-        base.getTime() - p.createdDaysAgo * MS_PER_DAY,
+      created_at: created.toISOString(),
+      updated_at: (p.revised
+        ? trailTime(base, p.revised)
+        : created
       ).toISOString(),
     };
   });
@@ -1470,8 +1492,7 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     who: 'priya.nair',
     action: 'pfmea_edit',
     detail: `Saved PFMEA ${ASM_210.process} / ${ASM_210.product} (${ASM_210.rows.length} rows)`,
-    daysAgo: 1,
-    at: '16:05',
+    ...ASM_210_SAVED,
   },
   {
     who: 'maya.okafor',
@@ -1520,8 +1541,7 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     who: 'jonas.weber',
     action: 'pfmea_edit',
     detail: `Saved PFMEA ${DEMO_PFMEA.process} / ${DEMO_PFMEA.product} (${DEMO_PFMEA.rows.length} rows)`,
-    daysAgo: 4,
-    at: '17:10',
+    ...HSG_100_SAVED,
   },
   {
     who: 'jonas.weber',
@@ -1543,7 +1563,7 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     action: 'audit_program_plan',
     detail: (base) => {
       const request = demoAuditRequest(base);
-      return `Planned IATF 16949 internal audit programme ${request.startMonth} (${planAuditProgram(request).audits.length} audits)`;
+      return `Planned ${DEMO_PROGRAMME_NAME} ${request.startMonth} (${planAuditProgram(request).audits.length} audits)`;
     },
     daysAgo: PROGRAM_PLANNED.daysAgo,
     at: PROGRAM_PLANNED.at,

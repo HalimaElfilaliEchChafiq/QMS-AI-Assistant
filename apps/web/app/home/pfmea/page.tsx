@@ -16,8 +16,8 @@ export default async function PfmeaListPage() {
   // Row-level security returns the user's own reports, and every report for administrators.
   const { data, error } = await getSupabaseServerClient()
     .from('pfmea_reports')
-    .select('id, process, product, rows, invalid_rows, created_at')
-    .order('created_at', { ascending: false });
+    .select('id, process, product, rows, invalid_rows, updated_at')
+    .order('updated_at', { ascending: false });
   if (error) throw new Error(`Could not load PFMEA reports: ${error.message}`);
 
   const apTable = getConfiguredApTable();
@@ -65,7 +65,7 @@ export default async function PfmeaListPage() {
       openActions: open.length,
       overdueActions,
       highWithoutAction,
-      createdOn: String(r.created_at).slice(0, 10),
+      revisedOn: String(r.updated_at).slice(0, 10),
     } satisfies PfmeaSummary;
   });
 

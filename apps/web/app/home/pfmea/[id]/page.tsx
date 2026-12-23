@@ -25,7 +25,7 @@ export default async function PfmeaReportPage({
   // Row-level security limits the read to the owner and administrators, who are also the people allowed to edit.
   const { data: report, error } = await getSupabaseServerClient()
     .from('pfmea_reports')
-    .select('id, process, product, rows, invalid_rows, created_at')
+    .select('id, process, product, rows, invalid_rows, created_at, updated_at')
     .eq('id', id)
     .maybeSingle();
   if (error) throw new Error(`Could not load the PFMEA: ${error.message}`);
@@ -43,7 +43,11 @@ export default async function PfmeaReportPage({
             current={report.process}
           />
         }
-        description={`${report.product}, created ${formatDate(String(report.created_at).slice(0, 10))}`}
+        description={describeDates(
+          report.product,
+          report.created_at,
+          report.updated_at,
+        )}
       />
       <PageBody>
         <PfmeaGrid
@@ -61,4 +65,17 @@ export default async function PfmeaReportPage({
       </PageBody>
     </>
   );
+}
+
+/** "HSG-100 pump housing, created 27 May 2026, last revised 19 Dec 2026"; one date when never revised. */
+function describeDates(
+  product: string,
+  createdAt: string | null,
+  updatedAt: string,
+): string {
+  const created = String(createdAt).slice(0, 10);
+  const revised = updatedAt.slice(0, 10);
+  return revised > created
+    ? `${product}, created ${formatDate(created)}, last revised ${formatDate(revised)}`
+    : `${product}, created ${formatDate(created)}`;
 }

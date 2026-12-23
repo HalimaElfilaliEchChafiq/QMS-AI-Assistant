@@ -241,7 +241,7 @@ describe('demo audit trail', () => {
     const request = demoAuditRequest(BASE);
     const planned = inserted[0]!.find((r) => r.action === 'audit_program_plan');
     expect(planned?.query).toBe(
-      `Planned IATF 16949 internal audit programme ${request.startMonth} (${planAuditProgram(request).audits.length} audits)`,
+      `Planned IATF 16949 QMS audit programme ${request.startMonth} (${planAuditProgram(request).audits.length} audits)`,
     );
   });
 
@@ -328,6 +328,27 @@ describe('demo audit trail timeline', () => {
         if (entry.action === 'pfmea_generation')
           expect(entry.daysAgo, entry.text).toBe(pfmea.createdDaysAgo);
       }
+    }
+  });
+
+  it('dates each PFMEA revision at its last "Saved PFMEA" entry', () => {
+    for (const pfmea of DEMO_PFMEAS) {
+      const saves = details
+        .filter(
+          (e) =>
+            e.action === 'pfmea_edit' &&
+            e.text.includes(`${pfmea.process} / ${pfmea.product}`),
+        )
+        .sort((a, b) => a.daysAgo - b.daysAgo);
+      const last = saves[0];
+      if (!last) {
+        expect(pfmea.revised, pfmea.code).toBeUndefined();
+        continue;
+      }
+      expect(pfmea.revised, pfmea.code).toEqual({
+        daysAgo: last.daysAgo,
+        at: last.at,
+      });
     }
   });
 });
