@@ -140,23 +140,76 @@ export const MAX_CHUNKS_PER_DOC = 3;
 /** Passages in the prompt. */
 export const MAX_CONTEXT_CHUNKS = 12;
 
-/** Keeps the ranking order while capping passages per document and in total. */
+/**
+ * Passages from the company procedure a question asks about ("what does our
+ * procedure require for ..."): its scope, method and acceptance criteria are
+ * usually separate sections, and three would leave the criteria out.
+ */
+export const MAX_FOCUS_CHUNKS = 6;
+/** Top-ranked results in which that procedure must appear. */
+const FOCUS_WINDOW = 3;
+const OWN_PROCEDURE =
+  /\bour\s+(?:[\w-]+\s+){0,2}?(?:procedures?|work\s+instructions?)\b/i;
+/** What the focus rule reads from a search result. */
+export interface FocusCandidate {
+  documentId: string;
+  document: { title: string };
+}
+
+/** Procedure and work-instruction codes ("PR-QA-07", "WI-ASM-021"). */
+const PROCEDURE_TITLE = /^(?:PR|WI)-/;
+
+/**
+ * The procedure a question asks about: the first PR- or WI- document among the
+ * top results, when the question asks what "our procedure" requires.
+ */
+export function focusDocument(
+  question: string,
+  ranked: readonly FocusCandidate[],
+): string | null {
+  if (!OWN_PROCEDURE.test(question)) return null;
+  return (
+    ranked
+      .slice(0, FOCUS_WINDOW)
+      .find((r) => PROCEDURE_TITLE.test(r.document.title))?.documentId ?? null
+  );
+}
+
+/**
+ * Keeps the ranking order while capping passages per document and in total;
+ * the `focus` document may give up to MAX_FOCUS_CHUNKS.
+ */
 export function selectContext<T extends Pick<SearchResult, 'documentId'>>(
   ranked: readonly T[],
   perDocument: number = MAX_CHUNKS_PER_DOC,
   total: number = MAX_CONTEXT_CHUNKS,
+  focus: string | null = null,
 ): T[] {
   const perDoc = new Map<string, number>();
   const selected: T[] = [];
   for (const r of ranked) {
     if (selected.length >= total) break;
     const count = perDoc.get(r.documentId) ?? 0;
-    if (count < perDocument) {
+    const cap = r.documentId === focus ? MAX_FOCUS_CHUNKS : perDocument;
+    if (count < cap) {
       selected.push(r);
       perDoc.set(r.documentId, count + 1);
     }
   }
   return selected;
+}
+
+/** The context passages for a question: selectContext with the question's procedure in focus. */
+export function contextFor<T extends FocusCandidate>(
+  question: string,
+  ranked: readonly T[],
+): T[] {
+  return selectContext(
+    ranked,
+    MAX_CHUNKS_PER_DOC,
+    MAX_CONTEXT_CHUNKS,
+    focusDocument(question, ranked),
+  );
 }
 
 // ---------------------------------------------------------------------------

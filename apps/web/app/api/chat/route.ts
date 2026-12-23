@@ -38,7 +38,7 @@ import {
 import {
   ABSTENTION_MESSAGE,
   buildSystemPrompt,
-  selectContext,
+  contextFor,
 } from '@kit/llm/prompts';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
@@ -158,7 +158,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Diversify sources: cap passages per document and in total
-    const searchResults = selectContext(searchResultsRaw);
+    const searchResults = contextFor(message, searchResultsRaw);
 
     // 6-7. Calibrated abstention (reports/abstention.md): features come from
     // the raw ranking, as at fit time, not from the diversified list.

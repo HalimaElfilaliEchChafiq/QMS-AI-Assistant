@@ -18,7 +18,7 @@ import { type AbstentionModel, decideAbstention } from '@kit/llm/abstention';
 import {
   ABSTENTION_MESSAGE,
   buildSystemPrompt,
-  selectContext,
+  contextFor,
 } from '@kit/llm/prompts';
 import { type LLMProvider } from '@kit/llm/providers';
 import { generatePfmeaRows } from '@kit/quality/pfmea-generation';
@@ -214,7 +214,7 @@ export async function runAnswerEval(
         search.lastReranked,
         search.lastEmbeddingModelId,
       );
-      const context = selectContext(raw);
+      const context = contextFor(q.question, raw);
       const passages = context.map((r) => ({
         docId: docOf(r).id,
         content: r.content,

@@ -6,7 +6,9 @@ import {
   ABSTENTION_MESSAGE,
   LANGUAGE_RULE,
   buildSystemPrompt,
+  contextFor,
   extractCitations,
+  focusDocument,
   formatContextBlock,
   isAbstention,
   passageHeading,
@@ -181,6 +183,59 @@ describe('buildSystemPrompt', () => {
     expect(
       buildSystemPrompt({ ...base, passedGuard: false }).systemPrompt,
     ).toMatch(/judged insufficient[\s\S]*Not found in your QMS documents/);
+  });
+});
+
+describe('focusDocument and contextFor', () => {
+  const doc = (id: string, title: string) => ({
+    documentId: id,
+    document: { title },
+  });
+  const ranked = [
+    doc('msa', 'PR-QA-07 Measurement System Analysis'),
+    doc('qm', 'QM-001 Quality Manual'),
+    ...Array.from({ length: 7 }, () =>
+      doc('msa', 'PR-QA-07 Measurement System Analysis'),
+    ),
+    doc('rq', 'RQ-001 Requirements Reference'),
+  ];
+
+  it('focuses the leading procedure when the question asks what our procedure requires', () => {
+    expect(
+      focusDocument('What does our procedure require for MSA?', ranked),
+    ).toBe('msa');
+    expect(
+      focusDocument('What does our calibration work instruction say?', ranked),
+    ).toBe('msa');
+  });
+
+  it('does not focus a question that does not ask about our procedure', () => {
+    expect(
+      focusDocument('What does IATF 16949 require for MSA?', ranked),
+    ).toBeNull();
+  });
+
+  it('only focuses a PR- or WI- document among the top three results', () => {
+    const manualFirst = [
+      doc('qm', 'QM-001 Quality Manual'),
+      doc('rq', 'RQ-001 Requirements Reference'),
+      doc('cp', 'CP-HSG-100 Control Plan'),
+      doc('msa', 'PR-QA-07 Measurement System Analysis'),
+    ];
+    expect(
+      focusDocument('What does our procedure require?', manualFirst),
+    ).toBeNull();
+  });
+
+  it('lets the focused procedure give up to six passages and keeps the others capped', () => {
+    const picked = contextFor(
+      'What does our procedure require for MSA?',
+      ranked,
+    );
+    expect(picked.filter((r) => r.documentId === 'msa')).toHaveLength(6);
+    expect(picked.map((r) => r.documentId)).toContain('rq');
+    const plain = contextFor('What does the standard require for MSA?', ranked);
+    expect(plain.filter((r) => r.documentId === 'msa')).toHaveLength(3);
   });
 });
 
