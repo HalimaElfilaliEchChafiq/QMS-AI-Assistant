@@ -249,3 +249,32 @@ Declined in round 8, with the reason:
 - Make "Change clearance" appear on hover only: round 6 asked for hover, round 7 for always visible; it stays visible because it is the page's one action per row, and hover-only actions are invisible on touch screens and in the video.
 - Re-plan as primary on the audit programme: as in round 7.
 - Remove "Account > Profile" from the sidebar: it is the only keyboard path to the profile page that does not open a menu.
+
+Round 9 independent review (fresh sub-agent, production build, commit c056937). No forbidden pattern found. Scores: cockpit 8, chat 7, PFMEA list 8, PFMEA grid 6.5, PFMEA optimisation 8, document check 7.5, 8D list 8, 8D root cause 7.5, Ishikawa 7.5, audit programme 7.5, documents 8, users 7, audit trail 8.5, insights 6.5, SharePoint 8, model settings 8.
+
+Round 9 fixes, with the phase 6 code review (9b206b1, 5de5a4b):
+- PFMEA grid: an AP High row without a planned action marks its step-6 gap with a dash (AIAG-VDA requires an action); due dates use the server's today; the risk view includes severity.
+- Chat: an abstention no longer shows the "no passage cited" warning.
+- One en dash for every empty cell; the cockpit lists three reviews due and counts the rest; Users shows roles as plain text; Document check shows zero counts as muted text.
+- The profile menu's accessible name contains its visible text (axe, WCAG 2.5.3).
+
+Round 10 independent review (commit 5de5a4b). Scores: cockpit 8, chat 7.5, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 7.5, document check 8, 8D list 8, 8D root cause 8, Ishikawa 8, audit programme 7.5, documents 8, users 8, audit trail 8, insights 7, SharePoint 7.5, model settings 8.
+
+Round 10 fixes (f0113d7, 46c944d):
+- Audit programme: two regressions against this log reverted (round 9 had made re-plan primary again, and the risk column used the bar glyph reserved for criticality and clearance).
+- Insights: the reviewer found a theme whose cited 8D did not support it (an under-torque finding citing a missing-screw report). Word overlap cannot judge cause, so a second model pass now checks each theme's records against its finding, and a theme left with fewer than two confirmed records is dropped. The check exposed the real problem: the demo seed had no true recurrences, so three seed PFMEA rows were made to anticipate what the 8D reports later found, as a real PFMEA would.
+- PFMEA optimisation: result cells stay blank until the action is completed; the row-actions header spans both header rows.
+- Chat: answers open with one direct sentence followed by at most four bullets; the header names the page instead of repeating the question; the citation chip fits its label (the gap before the full stop was the chip's minimum width).
+
+Round 11 independent review (commit 9ca7d2d). Scores: cockpit 8, chat 8, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 8, document check 7.5, 8D list 8.5, 8D root cause 8, Ishikawa 8, audit programme 8, documents 8, users 8, audit trail 8, insights 7, SharePoint 7.5, model settings 8.
+
+Round 11 fixes (471f3a4 to 06f3313):
+- Insights: 8D evidence carries its corrective actions and closure, and a recommendation that repeats a planned action is sent back once; record identifiers in the text become record labels; the page describes themes as shared by two records.
+- Document check: finding cells are top-aligned; assessments lead with the gap.
+- SharePoint: setup steps beside a one-column settings list in `.env` order.
+- Demo seed: the master-part story agrees across the PFMEA, the 8D and its Ishikawa; auditors hold High clearance; the programme row and its trail entry share one timestamp; the 8D root-cause trail entry names its report.
+
+Declined in rounds 9 to 11, with the reason:
+- Two-column settings list on SharePoint (round 10): round 11 showed it reads as a zig-zag; one column in `.env` order, beside the steps, fills the width instead.
+- An "Action needed" flag moved out of the AP cell of the grid: the flag is the AP High rule itself and must stay next to the AP it explains; the row height it adds is the cost of not hiding a required action.
+- More PFMEA register columns (revision, team, last edited): the stored report has no revision or team fields; adding them is a data-model change, logged under open issues.

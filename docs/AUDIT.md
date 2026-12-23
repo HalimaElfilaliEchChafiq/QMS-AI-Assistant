@@ -206,6 +206,8 @@ Phase 6 review (eeac54b to the round-9 commit, 7/10). Fixed: the "no passage cit
 
 ## Open issues
 
+- PFMEA register: a stored report has no revision, team or last-edited fields, so the PFMEA list cannot show them (design round 11).
+- Insights depend on the local model following the citation format; the validator and the verification pass drop what they cannot confirm, so a run can return no theme. Measured on the demo seed: two themes on each of four runs after 06f3313.
 - Upgrade path: migration 20261222001100 cannot backfill an action whose cited PFMEA row was deleted before the upgrade, and fails. No such database exists; before upgrading one, point those actions at an existing row or clear their PFMEA link.
 - Phase 3 remainder: per-document text-search configuration (the corpus is English only), and measuring the streamed answer path end to end in the browser.
 - Reranker latency: bge-reranker-v2-m3 needs 271 ms p50 for 50 candidates, against the 150 ms budget (ONNX Runtime or TensorRT, fewer candidates and the GPU performance mode not yet tried).
