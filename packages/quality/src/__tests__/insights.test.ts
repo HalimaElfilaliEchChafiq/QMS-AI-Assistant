@@ -751,3 +751,42 @@ describe('restatesAction', () => {
     expect(restatesAction('Anything', 'a b')).toBe(false);
   });
 });
+
+describe('validateInsights: citations by label', () => {
+  const records: Evidence[] = [
+    { id: 'E1', kind: '8d', label: '8D-2026-017', text: 'Leak; O-ring cut' },
+    { id: 'E2', kind: 'pfmea', label: 'PFMEA Line, OP 40', text: 'O-ring cut' },
+    {
+      id: 'E3',
+      kind: 'pfmea',
+      label: 'PFMEA Line, OP 40',
+      text: 'O-ring missing',
+    },
+  ];
+  const answer = (evidence: string[]) =>
+    JSON.stringify({
+      insights: [
+        {
+          theme: 'O-ring cut at OP 40',
+          finding: 'Cut rings',
+          evidence,
+          recommendation: 'Gauge the insertion tool',
+        },
+      ],
+    });
+
+  it('accepts an 8D reference that names exactly one record', () => {
+    const result = validateInsights(answer(['8d-2026-017', 'E2']), records);
+    expect(result.issues).toEqual([]);
+    expect(result.insights[0]!.evidence).toEqual(['E1', 'E2']);
+  });
+
+  it('refuses a label two records share', () => {
+    const result = validateInsights(
+      answer(['E1', 'PFMEA Line, OP 40']),
+      records,
+    );
+    expect(result.insights).toEqual([]);
+    expect(result.issues[0]).toContain('not in the records');
+  });
+});

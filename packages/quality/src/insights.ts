@@ -251,8 +251,8 @@ One theme is one failure with one cause: do not join different failures or cause
 For each theme give:
 - "theme": a headline of at most ${MAX_THEME_WORDS} words that names the shared subject in words the records use, for example "O-ring presence not verified at assembly". Name the failure as precisely as the records do ("bore diameter oversize", not "bore diameter issue" or "out of tolerance").
 - "finding": one or two plain sentences with the evidence behind the headline: where it happened, how many parts or lots, and which record anticipated it, with no filler such as "exhibits issues" or "there are instances where". Do not restate the headline.
-- "evidence": the identifiers (E1, E2, ...) of every record that shows the theme, at least ${MIN_EVIDENCE_PER_INSIGHT}.
-- "recommendation": one concrete system-level action (a procedure, control-plan, PFMEA or training change) that names the process, step, document or control to change, for example "Add a vision check for O-ring presence at OP 40 on the HSG-100 line and add it to the control plan". Not generic advice such as "improve training". Never recommend an action that already appears in the records, as a corrective action or as an open action: recommend the next system-level step instead, for example applying the fix to similar stations or products, or updating the PFMEA and the control plan. Never write record identifiers such as E3; name the report, part or station.
+- "evidence": the identifiers E1, E2, ... of every record that shows the theme, at least ${MIN_EVIDENCE_PER_INSIGHT}; only the identifiers, never the record text.
+- "recommendation": one concrete system-level action (a procedure, control-plan, PFMEA or training change) that names the process, step, document or control to change, for example "Add a vision check for O-ring presence at OP 40 on the HSG-100 line and add it to the control plan". Not generic advice such as "improve training". Never recommend an action that already appears in the records, as a corrective action or as an open action: recommend the next system-level step instead, for example applying the fix to similar stations or products, or updating the PFMEA and the control plan. In the theme, finding and recommendation, name the report, part or station rather than writing E3.
 Cite only records that show the theme itself; a record that merely shares the same part or line is not evidence.
 Write in British English (standardise, analyse, behaviour, labelling) and in sentence case: common nouns such as poka-yoke, kanban or andon stay lower case mid-sentence.
 Report at most ${MAX_INSIGHTS} themes, strongest first. Report no theme that fewer than ${MIN_EVIDENCE_PER_INSIGHT} records support; an empty list is a valid answer. Answer with a JSON object only.`;
@@ -427,6 +427,17 @@ export function validateInsights(
   const known = new Set(evidence.map((e) => e.id));
   const textOf = new Map(evidence.map((e) => [e.id, e.text]));
   const labelOf = new Map(evidence.map((e) => [e.id, e.label]));
+  const labelCounts = new Map<string, number>();
+  for (const e of evidence)
+    labelCounts.set(
+      e.label.toUpperCase(),
+      (labelCounts.get(e.label.toUpperCase()) ?? 0) + 1,
+    );
+  const idOfLabel = new Map(
+    evidence
+      .filter((e) => labelCounts.get(e.label.toUpperCase()) === 1)
+      .map((e) => [e.label.toUpperCase(), e.id]),
+  );
   const insights: InsightDraft[] = [];
   const issues: string[] = [];
   let rejected = 0;
@@ -442,7 +453,13 @@ export function validateInsights(
       return;
     }
     const cited = [
-      ...new Set(parsed.data.evidence.map((id) => id.toUpperCase())),
+      ...new Set(
+        parsed.data.evidence.map((id) => {
+          const upper = id.toUpperCase();
+          // A citation by 8D reference ("8D-2026-017") is that record when only one has it.
+          return known.has(upper) ? upper : (idOfLabel.get(upper) ?? upper);
+        }),
+      ),
     ];
     const unknown = cited.filter((id) => !known.has(id));
     if (unknown.length > 0) {
