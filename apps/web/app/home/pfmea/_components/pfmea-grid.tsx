@@ -430,6 +430,8 @@ function startsGroup(column: Column<EditableRow>): boolean {
   return (
     parent !== undefined &&
     parent.id !== 'structure' &&
+    // The frozen process-step column already draws the edge before it.
+    parent.id !== 'function' &&
     parent.getLeafColumns().find((c) => c.getIsVisible())?.id === column.id
   );
 }
@@ -446,7 +448,7 @@ const STEP_VIEWS: ReadonlyArray<{
   label: string;
   columns?: readonly string[];
 }> = [
-  { id: 'all', label: 'All steps' },
+  { id: 'all', label: 'All columns' },
   {
     id: 'failure',
     label: 'Failure analysis',
@@ -948,14 +950,18 @@ export function PfmeaGrid({
     return [
       {
         id: 'structure',
-        header: 'Structure',
+        header: 'Structure analysis',
         columns: [
           {
             ...text('processStep', 'w-28'),
             meta: { width: 'w-28', sortKey: 'processStep', sticky: true },
           },
-          text('processFunction', 'w-48'),
         ],
+      },
+      {
+        id: 'function',
+        header: 'Function analysis',
+        columns: [text('processFunction', 'w-48')],
       },
       {
         id: 'failure',

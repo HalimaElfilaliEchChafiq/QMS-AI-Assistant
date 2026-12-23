@@ -63,6 +63,16 @@ Plain verbs, sentence case, no exclamation marks. British spelling in product co
 ## Component workshop
 Shared primitives and record views have Ladle stories next to their code (`apps/web/components/**/*.stories.tsx`), one per state: enabled and disabled buttons of every variant, every status tone, AP and level pills, filter bars (empty and filled search), panels (loaded, empty, loading, error), the actions table (loaded, empty, loading) and the Ishikawa diagram (filled and empty). Run `pnpm --filter web workshop`; `apps/e2e/recording/workshop.record.ts` scans every story with axe-core and saves snapshots to `docs/screenshots/workshop/`.
 
+## Settled conventions
+Decisions taken in earlier reviews, kept so that one review does not undo another:
+- Counts below ten in running text are words ("one 8D report"), so a count never runs into an id ("1 8D" reads as "18D"); tables and KPIs use numerals.
+- A document-check finding whose evidence hands the point to another company document is "Referred", with that document under the pill; only findings with no such hand-over are partial or missing.
+- Requirement summaries in the document check are shown in full: the evidence and assessment cells set the row height anyway.
+- Supporting records under an insight are listed one per line, so their type labels align.
+- The chat keeps a compact toolbar instead of the page header: the conversation needs the height.
+- The document check's primary button stays under the requirement list it checks, pinned to the bottom of that panel.
+- Text the local model wrote is labelled where it appears ("written by the model", "Assessment (model)").
+
 ## Review log
 Each screen is captured at 1920x1080 and reviewed twice (C.3), then graded by an independent reviewer. Findings and fixes are logged here.
 

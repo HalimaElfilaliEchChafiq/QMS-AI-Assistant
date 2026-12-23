@@ -384,7 +384,11 @@ export default function InsightsPage() {
   const draftButton = (
     <Button size="sm" onClick={() => void draft()} disabled={drafting}>
       <FileSearch className="mr-1.5 h-4 w-4" aria-hidden />
-      {drafting ? 'Reading records...' : 'Draft insights'}
+      {drafting
+        ? 'Reading records...'
+        : insights && insights.length > 0
+          ? 'Redraft insights'
+          : 'Draft insights'}
     </Button>
   );
 

@@ -39,6 +39,8 @@ interface Finding {
 
 interface VerifyResult {
   fileName: string;
+  /** Library title of the document the file is named after, if the reader may see it. */
+  documentTitle: string | null;
   standard: string;
   model: string;
   passages: number;
@@ -46,7 +48,6 @@ interface VerifyResult {
   summary: Record<FindingStatus, number>;
 }
 
-/** Worst first, in the summary and in the table. */
 /** Cells in a finding row start at the top, so clause, status, quote and assessment line up. */
 const TOP = 'py-2.5 align-top';
 
@@ -60,6 +61,7 @@ const STATUS: Record<ShownStatus, { label: string; tone: StatusTone }> = {
   'needs-review': { label: 'Needs review', tone: 'info' },
   met: { label: 'Met', tone: 'success' },
 };
+/** Worst first, in the summary. */
 const STATUS_ORDER = Object.keys(STATUS) as ShownStatus[];
 
 interface ShownFinding extends Finding {
@@ -223,9 +225,10 @@ function Results({ result }: { result: VerifyResult }) {
       <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
         <div className="min-w-0">
           <h2 id="results-title" className="truncate text-sm font-semibold">
-            {result.fileName}
+            {result.documentTitle ?? result.fileName}
           </h2>
           <p className="text-muted-foreground text-xs">
+            {result.documentTitle ? `${result.fileName} · ` : null}
             {result.findings.length} requirements against {result.passages}{' '}
             passages, checked by the{' '}
             <span

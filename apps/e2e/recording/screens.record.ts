@@ -149,7 +149,6 @@ test('capture key screens', async ({ page }) => {
 
   for (const [path, name] of [
     ['/home/admin/documents', 'admin-documents'],
-    ['/home/admin/users', 'admin-users'],
     ['/home/admin/sharepoint', 'admin-sharepoint'],
     ['/home/admin/settings', 'admin-settings'],
   ] as const) {
@@ -167,8 +166,10 @@ test('capture key screens', async ({ page }) => {
   });
   await shot(page, 'admin-insights');
 
-  // Last, so the trail shows every question and check this run logged, as the
-  // other screens do.
+  // Last, so the trail and each person's last activity include every
+  // question, check and draft this run made, as the other screens show them.
+  await page.goto('/home/admin/users');
+  await shot(page, 'admin-users');
   await page.goto('/home/admin/audit');
   await shot(page, 'admin-audit-trail');
 });

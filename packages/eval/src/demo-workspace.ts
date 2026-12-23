@@ -204,7 +204,7 @@ export const DEMO_ACTIONS: readonly DemoAction[] = [
     },
   },
   {
-    title: 'Replace worn O-ring insertion tool and add tool-life counter',
+    title: 'Replace the worn O-ring insertion tool on OP 40',
     process: 'Assembly',
     source: '8d',
     sourceRef: '8D-2026-017 D5',
@@ -371,8 +371,7 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
       },
       d5Actions: [
         {
-          action:
-            'Replace worn O-ring insertion tool and add tool-life counter',
+          action: 'Replace the worn O-ring insertion tool on OP 40',
           owner: 'Tomas Reyes',
           due: isoDay(b, 5),
           addresses: 'occurrence',

@@ -29,6 +29,7 @@ import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import { recordAudit } from '~/lib/audit-trail';
+import { documentCode } from '~/lib/document-code';
 import { llmUnavailableResponse } from '~/lib/server/llm-errors';
 
 /** One model call per clause (two with repair): keep a request within about a minute locally. */
@@ -191,6 +192,25 @@ export async function POST(request: NextRequest) {
       request.signal,
     );
 
+    // The library title of the document the file is named after, read in the
+    // user's own session: a document above their clearance lends no title.
+    const code = documentCode(file.name);
+    let documentTitle: string | null = null;
+    if (code) {
+      const { data, error: titleError } = await getSupabaseServerClient()
+        .from('documents')
+        .select('title')
+        .ilike('title', `${code} %`)
+        .limit(1)
+        .maybeSingle();
+      if (titleError)
+        logger.warn(
+          { error: titleError, code },
+          'Document title lookup failed',
+        );
+      documentTitle = (data as { title: string } | null)?.title ?? null;
+    }
+
     await recordAudit({
       userId: user.id,
       action: 'verify_document',
@@ -199,6 +219,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       fileName: file.name,
+      documentTitle,
       standard,
       model: llm.model,
       ...result,
