@@ -69,11 +69,6 @@ export function PersonalAccountDropdown({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        // The label starts with the visible name (WCAG 2.5.3, label in name) and
-        // still names the button when a minimised sidebar hides the name.
-        aria-label={
-          displayName ? `${displayName}, profile menu` : 'Profile menu'
-        }
         data-test={'account-dropdown-trigger'}
         className={cn(
           'animate-in fade-in focus:outline-primary flex cursor-pointer items-center duration-500 group-data-[minimized=true]:px-0',
@@ -90,6 +85,11 @@ export function PersonalAccountDropdown({
           displayName={displayName ?? user?.email ?? ''}
           pictureUrl={personalAccountData?.data?.picture_url}
         />
+
+        {/* The accessible name is the visible text plus this phrase, so it
+            still contains what is on screen (WCAG 2.5.3, label in name) and
+            names the button when a minimised sidebar hides the name. */}
+        <span className={'sr-only'}>Profile menu</span>
 
         <If condition={showProfileName}>
           <div
