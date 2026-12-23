@@ -437,3 +437,16 @@ Round 21 fixes (e558f81):
 Declined or left open in round 21, with the reason:
 - Chat citation chips in monospace: checked, they use the sans font (only inline code and code blocks are monospace), so nothing to change. The chat header is unchanged from round 18.
 - Process risk pills on the audit programme: logged for the next design pass; they carry a "Risk" column header.
+
+Round 22 independent review (captures at c208cca). No forbidden pattern found. Thirteen of 16 screens reach 8; below 8: PFMEA grid 7.5, document check 7.5, insights 7.5. Several of its requests reversed earlier rounds' requests (numerals versus words, inline versus listed chips, clamped versus full requirement text), so the settled choices are now written down in "Settled conventions" above and given to the reviewer with the brief.
+
+Round 22 fixes (b80457f, 7203277, 79695b8):
+- PFMEA grid. The column groups follow the AIAG-VDA steps: "Structure analysis" holds the process step and "Function analysis" the function; the full view is labelled "All columns". The process step column is wider so step names fit on one or two lines, and the frozen column's group header stays in place when the grid scrolls sideways.
+- Document check. When the checked file names a library document by its code (for example PR-QA-07), the header shows that document's title, with the file name beneath.
+- Insights. The button reads "Redraft insights" once insights exist.
+- Demo data. The 8D's action names the fix itself ("Replace the worn O-ring insertion tool on OP 40").
+
+Declined in round 22, with the reason (see "Settled conventions"):
+- Clamping requirement text, numerals below ten in insights, inline record chips, moving the check button: each reverses a settled convention.
+- Dropping the warning triangle on row 3: it marks the one AP High row without an action, the count the footer gives.
+- A right-edge fade on the grid: the scroll container already fades its right edge while more columns are hidden.
