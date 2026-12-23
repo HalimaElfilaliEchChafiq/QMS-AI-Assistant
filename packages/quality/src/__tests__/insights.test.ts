@@ -195,12 +195,16 @@ describe('buildEvidence', () => {
               ...pfmeaRow('Press', 'H'),
               preventionAction: 'Force monitoring',
               detectionAction: ' ',
+              actionTaken: 'Press force monitored on every stroke',
             },
           ],
         },
       ],
     });
     expect(items[0]!.plannedActions).toEqual(['Force monitoring']);
+    expect(items[0]!.text).toContain(
+      '; planned actions: Force monitoring; action taken: Press force monitored on every stroke',
+    );
   });
 
   it('numbers records from every source and keeps only High-priority PFMEA rows', () => {
@@ -248,7 +252,7 @@ describe('buildEvidence', () => {
     expect(items[2]!.pfmeaId).toBe('pfmea-1');
     expect(items[0]!.pfmeaId).toBeUndefined();
     expect(items[2]!.plannedActions).toBeUndefined();
-    expect(items[2]!.text).toContain('S8 O5 D6');
+    expect(items[2]!.text).toContain('S8 O5 D6; no action planned');
   });
 
   it('keeps an 8D with an unreadable report body as a header-only record', () => {
@@ -559,6 +563,7 @@ describe('draftInsights', () => {
           recommendation: 'Add to TPM',
           linked: ['8D CC-2026-014', 'PFMEA Water pump, Press'],
           pfmeaIds: { 'PFMEA Water pump, Press': 'pfmea-1' },
+          planned: {},
         },
       ],
       dropped: 0,
@@ -567,6 +572,50 @@ describe('draftInsights', () => {
     expect(calls[0]!.options?.jsonSchema).toBe(INSIGHTS_JSON_SCHEMA);
     expect(calls[0]!.options?.temperature).toBe(0);
     expect(calls[1]!.options?.jsonSchema).toBe(VERIFY_JSON_SCHEMA);
+  });
+
+  it("returns each cited record's planned actions, except an open action's own title", async () => {
+    const records: Evidence[] = [
+      {
+        id: 'E1',
+        kind: '8d',
+        label: '8D-2026-014',
+        text: 'Missing cover screw; restart after a fault',
+        plannedActions: ['Restart check on station 30'],
+      },
+      {
+        id: 'E2',
+        kind: 'pfmea',
+        label: 'PFMEA ASM-210, Station 30: Screw missing',
+        text: 'Screw missing after a restart',
+        plannedActions: ['Part tracking on station 30'],
+      },
+      {
+        id: 'E3',
+        kind: 'action',
+        label: 'Action: Torque audit on station 30',
+        text: 'Open action: Torque audit on station 30',
+        plannedActions: ['Torque audit on station 30'],
+      },
+    ];
+    const { llm } = scripted(
+      answer([
+        {
+          theme: 'Screws missing after restarts',
+          finding: 'Restarted cycles skip a screw',
+          evidence: ['E1', 'E2', 'E3'],
+          recommendation: 'Gauge screw height at the end-of-line check',
+        },
+      ]),
+      confirms('E1', 'E2', 'E3'),
+    );
+    const result = await draftInsights(llm, records);
+    expect(result.insights[0]!.planned).toEqual({
+      '8D-2026-014': ['Restart check on station 30'],
+      'PFMEA ASM-210, Station 30: Screw missing': [
+        'Part tracking on station 30',
+      ],
+    });
   });
 
   it('sends the problems back once and drops what is still invalid', async () => {
@@ -910,5 +959,30 @@ describe('withoutRepeatedActions', () => {
       records,
     );
     expect(result).toEqual({ kept: [], dropped: 1 });
+  });
+  it("points a PFMEA edit at the cited row's own action when the row has one", () => {
+    const planned: Evidence[] = records.map((e) =>
+      e.id === 'E2'
+        ? { ...e, plannedActions: ['Tool-life counter on the insertion tool'] }
+        : e,
+    );
+    const result = withoutRepeatedActions(
+      [draft('Update the PFMEA to include a failure mode for a cut ring')],
+      planned,
+    );
+    expect(result.kept[0]!.recommendation).toBe(
+      'Already planned in PFMEA Line, OP 40: "Tool-life counter on the insertion tool". Check that it also covers similar stations and products.',
+    );
+  });
+
+  it('keeps a PFMEA edit that cites no PFMEA row', () => {
+    const edit = draft(
+      'Update the PFMEA to include a failure mode for a cut ring',
+      ['E1', 'E3'],
+    );
+    expect(withoutRepeatedActions([edit], records)).toEqual({
+      kept: [edit],
+      dropped: 0,
+    });
   });
 });

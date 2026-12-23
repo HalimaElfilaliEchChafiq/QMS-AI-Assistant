@@ -5,6 +5,7 @@ import {
   groupByDay,
   linkedRecords,
   parseRecordLabel,
+  plannedActions,
   repeatedAction,
   splitEightDReferences,
   storedRecords,
@@ -55,6 +56,32 @@ describe('storedRecords', () => {
       '8D-2026-017',
       'PFMEA HSG-100 housing line, OP 20 Boring',
       'Action: Check the master part',
+    ]);
+  });
+});
+
+describe('plannedActions', () => {
+  it('lists each planned action once with the record that plans it', () => {
+    const records = storedRecords([
+      {
+        label: 'PFMEA ASM-210, Station 30: Screw missing',
+        pfmeaId: 'p-2',
+        planned: ['Part tracking on station 30', 7],
+      },
+      {
+        label: '8D-2026-014',
+        planned: ['part tracking on station 30 ', 'Restart check'],
+      },
+      '8D-2026-017',
+    ]);
+    expect(records[0]!.planned).toEqual(['Part tracking on station 30']);
+    expect(records[2]!.planned).toBeUndefined();
+    expect(plannedActions(records)).toEqual([
+      {
+        title: 'Part tracking on station 30',
+        label: 'PFMEA ASM-210, Station 30: Screw missing',
+      },
+      { title: 'Restart check', label: '8D-2026-014' },
     ]);
   });
 });

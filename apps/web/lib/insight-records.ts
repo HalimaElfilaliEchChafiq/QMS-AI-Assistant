@@ -53,6 +53,8 @@ export interface StoredRecord {
   label: string;
   /** Set for a PFMEA record saved since report ids were stored. */
   pfmeaId?: string;
+  /** Actions the record already planned when the insight was drafted. */
+  planned?: string[];
 }
 
 function storedList(value: unknown): unknown[] {
@@ -69,18 +71,53 @@ function storedList(value: unknown): unknown[] {
 
 /**
  * The records an insight cites. Older rows stored the list as a JSON string;
- * entries are labels, or `{ label, pfmeaId }` for a PFMEA record.
+ * entries are labels, or `{ label, pfmeaId?, planned? }`.
  */
 export function storedRecords(value: unknown): StoredRecord[] {
   return storedList(value).flatMap((v): StoredRecord[] => {
     if (typeof v === 'string') return [{ label: v }];
     if (v && typeof v === 'object' && 'label' in v) {
-      const { label, pfmeaId } = v as { label: unknown; pfmeaId?: unknown };
+      const { label, pfmeaId, planned } = v as {
+        label: unknown;
+        pfmeaId?: unknown;
+        planned?: unknown;
+      };
       if (typeof label !== 'string') return [];
-      return typeof pfmeaId === 'string' ? [{ label, pfmeaId }] : [{ label }];
+      const titles = Array.isArray(planned)
+        ? planned.filter((t): t is string => typeof t === 'string')
+        : [];
+      return [
+        {
+          label,
+          ...(typeof pfmeaId === 'string' ? { pfmeaId } : {}),
+          ...(titles.length > 0 ? { planned: titles } : {}),
+        },
+      ];
     }
     return [];
   });
+}
+
+/** Most planned actions listed under one insight; the records hold the rest. */
+export const MAX_PLANNED_SHOWN = 3;
+
+/**
+ * The actions the cited records already plan, each once with the record that
+ * plans it, so a reader can weigh the recommendation against them.
+ */
+export function plannedActions(
+  records: readonly StoredRecord[],
+): { title: string; label: string }[] {
+  const seen = new Set<string>();
+  const out: { title: string; label: string }[] = [];
+  for (const record of records)
+    for (const title of record.planned ?? []) {
+      const key = title.trim().toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ title, label: record.label });
+    }
+  return out;
 }
 
 /** The labels of the records an insight cites. */

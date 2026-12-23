@@ -100,10 +100,19 @@ export async function POST() {
             theme: i.theme,
             recurring_finding: i.finding,
             recommendation: i.recommendation,
-            // A PFMEA record keeps its report id next to the label; see linkedRecords().
-            linked_documents: i.linked.map((label) =>
-              i.pfmeaIds[label] ? { label, pfmeaId: i.pfmeaIds[label] } : label,
-            ),
+            // A record keeps its PFMEA report id and the actions it already
+            // plans next to the label; see storedRecords().
+            linked_documents: i.linked.map((label) => {
+              const pfmeaId = i.pfmeaIds[label];
+              const planned = i.planned[label];
+              return pfmeaId || planned
+                ? {
+                    label,
+                    ...(pfmeaId ? { pfmeaId } : {}),
+                    ...(planned ? { planned } : {}),
+                  }
+                : label;
+            }),
           })),
         )
         .select(

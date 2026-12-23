@@ -14,10 +14,12 @@ import { cn } from '@kit/ui/utils';
 import { formatDate } from '~/components/quality/format';
 import pathsConfig from '~/config/paths.config';
 import {
+  MAX_PLANNED_SHOWN,
   type RecordKind,
   describeRecords,
   groupByDay,
   parseRecordLabel,
+  plannedActions,
   repeatedAction,
   splitEightDReferences,
   storedRecords,
@@ -73,6 +75,11 @@ function InsightRow({
   const records = storedRecords(insight.linked_documents);
   const linked = records.map((r) => r.label);
   const restates = repeatedAction(insight.recommendation, linked);
+  // An action the recommendation already quotes is not listed twice.
+  const planned = plannedActions(records).filter(
+    (p) => !insight.recommendation.includes(p.title),
+  );
+  const plannedShown = planned.slice(0, MAX_PLANNED_SHOWN);
 
   async function remove() {
     setDeleting(true);
@@ -172,6 +179,29 @@ function InsightRow({
                 />
               ))}
             </ul>
+          </div>
+        ) : null}
+        {plannedShown.length > 0 ? (
+          <div className="grid gap-1">
+            <p className="text-muted-foreground text-xs font-medium">
+              Already planned for these records
+            </p>
+            <ul className="grid gap-0.5 text-sm leading-6">
+              {plannedShown.map((p) => (
+                <li key={p.title} className="text-pretty">
+                  {p.title}
+                  <span className="text-muted-foreground">
+                    {' '}
+                    ({parseRecordLabel(p.label).text})
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {planned.length > plannedShown.length ? (
+              <p className="text-muted-foreground text-xs">
+                {planned.length - plannedShown.length} more in the records
+              </p>
+            ) : null}
           </div>
         ) : null}
         {error ? (

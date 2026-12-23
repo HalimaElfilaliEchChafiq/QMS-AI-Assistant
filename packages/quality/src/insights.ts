@@ -27,6 +27,7 @@ const StoredPfmeaRowSchema = pfmeaDraftRowObject.extend({
   actionPriority: z.enum(['H', 'M', 'L']),
   preventionAction: z.string().optional(),
   detectionAction: z.string().optional(),
+  actionTaken: z.string().optional(),
 });
 
 export const MIN_EVIDENCE_PER_INSIGHT = 2;
@@ -195,7 +196,8 @@ export function buildEvidence(sources: {
         // The failure mode tells apart two rows of one station.
         label: `PFMEA ${clip(report.process)}, ${clip(r.processStep)}: ${clip(r.failureMode)}`,
         ...(report.id ? { pfmeaId: report.id } : {}),
-        text: `PFMEA AP High (${clip(report.process)}, ${clip(report.product)}), step ${clip(r.processStep)}: ${clip(r.failureMode)} caused by ${clip(r.failureCause)}, S${r.severity} O${r.occurrence} D${r.detection}`,
+        // The row's own actions, so a recommendation does not ask for what it already plans.
+        text: `PFMEA AP High (${clip(report.process)}, ${clip(report.product)}), step ${clip(r.processStep)}: ${clip(r.failureMode)} caused by ${clip(r.failureCause)}, S${r.severity} O${r.occurrence} D${r.detection}; ${planned.length > 0 ? `planned actions: ${planned.map(clip).join('; ')}` : 'no action planned'}${r.actionTaken?.trim() ? `; action taken: ${clip(r.actionTaken)}` : ''}`,
       });
       pfmeaCount += 1;
     }
@@ -546,6 +548,8 @@ export interface InsightResult {
     linked: string[];
     /** Label of each linked PFMEA record -> its report id (the first, if two reports share a label). */
     pfmeaIds: Record<string, string>;
+    /** Label of each linked record -> the actions it already plans, shown next to the advice. */
+    planned: Record<string, string[]>;
   }[];
   dropped: number;
   repairRequested: boolean;
@@ -567,6 +571,14 @@ function withLabels(
         cited
           .flatMap((e) => (e.pfmeaId ? [[e.label, e.pfmeaId] as const] : []))
           .reverse(),
+      ),
+      // An open action's plan is its own title, which its label already shows.
+      planned: Object.fromEntries(
+        cited.flatMap((e) =>
+          e.kind !== 'action' && e.plannedActions?.length
+            ? [[e.label, e.plannedActions] as const]
+            : [],
+        ),
       ),
     };
   });
@@ -704,10 +716,15 @@ export function withoutRepeatedActions(
   const kept: InsightDraft[] = [];
   let dropped = 0;
   for (const draft of drafts) {
-    if (PFMEA_EDIT.test(draft.recommendation)) {
-      const open = draft.evidence
-        .map((id) => byId.get(id))
-        .find((e) => e?.kind === 'pfmea' && !e.plannedActions?.length);
+    const cited = draft.evidence.map((id) => byId.get(id));
+    // Asking to add to the PFMEA what a cited row already covers is not new advice.
+    const pfmeaEdit =
+      PFMEA_EDIT.test(draft.recommendation) &&
+      cited.some((e) => e?.kind === 'pfmea');
+    if (pfmeaEdit) {
+      const open = cited.find(
+        (e) => e?.kind === 'pfmea' && !e.plannedActions?.length,
+      );
       if (open) {
         kept.push({
           ...draft,
@@ -716,17 +733,25 @@ export function withoutRepeatedActions(
         continue;
       }
     }
-    if (!planned.some((a) => restatesAction(draft.recommendation, a))) {
+    if (
+      !pfmeaEdit &&
+      !planned.some((a) => restatesAction(draft.recommendation, a))
+    ) {
       kept.push(draft);
       continue;
     }
-    const own = draft.evidence.flatMap((id) => {
-      const record = byId.get(id);
-      return (record?.plannedActions ?? []).map((title) => ({
+    // For a PFMEA edit, the cited row's own action comes first.
+    const order = pfmeaEdit
+      ? [...cited].sort(
+          (a, b) => Number(b?.kind === 'pfmea') - Number(a?.kind === 'pfmea'),
+        )
+      : cited;
+    const own = order.flatMap((record) =>
+      (record?.plannedActions ?? []).map((title) => ({
         title,
         label: record!.label,
-      }));
-    });
+      })),
+    );
     if (own.length === 0) {
       dropped++;
       continue;

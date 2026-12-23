@@ -362,7 +362,7 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
             material: ['O-ring hardness (ruled out: within certificate)'],
             measurement: ['Leak-test limit copied from another variant'],
             environment: [
-              'Leak-tester temperature drift (ruled out: within 0.3 cc/min since re-tuning)',
+              'Leak-tester temperature drift (ruled out: within 0.3 cc/min)',
             ],
           },
         },
