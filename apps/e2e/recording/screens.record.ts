@@ -157,15 +157,8 @@ test('capture key screens', async ({ page }) => {
     await shot(page, name);
   }
 
-  // Insights are drafted by the local model and are not part of the seed:
-  // clear earlier drafts so the capture shows one run of the current prompt.
-  const listed = await page.request.get('/api/qms/insights');
-  expect(listed.ok()).toBe(true);
-  const { insights } = (await listed.json()) as { insights: { id: string }[] };
-  for (const { id } of insights) {
-    const removed = await page.request.delete(`/api/qms/insights?id=${id}`);
-    expect(removed.ok()).toBe(true);
-  }
+  // Insights are drafted by the local model, not seeded; the demo seed clears
+  // earlier drafts, so the capture shows one run of the current prompt.
   await page.goto('/home/admin/insights');
   await settle(page);
   await page.getByRole('button', { name: 'Draft insights' }).click();

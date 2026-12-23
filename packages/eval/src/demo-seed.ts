@@ -174,6 +174,14 @@ export async function removeDemo(
     if (userError)
       throw new Error(`Could not remove ${user.email}: ${userError.message}`);
   }
+  // Insights have no owner and every one cites demo records removed above,
+  // so a reseed clears them all (a filter is required for a delete).
+  const { error: insightError } = await admin
+    .from('continuous_improvement_insights')
+    .delete()
+    .not('id', 'is', null);
+  if (insightError)
+    throw new Error(`Could not remove insights: ${insightError.message}`);
   const removedUsers = demoUsers.length;
   log(`Removed ${rows.length} demo documents and ${removedUsers} demo users.`);
 }

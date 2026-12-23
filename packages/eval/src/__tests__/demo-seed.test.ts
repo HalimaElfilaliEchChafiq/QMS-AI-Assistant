@@ -57,14 +57,23 @@ describe('removeDemo', () => {
     }));
     const expected = users.filter((u) => u.email.endsWith(DEMO_EMAIL_DOMAIN));
     const deleted: string[] = [];
+    const cleared: string[] = [];
+    let table = '';
     const query = {
       select: () => query,
       like: async () => ({ data: [], error: null }),
       delete: () => query,
       eq: async () => ({ error: null }),
+      not: async () => {
+        cleared.push(table);
+        return { error: null };
+      },
     };
     const admin = {
-      from: () => query,
+      from: (name: string) => {
+        table = name;
+        return query;
+      },
       storage: { from: () => ({ remove: async () => ({ error: null }) }) },
       auth: {
         admin: {
@@ -89,6 +98,7 @@ describe('removeDemo', () => {
     const lines: string[] = [];
     await removeDemo(admin as never, (m) => lines.push(m));
     expect(deleted.sort()).toEqual(expected.map((u) => u.id).sort());
+    expect(cleared).toEqual(['continuous_improvement_insights']);
     expect(lines[0]).toBe(
       `Removed 0 demo documents and ${expected.length} demo users.`,
     );
