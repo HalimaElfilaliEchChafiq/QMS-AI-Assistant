@@ -109,7 +109,13 @@ export default async function AuditProgramPage({
         }
       >
         <div className="flex items-center gap-2">
-          <Button asChild size="sm" variant="outline">
+          {/* With a programme in place, preparing an audit is the daily task, so
+              the checklists are the primary action; re-planning never is. */}
+          <Button
+            asChild
+            size="sm"
+            variant={selected && request?.success ? 'default' : 'outline'}
+          >
             <Link href={`${pathsConfig.app.audit}/checklists`}>
               <ListChecks className="mr-1.5 h-4 w-4" aria-hidden />
               Procedure checklists
@@ -213,7 +219,7 @@ export default async function AuditProgramPage({
   );
 }
 
-/** "IATF 16949 internal audit programme, Dec 2026 to Nov 2027. Planned 22 Dec 2026." */
+/** "IATF 16949 QMS audit programme, Dec 2026 to Nov 2027. Planned 22 Dec 2026." */
 function programmeDescription(
   title: string,
   months: string[],

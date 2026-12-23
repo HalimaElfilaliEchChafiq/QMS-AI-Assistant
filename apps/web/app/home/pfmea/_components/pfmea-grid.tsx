@@ -480,10 +480,12 @@ const STEP_VIEWS: ReadonlyArray<{
   {
     id: 'optimization',
     label: 'Optimisation',
-    // The failure analysis is one view away; here the step, the ratings before
-    // and after, and the action fit on one screen at 1920 px.
+    // The failure analysis is one view away; here the step, the failure mode
+    // the action answers (rows of one step differ only by it), the ratings
+    // before and after, and the action fit on one screen at 1920 px.
     columns: [
       'processStep',
+      'failureMode',
       // The ratings before the action, next to the revised ones under "result".
       'severity',
       'occurrence',

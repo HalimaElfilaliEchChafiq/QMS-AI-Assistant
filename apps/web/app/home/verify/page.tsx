@@ -12,6 +12,7 @@ import { PageBody, PageHeader } from '@kit/ui/page';
 import { Skeleton } from '@kit/ui/skeleton';
 import { cn } from '@kit/ui/utils';
 
+import { formatDateTime } from '~/components/quality/format';
 import { StatusPill, type StatusTone } from '~/components/quality/pills';
 import { DataTable, HeadRow, Td, Th, Tr } from '~/components/quality/table';
 import { referral } from '~/lib/hand-over';
@@ -46,6 +47,8 @@ interface VerifyResult {
   passages: number;
   findings: Finding[];
   summary: Record<FindingStatus, number>;
+  /** When the answer arrived, set on the client: the record of when the check ran. */
+  checkedAt: string;
 }
 
 /** Cells in a finding row start at the top, so clause, status, quote and assessment line up. */
@@ -236,7 +239,8 @@ function Results({ result }: { result: VerifyResult }) {
               title={result.model}
             >
               local model
-            </span>
+            </span>{' '}
+            on {formatDateTime(result.checkedAt)}
           </p>
         </div>
         <ul
@@ -256,9 +260,9 @@ function Results({ result }: { result: VerifyResult }) {
       </header>
       <DataTable>
         <HeadRow>
-          <Th className="w-72">Requirement</Th>
+          <Th className="w-[26%]">Requirement</Th>
           <Th className="w-32">Status</Th>
-          <Th className="w-[34%]">Evidence in the procedure</Th>
+          <Th className="w-[36%]">Evidence in the procedure</Th>
           <Th>Assessment (model)</Th>
         </HeadRow>
         <tbody>
@@ -422,7 +426,7 @@ export default function VerifyPage() {
       };
       if (!res.ok)
         return setError(data.error ?? 'The check failed. Try again.');
-      setResult(data);
+      setResult({ ...data, checkedAt: new Date().toISOString() });
     } catch {
       setError(
         'The server could not be reached. Check your connection and try again.',
