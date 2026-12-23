@@ -102,7 +102,7 @@ function WhyChain({
                   <X className="h-3.5 w-3.5" aria-hidden />
                 </button>
               ) : null}
-              <div className="grid grid-cols-[4rem_1fr] items-center gap-x-3 gap-y-1.5">
+              <div className="grid grid-cols-[5.5rem_1fr] items-center gap-x-3 gap-y-1.5">
                 <InlineTextField
                   label={`Why ${i + 1}`}
                   value={step.why}

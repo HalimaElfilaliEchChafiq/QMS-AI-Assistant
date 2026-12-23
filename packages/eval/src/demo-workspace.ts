@@ -161,6 +161,19 @@ export const DEMO_ACTIONS: readonly DemoAction[] = [
     completedInDays: -10,
   },
   {
+    // The 8D's lesson carried back into the PFMEA row that anticipated the failure.
+    title:
+      'Tool-life counter on the O-ring insertion tool (lesson from 8D-2026-017)',
+    process: 'Assembly',
+    source: 'pfmea',
+    sourceRef: 'PFMEA HSG-100 row 8',
+    ap: 'H',
+    owner: 'Tomas Reyes',
+    dueInDays: 5,
+    status: 'in_progress',
+    step6: 'prevention',
+  },
+  {
     title: 'Replace worn O-ring insertion tool and add tool-life counter',
     process: 'Assembly',
     source: '8d',
@@ -829,7 +842,7 @@ export interface DemoPfmea {
  */
 export const DEMO_PFMEA: DemoPfmea = {
   code: 'HSG-100',
-  createdDaysAgo: 2,
+  createdDaysAgo: 5,
   process: 'HSG-100 housing line',
   product: 'HSG-100 pump housing',
   defects: [
@@ -1042,7 +1055,7 @@ const ASM_210: DemoPfmea = {
 
 const PKG_050: DemoPfmea = {
   code: 'PKG-050',
-  createdDaysAgo: 23,
+  createdDaysAgo: 8,
   process: 'PKG-050 packaging and labelling',
   product: 'Shipping packaging, all housings',
   defects: ['Wrong part number on label', 'Short quantity in box'],
@@ -1415,7 +1428,7 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     who: 'maya.okafor',
     action: 'eight_d_create',
     detail: 'Opened 8D-2026-021: Burr on bracket mounting hole',
-    daysAgo: 2,
+    daysAgo: 1,
     at: '08:55',
   },
   {
@@ -1476,7 +1489,7 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     who: 'tomas.reyes',
     action: 'eight_d_edit',
     detail: 'Saved 8D-2026-019',
-    daysAgo: 7,
+    daysAgo: 3,
     at: '16:22',
   },
   {
@@ -1499,7 +1512,7 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     who: 'maya.okafor',
     action: 'eight_d_edit',
     detail: 'Saved 8D-2026-014 (closed)',
-    daysAgo: 9,
+    daysAgo: 6,
     at: '15:51',
   },
   {

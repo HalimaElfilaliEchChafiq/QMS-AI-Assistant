@@ -108,9 +108,10 @@ test('capture key screens', async ({ page }) => {
   await page
     .locator('input[type="file"]')
     .setInputFiles(`${CORPUS}/PR-QA-08-calibration.md`);
-  // Requirements a calibration procedure must answer itself; 7.5 governs how
-  // documents are controlled and MSA has its own procedure (PR-QA-07).
-  for (const clause of ['7.1.5', '8.7', '10.2']) {
+  // Requirements a calibration procedure must answer itself: its equipment
+  // (7.1.5), the suspect product it finds (8.7) and its records (7.5). MSA has
+  // its own procedure (PR-QA-07).
+  for (const clause of ['7.1.5', '8.7', '7.5']) {
     await page
       .locator('label', { has: page.getByText(clause, { exact: true }) })
       .getByRole('checkbox')

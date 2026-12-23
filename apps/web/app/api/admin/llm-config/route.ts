@@ -9,6 +9,7 @@ import {
 } from '@kit/llm/url-allowlist';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 
+import { recordAudit } from '~/lib/audit-trail';
 import { llmConfigSchema } from '~/lib/llm-config.schema';
 import {
   AdminAuthError,
@@ -54,7 +55,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    await verifyAdminForApi();
+    const user = await verifyAdminForApi();
     const body = llmConfigSchema.parse(await req.json());
     const local_url = assertAllowedLocalLlmUrl(body.local_url);
     const { data, error } = await getSupabaseServerAdminClient()
@@ -64,6 +65,11 @@ export async function POST(req: Request) {
       .select(CONFIG_COLUMNS)
       .single();
     if (error) throw error;
+    await recordAudit({
+      userId: user.id,
+      action: 'llm_config_update',
+      summary: `Model settings: ${body.deployment_mode}, ${body.deployment_mode === 'local' ? body.local_model : `${body.cloud_provider} ${body.cloud_model}`}`,
+    });
     return NextResponse.json({
       success: true,
       config: { ...data, cloud_keys: configuredCloudKeys() },

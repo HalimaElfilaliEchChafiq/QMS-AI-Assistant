@@ -250,3 +250,40 @@ describe('PFMEA citations', () => {
     }
   });
 });
+
+describe('demo audit trail timeline', () => {
+  const details = DEMO_AUDIT_TRAIL.map((entry) => ({
+    ...entry,
+    text:
+      typeof entry.detail === 'function' ? entry.detail(BASE) : entry.detail,
+  }));
+
+  it('never records an 8D before it was received, and saves a closed 8D on its closing day', () => {
+    for (const report of DEMO_EIGHT_DS) {
+      for (const entry of details.filter((e) =>
+        e.text.includes(report.reference),
+      )) {
+        expect(entry.daysAgo, entry.text).toBeLessThanOrEqual(
+          -report.receivedInDays,
+        );
+        if (entry.text.includes('(closed)'))
+          expect(entry.daysAgo, entry.text).toBe(-report.closedInDays!);
+      }
+    }
+  });
+
+  it('never records a PFMEA before it was created, and generates it on its creation day', () => {
+    for (const pfmea of DEMO_PFMEAS) {
+      const named = details.filter((e) =>
+        e.text.includes(`${pfmea.process} / ${pfmea.product}`),
+      );
+      for (const entry of named) {
+        expect(entry.daysAgo, entry.text).toBeLessThanOrEqual(
+          pfmea.createdDaysAgo,
+        );
+        if (entry.action === 'pfmea_generation')
+          expect(entry.daysAgo, entry.text).toBe(pfmea.createdDaysAgo);
+      }
+    }
+  });
+});

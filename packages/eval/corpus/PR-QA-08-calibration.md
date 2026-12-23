@@ -21,7 +21,7 @@ Every instrument has a unique number and an entry in the calibration register wi
 Initial intervals are 12 months for hand-held instruments such as micrometers and callipers, 6 months for air gauges and leak testers, and 12 months for the coordinate measuring machine. An interval is shortened by half after an out-of-tolerance result and may be extended by up to 50 percent after three consecutive in-tolerance results.
 
 ## 4 Identification
-Each instrument carries a label with its number and the next calibration date. Instruments that are overdue, damaged or out of tolerance are tagged with a red "Do not use" label and stored in the quarantine cabinet of the metrology laboratory.
+Each instrument carries a label with its number and the next calibration date. The reference standards of the metrology laboratory are calibrated against standards traceable to national or international measurement standards, and every certificate states that traceability. Adjustment points are sealed after calibration, so a setting cannot be changed without breaking the seal. Instruments that are overdue, damaged or out of tolerance are tagged with a red "Do not use" label and stored in the quarantine cabinet of the metrology laboratory.
 
 ## 5 External calibration
 External calibration laboratories must hold an ISO/IEC 17025 accreditation that covers the calibration performed. Certificates must show the measured values before and after adjustment and the measurement uncertainty.

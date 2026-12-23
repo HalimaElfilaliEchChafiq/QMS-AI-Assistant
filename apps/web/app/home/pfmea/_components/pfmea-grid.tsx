@@ -1297,7 +1297,7 @@ export function PfmeaGrid({
                             ? header.column.columnDef.header
                             : undefined
                         }
-                        className="text-muted-foreground border-r px-2 py-1.5 text-left text-xs font-medium whitespace-nowrap last:border-r-0"
+                        className="text-muted-foreground overflow-hidden border-r px-2 py-1.5 text-left text-xs font-medium text-ellipsis whitespace-nowrap last:border-r-0"
                       >
                         {typeof header.column.columnDef.header === 'string' &&
                         header.colSpan === 1 &&

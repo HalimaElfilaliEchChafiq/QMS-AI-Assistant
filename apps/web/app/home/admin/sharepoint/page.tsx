@@ -223,11 +223,11 @@ export default function SharePointAdminPage() {
                         Server settings
                       </h3>
                       {/* In the order of .env.example, one per line. */}
-                      <ul className="grid gap-1.5">
+                      <ul className="grid grid-cols-[max-content_max-content] gap-x-4 gap-y-1.5">
                         {env.map(([name, set]) => (
                           <li
                             key={name}
-                            className="flex items-center justify-between gap-3 text-xs"
+                            className="col-span-2 grid grid-cols-subgrid items-center text-xs"
                           >
                             <code className="font-mono">{name}</code>
                             {set ? (

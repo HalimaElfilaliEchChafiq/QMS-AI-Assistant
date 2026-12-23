@@ -18,6 +18,7 @@ import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
+import { recordAudit } from '~/lib/audit-trail';
 import {
   AdminAuthError,
   verifyAdminForApi,
@@ -90,7 +91,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   const logger = await getLogger();
   try {
-    await verifyAdminForApi();
+    const user = await verifyAdminForApi();
     const parsed = bodySchema.safeParse(await request.json().catch(() => ({})));
     if (!parsed.success)
       return NextResponse.json({ error: 'Invalid body' }, { status: 400 });
@@ -116,6 +117,13 @@ export async function POST(request: NextRequest) {
 
     try {
       const progress = await runReindexJob(getSupabaseServerAdminClient());
+      // A model switch changes what every answer is retrieved from: it belongs in the trail.
+      if (progress)
+        await recordAudit({
+          userId: user.id,
+          action: 'embedding_reindex',
+          summary: `Re-indexed ${progress.done} of ${progress.total} passages with ${progress.targetModelId}`,
+        });
       return NextResponse.json({ success: true, job: progress });
     } catch (workerError) {
       logger.error({ err: workerError }, 'Re-index worker failed');

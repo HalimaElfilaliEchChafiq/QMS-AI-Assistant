@@ -18,8 +18,22 @@ import {
   groupByDay,
   parseRecordLabel,
   repeatedAction,
+  splitEightDReferences,
   storedRecords,
 } from '~/lib/insight-records';
+
+/** Model text with every 8D reference kept on one line ("8D-2026-" must not wrap). */
+function ProseWithIds({ text }: { text: string }) {
+  return splitEightDReferences(text).map((segment, i) =>
+    segment.kind === 'text' ? (
+      segment.text
+    ) : (
+      <span key={i} className="whitespace-nowrap">
+        {segment.reference}
+      </span>
+    ),
+  );
+}
 
 interface Insight {
   id: string;
@@ -88,7 +102,9 @@ function InsightRow({
           {headline}
         </h3>
         {detail ? (
-          <p className="text-muted-foreground text-sm leading-6">{detail}</p>
+          <p className="text-muted-foreground text-sm leading-6">
+            <ProseWithIds text={detail} />
+          </p>
         ) : null}
       </div>
       <div className="grid content-start gap-3">
@@ -98,7 +114,7 @@ function InsightRow({
               Recommendation
             </p>
             <p className="max-w-[75ch] text-sm leading-6">
-              {insight.recommendation}
+              <ProseWithIds text={insight.recommendation} />
             </p>
             {restates ? (
               <p className="text-muted-foreground text-xs">

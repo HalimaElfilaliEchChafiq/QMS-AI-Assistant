@@ -17,6 +17,7 @@ import {
   MessageSquare,
   RefreshCw,
   ScrollText,
+  Settings,
   ShieldCheck,
 } from 'lucide-react';
 
@@ -134,6 +135,15 @@ const ACTION_GROUPS: {
     label: 'Audit trail',
     Icon: ScrollText,
     actions: { audit_trail_export: 'Audit trail exported' },
+  },
+  {
+    label: 'Administration',
+    Icon: Settings,
+    actions: {
+      role_change: 'Access changed',
+      llm_config_update: 'Model settings changed',
+      embedding_reindex: 'Embedding re-index',
+    },
   },
   {
     label: 'SharePoint',
@@ -338,7 +348,7 @@ export default function AuditTrailPage() {
     <>
       <PageHeader
         title="Audit trail"
-        description="Every question asked and every change made, with who and when, for traceability."
+        description="Every question asked and every change made by a person, with who and when, for traceability."
       >
         <Button
           variant="outline"

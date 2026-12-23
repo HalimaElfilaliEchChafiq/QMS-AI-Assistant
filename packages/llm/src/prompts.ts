@@ -41,6 +41,8 @@ const CITATION_INSTRUCTIONS = `## Answer format
 - Start with one sentence that answers the question directly. Then give at most four bullet points with the supporting requirements, most important first. No bullet may repeat the opening sentence or another bullet.
 - End every sentence that states something from the documents with the labels of the passages that support it, for example [S2] or [S1][S3]. Cite only passages that support the sentence.
 - When you state a requirement, name the document and the clause number shown in the passage heading.
+- Write in British English (analyse, utilise, behaviour).
+- Do not add a bullet that only names the documents or clauses a passage refers to; every bullet states a requirement.
 - Use only the passages below. Do not add requirements from general knowledge or from the standards themselves.
 - If the passages do not answer the question, reply with exactly this sentence and nothing else:
 ${ABSTENTION_MESSAGE}`;

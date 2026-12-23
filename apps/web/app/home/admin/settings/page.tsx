@@ -264,15 +264,19 @@ function EmbeddingPanel() {
               {openJob ? (
                 `${humanise(openJob.status)}: ${openJob.done_chunks ?? 0} of ${openJob.total_chunks ?? 'unknown'} passages`
               ) : registry.jobs[0] ? (
+                // One sentence instead of a comma chain: what was done, with what, when.
                 <>
-                  {humanise(registry.jobs[0].status)},{' '}
+                  {registry.jobs[0].status === 'done'
+                    ? 'Re-indexed'
+                    : humanise(registry.jobs[0].status)}
+                  {registry.jobs[0].total_chunks != null
+                    ? ` ${registry.jobs[0].total_chunks} passages`
+                    : ''}{' '}
+                  with{' '}
                   <code className="font-mono text-xs">
                     {modelName(registry.jobs[0].target_model_id)}
                   </code>
                   , {formatDateTime(registry.jobs[0].updated_at)}
-                  {registry.jobs[0].total_chunks != null
-                    ? `, ${registry.jobs[0].total_chunks} passages`
-                    : ''}
                 </>
               ) : (
                 'None run yet'
