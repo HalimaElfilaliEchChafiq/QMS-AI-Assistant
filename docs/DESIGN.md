@@ -425,5 +425,5 @@ Round 21 fixes (e558f81):
 - SharePoint. The criticality mapping lists High first, the order Users and Documents use.
 
 Declined or left open in round 21, with the reason:
-- Chat page header and the monospace citation chips: the chips use the code font for the passage labels the model writes; the header is unchanged from round 18.
+- Chat citation chips in monospace: checked, they use the sans font (only inline code and code blocks are monospace), so nothing to change. The chat header is unchanged from round 18.
 - Process risk pills on the audit programme: logged for the next design pass; they carry a "Risk" column header.
