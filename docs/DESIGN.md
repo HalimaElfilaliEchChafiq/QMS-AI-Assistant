@@ -278,3 +278,17 @@ Declined in rounds 9 to 11, with the reason:
 - Two-column settings list on SharePoint (round 10): round 11 showed it reads as a zig-zag; one column in `.env` order, beside the steps, fills the width instead.
 - An "Action needed" flag moved out of the AP cell of the grid: the flag is the AP High rule itself and must stay next to the AP it explains; the row height it adds is the cost of not hiding a required action.
 - More PFMEA register columns (revision, team, last edited): the stored report has no revision or team fields; adding them is a data-model change, logged under open issues.
+
+Round 12 independent review (commit 7724f70). Scores: cockpit 8, chat 8, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 8, document check 7.5, 8D list 8.5, 8D root cause 8, Ishikawa 8, audit programme 8, documents 8, users 8, audit trail 7.5, insights 6.5, SharePoint 8, model settings 8.
+
+Round 12 fixes (b54104e to 5ba4323):
+- Audit trail: model-settings changes and re-index jobs are now recorded (they changed the system without a trace) and grouped under "Administration"; seeded dates follow the order the records were created in, guarded by a test.
+- Insights: the lesson from 8D-2026-017 is a PFMEA action, so the O-ring theme has a planned answer; a recommendation that still repeats a planned action after the repair is replaced by what the theme's own records plan, or the theme is dropped; 8D references never break across lines.
+- Document check: PR-QA-08 states traceability and sealed adjustments, the capture checks 7.1.5, 8.7 and 7.5, and requirements longer than three lines fold behind a "More" toggle.
+- Cockpit: overdue actions lead the list, so the most overdue one is never below the fold; heat-map headers stay on one line.
+- PFMEA list: "AP High without action" is its own sortable column instead of a third clause in the open-actions cell.
+- Criticality bars are wider with visible empty bars, so Low reads as one of three; the grid's edge fade is 2.5rem; the 8D escape chain reaches the control-plan frequency.
+
+Declined in round 12, with the reason:
+- Done and overdue states on the audit calendar: the programme stores planned audits only, with no execution record; showing "done" would invent data. Logged under open issues.
+- Tighter Auditors table: numbers sit right-aligned at the table edge as in every other table; the gap is the full-width layout, not missing content.
