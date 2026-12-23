@@ -176,7 +176,7 @@ export function EightDTable({ rows }: { rows: EightDRow[] }) {
             />
             <Th>Progress</Th>
             <SortTh
-              label="Open for"
+              label="Age"
               align="right"
               direction={direction('age')}
               onSort={() => setSort(nextSort(sort, 'age'))}

@@ -167,6 +167,17 @@ const STEP6_TEXT: ReadonlySet<FreeTextField> = new Set([
   'responsible',
   'actionTaken',
 ]);
+/** The two action texts: a planned action needs one of them, not both. */
+const ACTION_TEXT: ReadonlySet<FreeTextField> = new Set([
+  'preventionAction',
+  'detectionAction',
+]);
+
+function hasActionText(row: EditableRow): boolean {
+  return (
+    row.preventionAction.trim() !== '' || row.detectionAction.trim() !== ''
+  );
+}
 /** Borders of sticky cells in a collapsed table scroll away with it, so the edge is drawn inside the cell. */
 const STICKY_EDGE =
   'after:bg-border after:absolute after:inset-y-0 after:right-0 after:w-px';
@@ -211,6 +222,7 @@ function TextCell({
   field,
   number,
   gap = false,
+  needed = false,
   onChange,
 }: {
   row: EditableRow;
@@ -218,6 +230,8 @@ function TextCell({
   number: number;
   /** For step-6 fields: an empty cell is a gap (see step6Empty). */
   gap?: boolean;
+  /** An AP High row with no action: the empty cell says an action is needed. */
+  needed?: boolean;
   onChange: (value: string) => void;
 }) {
   const required = !OPTIONAL_TEXT.has(field);
@@ -235,9 +249,11 @@ function TextCell({
         placeholder={
           required
             ? 'Required'
-            : STEP6_TEXT.has(field)
-              ? step6Empty(gap)
-              : 'None'
+            : needed
+              ? 'Action needed'
+              : STEP6_TEXT.has(field)
+                ? step6Empty(gap)
+                : 'None'
         }
         rows={1}
         title={row[field] || undefined}
@@ -247,6 +263,7 @@ function TextCell({
           'focus-visible:text-foreground placeholder:text-muted-foreground text-transparent caret-current',
           'hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none',
           missing && 'placeholder:text-danger bg-danger-subtle',
+          needed && 'placeholder:text-ap-high placeholder:font-medium',
         )}
       />
       <div
@@ -308,7 +325,9 @@ function RatingCell({
       aria-invalid={invalid || undefined}
       placeholder={isBaseRating(field) ? EMPTY_CELL : step6Empty(gap)}
       className={cn(
-        'placeholder:text-muted-foreground block h-8 w-full rounded-sm border border-transparent bg-transparent text-center text-base font-semibold tabular-nums placeholder:font-normal',
+        'placeholder:text-muted-foreground block h-8 w-full rounded-sm border border-transparent bg-transparent text-center text-base tabular-nums placeholder:font-normal',
+        // Result ratings are secondary to the current ones they revise.
+        isBaseRating(field) ? 'font-semibold' : 'text-muted-foreground',
         'hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none',
         invalid && 'bg-danger-subtle text-danger font-semibold',
       )}
@@ -411,7 +430,6 @@ function startsGroup(column: Column<EditableRow>): boolean {
   return (
     parent !== undefined &&
     parent.id !== 'structure' &&
-    parent.id !== 'actions' &&
     parent.getLeafColumns().find((c) => c.getIsVisible())?.id === column.id
   );
 }
@@ -483,8 +501,6 @@ const STEP_VIEWS: ReadonlyArray<{
     ],
   },
 ];
-/** Columns every view keeps. */
-const ALWAYS_VISIBLE: ReadonlySet<string> = new Set(['remove']);
 
 /** Pixel width of a Tailwind `w-N` class (N quarter-rems of 4 px). */
 function widthPx(width: string | undefined): number {
@@ -647,9 +663,11 @@ export function PfmeaGrid({
     (row: EditableRow) => rowActionPriority(row, apTable),
     [apTable],
   );
+  // A dash marks a field missing from a planned action; an AP High row with
+  // no action says so once, in its prevention-action cell (TextCell `needed`).
   const stepSixGapOf = useCallback(
-    (row: EditableRow) => hasPlannedAction(row) || apOf(row) === 'H',
-    [apOf],
+    (row: EditableRow) => hasPlannedAction(row),
+    [],
   );
   const resultGapOf = useCallback(
     (row: EditableRow) => stepSixGapOf(row) && row.actionStatus === 'completed',
@@ -888,8 +906,16 @@ export function PfmeaGrid({
           gap={
             field === 'actionTaken'
               ? table.options.meta!.resultGapOf(row.original)
-              : STEP6_TEXT.has(field) &&
-                table.options.meta!.stepSixGapOf(row.original)
+              : ACTION_TEXT.has(field)
+                ? // One of the two actions is enough: the other stays blank.
+                  table.options.meta!.stepSixGapOf(row.original) &&
+                  !hasActionText(row.original)
+                : STEP6_TEXT.has(field) &&
+                  table.options.meta!.stepSixGapOf(row.original)
+          }
+          needed={
+            field === 'preventionAction' &&
+            needsAction(row.original, table.options.meta!.apOf(row.original))
           }
           onChange={(v) =>
             table.options.meta!.update(row.original.key, field, v)
@@ -1079,27 +1105,6 @@ export function PfmeaGrid({
           },
         ],
       },
-      {
-        id: 'actions',
-        header: '',
-        columns: [
-          {
-            id: 'remove',
-            header: () => <span className="sr-only">Row actions</span>,
-            meta: { width: 'w-9' },
-            cell: ({ row, table }) => (
-              <button
-                type="button"
-                onClick={() => table.options.meta!.remove(row.original.key)}
-                className="text-muted-foreground hover:text-danger focus-visible:text-danger focus-visible:ring-ring flex h-8 w-8 items-center justify-center rounded-sm opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none pointer-coarse:opacity-100"
-                aria-label={`Delete row ${table.options.meta!.numberOf(row.original.key)}`}
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden />
-              </button>
-            ),
-          },
-        ],
-      },
     ];
   }, []);
 
@@ -1110,8 +1115,7 @@ export function PfmeaGrid({
     const visibility: VisibilityState = {};
     for (const group of columns) {
       for (const column of 'columns' in group ? (group.columns ?? []) : []) {
-        if (column.id && !ALWAYS_VISIBLE.has(column.id))
-          visibility[column.id] = keep.has(column.id);
+        if (column.id) visibility[column.id] = keep.has(column.id);
       }
     }
     return visibility;
@@ -1284,21 +1288,6 @@ export function PfmeaGrid({
                 ) : null}
                 {group.headers.map((header) => {
                   const meta = header.column.columnDef.meta;
-                  // The row-actions column has no name to show: one cell spans both
-                  // header rows, as the row number does, instead of an empty group cell.
-                  if (header.column.id === 'actions') {
-                    return (
-                      <th
-                        key={header.id}
-                        scope="col"
-                        rowSpan={2}
-                        className="w-9 border-l"
-                      >
-                        <span className="sr-only">Row actions</span>
-                      </th>
-                    );
-                  }
-                  if (header.column.id === 'remove') return null;
                   if (depth === 0) {
                     return (
                       <th
@@ -1435,7 +1424,18 @@ export function PfmeaGrid({
                           aria-hidden
                         />
                       ) : null}
-                      {numberOf(row.original.key)}
+                      {/* The row number gives way to the delete button on hover or focus, so the grid needs no extra column for it. */}
+                      <span className="group-focus-within:invisible group-hover:invisible pointer-coarse:invisible">
+                        {numberOf(row.original.key)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => remove(row.original.key)}
+                        className="text-muted-foreground hover:text-danger focus-visible:text-danger focus-visible:ring-ring absolute top-1 right-1.5 flex h-7 w-7 items-center justify-center rounded-sm opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none pointer-coarse:opacity-100"
+                        aria-label={`Delete row ${numberOf(row.original.key)}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                      </button>
                     </td>
                     {row.getVisibleCells().map((cell) => (
                       <td

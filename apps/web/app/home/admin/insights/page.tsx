@@ -124,8 +124,9 @@ function InsightRow({
       <div className="grid content-start gap-3">
         <div className="flex items-start justify-between gap-4">
           <div className="grid gap-1">
-            <p className="text-muted-foreground text-xs font-medium">
-              Recommendation
+            <p className="text-muted-foreground text-xs">
+              <span className="font-medium">Recommendation</span>
+              {' \u00b7 written by the model'}
             </p>
             <p className="max-w-[100ch] text-sm leading-6">
               <ProseWithIds text={insight.recommendation} />
@@ -193,7 +194,7 @@ function InsightRow({
         {plannedShown.length > 0 ? (
           <div className="grid gap-1">
             <p className="text-muted-foreground text-xs font-medium">
-              Already planned for these records
+              Other actions already planned for these records
             </p>
             <ul className="grid gap-0.5 text-sm leading-6">
               {plannedShown.map((p) => (
@@ -264,15 +265,16 @@ function RecordChip({ label, pfmeaId }: { label: string; pfmeaId?: string }) {
         </span>
       ) : null}
       <span
-        className={kind === '8D' ? 'font-medium' : 'max-w-[18rem] truncate'}
-        title={text}
+        // The whole name shows, wrapping to a second line if needed: the
+        // failure mode at its end is the evidence.
+        className={kind === '8D' ? 'font-medium' : 'text-pretty'}
       >
         {text}
       </span>
     </>
   );
   const chip =
-    'bg-muted inline-flex h-6 max-w-full items-center gap-1.5 rounded-sm px-2 text-xs';
+    'bg-muted inline-flex min-h-6 max-w-[36rem] items-start gap-1.5 rounded-sm px-2 py-1 text-xs leading-4';
   return (
     <li className="max-w-full">
       {href ? (
@@ -285,7 +287,7 @@ function RecordChip({ label, pfmeaId }: { label: string; pfmeaId?: string }) {
         >
           {body}
           <ArrowUpRight
-            className="text-muted-foreground h-3 w-3 shrink-0"
+            className="text-muted-foreground mt-0.5 h-3 w-3 shrink-0"
             aria-hidden
           />
         </Link>
@@ -377,21 +379,23 @@ export default function InsightsPage() {
             </p>
           ) : null}
           {lastRun ? (
-            <p
+            <div
               role="status"
-              className="bg-surface-sunken text-muted-foreground rounded-md border px-3 py-2 text-xs"
+              className="bg-surface-sunken text-muted-foreground grid gap-0.5 rounded-md border px-3 py-2 text-xs"
             >
-              <span className="text-foreground font-medium">
+              <p className="text-foreground text-sm font-medium">
                 {lastRun.verdict}
-              </span>{' '}
-              Drafted by the model today from{' '}
-              {plural(lastRun.scope.eightD, '8D report')},{' '}
-              {plural(lastRun.scope.actions, 'open action')} and{' '}
-              {plural(lastRun.scope.pfmeaRows, 'AP High PFMEA row')}.
-              {lastRun.dropped > 0
-                ? ` ${sentence(`${plural(lastRun.dropped, 'theme')} without enough supporting records ${lastRun.dropped === 1 ? 'was' : 'were'} dropped.`)}`
-                : ''}
-            </p>
+              </p>
+              <p>
+                Drafted by the model today from{' '}
+                {plural(lastRun.scope.eightD, '8D report')},{' '}
+                {plural(lastRun.scope.actions, 'open action')} and{' '}
+                {plural(lastRun.scope.pfmeaRows, 'AP High PFMEA row')}.
+                {lastRun.dropped > 0
+                  ? ` ${sentence(`${plural(lastRun.dropped, 'theme')} without enough supporting records ${lastRun.dropped === 1 ? 'was' : 'were'} dropped.`)}`
+                  : ''}
+              </p>
+            </div>
           ) : null}
 
           {loadError ? (

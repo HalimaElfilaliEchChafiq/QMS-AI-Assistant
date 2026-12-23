@@ -30,6 +30,7 @@ import {
 } from '~/components/quality/filter-bar';
 import { formatDateTime } from '~/components/quality/format';
 import { LevelPill } from '~/components/quality/pills';
+import { Segmented } from '~/components/quality/segmented';
 import {
   DataTable,
   HeadRow,
@@ -68,6 +69,11 @@ const CLEARANCES: { value: Clearance; label: string; reads: string }[] = [
 ];
 
 const RANK: Record<Clearance, number> = { low: 0, medium: 1, high: 2 };
+const CLEARANCE_LABEL: Record<Clearance, string> = {
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+};
 
 type SortKey = 'name' | 'role' | 'clearance';
 
@@ -194,6 +200,7 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [level, setLevel] = useState<Clearance | 'all'>('all');
   const [sort, setSort] = useState<{
     key: SortKey;
     direction: 'asc' | 'desc';
@@ -247,9 +254,10 @@ export default function AdminUsersPage() {
     const q = query.trim().toLowerCase();
     const filtered = users.filter(
       (u) =>
-        !q ||
-        u.name.toLowerCase().includes(q) ||
-        (u.email ?? '').toLowerCase().includes(q),
+        (level === 'all' || u.criticality_level === level) &&
+        (!q ||
+          u.name.toLowerCase().includes(q) ||
+          (u.email ?? '').toLowerCase().includes(q)),
     );
     if (!sort) return filtered;
     const factor = sort.direction === 'asc' ? 1 : -1;
@@ -262,14 +270,12 @@ export default function AdminUsersPage() {
           : factor * (RANK[a.criticality_level] - RANK[b.criticality_level]) ||
             a.name.localeCompare(b.name),
     );
-  }, [users, query, sort]);
+  }, [users, query, level, sort]);
 
-  const summary = useMemo(() => {
-    const count = (level: Clearance) =>
-      users.filter((u) => u.criticality_level === level).length;
-    const admins = users.filter((u) => u.role === 'admin').length;
-    return `${users.length} people · ${admins} admin${admins === 1 ? '' : 's'} · clearance ${count('high')} high, ${count('medium')} medium, ${count('low')} low`;
-  }, [users]);
+  const clearanceCount = (value: Clearance) =>
+    users.filter((u) => u.criticality_level === value).length;
+  const admins = users.filter((u) => u.role === 'admin').length;
+  const summary = `${rows.length} of ${users.length} people · ${admins} admin${admins === 1 ? '' : 's'}`;
 
   const directionOf = (key: SortKey) =>
     sort?.key === key ? sort.direction : null;
@@ -299,6 +305,20 @@ export default function AdminUsersPage() {
               placeholder="Search by name or email"
               value={query}
               onChange={setQuery}
+            />
+            <Segmented
+              label="Clearance"
+              value={level}
+              onChange={setLevel}
+              options={(['all', 'high', 'medium', 'low'] as const).map(
+                (value) => ({
+                  value,
+                  label:
+                    value === 'all'
+                      ? `All ${users.length}`
+                      : `${CLEARANCE_LABEL[value]} ${clearanceCount(value)}`,
+                }),
+              )}
             />
             <FilterSummary>{loading ? ' ' : summary}</FilterSummary>
           </FilterBar>
@@ -372,7 +392,11 @@ export default function AdminUsersPage() {
                   ) : rows.length === 0 ? (
                     <SpanRow colSpan={6}>
                       <p className="text-muted-foreground py-6 text-center text-sm">
-                        No user matches &ldquo;{query}&rdquo;.
+                        {query.trim() ? (
+                          <>No user matches &ldquo;{query}&rdquo;.</>
+                        ) : (
+                          'No user has this clearance.'
+                        )}
                       </p>
                     </SpanRow>
                   ) : (
@@ -394,17 +418,7 @@ export default function AdminUsersPage() {
                             {user.email ?? 'No email'}
                           </span>
                         </Td>
-                        <Td>
-                          <span
-                            className={
-                              user.role === 'admin'
-                                ? 'text-foreground'
-                                : 'text-muted-foreground'
-                            }
-                          >
-                            {user.role === 'admin' ? 'Admin' : 'User'}
-                          </span>
-                        </Td>
+                        <Td>{user.role === 'admin' ? 'Admin' : 'User'}</Td>
                         <Td>
                           <LevelPill level={user.criticality_level} />
                         </Td>
@@ -422,7 +436,8 @@ export default function AdminUsersPage() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="text-muted-foreground hover:text-foreground h-7 px-2 font-normal hover:underline"
+                            // Shown on row hover or keyboard focus, so eight identical labels do not read as data.
+                            className="text-muted-foreground hover:text-foreground h-7 px-2 font-normal opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 hover:underline focus-visible:opacity-100 pointer-coarse:opacity-100"
                             aria-label={`Change clearance of ${user.name}`}
                             onClick={() => setEditing(user)}
                           >
