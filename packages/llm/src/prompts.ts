@@ -38,7 +38,7 @@ export const LANGUAGE_RULE =
 // ---------------------------------------------------------------------------
 
 const CITATION_INSTRUCTIONS = `## Answer format
-- Start with one sentence that answers the question directly. Then list the supporting requirements as bullet points, most important first: at most six lines in all, each saying something the others do not.
+- Start with one sentence that answers the question directly. Then give at most four bullet points with the supporting requirements, most important first. No bullet may repeat the opening sentence or another bullet.
 - End every sentence that states something from the documents with the labels of the passages that support it, for example [S2] or [S1][S3]. Cite only passages that support the sentence.
 - When you state a requirement, name the document and the clause number shown in the passage heading.
 - Use only the passages below. Do not add requirements from general knowledge or from the standards themselves.

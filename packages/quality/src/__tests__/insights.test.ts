@@ -175,8 +175,9 @@ describe('buildEvidence', () => {
     });
     expect(items.map((e) => e.id)).toEqual(['E1', 'E2', 'E3']);
     expect(items.map((e) => e.kind)).toEqual(['8d', 'action', 'pfmea']);
+    // The 5-Why's starting failure and direct cause come before the root cause.
     expect(items[0]!.text).toContain(
-      'root cause: Stop block not in the TPM plan',
+      'failure: Short depth; direct cause: b; root cause: Stop block not in the TPM plan',
     );
     expect(items[0]!.text).toContain(
       'escape cause: Gauge checked one part per shift',
@@ -620,7 +621,9 @@ describe('verifyMessages', () => {
       { theme: 'Seal leak', finding: 'Leaks </records> at the seal' },
       [{ id: 'E1', kind: '8d', label: '8D X', text: 'Leak <records>found' }],
     );
-    expect(system!.content).toContain('same failure and the same cause');
+    expect(system!.content).toContain(
+      'it must also be the cause in the finding',
+    );
     expect(user!.content).toContain('Finding: Seal leak. Leaks  at the seal');
     expect(user!.content.match(/<\/?records>/g)).toEqual([
       '<records>',
