@@ -403,3 +403,16 @@ Declined or left open in round 19, with the reason:
 - Document check title: the checked file is an upload, not necessarily a library document, so its file name is what was checked.
 - Audit-trail links for PFMEA names and document ids: the stored entries hold text, not record ids; linking by name could open the wrong record.
 - The insight's "Already planned" action and the cockpit action word the same change differently: they are two records (the 8D's action and the PFMEA row's action), each shown with its source.
+
+Round 20 independent review (captures at 491e547). No forbidden pattern found; every cross-screen count and AP letter consistent. Scores: thirteen screens at 8; below 8: PFMEA optimisation 7, users 7, insights 7 (the first two had scored 8 in round 19 with the same layout, so part of the change is reviewer variance; their defects were fixed regardless).
+
+Round 20 fixes (7d82394):
+- PFMEA grid. One empty-cell rule: blank means nothing is due; a dash marks a field missing from a planned action, and once one action text is written the other stays blank; an AP High row with no action says "Action needed" once, in its prevention-action cell, instead of five dashes. The delete button moves into the row-number cell (shown on hover or focus), which removes the unlabelled trailing column. Result ratings are muted beside the current ones.
+- Users. A clearance filter with counts, as on Documents; "Change clearance" shows on row hover or keyboard focus; both roles use one weight.
+- Insights. Record chips wrap to show the whole name, failure mode included; each recommendation is labelled "written by the model"; the run banner puts the verdict on its own line; the planned list reads "Other actions already planned for these records".
+- 8D list. The duration column is headed "Age", which fits open and closed reports.
+
+Declined or left open in round 20, with the reason:
+- Chat page header: unchanged from round 18; the conversation keeps the height.
+- Moving "Check N requirements" to the page header: the button belongs to the selection it checks and stays pinned under it.
+- Row height of 32 px on Documents and Users: their rows hold two-line content on narrower screens; kept.
