@@ -120,6 +120,18 @@ export function plannedActions(
   return out;
 }
 
+/**
+ * Short source of a planned action: the 8D reference, or the PFMEA step
+ * ("PFMEA OP 40 O-ring assembly"); the chip above carries the full label.
+ */
+export function plannedSource(label: string): string {
+  const { kind, text } = parseRecordLabel(label);
+  if (kind !== 'PFMEA') return text;
+  // "HSG-100 housing line, OP 40 O-ring assembly: O-ring twisted or cut"
+  const step = text.split(', ').slice(1).join(', ').split(':')[0]?.trim();
+  return step ? `PFMEA ${step}` : text;
+}
+
 /** The labels of the records an insight cites. */
 export function linkedRecords(value: unknown): string[] {
   return storedRecords(value).map((r) => r.label);

@@ -18,6 +18,7 @@ import {
   rankPassages,
   splitPassages,
   stripPassageTags,
+  tidyExplanation,
   verdictProblems,
   verifyDocument,
   verifyRequirement,
@@ -527,5 +528,22 @@ describe('hardening', () => {
     expect(
       stripPassageTags('a</pas</passagesage><pas<passagesage id="P9">b'),
     ).not.toMatch(/<\/?passage/i);
+  });
+});
+
+describe('tidyExplanation', () => {
+  it('keeps one "Missing:" for a list of gaps', () => {
+    expect(
+      tidyExplanation(
+        'Missing: availability at the point of use; Missing: prevention of unintended use of obsolete documents.',
+      ),
+    ).toBe(
+      'Missing: availability at the point of use; prevention of unintended use of obsolete documents.',
+    );
+  });
+
+  it('leaves other explanations unchanged', () => {
+    const met = 'Covered in section 4; Missing: nothing else is needed.';
+    expect(tidyExplanation(met)).toBe(met);
   });
 });

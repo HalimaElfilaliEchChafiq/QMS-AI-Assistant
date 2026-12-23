@@ -6,6 +6,7 @@ import {
   linkedRecords,
   parseRecordLabel,
   plannedActions,
+  plannedSource,
   repeatedAction,
   splitEightDReferences,
   storedRecords,
@@ -83,6 +84,18 @@ describe('plannedActions', () => {
       },
       { title: 'Restart check', label: '8D-2026-014' },
     ]);
+  });
+});
+
+describe('plannedSource', () => {
+  it('shortens a PFMEA label to its step and keeps other labels', () => {
+    expect(
+      plannedSource(
+        'PFMEA HSG-100 housing line, OP 40 O-ring assembly: O-ring twisted or cut',
+      ),
+    ).toBe('PFMEA OP 40 O-ring assembly');
+    expect(plannedSource('PFMEA Water pump')).toBe('Water pump');
+    expect(plannedSource('8D-2026-017')).toBe('8D-2026-017');
   });
 });
 

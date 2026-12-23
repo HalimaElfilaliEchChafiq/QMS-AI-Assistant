@@ -20,6 +20,7 @@ import {
   groupByDay,
   parseRecordLabel,
   plannedActions,
+  plannedSource,
   repeatedAction,
   splitEightDReferences,
   storedRecords,
@@ -124,7 +125,7 @@ function InsightRow({
             <p className="max-w-[75ch] text-sm leading-6">
               <ProseWithIds text={insight.recommendation} />
             </p>
-            {restates ? (
+            {restates && !insight.recommendation.includes(restates) ? (
               <p className="text-muted-foreground text-xs">
                 Already an open action: {restates}
               </p>
@@ -192,7 +193,7 @@ function InsightRow({
                   {p.title}
                   <span className="text-muted-foreground">
                     {' '}
-                    ({parseRecordLabel(p.label).text})
+                    ({plannedSource(p.label)})
                   </span>
                 </li>
               ))}

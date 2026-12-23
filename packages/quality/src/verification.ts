@@ -270,6 +270,17 @@ export function containsWholeWords(text: string, quote: string): boolean {
 }
 
 /** Problems with a verdict, checked against the candidate passages. Empty when it can be trusted. */
+const REPEATED_MISSING = /;\s*Missing:\s*/gi;
+
+/**
+ * "Missing: a; Missing: b." reads as "Missing: a; b.": the prompt's example
+ * starts with one "Missing:", and the model repeats it for every element.
+ */
+export function tidyExplanation(text: string): string {
+  if (!/^Missing:/i.test(text.trim())) return text;
+  return text.replace(REPEATED_MISSING, '; ');
+}
+
 /** Hedges and open lists that the explanation rule forbids. */
 const HEDGE = /\bexplicitly\b|\betc\b\.?/i;
 
@@ -500,7 +511,7 @@ export async function verifyRequirement(
       passageId: passage?.id ?? null,
       heading: passage?.heading ?? null,
       quote: passage ? verdict.quote : null,
-      explanation: verdict.explanation,
+      explanation: tidyExplanation(verdict.explanation),
       repairRequested,
     },
     llmCalls: repairRequested ? 2 : 1,
