@@ -375,3 +375,17 @@ Declined or left open in round 17, with the reason:
 - The citation hover-card is not captured in the key screens; it is shown in the video.
 - Optimisation columns empty for rows without an action: an empty cell is the honest state.
 - SharePoint "Not set" on each missing setting and unequal settings card heights: kept; each line is a separate setting and the cards hold different content.
+
+Round 18 independent review (captures at ed9aed6). No forbidden pattern found; every cross-screen count and AP letter consistent. Scores: cockpit 8.5, 8D list 8.5, documents 8.5, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 8, 8D root cause 8, Ishikawa 8, audit programme 8, users 8, SharePoint 8, model settings 8, chat 7.5, document check 7.5, audit trail 7.5, insights 7.5. Twelve of 16 screens reach 8.
+
+Round 18 fixes (931c1ba, e0f3fa6):
+- Chat. Citations are renumbered S1, S2, ... in reading order; the passage behind each label is unchanged (`renumberCitations`, tested). The source list has a "Sources" caption; the footer says the model wrote the answer and reads "Answered at"; the header no longer counts questions.
+- Document check. The referred-to document id stays on one line; clause titles wrap instead of being cut; a referred finding says "Not stated in this document" rather than "Missing", which contradicted the status.
+- Insights. Counts below ten are words ("one 8D report", not "1 8D report"), with sentences capitalised; an action already shown among the supporting records is not repeated under "Already planned"; PFMEA sources read "PFMEA, <step>"; the recommendation uses a wider measure.
+- Audit trail. The capture script photographs it before asking its questions: they are logged at the capture's clock time, all within a minute, which hid the seeded working-hours history. The times themselves are real and are not altered.
+
+Declined or left open in round 18, with the reason:
+- Chat page header: the compact toolbar stays, because the conversation needs the height; the question count was dropped.
+- Zero counters on the document check are already plain muted text; only non-zero counts are pills.
+- Audit trail filters as selects: the action list has eleven values, too many for segments.
+- The model's insight recommendation (a presence check for a pinched O-ring) and its chat source order are model output, labelled as such; logged in AUDIT.md.
