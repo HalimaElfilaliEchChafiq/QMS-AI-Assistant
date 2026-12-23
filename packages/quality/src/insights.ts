@@ -426,7 +426,15 @@ export function validateInsights(
 
   const known = new Set(evidence.map((e) => e.id));
   const textOf = new Map(evidence.map((e) => [e.id, e.text]));
-  const labelOf = new Map(evidence.map((e) => [e.id, e.label]));
+  // How a record reads inside a sentence: an action by its quoted title, the rest by their label.
+  const labelOf = new Map(
+    evidence.map((e) => [
+      e.id,
+      e.kind === 'action'
+        ? `the action "${e.label.replace(/^Action: /, '')}"`
+        : e.label,
+    ]),
+  );
   const labelCounts = new Map<string, number>();
   for (const e of evidence)
     labelCounts.set(

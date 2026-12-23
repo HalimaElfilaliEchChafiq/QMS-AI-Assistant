@@ -711,6 +711,16 @@ describe('validateInsights: reader-facing text', () => {
     );
   });
 
+  it('names an action by its quoted title inside a sentence', () => {
+    const result = validateInsights(
+      draft('Carry E2 over to the other screwing stations'),
+      records,
+    );
+    expect(result.insights[0]!.recommendation).toBe(
+      'Carry the action "Torque-angle monitoring on the cover screws" over to the other screwing stations',
+    );
+  });
+
   it('asks again when a recommendation repeats a planned action, but keeps the theme', () => {
     const result = validateInsights(
       draft(
