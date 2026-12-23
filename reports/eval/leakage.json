@@ -1,10 +1,10 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:leakage",
-    "commit": "c757a6f",
+    "commit": "56f1335",
     "dirty": false,
     "diffHash": null,
-    "date": "2026-12-22T12:23:46.298Z",
+    "date": "2026-12-23T03:20:58.504Z",
     "node": "v24.17.0",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "memoryGb": 32,
@@ -17,7 +17,7 @@
         "search_chunks_fulltext": {
           "calls": 2144,
           "distinctInputs": 2144,
-          "rowsReturned": 2282,
+          "rowsReturned": 2289,
           "leakedCalls": 0,
           "leakedRows": 0,
           "errors": 0
@@ -25,7 +25,7 @@
         "search_chunks_bm25": {
           "calls": 2144,
           "distinctInputs": 2144,
-          "rowsReturned": 46696,
+          "rowsReturned": 46831,
           "leakedCalls": 0,
           "leakedRows": 0,
           "errors": 0
@@ -75,7 +75,7 @@
         "search_chunks_fulltext": {
           "calls": 904,
           "distinctInputs": 904,
-          "rowsReturned": 979,
+          "rowsReturned": 981,
           "leakedCalls": 0,
           "leakedRows": 0,
           "errors": 0
@@ -83,7 +83,7 @@
         "search_chunks_bm25": {
           "calls": 904,
           "distinctInputs": 904,
-          "rowsReturned": 19205,
+          "rowsReturned": 19285,
           "leakedCalls": 0,
           "leakedRows": 0,
           "errors": 0
@@ -195,22 +195,22 @@
     "control": {
       "search_chunks_fulltext": {
         "calls": 2144,
-        "restrictedRows": 3283,
+        "restrictedRows": 3285,
         "callsReachingRestricted": 2052
       },
       "search_chunks_bm25": {
         "calls": 2144,
-        "restrictedRows": 18166,
+        "restrictedRows": 18151,
         "callsReachingRestricted": 2142
       },
       "search_chunks_vector": {
         "calls": 123,
-        "restrictedRows": 1878,
+        "restrictedRows": 1851,
         "callsReachingRestricted": 123
       },
       "search_chunks_hybrid": {
         "calls": 2144,
-        "restrictedRows": 35361,
+        "restrictedRows": 34780,
         "callsReachingRestricted": 2144
       },
       "select documents (paginated)": {
