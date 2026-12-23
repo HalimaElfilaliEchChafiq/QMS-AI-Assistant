@@ -320,7 +320,9 @@ export default function InsightsPage() {
               role="status"
               className="bg-surface-sunken text-muted-foreground rounded-md border px-3 py-2 text-xs"
             >
-              <span className="text-foreground font-medium">Last run.</span>{' '}
+              <span className="text-foreground font-medium">
+                Drafted by the model today.
+              </span>{' '}
               Read {plural(lastRun.scope.eightD, '8D report')},{' '}
               {plural(lastRun.scope.actions, 'open action')} and{' '}
               {plural(lastRun.scope.pfmeaRows, 'AP High PFMEA row')}.{' '}
@@ -369,7 +371,7 @@ export default function InsightsPage() {
             </section>
           ) : (
             <div className="grid gap-5">
-              {groupByDay(insights).map((group) => (
+              {groupByDay(insights).map((group, index) => (
                 <section
                   key={group.day ?? 'undated'}
                   className="grid gap-2"
@@ -379,7 +381,13 @@ export default function InsightsPage() {
                       : 'Undated insights'
                   }
                 >
-                  <h2 className="text-muted-foreground text-xs font-medium">
+                  {/* The run notice above already dates the newest group. */}
+                  <h2
+                    className={cn(
+                      'text-muted-foreground text-xs font-medium',
+                      lastRun && lastRun.added > 0 && index === 0 && 'sr-only',
+                    )}
+                  >
                     {group.day
                       ? `Drafted by the model on ${formatDate(group.day)}`
                       : 'Undated'}

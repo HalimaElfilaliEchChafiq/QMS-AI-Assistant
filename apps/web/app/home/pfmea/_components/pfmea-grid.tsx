@@ -75,6 +75,8 @@ declare module '@tanstack/react-table' {
     remove: (key: string) => void;
     apOf: (row: TData) => ActionPriority | null;
     revisedApOf: (row: TData) => ActionPriority | null;
+    /** Whether the row's empty step-6 cells are a gap (see step6Empty). */
+    stepSixGapOf: (row: TData) => boolean;
     /** Today as YYYY-MM-DD, for overdue target dates. */
     today: string;
     /** Stable 1-based row number in saved order, independent of sorting and filtering. */
@@ -118,11 +120,12 @@ type FreeTextField =
 /** What an empty cell shows: one en dash in every column, as in the rest of the app. */
 const EMPTY_CELL = '\u2013';
 /**
- * The empty text of a step-6 cell: blank while the row has no planned action
- * (nothing to do), a dash once it has one (a gap in the action).
+ * The empty text of a step-6 cell. Blank means nothing to do: the row has no
+ * planned action and is not AP High. A dash marks a gap: a field missing from
+ * a planned action, or an AP High row that still needs one (AIAG-VDA).
  */
-function step6Empty(row: EditableRow): string {
-  return hasPlannedAction(row) ? EMPTY_CELL : '';
+function step6Empty(gap: boolean): string {
+  return gap ? EMPTY_CELL : '';
 }
 
 const FREE_TEXT_LABEL: Record<FreeTextField, string> = {
@@ -197,11 +200,14 @@ function TextCell({
   row,
   field,
   number,
+  gap = false,
   onChange,
 }: {
   row: EditableRow;
   field: FreeTextField;
   number: number;
+  /** For step-6 fields: an empty cell is a gap (see step6Empty). */
+  gap?: boolean;
   onChange: (value: string) => void;
 }) {
   const required = !OPTIONAL_TEXT.has(field);
@@ -215,12 +221,12 @@ function TextCell({
         onChange={(e) => onChange(e.target.value)}
         aria-label={`${FREE_TEXT_LABEL[field]}, row ${number}`}
         aria-invalid={missing || undefined}
-        // An empty step 6 cell shows a quiet dash, so it reads as "nothing planned", not as missing data.
+        // An empty step-6 cell is blank when nothing is to be done and a dash when it is a gap (step6Empty).
         placeholder={
           required
             ? 'Required'
             : STEP6_TEXT.has(field)
-              ? step6Empty(row)
+              ? step6Empty(gap)
               : 'None'
         }
         rows={1}
@@ -248,6 +254,7 @@ function RatingCell({
   field,
   index,
   number,
+  gap = false,
   onChange,
 }: {
   row: EditableRow;
@@ -255,6 +262,8 @@ function RatingCell({
   /** Position in the visible order, for arrow-key navigation. */
   index: number;
   number: number;
+  /** For revised ratings: an empty cell is a gap (see step6Empty). */
+  gap?: boolean;
   onChange: (value: string) => void;
 }) {
   const invalid = rowProblems(row)[field] !== undefined;
@@ -287,7 +296,7 @@ function RatingCell({
       data-rating={`${field}-${index}`}
       aria-label={`${RATING_LABEL[field].long}, row ${number}, 1 to 10`}
       aria-invalid={invalid || undefined}
-      placeholder={isBaseRating(field) ? EMPTY_CELL : step6Empty(row)}
+      placeholder={isBaseRating(field) ? EMPTY_CELL : step6Empty(gap)}
       className={cn(
         'placeholder:text-muted-foreground block h-8 w-full rounded-sm border border-transparent bg-transparent text-center text-base font-semibold tabular-nums placeholder:font-normal',
         'hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none',
@@ -310,6 +319,8 @@ function DateCell({
   field,
   number,
   overdue = false,
+  today,
+  gap = false,
   onChange,
 }: {
   row: EditableRow;
@@ -317,13 +328,17 @@ function DateCell({
   number: number;
   /** A target date passed with the action still to be done. */
   overdue?: boolean;
+  /** Today as YYYY-MM-DD in the plant's time zone. */
+  today: string;
+  /** An empty cell is a gap (see step6Empty). */
+  gap?: boolean;
   onChange: (value: string) => void;
 }) {
   const invalid = rowProblems(row)[field] !== undefined;
   const value = row[field];
   // The native date field shows a locale placeholder (mm/dd/yyyy) in every empty
-  // row; at rest the cell shows the date as written elsewhere, or stays blank
-  // like the other empty step-6 cells.
+  // row; at rest the cell shows the date as written elsewhere, or the empty
+  // text of the other step-6 cells (step6Empty).
   const [editing, setEditing] = useState(false);
   if (!editing) {
     return (
@@ -339,10 +354,10 @@ function DateCell({
           invalid && 'bg-danger-subtle text-danger',
         )}
       >
-        {value ? formatDate(value) : step6Empty(row)}
+        {value ? formatDate(value) : step6Empty(gap)}
         {overdue ? (
           <span className="text-danger block text-xs font-medium">
-            {relativeDue(daysBetween(todayIso(), value))}
+            {relativeDue(daysBetween(today, value.trim()))}
           </span>
         ) : null}
       </button>
@@ -419,9 +434,11 @@ const STEP_VIEWS: ReadonlyArray<{
   {
     id: 'risk',
     label: 'Risk analysis',
+    // Severity stays in view: the AP shown here is computed from S, O and D.
     columns: [
       'processStep',
       'failureMode',
+      'severity',
       'failureCause',
       'preventionControl',
       'occurrence',
@@ -477,10 +494,13 @@ function actionStatusTone(status: string): StatusTone {
 function StatusCell({
   row,
   number,
+  gap = false,
   onChange,
 }: {
   row: EditableRow;
   number: number;
+  /** An empty status is a gap (see step6Empty). */
+  gap?: boolean;
   onChange: (value: string) => void;
 }) {
   // The chevron appears on hover and focus only, so a column of unused selects reads as text.
@@ -507,7 +527,7 @@ function StatusCell({
           </option>
         ))}
       </select>
-      {row.actionStatus || !hasPlannedAction(row) ? null : (
+      {row.actionStatus || !gap ? null : (
         <span
           aria-hidden
           className="text-muted-foreground pointer-events-none absolute inset-y-0 left-1.5 flex items-center text-sm group-focus-within/status:hidden group-hover/status:hidden pointer-coarse:hidden"
@@ -616,6 +636,10 @@ export function PfmeaGrid({
   const apOf = useCallback(
     (row: EditableRow) => rowActionPriority(row, apTable),
     [apTable],
+  );
+  const stepSixGapOf = useCallback(
+    (row: EditableRow) => hasPlannedAction(row) || apOf(row) === 'H',
+    [apOf],
   );
   const serialized = useMemo(() => serialize(rows), [rows]);
   const dirty = serialized !== baseline;
@@ -844,6 +868,10 @@ export function PfmeaGrid({
           row={row.original}
           field={field}
           number={table.options.meta!.numberOf(row.original.key)}
+          gap={
+            STEP6_TEXT.has(field) &&
+            table.options.meta!.stepSixGapOf(row.original)
+          }
           onChange={(v) =>
             table.options.meta!.update(row.original.key, field, v)
           }
@@ -864,6 +892,7 @@ export function PfmeaGrid({
           field={field}
           index={row.index}
           number={table.options.meta!.numberOf(row.original.key)}
+          gap={table.options.meta!.stepSixGapOf(row.original)}
           onChange={(v) =>
             table.options.meta!.update(row.original.key, field, v)
           }
@@ -944,6 +973,8 @@ export function PfmeaGrid({
             cell: ({ row, table }) => (
               <DateCell
                 row={row.original}
+                today={table.options.meta!.today}
+                gap={table.options.meta!.stepSixGapOf(row.original)}
                 field="targetDate"
                 number={table.options.meta!.numberOf(row.original.key)}
                 overdue={isActionOverdue(
@@ -963,6 +994,7 @@ export function PfmeaGrid({
             cell: ({ row, table }) => (
               <StatusCell
                 row={row.original}
+                gap={table.options.meta!.stepSixGapOf(row.original)}
                 number={table.options.meta!.numberOf(row.original.key)}
                 onChange={(v) =>
                   table.options.meta!.update(
@@ -988,6 +1020,8 @@ export function PfmeaGrid({
             cell: ({ row, table }) => (
               <DateCell
                 row={row.original}
+                today={table.options.meta!.today}
+                gap={table.options.meta!.stepSixGapOf(row.original)}
                 field="completionDate"
                 number={table.options.meta!.numberOf(row.original.key)}
                 onChange={(v) =>
@@ -1015,7 +1049,7 @@ export function PfmeaGrid({
                 </div>
               ) : (
                 <div className="text-muted-foreground px-1.5 pt-1.5 text-center text-sm">
-                  {step6Empty(row.original)}
+                  {step6Empty(table.options.meta!.stepSixGapOf(row.original))}
                 </div>
               );
             },
@@ -1066,7 +1100,15 @@ export function PfmeaGrid({
     state: { columnVisibility },
     getRowId: (row) => row.key,
     getCoreRowModel: getCoreRowModel(),
-    meta: { update, remove, apOf, revisedApOf, numberOf, today },
+    meta: {
+      update,
+      remove,
+      apOf,
+      revisedApOf,
+      stepSixGapOf,
+      numberOf,
+      today,
+    },
   });
   const shown = table.getRowModel().rows;
   const tableWidth =

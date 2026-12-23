@@ -69,9 +69,11 @@ export function PersonalAccountDropdown({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        // With the name shown, the visible name and email are the accessible name;
-        // only the avatar-only trigger needs a label.
-        aria-label={showProfileName ? undefined : 'Open your profile menu'}
+        // The label starts with the visible name (WCAG 2.5.3, label in name) and
+        // still names the button when a minimised sidebar hides the name.
+        aria-label={
+          displayName ? `${displayName}, profile menu` : 'Profile menu'
+        }
         data-test={'account-dropdown-trigger'}
         className={cn(
           'animate-in fade-in focus:outline-primary flex cursor-pointer items-center duration-500 group-data-[minimized=true]:px-0',

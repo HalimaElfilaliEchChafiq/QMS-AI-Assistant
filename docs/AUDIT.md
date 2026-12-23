@@ -202,6 +202,8 @@ Second pass by a fresh reviewer (7.5/10): 14 findings closed, 12 and 13 partly c
 
 Also fixed: duplicated calendar-date check moved to `packages/quality/src/dates.ts`; duplicate React keys when two PFMEA records share a label; the "indexed pass" comment.
 
+Phase 6 review (eeac54b to the round-9 commit, 7/10). Fixed: the "no passage cited" warning showed on abstentions (`lacksCitations` now skips the refusal sentence, which moved to `@kit/llm/abstention-message` so client code does not load the LLM client); AP High rows without a planned action left their step-6 cells blank instead of marking the gap; due dates in the grid ignored the server's today; insights' evidence check matched bare numbers; the profile menu had no accessible name; stale comments and a misplaced JSDoc. Documented: the axe and workshop scans run by hand and count violations only (ADR 0014). Not changed: a latent nesting of a collapsible list item inside the sidebar `<ul>` (renders valid markup today), and the "Account" label not going through i18n (the app ships English only).
+
 ## Open issues
 
 - Upgrade path: migration 20261222001100 cannot backfill an action whose cited PFMEA row was deleted before the upgrade, and fails. No such database exists; before upgrading one, point those actions at an existing row or clear their PFMEA link.

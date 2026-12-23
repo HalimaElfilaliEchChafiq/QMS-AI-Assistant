@@ -189,7 +189,7 @@ export function OpenActionsTable({
                       className="text-muted-foreground pl-1"
                       title={`${SOURCE_LABEL[a.source]} actions carry no Action Priority`}
                     >
-                      <span aria-hidden>{'\u2014'}</span>
+                      <span aria-hidden>{'\u2013'}</span>
                       <span className="sr-only">No Action Priority</span>
                     </span>
                   )}
@@ -417,12 +417,16 @@ export function CoverageHeatmapView({
 
 /* ------------------------------------------------------- reviews due */
 
+/** Reviews listed on the cockpit, most urgent first; the rest are counted. */
+const REVIEW_ROWS = 3;
+
 export function ReviewsDueList({ items }: { items: ReviewDue[] }) {
   if (items.length === 0)
     return <PanelEmpty>No document review due in the next 30 days.</PanelEmpty>;
+  const hidden = items.length - REVIEW_ROWS;
   return (
     <ul className="divide-y">
-      {items.map((d) => (
+      {items.slice(0, REVIEW_ROWS).map((d) => (
         <li
           key={d.id}
           className="flex items-start justify-between gap-4 px-4 py-2.5 text-sm"
@@ -448,6 +452,11 @@ export function ReviewsDueList({ items }: { items: ReviewDue[] }) {
           </div>
         </li>
       ))}
+      {hidden > 0 ? (
+        <li className="text-muted-foreground px-4 py-2 text-xs">
+          {hidden} more due within 30 days
+        </li>
+      ) : null}
     </ul>
   );
 }

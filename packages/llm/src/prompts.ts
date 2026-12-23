@@ -14,6 +14,7 @@
  */
 import type { SearchResult } from '@kit/ingestion/hybrid-search';
 
+import { ABSTENTION_MESSAGE } from './abstention-message';
 import {
   type EpisodicMemory,
   type SemanticFact,
@@ -21,6 +22,8 @@ import {
   formatSemanticBlock,
 } from './memory';
 import { buildProceduralRulesBlock } from './procedural-rules';
+
+export { ABSTENTION_MESSAGE, isAbstention } from './abstention-message';
 
 // ---------------------------------------------------------------------------
 // Language
@@ -33,14 +36,6 @@ export const LANGUAGE_RULE =
 // ---------------------------------------------------------------------------
 // Grounded answer format
 // ---------------------------------------------------------------------------
-
-/**
- * The answer shown when the documents do not support one. The route sends it
- * without calling the model when calibrated abstention refuses; the model is
- * told to reply with exactly this text when the passages do not answer.
- */
-export const ABSTENTION_MESSAGE =
-  'Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you.';
 
 const CITATION_INSTRUCTIONS = `## Answer format
 - Answer in at most six short sentences or bullet points, most important first.
@@ -190,13 +185,6 @@ export function extractCitations(
     }
   }
   return { cited, invalid };
-}
-
-/** True when the answer is the abstention message (whitespace and a trailing period aside). */
-export function isAbstention(answer: string): boolean {
-  const norm = (t: string) =>
-    t.trim().replace(/\s+/g, ' ').replace(/\.$/, '').toLowerCase();
-  return norm(answer) === norm(ABSTENTION_MESSAGE);
 }
 
 // ---------------------------------------------------------------------------

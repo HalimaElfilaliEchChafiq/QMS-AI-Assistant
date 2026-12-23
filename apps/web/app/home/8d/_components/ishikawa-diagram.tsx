@@ -151,7 +151,7 @@ export function IshikawaDiagram({ data }: { data: Ishikawa }) {
       >
         {/* A long effect is clamped to the box and shown in full on hover; the SVG title carries it for screen readers. */}
         <div
-          className="border-foreground bg-surface flex h-full items-center justify-center rounded-sm border-[1.5px] px-3 text-center text-base leading-snug font-semibold"
+          className="border-foreground bg-surface text-foreground flex h-full items-center justify-center rounded-sm border-[1.5px] px-3 text-center text-base leading-snug font-semibold"
           title={data.effect}
         >
           <span className="line-clamp-4">{data.effect}</span>

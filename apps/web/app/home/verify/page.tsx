@@ -210,12 +210,18 @@ function Results({ result }: { result: VerifyResult }) {
         >
           {STATUS_ORDER.map((s) => (
             <li key={s}>
-              <StatusPill
-                tone={result.summary[s] > 0 ? STATUS[s].tone : 'neutral'}
-              >
-                <span className="tabular-nums">{result.summary[s]}</span>
-                &nbsp;{STATUS[s].label.toLowerCase()}
-              </StatusPill>
+              {result.summary[s] > 0 ? (
+                <StatusPill tone={STATUS[s].tone}>
+                  <span className="tabular-nums">{result.summary[s]}</span>
+                  &nbsp;{STATUS[s].label.toLowerCase()}
+                </StatusPill>
+              ) : (
+                // A zero count is plain text, so the counts that need work stand out.
+                <span className="text-muted-foreground px-1.5 text-xs">
+                  <span className="tabular-nums">0</span>&nbsp;
+                  {STATUS[s].label.toLowerCase()}
+                </span>
+              )}
             </li>
           ))}
         </ul>

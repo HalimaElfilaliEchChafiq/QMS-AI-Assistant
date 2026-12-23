@@ -388,6 +388,15 @@ describe('validateInsights', () => {
 });
 
 describe('recordSupportsTheme', () => {
+  it('does not count a bare number such as a year as a shared subject', () => {
+    expect(
+      recordSupportsTheme(
+        '8D-2026-019 bore diameter above tolerance',
+        'Label printer errors in 2026',
+      ),
+    ).toBe(false);
+  });
+
   it('matches word stems and ignores words every record shares', () => {
     expect(recordSupportsTheme('Bolts torqued too low', 'Torque drift')).toBe(
       true,

@@ -210,7 +210,7 @@ Round 6 fixes (acb4213, a88f6ff):
 - Audit trail: the Time column names the viewer's time zone.
 - Cockpit: three complaints, so the document-review list is above the fold; the action status "In progress" uses the PFMEA grid's AIAG-VDA term, "Implementation pending".
 - Chat: the capture asks three earlier questions, so the history list shows real answered conversations (no seeded answers); quieter composer focus.
-- Users and Documents: row actions on hover with a visible focus state and always shown on touch screens; settings asks before a re-index that discards the current vectors.
+- Users and Documents: row actions on hover with a visible focus state and always shown on touch screens; settings asks before a re-index, saying how many passages it embeds again (search keeps the current model until it finishes).
 
 Declined in round 6, with the reason:
 - Hide the ".md" file name on document check: it is the name of the file the user uploaded, the one fact that ties the result to a document.

@@ -211,7 +211,7 @@ For each theme give:
 - "evidence": the identifiers (E1, E2, ...) of every record that shows the theme, at least ${MIN_EVIDENCE_PER_INSIGHT}.
 - "recommendation": one concrete system-level action (a procedure, control-plan, PFMEA or training change) that names the process, step, document or control to change, for example "Add a vision check for O-ring presence at OP 40 on the HSG-100 line and add it to the control plan". Not a repeat of an existing action and not generic advice such as "improve training".
 Cite only records that show the theme itself; a record that merely shares the same part or line is not evidence.
-Write in British English (standardise, analyse, behaviour).
+Write in British English (standardise, analyse, behaviour, labelling) and in sentence case: common nouns such as poka-yoke, kanban or andon stay lower case mid-sentence.
 Report at most ${MAX_INSIGHTS} themes, strongest first. Report no theme that fewer than ${MIN_EVIDENCE_PER_INSIGHT} records support; an empty list is a valid answer. Answer with a JSON object only.`;
 
 export function insightMessages(evidence: Evidence[]): ChatMessage[] {
@@ -296,7 +296,13 @@ const MIN_TERM_CHARS = 4;
 function contentStems(text: string): Set<string> {
   const stems = new Set<string>();
   for (const word of text.toLowerCase().match(/[a-z0-9]+/g) ?? []) {
-    if (word.length < MIN_TERM_CHARS || GENERIC_TERMS.has(word)) continue;
+    // A bare number (a year, a quantity) names no subject: "2026" is in most records.
+    if (
+      word.length < MIN_TERM_CHARS ||
+      GENERIC_TERMS.has(word) ||
+      /^\d+$/.test(word)
+    )
+      continue;
     stems.add(word.slice(0, STEM_CHARS));
   }
   return stems;

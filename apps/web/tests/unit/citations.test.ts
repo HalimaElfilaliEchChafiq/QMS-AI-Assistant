@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { citedSources, cleanAnswer, splitCitations } from '../../lib/citations';
+import { ABSTENTION_MESSAGE } from '@kit/llm/abstention-message';
+
+import {
+  citedSources,
+  cleanAnswer,
+  lacksCitations,
+  splitCitations,
+} from '../../lib/citations';
 
 describe('splitCitations', () => {
   it('turns known labels into citations and keeps the text around them', () => {
@@ -71,5 +78,22 @@ describe('cleanAnswer', () => {
     expect(cleanAnswer('It lists the sources [S2]')).toBe(
       'It lists the sources [S2]',
     );
+  });
+});
+
+describe('lacksCitations', () => {
+  it('flags an answer that cites none of the retrieved passages', () => {
+    expect(lacksCitations('MSA is done every three years.', 12, 0)).toBe(true);
+  });
+
+  it('does not flag the refusal sentence, which cites nothing on purpose', () => {
+    expect(lacksCitations(ABSTENTION_MESSAGE, 8, 0)).toBe(false);
+  });
+
+  it('does not flag a cited answer or an answer with no retrieved passage', () => {
+    expect(lacksCitations('MSA is done every three years [S1].', 12, 1)).toBe(
+      false,
+    );
+    expect(lacksCitations('Hello.', 0, 0)).toBe(false);
   });
 });

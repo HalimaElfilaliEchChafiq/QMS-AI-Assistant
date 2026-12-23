@@ -4,6 +4,7 @@
  * @kit/llm/prompts (formatContextBlock); a label that names no passage is
  * kept as plain text and reported, never linked to the wrong source.
  */
+import { isAbstention } from '@kit/llm/abstention-message';
 
 export type AnswerSegment =
   | { kind: 'text'; text: string }
@@ -66,4 +67,17 @@ export function cleanAnswer(content: string): string {
     )
     .replace(/\*\*\s*$/, '')
     .trim();
+}
+
+/**
+ * Whether an answer needs the "no passage cited" warning: passages were
+ * retrieved, the answer cites none of them, and it is not the refusal
+ * sentence (a refusal cites nothing on purpose).
+ */
+export function lacksCitations(
+  answer: string,
+  sourceCount: number,
+  citedCount: number,
+): boolean {
+  return sourceCount > 0 && citedCount === 0 && !isAbstention(answer);
 }

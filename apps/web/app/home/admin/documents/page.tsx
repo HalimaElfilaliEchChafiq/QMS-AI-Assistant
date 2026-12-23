@@ -701,7 +701,7 @@ export default function AdminDocumentsPage() {
                               className="text-muted-foreground pl-1"
                               title="Records are kept as evidence, not revised on a review cycle"
                             >
-                              <span aria-hidden>{'\u2014'}</span>
+                              <span aria-hidden>{'\u2013'}</span>
                               <span className="sr-only">
                                 Record, no review cycle
                               </span>

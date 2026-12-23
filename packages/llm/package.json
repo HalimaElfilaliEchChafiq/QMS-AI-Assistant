@@ -13,6 +13,7 @@
     "exports": {
         "./client": "./src/client.ts",
         "./prompts": "./src/prompts.ts",
+        "./abstention-message": "./src/abstention-message.ts",
         "./memory": "./src/memory.ts",
         "./confidence": "./src/confidence.ts",
         "./abstention": "./src/abstention.ts",

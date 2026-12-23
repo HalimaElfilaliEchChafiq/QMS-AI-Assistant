@@ -182,7 +182,6 @@ function computeRowProblems(
   return problems;
 }
 
-/** AIAG-VDA expects an action, or a documented decision, for every AP High chain. */
 /**
  * Whether step 6 has been started for the row: any planned action, owner,
  * date, status or result. A row without one shows blank step-6 cells; on a
@@ -203,6 +202,7 @@ export function hasPlannedAction(row: EditableRow): boolean {
   ].some((value) => value.trim() !== '');
 }
 
+/** AIAG-VDA expects an action, or a documented decision, for every AP High chain. */
 export function needsAction(
   row: EditableRow,
   ap: ActionPriority | null,

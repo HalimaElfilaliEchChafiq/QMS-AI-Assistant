@@ -162,6 +162,15 @@ describe('buildSystemPrompt', () => {
     expect(systemPrompt.split(ABSTENTION_MESSAGE)).toHaveLength(2);
   });
 
+  it('keeps one citation format when calibrated abstention refused', () => {
+    const { systemPrompt } = buildSystemPrompt({ ...base, passedGuard: false });
+    expect(systemPrompt).not.toMatch(/\[Source:/i);
+    // Both refusal instructions name the same sentence.
+    expect(systemPrompt.match(/Reply with exactly:[^\n]*/g)).toEqual([
+      `Reply with exactly: ${ABSTENTION_MESSAGE}`,
+    ]);
+  });
+
   it('always tells the model to answer in English', () => {
     expect(
       buildSystemPrompt({ ...base, passedGuard: true }).systemPrompt,

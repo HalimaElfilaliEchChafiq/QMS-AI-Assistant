@@ -108,7 +108,7 @@ export function PlanProgramDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm" variant={replan ? 'outline' : 'default'}>
+        <Button size="sm">
           <CalendarPlus className="mr-1.5 h-4 w-4" aria-hidden />
           {replan ? 'Re-plan programme' : 'Plan programme'}
         </Button>
