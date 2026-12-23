@@ -192,6 +192,8 @@ describe('POST /api/qms/insights', () => {
           },
         ],
       }),
+      // The verification pass confirms both records of the kept theme.
+      JSON.stringify({ supporting: ['E1', 'E2'] }),
     ];
     const res = await route.POST();
     expect(res.status).toBe(200);

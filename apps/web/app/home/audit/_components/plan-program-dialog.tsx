@@ -108,7 +108,8 @@ export function PlanProgramDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm">
+        {/* Re-planning replaces the plan people work from, so it is never the primary action (DESIGN.md, rounds 6 to 8). */}
+        <Button size="sm" variant={replan ? 'outline' : 'default'}>
           <CalendarPlus className="mr-1.5 h-4 w-4" aria-hidden />
           {replan ? 'Re-plan programme' : 'Plan programme'}
         </Button>

@@ -197,7 +197,7 @@ export default function SharePointAdminPage() {
                     never live in the database.
                   </p>
                 ) : (
-                  <ol className="grid list-decimal gap-2 pl-5">
+                  <ol className="grid max-w-prose list-decimal gap-2 pl-5">
                     <li>
                       In Microsoft Entra ID, register an application with an
                       application permission that can read the library&rsquo;s
@@ -209,7 +209,7 @@ export default function SharePointAdminPage() {
                       Add the tenant, the application&rsquo;s client ID and
                       secret, the site and the drive to the server environment
                       (README, &ldquo;SharePoint connector&rdquo;):
-                      <ul className="mt-2 grid gap-1">
+                      <ul className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
                         {env.map(([name, set]) => (
                           <li
                             key={name}

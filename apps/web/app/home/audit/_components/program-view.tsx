@@ -11,7 +11,7 @@ import { cn } from '@kit/ui/utils';
 
 import { formatMonth, formatMonthShort } from '~/components/quality/format';
 import { Panel, PanelEmpty } from '~/components/quality/panel';
-import { LevelPill } from '~/components/quality/pills';
+import { Tag, humanise } from '~/components/quality/pills';
 
 /** Months grouped by year, for the two-row calendar header. */
 function yearGroups(months: string[]): { year: string; span: number }[] {
@@ -218,7 +218,8 @@ export function ProgramCalendar({
                     {p.name}
                   </th>
                   <td className="pr-2">
-                    <LevelPill level={p.risk} />
+                    {/* Risk is a plain tag: the bar glyph means criticality or clearance. */}
+                    <Tag>{humanise(p.risk)}</Tag>
                   </td>
                   {program.months.map((m) => {
                     const audit = byCell.get(`${p.id}|${m}`);

@@ -117,7 +117,7 @@ export function CitationChip({
           }}
           aria-label={`Source ${label}: ${source.documentTitle}${source.clause ? `, clause ${source.clause}` : ''}`}
           className={cn(
-            'border-border bg-surface-sunken text-foreground/80 ml-0.5 inline-flex h-5 min-w-7 items-center justify-center rounded-sm border px-1.5 align-baseline text-xs leading-none font-medium tabular-nums',
+            'border-border bg-surface-sunken text-foreground/80 ml-0.5 inline-flex h-5 items-center justify-center rounded-sm border px-1 align-baseline text-xs leading-none font-medium tabular-nums',
             'hover:border-primary hover:text-primary focus-visible:border-primary focus-visible:text-primary focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
             open && 'border-primary text-primary',
           )}

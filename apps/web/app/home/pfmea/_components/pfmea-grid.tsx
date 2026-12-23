@@ -77,6 +77,8 @@ declare module '@tanstack/react-table' {
     revisedApOf: (row: TData) => ActionPriority | null;
     /** Whether the row's empty step-6 cells are a gap (see step6Empty). */
     stepSixGapOf: (row: TData) => boolean;
+    /** Whether the row's empty result cells are a gap: only once the action is completed. */
+    resultGapOf: (row: TData) => boolean;
     /** Today as YYYY-MM-DD, for overdue target dates. */
     today: string;
     /** Stable 1-based row number in saved order, independent of sorting and filtering. */
@@ -123,6 +125,8 @@ const EMPTY_CELL = '\u2013';
  * The empty text of a step-6 cell. Blank means nothing to do: the row has no
  * planned action and is not AP High. A dash marks a gap: a field missing from
  * a planned action, or an AP High row that still needs one (AIAG-VDA).
+ * Result cells (action taken, completion, revised ratings) are due only once
+ * the action is completed, so before that they stay blank.
  */
 function step6Empty(gap: boolean): string {
   return gap ? EMPTY_CELL : '';
@@ -641,6 +645,10 @@ export function PfmeaGrid({
     (row: EditableRow) => hasPlannedAction(row) || apOf(row) === 'H',
     [apOf],
   );
+  const resultGapOf = useCallback(
+    (row: EditableRow) => stepSixGapOf(row) && row.actionStatus === 'completed',
+    [stepSixGapOf],
+  );
   const serialized = useMemo(() => serialize(rows), [rows]);
   const dirty = serialized !== baseline;
   const problemRows = rows.filter(
@@ -869,8 +877,10 @@ export function PfmeaGrid({
           field={field}
           number={table.options.meta!.numberOf(row.original.key)}
           gap={
-            STEP6_TEXT.has(field) &&
-            table.options.meta!.stepSixGapOf(row.original)
+            field === 'actionTaken'
+              ? table.options.meta!.resultGapOf(row.original)
+              : STEP6_TEXT.has(field) &&
+                table.options.meta!.stepSixGapOf(row.original)
           }
           onChange={(v) =>
             table.options.meta!.update(row.original.key, field, v)
@@ -892,7 +902,7 @@ export function PfmeaGrid({
           field={field}
           index={row.index}
           number={table.options.meta!.numberOf(row.original.key)}
-          gap={table.options.meta!.stepSixGapOf(row.original)}
+          gap={table.options.meta!.resultGapOf(row.original)}
           onChange={(v) =>
             table.options.meta!.update(row.original.key, field, v)
           }
@@ -1021,7 +1031,7 @@ export function PfmeaGrid({
               <DateCell
                 row={row.original}
                 today={table.options.meta!.today}
-                gap={table.options.meta!.stepSixGapOf(row.original)}
+                gap={table.options.meta!.resultGapOf(row.original)}
                 field="completionDate"
                 number={table.options.meta!.numberOf(row.original.key)}
                 onChange={(v) =>
@@ -1049,7 +1059,7 @@ export function PfmeaGrid({
                 </div>
               ) : (
                 <div className="text-muted-foreground px-1.5 pt-1.5 text-center text-sm">
-                  {step6Empty(table.options.meta!.stepSixGapOf(row.original))}
+                  {step6Empty(table.options.meta!.resultGapOf(row.original))}
                 </div>
               );
             },
@@ -1106,6 +1116,7 @@ export function PfmeaGrid({
       apOf,
       revisedApOf,
       stepSixGapOf,
+      resultGapOf,
       numberOf,
       today,
     },
@@ -1260,6 +1271,21 @@ export function PfmeaGrid({
                 ) : null}
                 {group.headers.map((header) => {
                   const meta = header.column.columnDef.meta;
+                  // The row-actions column has no name to show: one cell spans both
+                  // header rows, as the row number does, instead of an empty group cell.
+                  if (header.column.id === 'actions') {
+                    return (
+                      <th
+                        key={header.id}
+                        scope="col"
+                        rowSpan={2}
+                        className="w-9 border-l"
+                      >
+                        <span className="sr-only">Row actions</span>
+                      </th>
+                    );
+                  }
+                  if (header.column.id === 'remove') return null;
                   if (depth === 0) {
                     return (
                       <th

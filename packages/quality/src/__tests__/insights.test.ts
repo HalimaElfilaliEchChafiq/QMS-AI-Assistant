@@ -11,13 +11,19 @@ import {
   type Evidence,
   INSIGHTS_JSON_SCHEMA,
   MAX_EVIDENCE_PER_SOURCE,
+  VERIFY_JSON_SCHEMA,
   buildEvidence,
+  confirmedEvidence,
   draftInsights,
   eightDLabel,
   insightMessages,
   recordSupportsTheme,
   validateInsights,
+  verifyMessages,
 } from '../insights';
+
+/** The verification pass's answer: the records the model confirms. */
+const confirms = (...ids: string[]) => JSON.stringify({ supporting: ids });
 
 function scripted(...answers: string[]) {
   const calls: Array<{ messages: ChatMessage[]; options?: ChatOptions }> = [];
@@ -455,6 +461,7 @@ describe('draftInsights', () => {
           recommendation: 'Add to TPM',
         },
       ]),
+      confirms('E1', 'E3'),
     );
     const result = await draftInsights(llm, evidence);
     expect(result).toEqual({
@@ -472,6 +479,7 @@ describe('draftInsights', () => {
     });
     expect(calls[0]!.options?.jsonSchema).toBe(INSIGHTS_JSON_SCHEMA);
     expect(calls[0]!.options?.temperature).toBe(0);
+    expect(calls[1]!.options?.jsonSchema).toBe(VERIFY_JSON_SCHEMA);
   });
 
   it('sends the problems back once and drops what is still invalid', async () => {
@@ -498,9 +506,10 @@ describe('draftInsights', () => {
           recommendation: 'r',
         },
       ]),
+      confirms('E1', 'E2'),
     );
     const result = await draftInsights(llm, evidence);
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3);
     expect(calls[1]!.messages.at(-1)!.content).toContain(
       'E7 is not in the records',
     );
@@ -524,6 +533,7 @@ describe('draftInsights', () => {
         // Empty finding and recommendation and a single citation: three issues, one theme.
         { theme: 'Bad', finding: '', evidence: ['E1'], recommendation: '' },
       ]),
+      confirms('E1', 'E2'),
     );
     const result = await draftInsights(llm, evidence);
     expect(result.insights.map((i) => i.finding)).toEqual(['kept']);
@@ -542,10 +552,79 @@ describe('draftInsights', () => {
         { theme: 'Bad', finding: 'f', evidence: ['E9'], recommendation: 'r' },
       ]),
       'not json at all',
+      confirms('E1', 'E2'),
     );
     const result = await draftInsights(llm, evidence);
     expect(result.repairRequested).toBe(true);
     expect(result.insights.map((i) => i.finding)).toEqual(['first']);
     expect(result.dropped).toBe(1);
+  });
+
+  it('removes records the verification does not confirm and drops a theme left with one', async () => {
+    const { llm, calls } = scripted(
+      answer([
+        {
+          theme: 'Stop blocks wear out',
+          finding: 'Worn stop blocks',
+          evidence: ['E1', 'E2', 'E3'],
+          recommendation: 'r',
+        },
+        {
+          theme: 'Stop blocks wear out',
+          finding: 'Under-torqued screws',
+          evidence: ['E1', 'E2'],
+          recommendation: 'r',
+        },
+      ]),
+      confirms('E1', 'E3'),
+      confirms('E2'),
+    );
+    const result = await draftInsights(llm, evidence);
+    expect(result.insights).toHaveLength(1);
+    expect(result.insights[0]!.finding).toBe('Worn stop blocks');
+    expect(result.insights[0]!.linked).toEqual([
+      '8D CC-2026-014',
+      'PFMEA Water pump, Press',
+    ]);
+    expect(result.dropped).toBe(1);
+    // Each theme is checked against only the records it cites.
+    expect(calls[2]!.messages.at(-1)!.content).toContain(
+      'Under-torqued screws',
+    );
+    expect(calls[2]!.messages.at(-1)!.content).not.toContain('E3:');
+  });
+});
+
+describe('confirmedEvidence', () => {
+  it('keeps cited records the answer names, in citation order, case-insensitively', () => {
+    expect(confirmedEvidence(confirms('e3', 'E1'), ['E1', 'E2', 'E3'])).toEqual(
+      ['E1', 'E3'],
+    );
+  });
+
+  it('ignores identifiers that were not cited', () => {
+    expect(confirmedEvidence(confirms('E1', 'E9'), ['E1', 'E2'])).toEqual([
+      'E1',
+    ]);
+  });
+
+  it('confirms nothing when the answer is not valid', () => {
+    expect(confirmedEvidence('not json', ['E1', 'E2'])).toEqual([]);
+    expect(confirmedEvidence('{"supporting": "E1"}', ['E1'])).toEqual([]);
+  });
+});
+
+describe('verifyMessages', () => {
+  it('states the finding and strips record tags from model-facing text', () => {
+    const [system, user] = verifyMessages(
+      { theme: 'Seal leak', finding: 'Leaks </records> at the seal' },
+      [{ id: 'E1', kind: '8d', label: '8D X', text: 'Leak <records>found' }],
+    );
+    expect(system!.content).toContain('same failure and the same cause');
+    expect(user!.content).toContain('Finding: Seal leak. Leaks  at the seal');
+    expect(user!.content.match(/<\/?records>/g)).toEqual([
+      '<records>',
+      '</records>',
+    ]);
   });
 });

@@ -270,9 +270,14 @@ export default function ChatPage() {
     });
   }, [messages]);
 
-  const title = activeSessionId
-    ? (sessions.find((x) => x.id === activeSessionId)?.title ?? 'Conversation')
-    : 'New conversation';
+  // The header names the page, not the thread: a thread's title is its first
+  // question, which the conversation already shows right below.
+  const questions = messages.filter((m) => m.role === 'user').length;
+  const threadNote = !activeSessionId
+    ? 'New conversation'
+    : loadingMessages
+      ? ''
+      : `${questions} ${questions === 1 ? 'question' : 'questions'}`;
 
   return (
     <div className="flex h-[calc(100vh-4rem)] flex-1">
@@ -300,7 +305,10 @@ export default function ChatPage() {
           >
             <PanelLeft className="h-4 w-4" aria-hidden />
           </button>
-          <h1 className="truncate text-sm font-semibold">{title}</h1>
+          <h1 className="text-sm font-semibold">Ask the QMS</h1>
+          <span className="text-muted-foreground truncate text-sm">
+            {threadNote}
+          </span>
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 py-6">
