@@ -305,7 +305,7 @@ Rules:
 - "met": a passage clearly states how the requirement is addressed. "partial": a passage addresses only part of it. "missing": no passage addresses it.
 - For "met" and "partial", give the passage id and copy one complete sentence (at least ${MIN_QUOTE_WORDS} words) from that passage word for word as "quote".
 - For "missing", set "passage" and "quote" to null.
-- "explanation": one or two plain sentences. For "partial" and "missing", start with the gap ("Missing: how equipment is identified."); for "met", say where it is covered. Do not use hedges such as "does not explicitly state".
+- "explanation": one or two plain sentences. For "partial" and "missing", start with the gap ("Missing: how equipment is identified."); for "met", say where it is covered. Do not use hedges such as "does not explicitly state". Name each missing element; never end a list with "etc.".
 - A passage that hands the requirement to another named procedure (for example "as defined in PR-QA-12") covers it by reference: say which procedure, and mark it "met" when that hand-over is the whole requirement.
 Answer with a JSON object only.`;
 

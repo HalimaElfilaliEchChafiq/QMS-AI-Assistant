@@ -79,10 +79,10 @@ export const DEMO_ACTIONS: readonly DemoAction[] = [
   },
   {
     title: 'Poka-yoke fixture for O-ring presence at leak-test station',
-    process: 'Leak test',
+    process: 'Assembly',
     source: 'pfmea',
     sourceRef: 'PFMEA HSG-100 row 9',
-    ap: 'H',
+    ap: 'M',
     owner: 'Priya Nair',
     dueInDays: 12,
     status: 'open',
@@ -104,7 +104,7 @@ export const DEMO_ACTIONS: readonly DemoAction[] = [
     process: 'Machining',
     source: 'pfmea',
     sourceRef: 'PFMEA HSG-100 row 6',
-    ap: 'M',
+    ap: 'H',
     owner: 'Jonas Weber',
     dueInDays: -2,
     status: 'open',
@@ -134,10 +134,10 @@ export const DEMO_ACTIONS: readonly DemoAction[] = [
   },
   {
     title: 'Re-tune the leak tester temperature compensation',
-    process: 'Leak test',
+    process: 'Assembly',
     source: 'pfmea',
     sourceRef: 'PFMEA HSG-100 row 10',
-    ap: 'M',
+    ap: 'H',
     owner: 'Priya Nair',
     dueInDays: -20,
     status: 'done',
@@ -146,13 +146,13 @@ export const DEMO_ACTIONS: readonly DemoAction[] = [
     result: {
       taken:
         'Temperature compensation re-tuned and verified with parts at 20 and 40 °C; drift now within 0.3 cc/min',
-      revised: { severity: 8, occurrence: 3, detection: 6 },
+      revised: { severity: 8, occurrence: 3, detection: 7 },
     },
   },
   {
     title:
       'Containment: 100 % leak re-test of housings in stock and in transit',
-    process: 'Leak test',
+    process: 'Assembly',
     source: '8d',
     sourceRef: '8D-2026-017 D3',
     owner: 'Maya Okafor',
@@ -183,8 +183,8 @@ export const DEMO_ACTIONS: readonly DemoAction[] = [
     status: 'in_progress',
   },
   {
-    title: 'Add leak-test master part verification at shift start',
-    process: 'Leak test',
+    title: 'Release leak-test program changes only after a reject-master check',
+    process: 'Assembly',
     source: '8d',
     sourceRef: '8D-2026-017 D5',
     owner: 'Priya Nair',
@@ -201,11 +201,11 @@ export const DEMO_ACTIONS: readonly DemoAction[] = [
     status: 'in_progress',
   },
   {
-    title: 'Calibration records for two torque wrenches missing in the system',
-    process: 'Assembly',
+    title: 'Calibration records for two bore gauges missing in the system',
+    process: 'Machining',
     source: 'audit',
     sourceRef: 'IAR-2026-03 finding 2',
-    owner: 'Maya Okafor',
+    owner: 'Jonas Weber',
     dueInDays: -14,
     status: 'open',
   },
@@ -310,32 +310,36 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
                 'The program was copied from the previous housing variant',
             },
             {
-              why: 'Why was the copy not detected?',
-              because: 'The master part is checked weekly, not at shift start',
+              why: 'Why was the copied limit not detected?',
+              because:
+                'The changed program was released without a check against the reject master part',
             },
             {
-              why: 'Why is the master part checked only weekly?',
-              because:
-                'The control plan frequency was not reviewed when the leak test became the only leak detection',
+              why: 'Why was it released without that check?',
+              because: 'Leak-test program changes have no change-control step',
             },
           ],
         },
         ishikawa: {
           effect: 'Housing leaks at the customer',
           causes: {
-            man: ['New operator on night shift'],
-            machine: ['Worn O-ring insertion tool'],
-            method: ['No tool-life counter for insertion tools'],
-            material: ['O-ring hardness at the low end of the tolerance'],
-            measurement: [
-              'Leak-test limit copied from another variant',
-              'Master part checked weekly only',
+            man: [
+              'New operator on night shift (ruled out: same rate on all shifts)',
             ],
+            machine: ['Worn O-ring insertion tool'],
+            method: [
+              'No tool-life counter for insertion tools',
+              'No change control for leak-test programs',
+            ],
+            material: [
+              'O-ring hardness at the low end of the tolerance (ruled out: within certificate)',
+            ],
+            measurement: ['Leak-test limit copied from another variant'],
             environment: [],
           },
         },
         verifiedBy:
-          'Reproduced with a worn tool on 20 parts: 6 pinched rings, all passed the old limit',
+          'Worn tool, 20 parts: 6 pinched rings, all passed the old limit. New tool, 20 parts: none pinched. The corrected limit rejected all 6.',
       },
       d5Actions: [
         {
@@ -346,7 +350,8 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
           addresses: 'occurrence',
         },
         {
-          action: 'Add leak-test master part verification at shift start',
+          action:
+            'Release leak-test program changes only after a reject-master check',
           owner: 'Priya Nair',
           due: isoDay(b, 9),
           addresses: 'escape',
@@ -785,7 +790,16 @@ export function demoAuditRequest(base: Date): AuditProgramRequest {
         department: 'Quality',
         ownerId: 'a-okafor',
         risk: 'high',
-        clauses: ['10.2', '10.2.3', '10.2.4', '9.1.1', '7.5', '9.2', '9.2.2.3'],
+        clauses: [
+          '8.7',
+          '10.2',
+          '10.2.3',
+          '10.2.4',
+          '9.1.1',
+          '7.5',
+          '9.2',
+          '9.2.2.3',
+        ],
       },
       {
         id: 'HR',
@@ -861,25 +875,27 @@ export const DEMO_PFMEA: DemoPfmea = {
       processStep: 'OP 10 Turning',
       processFunction: 'Turn flange face to 12.0 ± 0.05 mm',
       failureMode: 'Flange thickness under minimum',
-      failureEffect: 'Cover gasket not compressed; seepage at customer test',
+      failureEffect:
+        'Cover gasket not compressed; housing leaks at the customer leak test',
       failureCause: 'Wrong tool offset after insert change',
       preventionControl: 'Offset set-up sheet per insert change',
       detectionControl: 'Micrometer check, first part and 1 per 50',
-      severity: 6,
+      severity: 8,
       occurrence: 3,
-      detection: 5,
+      detection: 7,
     },
     {
       processStep: 'OP 10 Turning',
       processFunction: 'Chamfer bore entry 0.5 x 45 deg',
       failureMode: 'Chamfer missing',
-      failureEffect: 'O-ring cut during assembly',
+      failureEffect:
+        'O-ring cut at OP 40; housing leaks at the customer leak test',
       failureCause: 'Chamfer tool broken',
       preventionControl: 'Tool life counter on chamfer tool',
       detectionControl: 'Visual check at OP 40 before insertion',
-      severity: 5,
+      severity: 8,
       occurrence: 3,
-      detection: 3,
+      detection: 8,
     },
     {
       processStep: 'OP 20 Boring',
@@ -910,13 +926,13 @@ export const DEMO_PFMEA: DemoPfmea = {
       processStep: 'OP 20 Boring',
       processFunction: 'Achieve Ra 0.8 in seal bore',
       failureMode: 'Surface roughness above Ra 0.8',
-      failureEffect: 'Seal wear; leak after field use',
+      failureEffect: 'Seal wears; housing leaks in field use',
       failureCause: 'Worn finishing insert',
       preventionControl: 'Insert changed every 400 parts',
       detectionControl: 'Profilometer, 1 part per shift',
-      severity: 7,
+      severity: 8,
       occurrence: 2,
-      detection: 3,
+      detection: 7,
     },
     {
       processStep: 'OP 20 Boring',
@@ -928,7 +944,7 @@ export const DEMO_PFMEA: DemoPfmea = {
       detectionControl: 'Weekly lab sample',
       severity: 8,
       occurrence: 4,
-      detection: 5,
+      detection: 7,
     },
     {
       processStep: 'OP 30 Washing',
@@ -940,7 +956,7 @@ export const DEMO_PFMEA: DemoPfmea = {
       detectionControl: 'Gravimetric cleanliness test, 1 part per week',
       severity: 6,
       occurrence: 5,
-      detection: 5,
+      detection: 7,
     },
     {
       processStep: 'OP 40 O-ring assembly',
@@ -959,12 +975,12 @@ export const DEMO_PFMEA: DemoPfmea = {
       processStep: 'OP 40 O-ring assembly',
       processFunction: 'Fit O-ring 28 x 2 in groove',
       failureMode: 'O-ring missing',
-      failureEffect: 'Housing leaks at the customer; possible field return',
+      failureEffect: 'Housing leaks at the customer leak test',
       failureCause: 'Operator skips insertion after interruption',
       preventionControl: 'Work instruction WI-OP40-01',
       detectionControl:
         'Leak test OP 50 does not detect a missing ring at low test pressure',
-      severity: 9,
+      severity: 8,
       occurrence: 3,
       detection: 7,
     },
@@ -978,7 +994,7 @@ export const DEMO_PFMEA: DemoPfmea = {
       detectionControl: 'Master part check, weekly',
       severity: 8,
       occurrence: 5,
-      detection: 6,
+      detection: 7,
     },
   ],
 };

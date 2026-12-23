@@ -30,4 +30,4 @@ External calibration laboratories must hold an ISO/IEC 17025 accreditation that 
 When an instrument is found out of tolerance, the metrology engineer opens a nonconformity report within one working day. The quality engineer assesses all product accepted with that instrument since its last good calibration. If shipped product may be affected, the customer is notified within 24 hours and suspect stock is quarantined according to PR-QA-12.
 
 ## 7 Records
-Calibration certificates and out-of-tolerance assessments are kept for the life of the instrument plus one year.
+Calibration certificates and out-of-tolerance assessments are kept for the life of the instrument plus one year. These records, and this procedure itself, are approved, identified, stored, protected and retained as documented information under PR-DOC-01 Control of Documented Information.

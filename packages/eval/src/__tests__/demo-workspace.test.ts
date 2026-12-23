@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { computeActionPriority } from '@kit/quality/action-priority';
 import { planAuditProgram } from '@kit/quality/audit-program';
 import { EightDReportSchema, checkEightD } from '@kit/quality/eight-d';
 import { validatePfmeaRows } from '@kit/quality/pfmea';
@@ -35,6 +36,20 @@ describe('demo actions', () => {
   it('give an Action Priority only to PFMEA actions, and to every one of them', () => {
     for (const a of DEMO_ACTIONS)
       expect(a.ap !== undefined).toBe(a.source === 'pfmea');
+  });
+
+  it('carry the Action Priority computed for the PFMEA row they cite', () => {
+    for (const a of DEMO_ACTIONS.filter((x) => x.source === 'pfmea')) {
+      const match = /^PFMEA (\S+) row (\d+)$/.exec(a.sourceRef ?? '');
+      expect(match, a.title).not.toBeNull();
+      const pfmea = DEMO_PFMEAS.find((p) => p.code === match![1]);
+      const row = pfmea?.rows[Number(match![2]) - 1];
+      expect(row, a.title).toBeDefined();
+      expect(
+        computeActionPriority(row!.severity, row!.occurrence, row!.detection),
+        a.title,
+      ).toBe(a.ap);
+    }
   });
 
   it('date every done action and include open, overdue and done items', () => {

@@ -692,16 +692,21 @@ export function withoutRepeatedActions(
       kept.push(draft);
       continue;
     }
-    const own = draft.evidence.flatMap(
-      (id) => byId.get(id)?.plannedActions ?? [],
-    );
+    const own = draft.evidence.flatMap((id) => {
+      const record = byId.get(id);
+      return (record?.plannedActions ?? []).map((title) => ({
+        title,
+        label: record!.label,
+      }));
+    });
     if (own.length === 0) {
       dropped++;
       continue;
     }
+    // The record is named so the quoted title can be found where it lives.
     kept.push({
       ...draft,
-      recommendation: `Already planned: "${own[0]}". Check that it also covers similar stations and products.`,
+      recommendation: `Already planned in ${own[0]!.label}: "${own[0]!.title}". Check that it also covers similar stations and products.`,
     });
   }
   return { kept, dropped };

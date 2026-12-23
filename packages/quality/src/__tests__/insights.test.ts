@@ -841,7 +841,7 @@ describe('withoutRepeatedActions', () => {
       records,
     );
     expect(result.kept[0]!.recommendation).toBe(
-      'Already planned: "Add a tool-life counter to the insertion tool". Check that it also covers similar stations and products.',
+      'Already planned in 8D-2026-017: "Add a tool-life counter to the insertion tool". Check that it also covers similar stations and products.',
     );
   });
 
