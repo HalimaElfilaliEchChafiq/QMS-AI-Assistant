@@ -192,7 +192,8 @@ export function buildEvidence(sources: {
       items.push({
         kind: 'pfmea',
         ...(planned.length > 0 ? { plannedActions: planned } : {}),
-        label: `PFMEA ${clip(report.process)}, ${clip(r.processStep)}`,
+        // The failure mode tells apart two rows of one station.
+        label: `PFMEA ${clip(report.process)}, ${clip(r.processStep)}: ${clip(r.failureMode)}`,
         ...(report.id ? { pfmeaId: report.id } : {}),
         text: `PFMEA AP High (${clip(report.process)}, ${clip(report.product)}), step ${clip(r.processStep)}: ${clip(r.failureMode)} caused by ${clip(r.failureCause)}, S${r.severity} O${r.occurrence} D${r.detection}`,
       });

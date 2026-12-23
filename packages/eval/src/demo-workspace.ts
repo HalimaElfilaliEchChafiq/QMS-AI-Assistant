@@ -82,7 +82,7 @@ export const DEMO_ACTIONS: readonly DemoAction[] = [
     process: 'Assembly',
     source: 'pfmea',
     sourceRef: 'PFMEA HSG-100 row 9',
-    ap: 'M',
+    ap: 'L',
     owner: 'Priya Nair',
     dueInDays: 12,
     status: 'open',
@@ -170,6 +170,29 @@ export const DEMO_ACTIONS: readonly DemoAction[] = [
     ap: 'H',
     owner: 'Tomas Reyes',
     dueInDays: 5,
+    status: 'in_progress',
+    step6: 'prevention',
+  },
+  {
+    title:
+      'Change control for leak-test programs: release after a reject-master check (lesson from 8D-2026-017)',
+    process: 'Assembly',
+    source: 'pfmea',
+    sourceRef: 'PFMEA HSG-100 row 11',
+    ap: 'H',
+    owner: 'Priya Nair',
+    dueInDays: 9,
+    status: 'in_progress',
+    step6: 'prevention',
+  },
+  {
+    title: 'Part tracking on station 30 (lesson from 8D-2026-014)',
+    process: 'Assembly',
+    source: 'pfmea',
+    sourceRef: 'PFMEA ASM-210 row 2',
+    ap: 'H',
+    owner: 'Priya Nair',
+    dueInDays: 8,
     status: 'in_progress',
     step6: 'prevention',
   },
@@ -323,17 +346,13 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
         ishikawa: {
           effect: 'Housing leaks at the customer',
           causes: {
-            man: [
-              'New operator on night shift (ruled out: same rate on all shifts)',
-            ],
+            man: ['Night-shift operator (ruled out: same rate on all shifts)'],
             machine: ['Worn O-ring insertion tool'],
             method: [
               'No tool-life counter for insertion tools',
               'No change control for leak-test programs',
             ],
-            material: [
-              'O-ring hardness at the low end of the tolerance (ruled out: within certificate)',
-            ],
+            material: ['O-ring hardness (ruled out: within certificate)'],
             measurement: ['Leak-test limit copied from another variant'],
             environment: [],
           },
@@ -861,7 +880,7 @@ export interface DemoPfmea {
  */
 export const DEMO_PFMEA: DemoPfmea = {
   code: 'HSG-100',
-  createdDaysAgo: 5,
+  createdDaysAgo: 210,
   process: 'HSG-100 housing line',
   product: 'HSG-100 pump housing',
   defects: [
@@ -966,7 +985,7 @@ export const DEMO_PFMEA: DemoPfmea = {
       failureCause:
         'Worn insertion tool rolls the ring over the groove edge; tool life not counted',
       preventionControl: 'Visual check of the insertion tool at tool change',
-      detectionControl: 'Leak test OP 50 at low pressure misses small cuts',
+      detectionControl: 'Leak test OP 50, 100 %; small cuts can pass at 3 bar',
       severity: 8,
       occurrence: 4,
       detection: 7,
@@ -978,11 +997,10 @@ export const DEMO_PFMEA: DemoPfmea = {
       failureEffect: 'Housing leaks at the customer leak test',
       failureCause: 'Operator skips insertion after interruption',
       preventionControl: 'Work instruction WI-OP40-01',
-      detectionControl:
-        'Leak test OP 50 does not detect a missing ring at low test pressure',
+      detectionControl: 'Leak test OP 50, 100 %; a missing ring leaks grossly',
       severity: 8,
       occurrence: 3,
-      detection: 7,
+      detection: 4,
     },
     {
       processStep: 'OP 50 Leak test',
@@ -996,12 +1014,26 @@ export const DEMO_PFMEA: DemoPfmea = {
       occurrence: 5,
       detection: 7,
     },
+    {
+      // Added from the 8D-2026-017 escape analysis.
+      processStep: 'OP 50 Leak test',
+      processFunction: 'Reject housings leaking above 2 cc/min at 3 bar',
+      failureMode: 'Leaking housing passes the test',
+      failureEffect: 'Leak at the customer; complaint and containment',
+      failureCause:
+        'Test limit copied from another variant; program changes not validated',
+      preventionControl: 'None: program changes have no change control',
+      detectionControl: 'Master part check, weekly',
+      severity: 8,
+      occurrence: 4,
+      detection: 7,
+    },
   ],
 };
 
 const ASM_210: DemoPfmea = {
   code: 'ASM-210',
-  createdDaysAgo: 9,
+  createdDaysAgo: 200,
   process: 'ASM-210 cover assembly',
   product: 'ASM-210 pump cover',
   defects: [
@@ -1432,10 +1464,10 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     at: '14:30',
   },
   {
-    who: 'tomas.reyes',
+    who: 'maya.okafor',
     action: '8d_root_cause',
     detail: 'Drafted D4 for 8D-2026-017: HSG-100 pump housing',
-    daysAgo: 1,
+    daysAgo: 13,
     at: '11:18',
   },
   {

@@ -242,7 +242,9 @@ describe('buildEvidence', () => {
       'escape cause: Gauge checked one part per shift; open',
     );
     expect(items[1]!.text).toContain('from CC-2026-014');
-    expect(items[2]!.label).toBe('PFMEA Water pump, Press');
+    expect(items[2]!.label).toBe(
+      'PFMEA Water pump, Press: Bearing short of depth',
+    );
     expect(items[2]!.pfmeaId).toBe('pfmea-1');
     expect(items[0]!.pfmeaId).toBeUndefined();
     expect(items[2]!.plannedActions).toBeUndefined();
