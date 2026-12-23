@@ -115,11 +115,11 @@ Accuracy counts a met or partial verdict as correct for a requirement the proced
 
 | Metric | Value | Report | Commit | Date | Command |
 |---|---|---|---|---|---|
-| Accuracy on the verifier cases | 0.963 [0.889, 1.000] | `reports/eval/verifier-gemma4-e4b-text.json` | `7093942` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
-| Gap recall | 0.923 | `reports/eval/verifier-gemma4-e4b-text.json` | `7093942` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
-| Fully addressed cases | 11 | `reports/eval/verifier-gemma4-e4b-text.json` | `7093942` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
-| Fully addressed cases reported met (the rest reported partial) | 2 | `reports/eval/verifier-gemma4-e4b-text.json` | `7093942` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
-| Partial precision (share of partial verdicts that are truly partial) | 0.231 | `reports/eval/verifier-gemma4-e4b-text.json` | `7093942` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
+| Accuracy on the verifier cases | 0.963 [0.889, 1.000] | `reports/eval/verifier-gemma4-e4b-text.json` | `ed9aed6` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
+| Gap recall | 0.923 | `reports/eval/verifier-gemma4-e4b-text.json` | `ed9aed6` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
+| Fully addressed cases | 11 | `reports/eval/verifier-gemma4-e4b-text.json` | `ed9aed6` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
+| Fully addressed cases reported met (the rest reported partial) | 3 | `reports/eval/verifier-gemma4-e4b-text.json` | `ed9aed6` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
+| Partial precision (share of partial verdicts that are truly partial) | 0.250 | `reports/eval/verifier-gemma4-e4b-text.json` | `ed9aed6` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
 
 ## GPU memory and latency
 

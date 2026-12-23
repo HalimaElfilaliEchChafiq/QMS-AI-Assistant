@@ -358,3 +358,20 @@ Declined or left open in round 16, with the reason:
 - Document-check verdicts on hand-overs: the verdict is the model's; the page now shows the hand-over, and the verifier's over-use of "partial" is measured in RESULTS.md and logged as an open issue.
 - Night-time timestamps: the screenshots were captured at night; the video and README captures will be made in working hours.
 - One process-step numbering scheme across PFMEAs (OP 40 against Station 30): the ASM-210 line names its stations; renaming would contradict the 8D reports that cite them.
+
+Round 17 independent review (captures at d6c3b5d). No forbidden pattern found; counts and AP letters consistent across screens. Thirteen of 16 screens reach 8; below 8: chat 7.5, document check 7.5, insights 7. The rubric now states that a content flaw in text the model wrote, where the page labels it as model output and the flaw is logged as an open issue, costs at most half a point.
+
+Round 17 fixes (fca237a, ed9aed6):
+- Document check. A partial or missing finding whose evidence names another company document is shown as "Referred", a neutral status with the document it is referred to under the pill; the assessment says what to confirm there. The summary counts come from the shown statuses.
+- Insights. The notice leads with the run's verdict ("No recurring theme across 5 8D reports; 2 lessons to read across.").
+- Chat. A cited document whose review is overdue says so next to its title ("review 5 d overdue").
+- Cockpit. Overdue actions come first, most overdue at the top; the tiles read "Open AP High actions" and "Document reviews overdue or due in 30 d".
+- PFMEA grid. The red stripe marks only rows whose AP is High and whose revised AP is not lower; the flag's tooltip names the revised AP.
+- Seed data. 8D-2026-014 names the part (ASM-210 pump cover); row 8's detection control states what the new leak limit catches and what it can miss; the 8.7 requirement summary says the disposition decision is recorded.
+- Capture script. The insights wait targets the status notice.
+
+Declined or left open in round 17, with the reason:
+- Insights recommendations that name stations: the wording is the model's and the page says so.
+- The citation hover-card is not captured in the key screens; it is shown in the video.
+- Optimisation columns empty for rows without an action: an empty cell is the honest state.
+- SharePoint "Not set" on each missing setting and unequal settings card heights: kept; each line is a separate setting and the cards hold different content.
