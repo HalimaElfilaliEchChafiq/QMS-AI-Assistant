@@ -170,7 +170,7 @@ test('capture key screens', async ({ page }) => {
   await page.goto('/home/admin/insights');
   await settle(page);
   await page.getByRole('button', { name: 'Draft insights' }).click();
-  await expect(page.getByText(/Read \d+ 8D report/)).toBeVisible({
+  await expect(page.getByRole('status').filter({ hasText: /Drafted by the model/ })).toBeVisible({
     timeout: DRAFT_TIMEOUT_MS,
   });
   await shot(page, 'admin-insights');
