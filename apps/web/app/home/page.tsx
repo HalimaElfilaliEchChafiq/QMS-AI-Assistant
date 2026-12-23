@@ -165,14 +165,9 @@ export default async function CockpitPage({
     .sort(compareComplaints)
     .slice(0, COMPLAINT_ROWS);
   const oldestOpen = data.openReports[0];
-  const processNames = Object.fromEntries(
-    processesByRisk(data.program?.request.processes ?? []).map((p) => [
-      p.id,
-      p.name,
-    ]),
-  );
+  const processOrder = processesByRisk(data.program?.request.processes ?? []);
   const heatmap = data.program
-    ? heatmapByChapter(coverageHeatmap(data.program.program, processNames))
+    ? heatmapByChapter(coverageHeatmap(data.program.program, processOrder))
     : null;
   const overdueReviews = reviews.filter((r) => r.daysLeft < 0).length;
 

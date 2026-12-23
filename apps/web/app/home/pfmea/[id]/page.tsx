@@ -73,8 +73,10 @@ function describeDates(
   createdAt: string | null,
   updatedAt: string,
 ): string {
-  const created = String(createdAt).slice(0, 10);
   const revised = updatedAt.slice(0, 10);
+  // created_at is nullable on old rows: then only the revision date is known.
+  if (!createdAt) return `${product}, last revised ${formatDate(revised)}`;
+  const created = createdAt.slice(0, 10);
   return revised > created
     ? `${product}, created ${formatDate(created)}, last revised ${formatDate(revised)}`
     : `${product}, created ${formatDate(created)}`;

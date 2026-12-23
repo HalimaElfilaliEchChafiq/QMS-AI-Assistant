@@ -73,7 +73,6 @@ import { useUnsavedChangesGuard } from '~/lib/unsaved-changes';
 declare module '@tanstack/react-table' {
   interface TableMeta<TData extends RowData> {
     update: (key: string, field: PfmeaField, value: string) => void;
-    remove: (key: string) => void;
     apOf: (row: TData) => ActionPriority | null;
     revisedApOf: (row: TData) => ActionPriority | null;
     /** Whether the row's empty step-6 cells are a gap (see step6Empty). */
@@ -1141,7 +1140,6 @@ export function PfmeaGrid({
     getCoreRowModel: getCoreRowModel(),
     meta: {
       update,
-      remove,
       apOf,
       revisedApOf,
       stepSixGapOf,
@@ -1441,14 +1439,18 @@ export function PfmeaGrid({
                           aria-hidden
                         />
                       ) : null}
-                      {/* The row number gives way to the delete button on hover or focus, so the grid needs no extra column for it. */}
-                      <span className="group-focus-within:invisible group-hover:invisible pointer-coarse:invisible">
+                      {/* The row number gives way to the delete button under the mouse,
+                          so the grid needs no extra column for it. It stays while a
+                          cell of the row is edited, and on touch screens the button
+                          sits below it. */}
+                      <span className="group-hover:invisible group-has-[[data-row-delete]:focus-visible]:invisible pointer-coarse:group-hover:visible">
                         {numberOf(row.original.key)}
                       </span>
                       <button
                         type="button"
+                        data-row-delete
                         onClick={() => remove(row.original.key)}
-                        className="text-muted-foreground hover:text-danger focus-visible:text-danger focus-visible:ring-ring absolute top-1 right-1.5 flex h-7 w-7 items-center justify-center rounded-sm opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none pointer-coarse:opacity-100"
+                        className="text-muted-foreground hover:text-danger focus-visible:text-danger focus-visible:ring-ring absolute top-1 right-1.5 flex h-7 w-7 items-center justify-center rounded-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none pointer-coarse:top-7 pointer-coarse:opacity-100"
                         aria-label={`Delete row ${numberOf(row.original.key)}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden />

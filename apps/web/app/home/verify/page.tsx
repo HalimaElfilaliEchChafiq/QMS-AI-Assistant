@@ -46,7 +46,6 @@ interface VerifyResult {
   model: string;
   passages: number;
   findings: Finding[];
-  summary: Record<FindingStatus, number>;
   /** When the answer arrived, set on the client: the record of when the check ran. */
   checkedAt: string;
 }

@@ -383,6 +383,18 @@ export function recordSupportsTheme(
 
 /** "E3" or "e12": the numbering the model sees, never shown to a reader. */
 const RECORD_IDS = /\bE\d{1,3}\b/gi;
+
+/** A theme with record identifiers removed, and the spacing and punctuation they leave tidied. */
+export function withoutRecordIds(text: string): string {
+  return text
+    .replace(RECORD_IDS, '')
+    .replace(/\(\s*[,;]?\s*\)/g, '')
+    .replace(/\s+([,.;:)])/g, '$1')
+    .replace(/([(])\s+/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s,;:]+|[\s,;:]+$/g, '')
+    .trim();
+}
 /** Share of an action's content words a recommendation must repeat to count as the same action. */
 const REPEAT_SHARE = 0.6;
 
@@ -500,7 +512,13 @@ export function validateInsights(
     // A record identifier means nothing to a reader: it becomes the record's label.
     const named = (text: string) =>
       text.replace(RECORD_IDS, (id) => labelOf.get(id.toUpperCase()) ?? id);
-    const theme = named(parsed.data.theme);
+    // A headline does not cite: identifiers are dropped rather than expanded,
+    // so the theme stays within its length (a label can run to 160 characters).
+    if (parsed.data.theme.match(RECORD_IDS))
+      issues.push(
+        `insights.${index}.theme: name the subject in words; record identifiers belong in "evidence".`,
+      );
+    const theme = withoutRecordIds(parsed.data.theme);
     const finding = named(parsed.data.finding);
     const recommendation = named(parsed.data.recommendation);
     // A repeated action is sent back for repair but does not drop the theme:
@@ -712,7 +730,15 @@ export function withoutRepeatedActions(
   evidence: Evidence[],
 ): { kept: InsightDraft[]; dropped: number } {
   const byId = new Map(evidence.map((e) => [e.id, e]));
-  const planned = evidence.flatMap((e) => e.plannedActions ?? []);
+  // Every planned action with the record it lives on, so a repeat is quoted
+  // as the action it repeats, never as another action of a cited record.
+  const planned = evidence.flatMap((e) =>
+    (e.plannedActions ?? []).map((title) => ({
+      title,
+      label: e.label,
+      id: e.id,
+    })),
+  );
   const kept: InsightDraft[] = [];
   let dropped = 0;
   for (const draft of drafts) {
@@ -733,19 +759,30 @@ export function withoutRepeatedActions(
         continue;
       }
     }
-    if (
-      !pfmeaEdit &&
-      !planned.some((a) => restatesAction(draft.recommendation, a))
-    ) {
+    const repeated = pfmeaEdit
+      ? undefined
+      : planned.find((a) => restatesAction(draft.recommendation, a.title));
+    if (!pfmeaEdit && !repeated) {
       kept.push(draft);
       continue;
     }
-    // For a PFMEA edit, the cited row's own action comes first.
-    const order = pfmeaEdit
-      ? [...cited].sort(
-          (a, b) => Number(b?.kind === 'pfmea') - Number(a?.kind === 'pfmea'),
-        )
-      : cited;
+    if (repeated) {
+      // Planned only on a record the theme does not cite: nothing new to say.
+      if (!draft.evidence.includes(repeated.id)) {
+        dropped++;
+        continue;
+      }
+      // The record is named so the quoted title can be found where it lives.
+      kept.push({
+        ...draft,
+        recommendation: `Already planned in ${repeated.label}: \u201c${repeated.title}\u201d. Check that it also covers similar stations and products.`,
+      });
+      continue;
+    }
+    // A PFMEA edit: the cited row's own action comes first.
+    const order = [...cited].sort(
+      (a, b) => Number(b?.kind === 'pfmea') - Number(a?.kind === 'pfmea'),
+    );
     const own = order.flatMap((record) =>
       (record?.plannedActions ?? []).map((title) => ({
         title,

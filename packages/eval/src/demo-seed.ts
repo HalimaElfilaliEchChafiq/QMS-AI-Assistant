@@ -8,6 +8,7 @@ import { type SupabaseClient } from '@supabase/supabase-js';
 import { ingestDocumentText } from '@kit/ingestion/pipeline';
 
 import { type CorpusDocument, type Criticality } from './corpus';
+import { DEMO_ACTIONS, DEMO_EIGHT_DS, DEMO_PFMEAS } from './demo-workspace';
 import { type Connection } from './supabase';
 
 export const DEMO_PATH_PREFIX = 'demo/';
@@ -174,16 +175,49 @@ export async function removeDemo(
     if (userError)
       throw new Error(`Could not remove ${user.email}: ${userError.message}`);
   }
-  // Insights have no owner and every one cites demo records removed above,
-  // so a reseed clears them all (a filter is required for a delete).
-  const { error: insightError } = await admin
+  // Insights have no owner: those citing a demo record lose their evidence
+  // with it and go; an insight drafted from other records stays.
+  const { data: insights, error: insightReadError } = await admin
     .from('continuous_improvement_insights')
-    .delete()
-    .not('id', 'is', null);
-  if (insightError)
-    throw new Error(`Could not remove insights: ${insightError.message}`);
+    .select('id, linked_documents');
+  if (insightReadError)
+    throw new Error(`Could not read insights: ${insightReadError.message}`);
+  const demoInsightIds = (insights ?? [])
+    .filter((i: { linked_documents: unknown }) =>
+      citesDemoRecord(i.linked_documents),
+    )
+    .map((i: { id: string }) => i.id);
+  if (demoInsightIds.length > 0) {
+    const { error: insightError } = await admin
+      .from('continuous_improvement_insights')
+      .delete()
+      .in('id', demoInsightIds);
+    if (insightError)
+      throw new Error(`Could not remove insights: ${insightError.message}`);
+  }
   const removedUsers = demoUsers.length;
   log(`Removed ${rows.length} demo documents and ${removedUsers} demo users.`);
+}
+
+/** Names that only demo records carry: 8D references, PFMEA processes and action titles. */
+const DEMO_RECORD_NAMES: readonly string[] = [
+  ...DEMO_EIGHT_DS.map((r) => r.reference),
+  ...DEMO_PFMEAS.map((p) => p.process),
+  ...DEMO_ACTIONS.map((a) => a.title),
+];
+
+/** Whether an insight's cited records (labels, or objects with a label) include a demo record. */
+export function citesDemoRecord(linked: unknown): boolean {
+  if (!Array.isArray(linked)) return false;
+  return linked.some((entry) => {
+    const label =
+      typeof entry === 'string'
+        ? entry
+        : entry && typeof entry === 'object' && 'label' in entry
+          ? String((entry as { label: unknown }).label)
+          : '';
+    return DEMO_RECORD_NAMES.some((name) => label.includes(name));
+  });
 }
 
 /** Creates the demo users; returns their ids by email. */

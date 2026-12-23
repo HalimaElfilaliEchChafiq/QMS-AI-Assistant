@@ -262,6 +262,21 @@ describe('runVerdict', () => {
     expect(runVerdict([theme, theme], 5)).toBe('Two recurring themes.');
   });
 
+  it('tells risks with no 8D behind them apart from recurring themes', () => {
+    const risk = {
+      linked_documents: ['PFMEA Line, OP 40', 'Action: Tool-life counter'],
+    };
+    expect(runVerdict([risk], 5)).toBe(
+      'No recurring theme across five 8D reports; one risk with no complaint yet.',
+    );
+    expect(runVerdict([lesson, risk], 5)).toBe(
+      'No recurring theme across five 8D reports; one lesson to read across and one risk with no complaint yet.',
+    );
+    expect(runVerdict([theme, lesson, risk], 5)).toBe(
+      'One recurring theme, one lesson to read across and one risk with no complaint yet.',
+    );
+  });
+
   it('says when nothing was found', () => {
     expect(runVerdict([], 5)).toBe(
       'No theme was supported by two or more records.',

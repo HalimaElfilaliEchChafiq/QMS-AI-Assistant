@@ -198,12 +198,7 @@ export default async function AuditProgramPage({
               <CoverageHeatmapView
                 map={coverageHeatmap(
                   program,
-                  Object.fromEntries(
-                    processesByRisk(request.data.processes).map((p) => [
-                      p.id,
-                      p.name,
-                    ]),
-                  ),
+                  processesByRisk(request.data.processes),
                 )}
                 programTitle={selected.title}
               />

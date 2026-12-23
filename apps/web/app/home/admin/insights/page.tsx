@@ -175,7 +175,9 @@ function InsightRow({
               Supported by {describeRecords(linked)}
               {events.length === 1
                 ? `, all from one event (${events[0]}): a lesson to read across rather than a recurring trend`
-                : null}
+                : events.length === 0
+                  ? ', with no complaint behind it yet: a risk to act on before it occurs'
+                  : null}
             </p>
             <ul
               // One record per line, so the type labels line up.

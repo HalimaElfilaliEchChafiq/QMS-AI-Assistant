@@ -1,3 +1,5 @@
+import { documentCode } from './document-code';
+
 /**
  * Company document ids ("PR-DOC-01", "WI-ASM-021", "QM-001") that a quoted
  * passage hands a requirement over to, other than the checked document itself.
@@ -7,10 +9,12 @@
 const DOCUMENT_ID = /\b(?:PR|WI|QM|SQM|CP)-(?:[A-Z]{2,4}-)?\d{2,3}\b/g;
 
 export function handOverTargets(quote: string, fileName: string): string[] {
-  const own = fileName.toUpperCase();
+  // The checked document's own code, read the way the page reads it, so
+  // "PR-QA-08_calibration.md" and "PR-QA-08 rev C.pdf" both name PR-QA-08.
+  const own = documentCode(fileName);
   const ids = new Set<string>();
   for (const [id] of quote.matchAll(DOCUMENT_ID))
-    if (!own.startsWith(`${id}-`) && !own.startsWith(`${id}.`)) ids.add(id);
+    if (id.toUpperCase() !== own) ids.add(id);
   return [...ids];
 }
 

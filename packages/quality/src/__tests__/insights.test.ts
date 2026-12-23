@@ -21,6 +21,7 @@ import {
   restatesAction,
   validateInsights,
   verifyMessages,
+  withoutRecordIds,
   withoutRepeatedActions,
 } from '../insights';
 
@@ -328,7 +329,50 @@ describe('insightMessages', () => {
   });
 });
 
+describe('withoutRecordIds', () => {
+  it('drops record identifiers from a headline and tidies what they leave', () => {
+    expect(withoutRecordIds('O-ring cut at OP 40 (E1, E3)')).toBe(
+      'O-ring cut at OP 40',
+    );
+    expect(withoutRecordIds('E2 and E4: worn stop blocks')).toBe(
+      'and: worn stop blocks',
+    );
+    expect(withoutRecordIds('Worn stop blocks')).toBe('Worn stop blocks');
+  });
+});
+
 describe('validateInsights', () => {
+  it('keeps a theme within its length by dropping record identifiers instead of naming the records', () => {
+    const long: Evidence[] = [
+      {
+        id: 'E1',
+        kind: 'pfmea',
+        label: `PFMEA ${'Very long process name '.repeat(6)}`,
+        text: 'Worn stop blocks press bearings short',
+      },
+      {
+        id: 'E2',
+        kind: 'pfmea',
+        label: 'PFMEA Line, OP 20',
+        text: 'Worn stop blocks press bearings short',
+      },
+    ];
+    const result = validateInsights(
+      answer([
+        {
+          theme: 'Worn stop blocks E1 E2',
+          finding: 'Worn stop blocks in E1 and E2',
+          evidence: ['E1', 'E2'],
+          recommendation: 'Count stop-block strokes',
+        },
+      ]),
+      long,
+    );
+    expect(result.insights[0]!.theme).toBe('Worn stop blocks');
+    expect(result.insights[0]!.finding).toContain('Very long process name');
+    expect(result.issues[0]).toContain('theme: name the subject in words');
+  });
+
   it('accepts themes citing at least two known records, case-insensitively and without duplicates', () => {
     const result = validateInsights(
       answer([
@@ -933,9 +977,17 @@ describe('withoutRepeatedActions', () => {
     });
   });
 
-  it("replaces a repeated action with what the theme's own records plan", () => {
+  it("drops a theme whose recommendation repeats an action planned on a record it does not cite, rather than quoting a cited record's other action", () => {
     const result = withoutRepeatedActions(
       [draft('Install a poka-yoke fixture for O-ring presence')],
+      records,
+    );
+    expect(result).toEqual({ kept: [], dropped: 1 });
+  });
+
+  it('quotes a repeated action from a cited record as that record plans it', () => {
+    const result = withoutRepeatedActions(
+      [draft('Add a tool-life counter to the O-ring insertion tool')],
       records,
     );
     expect(result.kept[0]!.recommendation).toBe(

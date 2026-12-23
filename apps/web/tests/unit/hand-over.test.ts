@@ -22,6 +22,30 @@ describe('handOverTargets', () => {
     expect(handOverTargets('Each gauge carries a label.', 'x.md')).toEqual([]);
   });
 
+  it('recognises the checked document however its file name separates the code', () => {
+    for (const fileName of [
+      'PR-QA-08_calibration.md',
+      'PR-QA-08 rev C.pdf',
+      'pr-qa-08.docx',
+    ])
+      expect(
+        handOverTargets(
+          'As set out in PR-QA-08, labels show the due date.',
+          fileName,
+        ),
+        fileName,
+      ).toEqual([]);
+  });
+
+  it('tells a longer code apart from the checked one', () => {
+    expect(
+      handOverTargets('See PR-QA-081.', 'PR-QA-08-calibration.md'),
+    ).toEqual(['PR-QA-081']);
+    expect(handOverTargets('See PR-QA-08.', 'PR-QA-081-other.md')).toEqual([
+      'PR-QA-08',
+    ]);
+  });
+
   it('reads work instructions and the quality manual', () => {
     expect(
       handOverTargets('See WI-ASM-021 and QM-001.', 'PR-QA-07-msa.md'),

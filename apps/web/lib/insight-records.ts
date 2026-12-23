@@ -266,13 +266,21 @@ export function repeatedAction(
   return null;
 }
 
+/** "a", "a and b", "a, b and c". */
+function listed(parts: readonly string[]): string {
+  return parts.length < 2
+    ? (parts[0] ?? '')
+    : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+}
+
 function countOf(n: number, noun: string): string {
   return `${countWord(n)} ${noun}${n === 1 ? '' : 's'}`;
 }
 
 /**
- * What a drafting run found, in words: recurring themes are told apart from
- * lessons that rest on a single 8D (see eventsBehind).
+ * What a drafting run found, in words: recurring themes (two or more 8D
+ * events) are told apart from lessons that rest on a single 8D and from
+ * risks with no 8D behind them yet (see eventsBehind).
  */
 export function runVerdict(
   insights: readonly { linked_documents: unknown }[],
@@ -280,13 +288,19 @@ export function runVerdict(
 ): string {
   if (insights.length === 0)
     return 'No theme was supported by two or more records.';
-  const lessons = insights.filter(
-    (i) => eventsBehind(linkedRecords(i.linked_documents)).length === 1,
-  ).length;
-  const recurring = insights.length - lessons;
-  const toRead = `${countOf(lessons, 'lesson')} to read across`;
+  const events = insights.map(
+    (i) => eventsBehind(linkedRecords(i.linked_documents)).length,
+  );
+  const lessons = events.filter((n) => n === 1).length;
+  const risks = events.filter((n) => n === 0).length;
+  const recurring = insights.length - lessons - risks;
+  const others = [
+    lessons > 0 ? `${countOf(lessons, 'lesson')} to read across` : null,
+    risks > 0 ? `${countOf(risks, 'risk')} with no complaint yet` : null,
+  ].filter((part): part is string => part !== null);
   if (recurring === 0)
-    return `No recurring theme across ${countOf(eightDReports, '8D report')}; ${toRead}.`;
-  const themes = countOf(recurring, 'recurring theme');
-  return sentence(lessons === 0 ? `${themes}.` : `${themes} and ${toRead}.`);
+    return `No recurring theme across ${countOf(eightDReports, '8D report')}; ${listed(others)}.`;
+  return sentence(
+    `${listed([countOf(recurring, 'recurring theme'), ...others])}.`,
+  );
 }

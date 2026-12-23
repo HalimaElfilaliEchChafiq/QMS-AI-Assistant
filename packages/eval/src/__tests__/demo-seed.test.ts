@@ -6,6 +6,7 @@ import {
   DEMO_PATH_PREFIX,
   DEMO_USERS,
   assertLocal,
+  citesDemoRecord,
   demoFilePath,
   removeDemo,
 } from '../demo-seed';
@@ -59,13 +60,24 @@ describe('removeDemo', () => {
     const deleted: string[] = [];
     const cleared: string[] = [];
     let table = '';
+    // One insight cites a demo 8D, the other only records the demo never made.
+    const insights = [
+      { id: 'i-demo', linked_documents: ['8D-2026-017'] },
+      {
+        id: 'i-other',
+        linked_documents: [{ label: 'PFMEA Press line, OP 5: Short stroke' }],
+      },
+    ];
     const query = {
-      select: () => query,
+      select: () =>
+        table === 'continuous_improvement_insights'
+          ? Promise.resolve({ data: insights, error: null })
+          : query,
       like: async () => ({ data: [], error: null }),
       delete: () => query,
       eq: async () => ({ error: null }),
-      not: async () => {
-        cleared.push(table);
+      in: async (_column: string, ids: string[]) => {
+        cleared.push(...ids);
         return { error: null };
       },
     };
@@ -98,9 +110,33 @@ describe('removeDemo', () => {
     const lines: string[] = [];
     await removeDemo(admin as never, (m) => lines.push(m));
     expect(deleted.sort()).toEqual(expected.map((u) => u.id).sort());
-    expect(cleared).toEqual(['continuous_improvement_insights']);
+    expect(cleared).toEqual(['i-demo']);
     expect(lines[0]).toBe(
       `Removed 0 demo documents and ${expected.length} demo users.`,
     );
+  });
+});
+
+describe('citesDemoRecord', () => {
+  it('recognises demo 8D references, PFMEA processes and action titles, as text or labelled objects', () => {
+    expect(citesDemoRecord(['8D-2026-017'])).toBe(true);
+    expect(
+      citesDemoRecord([
+        { label: 'PFMEA HSG-100 housing line, OP 40: O-ring cut' },
+      ]),
+    ).toBe(true);
+    expect(
+      citesDemoRecord([
+        'Action: Add a second bore-gauge check after tool change on OP 20',
+      ]),
+    ).toBe(true);
+  });
+
+  it('keeps insights drafted from other records', () => {
+    expect(
+      citesDemoRecord(['8D-2027-001', { label: 'PFMEA Press line' }]),
+    ).toBe(false);
+    expect(citesDemoRecord(null)).toBe(false);
+    expect(citesDemoRecord([])).toBe(false);
   });
 });

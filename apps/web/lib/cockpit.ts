@@ -180,14 +180,16 @@ export function processesByRisk<T extends { risk: keyof typeof RISK_RANK }>(
 }
 
 /**
- * Clause x process audit counts of a saved programme. Processes follow the key
- * order of `processNames` (callers pass the programme request order, the order
- * of the calendar); ids without a name come last.
+ * Clause x process audit counts of a saved programme. Processes follow the
+ * order of `processes` (callers pass the calendar order); ids without a name
+ * come last. An array, not an object: object keys that look like integers
+ * would be reordered numerically.
  */
 export function coverageHeatmap(
   program: AuditProgram,
-  processNames: Record<string, string>,
+  processes: readonly { id: string; name: string }[],
 ): CoverageHeatmap {
+  const nameOf = new Map(processes.map((p) => [p.id, p.name]));
   const cells: CoverageHeatmap['cells'] = {};
   for (const clause of program.coverage.clauses) cells[clause] = {};
   let maxAudits = 0;
@@ -204,11 +206,11 @@ export function coverageHeatmap(
   return {
     clauses: program.coverage.clauses,
     processes: [
-      ...Object.keys(processNames).filter((id) =>
-        program.coverage.processIds.includes(id),
-      ),
-      ...program.coverage.processIds.filter((id) => !(id in processNames)),
-    ].map((id) => ({ id, name: processNames[id] ?? id })),
+      ...processes
+        .map((p) => p.id)
+        .filter((id) => program.coverage.processIds.includes(id)),
+      ...program.coverage.processIds.filter((id) => !nameOf.has(id)),
+    ].map((id) => ({ id, name: nameOf.get(id) ?? id })),
     cells,
     uncovered: program.coverage.uncovered,
     maxAudits,

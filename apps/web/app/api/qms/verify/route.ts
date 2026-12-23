@@ -200,7 +200,10 @@ export async function POST(request: NextRequest) {
       const { data, error: titleError } = await getSupabaseServerClient()
         .from('documents')
         .select('title')
-        .ilike('title', `${code} %`)
+        // Pattern characters are escaped, so the match never rests on the
+        // shape documentCode() happens to allow; the newest version wins.
+        .ilike('title', `${code.replace(/[\\%_]/g, '\\$&')} %`)
+        .order('updated_at', { ascending: false })
         .limit(1)
         .maybeSingle();
       if (titleError)

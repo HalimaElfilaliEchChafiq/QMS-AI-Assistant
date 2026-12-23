@@ -113,6 +113,12 @@ export async function POST(request: NextRequest) {
           );
         throw error;
       }
+      // Recorded when queued, so a switch is in the trail even if the worker fails.
+      await recordAudit({
+        userId: user.id,
+        action: 'embedding_reindex',
+        summary: `Requested a switch of the embedding model to ${parsed.data.targetModelId}`,
+      });
     }
 
     try {
@@ -127,6 +133,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, job: progress });
     } catch (workerError) {
       logger.error({ err: workerError }, 'Re-index worker failed');
+      await recordAudit({
+        userId: user.id,
+        action: 'embedding_reindex',
+        summary: `Re-index failed: ${safeIngestionMessage(workerError)}`,
+      });
       return NextResponse.json(
         {
           success: false,

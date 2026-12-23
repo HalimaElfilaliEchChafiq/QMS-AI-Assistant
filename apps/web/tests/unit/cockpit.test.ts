@@ -172,7 +172,7 @@ describe('coverageHeatmap', () => {
     ],
     issues: [],
   } as unknown as AuditProgram;
-  const map = coverageHeatmap(program, { MCH: 'Machining' });
+  const map = coverageHeatmap(program, [{ id: 'MCH', name: 'Machining' }]);
 
   it('counts audits per clause and process with their months in order', () => {
     expect(map.cells['8.5.1']!.MCH).toEqual({
@@ -185,11 +185,27 @@ describe('coverageHeatmap', () => {
   });
 
   it('orders processes like the programme request, not by id', () => {
-    const ordered = coverageHeatmap(program, {
-      QA: 'Quality assurance',
-      MCH: 'Machining',
-    });
+    const ordered = coverageHeatmap(program, [
+      { id: 'QA', name: 'Quality assurance' },
+      { id: 'MCH', name: 'Machining' },
+    ]);
     expect(ordered.processes.map((p) => p.id)).toEqual(['QA', 'MCH']);
+  });
+
+  it('keeps the given order for ids that look like integers', () => {
+    const numeric = {
+      ...program,
+      audits: program.audits.map((a) => ({
+        ...a,
+        processId: a.processId === 'MCH' ? '2' : '10',
+      })),
+      coverage: { ...program.coverage, processIds: ['2', '10'] },
+    } as AuditProgram;
+    const ordered = coverageHeatmap(numeric, [
+      { id: '10', name: 'Quality assurance' },
+      { id: '2', name: 'Machining' },
+    ]);
+    expect(ordered.processes.map((p) => p.id)).toEqual(['10', '2']);
   });
 
   it('names processes and falls back to the id', () => {
