@@ -8,7 +8,7 @@ import {
   useTransition,
 } from 'react';
 
-import { AlertTriangle, Link2 } from 'lucide-react';
+import { AlertTriangle, Link2, SlidersHorizontal } from 'lucide-react';
 
 import { Button } from '@kit/ui/button';
 import {
@@ -433,15 +433,20 @@ export default function AdminUsersPage() {
                             : 'Never'}
                         </Td>
                         <Td align="right">
+                          {/* Always visible, so the control is found; an icon, so
+                              eight identical labels do not read as data. */}
                           <Button
                             size="sm"
                             variant="ghost"
-                            // Shown on row hover or keyboard focus, so eight identical labels do not read as data.
-                            className="text-muted-foreground hover:text-foreground h-7 px-2 font-normal opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 hover:underline focus-visible:opacity-100 pointer-coarse:opacity-100"
+                            className="text-muted-foreground hover:text-foreground h-7 w-7 p-0"
                             aria-label={`Change clearance of ${user.name}`}
+                            title="Change clearance"
                             onClick={() => setEditing(user)}
                           >
-                            Change clearance
+                            <SlidersHorizontal
+                              className="h-4 w-4"
+                              aria-hidden
+                            />
                           </Button>
                         </Td>
                       </Tr>

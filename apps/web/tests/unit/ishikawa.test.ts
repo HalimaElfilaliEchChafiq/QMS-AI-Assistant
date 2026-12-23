@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ISHIKAWA_CATEGORIES, type Ishikawa } from '@kit/quality/eight-d';
 
-import { boneRise, wrapCause } from '../../lib/ishikawa';
+import { boneRise, causeMark, wrapCause } from '../../lib/ishikawa';
 
 describe('wrapCause', () => {
   it('keeps a short cause on one line', () => {
@@ -83,5 +83,30 @@ describe('boneRise', () => {
       ),
     ).toBe(185);
     expect(boneRise(withCauses({ [ISHIKAWA_CATEGORIES[2]]: 6 }))).toBe(230);
+  });
+});
+
+describe('causeMark', () => {
+  it('marks a verified root cause', () => {
+    expect(
+      causeMark(
+        'No tool-life counter for insertion tools (root cause, occurrence)',
+      ),
+    ).toBe('root');
+    expect(causeMark('Copied limit (Root cause)')).toBe('root');
+  });
+
+  it('marks a ruled-out cause, which wins over a root-cause mark', () => {
+    expect(causeMark('O-ring hardness (ruled out: within certificate)')).toBe(
+      'ruled-out',
+    );
+    expect(causeMark('Tool wear (root cause) (ruled out: new tool)')).toBe(
+      'ruled-out',
+    );
+  });
+
+  it('leaves an unmarked cause alone, even when it mentions a root cause in passing', () => {
+    expect(causeMark('Worn O-ring insertion tool')).toBeNull();
+    expect(causeMark('Root cause analysis not done')).toBeNull();
   });
 });

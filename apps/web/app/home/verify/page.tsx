@@ -560,7 +560,7 @@ export default function VerifyPage() {
                               htmlFor={id}
                               title={c.summary}
                               className={cn(
-                                'hover:bg-muted/40 grid cursor-pointer grid-cols-[1rem_4.5rem_1fr] items-center gap-2.5 px-3 py-1.5',
+                                'hover:bg-muted/40 grid cursor-pointer grid-cols-[1rem_4.5rem_1fr_2.25rem] items-center gap-2.5 px-3 py-1.5',
                                 checked && 'bg-muted/40',
                                 !checked &&
                                   full &&
@@ -577,18 +577,15 @@ export default function VerifyPage() {
                               <span className="text-muted-foreground text-xs tabular-nums">
                                 {c.clause}
                               </span>
-                              <span className="flex min-w-0 items-baseline gap-1.5">
-                                <span className="text-sm leading-snug">
-                                  {c.title}
-                                </span>
-                                {c.standard === 'IATF16949' ? (
-                                  <span className="text-muted-foreground shrink-0 text-xs">
-                                    IATF
-                                  </span>
-                                ) : null}
+                              <span className="min-w-0 text-sm leading-snug">
+                                {c.title}
                                 <span id={`${id}-summary`} className="sr-only">
                                   {c.summary}
                                 </span>
+                              </span>
+                              {/* Its own column, so the tag sits in one place on every row. */}
+                              <span className="text-muted-foreground text-right text-xs">
+                                {c.standard === 'IATF16949' ? 'IATF' : null}
                               </span>
                             </label>
                           </li>
@@ -602,7 +599,8 @@ export default function VerifyPage() {
 
             {/* The selection and the button follow the list, pinned to the
                 bottom of the view while the list scrolls past. */}
-            <div className="bg-surface sticky bottom-0 -mx-4 grid gap-3 border-t px-4 pt-3 pb-4">
+            {/* The fade above it shows that rows scroll on under the footer. */}
+            <div className="bg-surface before:from-surface sticky bottom-0 -mx-4 grid gap-3 border-t px-4 pt-3 pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-linear-to-t before:to-transparent before:content-['']">
               <div className="grid gap-1.5">
                 <div className="flex items-baseline justify-between">
                   <h2 className="text-sm font-medium">Selected</h2>

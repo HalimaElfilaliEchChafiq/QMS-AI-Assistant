@@ -380,6 +380,10 @@ export function RootCauseEditor({
         <div className="bg-surface overflow-x-auto rounded-md border p-3">
           <IshikawaDiagram data={d4.ishikawa} />
         </div>
+        <p className="text-muted-foreground mt-2 text-xs">
+          A cause marked &ldquo;(root cause)&rdquo; is set in bold; one marked
+          &ldquo;(ruled out: reason)&rdquo; in italics.
+        </p>
         <details
           className="group/causes mt-3"
           open={causesOpen}

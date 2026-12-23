@@ -7,7 +7,7 @@ import {
 } from '@kit/quality/eight-d';
 import { cn } from '@kit/ui/utils';
 
-import { boneRise, wrapCause } from '~/lib/ishikawa';
+import { boneRise, causeMark, wrapCause } from '~/lib/ishikawa';
 
 const WIDTH = 1200;
 const SPINE_START = 16;
@@ -28,8 +28,6 @@ const MIN_CHARS_PER_LINE = 12;
 /** Approximate advance of one 13 px character, for fitting text before the head. */
 const CHAR_WIDTH = 7.2;
 const CAUSE_MAX_LINES = 3;
-/** Text that marks a cause as checked and excluded. */
-const RULED_OUT = /\(ruled out\b/i;
 /** Space between the arrowhead and the effect box. */
 const HEAD_GAP = 8;
 
@@ -107,7 +105,9 @@ export function IshikawaDiagram({ data }: { data: Ishikawa }) {
                 )
               : CAUSE_CHARS_PER_LINE;
           const lines = wrapCause(cause, perLine, CAUSE_MAX_LINES);
-          const ruledOut = RULED_OUT.test(cause);
+          const mark = causeMark(cause);
+          const ruledOut = mark === 'ruled-out';
+          const root = mark === 'root';
           return (
             <g key={k}>
               <line
@@ -125,9 +125,11 @@ export function IshikawaDiagram({ data }: { data: Ishikawa }) {
                 // the top bones, downwards on the bottom ones.
                 y={cy + 4 - (above ? (lines.length - 1) * LINE_HEIGHT : 0)}
                 // A ruled-out cause stays on the diagram, muted, so the analysis shows what was checked.
+                // A verified root cause is set in semibold, as the 5-Why's last step.
                 className={cn(
                   'text-[13px]',
                   ruledOut ? 'fill-muted-foreground italic' : 'fill-foreground',
+                  root && 'font-semibold',
                 )}
               >
                 <title>{cause}</title>

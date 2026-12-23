@@ -61,3 +61,15 @@ export function boneRise(data: Ishikawa): number {
     Math.max(MIN_BONE_RISE, BONE_RISE_BASE + most * BONE_RISE_PER_CAUSE),
   );
 }
+
+/** "(ruled out: reason)" marks a cause that was checked and excluded. */
+const RULED_OUT = /\(ruled out\b/i;
+/** "(root cause ...)" marks a verified root cause, where a 5-Why chain ends. */
+const ROOT_CAUSE = /\(root cause\b/i;
+
+/** How the diagram sets a cause: ruled out (italic), verified root cause (bold) or neither. */
+export function causeMark(cause: string): 'ruled-out' | 'root' | null {
+  if (RULED_OUT.test(cause)) return 'ruled-out';
+  if (ROOT_CAUSE.test(cause)) return 'root';
+  return null;
+}

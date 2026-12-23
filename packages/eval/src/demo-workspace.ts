@@ -355,9 +355,10 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
           causes: {
             man: ['Night-shift operator (ruled out: same rate on all shifts)'],
             machine: ['Worn O-ring insertion tool'],
+            // The two root causes the 5-Why chains end on, verified in D4.
             method: [
-              'No tool-life counter for insertion tools',
-              'No change control for leak-test programs',
+              'No tool-life counter for insertion tools (root cause, occurrence)',
+              'No change control for leak-test programs (root cause, escape)',
             ],
             material: ['O-ring hardness (ruled out: within certificate)'],
             measurement: ['Leak-test limit copied from another variant'],
