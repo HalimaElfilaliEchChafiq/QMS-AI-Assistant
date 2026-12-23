@@ -9,6 +9,7 @@
 import { z } from 'zod';
 
 import catalogueJson from '../data/requirements.json';
+import { compareClauses } from './clauses';
 
 export const StandardSchema = z.enum(['ISO9001', 'IATF16949']);
 export type Standard = z.infer<typeof StandardSchema>;
@@ -48,16 +49,7 @@ export const CatalogueSchema = z
   });
 export type Catalogue = z.infer<typeof CatalogueSchema>;
 
-/** Orders clause numbers numerically: 7.1.5 < 7.1.5.1.1 < 7.2 < 10.2. */
-export function compareClauses(a: string, b: string): number {
-  const pa = a.split('.').map(Number);
-  const pb = b.split('.').map(Number);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const d = (pa[i] ?? -1) - (pb[i] ?? -1);
-    if (d !== 0) return d;
-  }
-  return 0;
-}
+export { compareClauses } from './clauses';
 
 export const CATALOGUE: Catalogue = CatalogueSchema.parse(catalogueJson);
 

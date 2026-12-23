@@ -263,7 +263,10 @@ function RecordChip({ label, pfmeaId }: { label: string; pfmeaId?: string }) {
           {KIND_LABEL[kind]}
         </span>
       ) : null}
-      <span className={kind === '8D' ? 'font-medium' : 'truncate'} title={text}>
+      <span
+        className={kind === '8D' ? 'font-medium' : 'max-w-[18rem] truncate'}
+        title={text}
+      >
         {text}
       </span>
     </>

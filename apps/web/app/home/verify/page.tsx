@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { FileText, Upload, X } from 'lucide-react';
 
+import { compareClauses } from '@kit/quality/clauses';
 import { Button } from '@kit/ui/button';
 import { Checkbox } from '@kit/ui/checkbox';
 import { Input } from '@kit/ui/input';
@@ -67,24 +68,24 @@ interface ShownFinding extends Finding {
 }
 
 function shownFindings(result: VerifyResult): ShownFinding[] {
-  return result.findings
-    .map((f): ShownFinding => {
-      const r = referral(f, result.fileName);
-      return r
-        ? {
-            ...f,
-            shown: 'referred',
-            referredTo: r.targets,
-            explanation: r.explanation,
-          }
-        : { ...f, shown: f.status, referredTo: [] };
-    })
-    .sort(
-      (a, b) => STATUS_ORDER.indexOf(a.shown) - STATUS_ORDER.indexOf(b.shown),
-    );
+  return (
+    result.findings
+      .map((f): ShownFinding => {
+        const r = referral(f, result.fileName);
+        return r
+          ? {
+              ...f,
+              shown: 'referred',
+              referredTo: r.targets,
+              explanation: r.explanation,
+            }
+          : { ...f, shown: f.status, referredTo: [] };
+      })
+      // Clause order, as in the selection: the summary above already counts
+      // the statuses worst first.
+      .sort((a, b) => compareClauses(a.clause, b.clause))
+  );
 }
-/** Assessments longer than this are clamped to two lines (about two lines at the column width). */
-
 const STANDARDS: { value: Standard; label: string; hint: string }[] = [
   { value: 'IATF16949', label: 'IATF 16949', hint: 'Includes ISO 9001' },
   { value: 'ISO9001', label: 'ISO 9001', hint: 'Base requirements only' },
@@ -239,20 +240,13 @@ function Results({ result }: { result: VerifyResult }) {
           className="flex flex-wrap items-center gap-x-3 gap-y-1.5"
           aria-label="Summary"
         >
-          {STATUS_ORDER.map((s) => (
+          {/* Only the statuses that occur, worst first. */}
+          {STATUS_ORDER.filter((s) => count(s) > 0).map((s) => (
             <li key={s}>
-              {count(s) > 0 ? (
-                <StatusPill tone={STATUS[s].tone}>
-                  <span className="tabular-nums">{count(s)}</span>
-                  &nbsp;{STATUS[s].label.toLowerCase()}
-                </StatusPill>
-              ) : (
-                // A zero count is plain text, so the counts that need work stand out.
-                <span className="text-muted-foreground px-1.5 text-xs">
-                  <span className="tabular-nums">0</span>&nbsp;
-                  {STATUS[s].label.toLowerCase()}
-                </span>
-              )}
+              <StatusPill tone={STATUS[s].tone}>
+                <span className="tabular-nums">{count(s)}</span>
+                &nbsp;{STATUS[s].label.toLowerCase()}
+              </StatusPill>
             </li>
           ))}
         </ul>
@@ -262,7 +256,7 @@ function Results({ result }: { result: VerifyResult }) {
           <Th className="w-72">Requirement</Th>
           <Th className="w-32">Status</Th>
           <Th className="w-[34%]">Evidence in the procedure</Th>
-          <Th>Assessment</Th>
+          <Th>Assessment (model)</Th>
         </HeadRow>
         <tbody>
           {findings.map((f) => (
@@ -702,27 +696,11 @@ export default function VerifyPage() {
   );
 }
 
-/** Above this length the requirement is clamped to three lines, with a toggle. */
-const LONG_REQUIREMENT = 160;
-
+/** The requirement in full: the evidence and assessment cells make the row tall anyway. */
 function RequirementText({ text }: { text: string }) {
-  const [open, setOpen] = useState(false);
-  const long = text.length > LONG_REQUIREMENT;
   return (
     <span className="text-muted-foreground mt-1 block text-xs leading-5">
-      <span className={cn('block', long && !open && 'line-clamp-3')}>
-        {text}
-      </span>
-      {long ? (
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-          className="text-primary font-medium hover:underline"
-        >
-          {open ? 'Less' : 'More'}
-        </button>
-      ) : null}
+      {text}
     </span>
   );
 }

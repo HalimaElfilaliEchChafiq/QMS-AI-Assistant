@@ -80,11 +80,6 @@ test('capture key screens', async ({ page }) => {
   await page.goto('/home');
   await shot(page, 'cockpit');
 
-  // Before the questions below: they are logged at the capture's clock time,
-  // all within a minute, which would push the seeded history off the screen.
-  await page.goto('/home/admin/audit');
-  await shot(page, 'admin-audit-trail');
-
   // The storyboard question (CLAUDE.md A.4) comes last, so it is the newest
   // conversation; it is typed rather than picked from the suggestions, which
   // change with the corpus.
@@ -178,4 +173,9 @@ test('capture key screens', async ({ page }) => {
     timeout: DRAFT_TIMEOUT_MS,
   });
   await shot(page, 'admin-insights');
+
+  // Last, so the trail shows every question and check this run logged, as the
+  // other screens do.
+  await page.goto('/home/admin/audit');
+  await shot(page, 'admin-audit-trail');
 });

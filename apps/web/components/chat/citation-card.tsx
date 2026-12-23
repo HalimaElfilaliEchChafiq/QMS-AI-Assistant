@@ -147,8 +147,9 @@ function ReviewOverdue({ reviewDue }: { reviewDue?: string | null }) {
   const late = reviewDaysOverdue(reviewDue, todayIso());
   if (late === null) return null;
   return (
-    <span className="text-muted-foreground font-normal">
-      {` \u00b7 review ${late} d overdue`}
+    <span className="font-normal">
+      <span className="text-muted-foreground"> &middot; </span>
+      <span className="text-danger">review {late} d overdue</span>
     </span>
   );
 }

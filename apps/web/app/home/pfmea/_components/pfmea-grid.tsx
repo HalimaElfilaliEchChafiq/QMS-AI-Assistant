@@ -153,6 +153,14 @@ const OPTIONAL_TEXT: ReadonlySet<FreeTextField> = new Set([
 ]);
 /** Left stripe of a row with open High risk. */
 const HIGH_RISK_MARKER = 'bg-ap-high';
+
+/** Open High risk, marked by the row stripe: a completed action that lowered the AP clears it. */
+function isOpenHighRisk(
+  ap: ActionPriority | null,
+  revised: ActionPriority | null,
+): boolean {
+  return ap === 'H' && (revised === null || revised === 'H');
+}
 const STEP6_TEXT: ReadonlySet<FreeTextField> = new Set([
   'preventionAction',
   'detectionAction',
@@ -654,6 +662,9 @@ export function PfmeaGrid({
   ).length;
   const counts = apCounts(rows.map(apOf));
   const withoutAction = rows.filter((r) => needsAction(r, apOf(r))).length;
+  const highRiskRows = rows.filter((r) =>
+    isOpenHighRisk(apOf(r), revisedApOf(r)),
+  ).length;
   const numbers = useMemo(
     () => new Map(rows.map((r, i) => [r.key, i + 1])),
     [rows],
@@ -1397,9 +1408,7 @@ export function PfmeaGrid({
               shown.map((row) => {
                 const ap = apOf(row.original);
                 const revised = revisedApOf(row.original);
-                // The stripe marks open High risk: a completed action that lowered the AP clears it.
-                const highRisk =
-                  ap === 'H' && (revised === null || revised === 'H');
+                const highRisk = isOpenHighRisk(ap, revised);
                 return (
                   <tr
                     key={row.id}
@@ -1470,6 +1479,15 @@ export function PfmeaGrid({
           <span className="text-muted-foreground flex items-center gap-1">
             <ArrowRight className="h-3 w-3" aria-hidden />
             More columns to the right: scroll sideways or pick a step view
+          </span>
+        ) : null}
+        {highRiskRows > 0 ? (
+          <span className="text-muted-foreground flex items-center gap-1.5">
+            <span
+              className={cn('h-3 w-1 rounded-sm', HIGH_RISK_MARKER)}
+              aria-hidden
+            />
+            AP High, not yet lowered by an action
           </span>
         ) : null}
         {withoutAction > 0 ? (
