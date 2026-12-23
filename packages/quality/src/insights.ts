@@ -25,6 +25,8 @@ import { pfmeaDraftRowObject } from './pfmea';
 /** A stored PFMEA row: the AP was computed by computeActionPriority when it was saved. */
 const StoredPfmeaRowSchema = pfmeaDraftRowObject.extend({
   actionPriority: z.enum(['H', 'M', 'L']),
+  preventionAction: z.string().optional(),
+  detectionAction: z.string().optional(),
 });
 
 export const MIN_EVIDENCE_PER_INSIGHT = 2;
@@ -184,8 +186,12 @@ export function buildEvidence(sources: {
       const row = StoredPfmeaRowSchema.safeParse(raw);
       if (!row.success || row.data.actionPriority !== 'H') continue;
       const r = row.data;
+      const planned = [r.preventionAction, r.detectionAction]
+        .map((a) => a?.trim() ?? '')
+        .filter(Boolean);
       items.push({
         kind: 'pfmea',
+        ...(planned.length > 0 ? { plannedActions: planned } : {}),
         label: `PFMEA ${clip(report.process)}, ${clip(r.processStep)}`,
         ...(report.id ? { pfmeaId: report.id } : {}),
         text: `PFMEA AP High (${clip(report.process)}, ${clip(report.product)}), step ${clip(r.processStep)}: ${clip(r.failureMode)} caused by ${clip(r.failureCause)}, S${r.severity} O${r.occurrence} D${r.detection}`,
@@ -685,7 +691,8 @@ export async function draftInsights(
 /**
  * A recommendation that still repeats a planned action after the repair is
  * not shown as new advice: it is replaced by what the theme's own records
- * already plan, or the theme is dropped when they plan nothing.
+ * already plan, or the theme is dropped when they plan nothing. One that
+ * still only edits the PFMEA points at the cited AP High row with no action.
  */
 export function withoutRepeatedActions(
   drafts: InsightDraft[],
@@ -696,6 +703,18 @@ export function withoutRepeatedActions(
   const kept: InsightDraft[] = [];
   let dropped = 0;
   for (const draft of drafts) {
+    if (PFMEA_EDIT.test(draft.recommendation)) {
+      const open = draft.evidence
+        .map((id) => byId.get(id))
+        .find((e) => e?.kind === 'pfmea' && !e.plannedActions?.length);
+      if (open) {
+        kept.push({
+          ...draft,
+          recommendation: `No action is planned for ${open.label}, an AP High row. Define one that removes its cause or detects the failure before it leaves the station.`,
+        });
+        continue;
+      }
+    }
     if (!planned.some((a) => restatesAction(draft.recommendation, a))) {
       kept.push(draft);
       continue;

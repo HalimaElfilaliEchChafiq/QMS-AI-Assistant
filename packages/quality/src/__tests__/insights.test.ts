@@ -181,6 +181,28 @@ describe('buildEvidence', () => {
     );
   });
 
+  it('lists the step-6 actions a PFMEA row already plans', () => {
+    const items = buildEvidence({
+      eightD: [],
+      actions: [],
+      pfmea: [
+        {
+          id: 'pfmea-1',
+          process: 'Water pump',
+          product: 'WP-1',
+          rows: [
+            {
+              ...pfmeaRow('Press', 'H'),
+              preventionAction: 'Force monitoring',
+              detectionAction: ' ',
+            },
+          ],
+        },
+      ],
+    });
+    expect(items[0]!.plannedActions).toEqual(['Force monitoring']);
+  });
+
   it('numbers records from every source and keeps only High-priority PFMEA rows', () => {
     const items = buildEvidence({
       eightD: [
@@ -223,6 +245,7 @@ describe('buildEvidence', () => {
     expect(items[2]!.label).toBe('PFMEA Water pump, Press');
     expect(items[2]!.pfmeaId).toBe('pfmea-1');
     expect(items[0]!.pfmeaId).toBeUndefined();
+    expect(items[2]!.plannedActions).toBeUndefined();
     expect(items[2]!.text).toContain('S8 O5 D6');
   });
 
@@ -866,6 +889,16 @@ describe('withoutRepeatedActions', () => {
     );
     expect(result.kept[0]!.recommendation).toBe(
       'Already planned in 8D-2026-017: "Add a tool-life counter to the insertion tool". Check that it also covers similar stations and products.',
+    );
+  });
+
+  it('turns a surviving PFMEA edit into the cited row without an action', () => {
+    const result = withoutRepeatedActions(
+      [draft('Update the PFMEA to include a failure mode for a cut ring')],
+      records,
+    );
+    expect(result.kept[0]!.recommendation).toBe(
+      'No action is planned for PFMEA Line, OP 40, an AP High row. Define one that removes its cause or detects the failure before it leaves the station.',
     );
   });
 
