@@ -1,10 +1,10 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:abstention --run final",
-    "commit": "4b54e8d",
+    "commit": "e4f306b",
     "dirty": false,
     "diffHash": null,
-    "date": "2026-12-22T11:30:53.581Z",
+    "date": "2026-12-23T03:12:33.288Z",
     "node": "v24.17.0",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "memoryGb": 32,
@@ -55,6 +55,6 @@
     "abstainedNotRetrieved": "0 / 2",
     "abstainedNoClearance": "1 / 39"
   },
-  "brier": 0.09061740747659688,
-  "ece": 0.055164990510814804
+  "brier": 0.09058709451709059,
+  "ece": 0.05592491065495025
 }
