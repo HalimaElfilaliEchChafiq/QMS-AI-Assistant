@@ -36,4 +36,4 @@ Historical baseline (run `baseline`, 52 paragraph chunks, Ollama `nomic-embed-te
 | BM25 only | 16 | 32 |
 | ts_rank_cd (legacy) | 15 | 24 |
 
-Answer latency with Gemma 4 E4B on this path: time to first token p95 1.15 s, full answer p95 2.19 s (`reports/answers.md`, run `gemma4-e4b-bge-m3`). Reranker latency per candidate count: `reports/model_selection.md`. Embedding throughput per model on the GPU: `reports/embeddings.md`. Not yet measured: CPU against GPU embedding throughput.
+Answer latency with the selected model (`qualitypilot/gemma4-e4b-text`) on the full gold set, idle machine: time to first token p95 1.29 s (retrieval plus model, as the user waits), full answer p95 2.38 s (`reports/eval/answers-gemma4-e4b-text.json`, commit `9ac00c8`, listed in `docs/RESULTS.md`). An earlier run that overlapped CPU-heavy test runs measured 1.56 s, because the embedder runs on the CPU: benchmarks must run on an otherwise idle machine. Reranker latency per candidate count: `reports/model_selection.md`. Embedding throughput per model on the GPU: `reports/embeddings.md`. Not yet measured: CPU against GPU embedding throughput.
