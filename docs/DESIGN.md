@@ -387,5 +387,5 @@ Round 18 fixes (931c1ba, e0f3fa6):
 Declined or left open in round 18, with the reason:
 - Chat page header: the compact toolbar stays, because the conversation needs the height; the question count was dropped.
 - Zero counters on the document check are already plain muted text; only non-zero counts are pills.
-- Audit trail filters as selects: the action list has eleven values, too many for segments.
+- Audit trail filters as selects: the action list has 26 values in 10 groups, too many for segments.
 - The model's insight recommendation (a presence check for a pinched O-ring) and its chat source order are model output, labelled as such; logged in AUDIT.md.
