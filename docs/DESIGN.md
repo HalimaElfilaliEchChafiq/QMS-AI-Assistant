@@ -327,3 +327,18 @@ Declined in round 14, with the reason:
 - Current (revised) AP as the register AP on the PFMEA list: AIAG-VDA keeps the initial AP in the risk analysis and shows the result in the optimisation step, which the grid already does.
 - Audit types (system, process, product) and shifts on the calendar, a department column on Users, and an overdue-review flag on chat citations: these need fields or joins the records do not have. Logged under open issues.
 - One field style for the 5-Why starting points: the bordered field marks where each chain starts.
+
+Round 15 independent review (captures at cc18007). No forbidden pattern found. Scores: cockpit 8.5, PFMEA list 8, 8D list 8, audit programme 8, documents 8, users 8, audit trail 8, SharePoint 8, model settings 8, chat 7.5, PFMEA grid 7.5, PFMEA optimisation 7.5, 8D root cause 7.5, Ishikawa 7.5, document check 7, insights 6.5. Nine of 16 screens reach 8.
+
+Round 15 fixes:
+- PFMEA. Row 11 has no prevention control, so its occurrence is now 8 instead of 4; its AP stays High. The prevention controls of three rows cited work instructions that are not in the library; they now name the station's instruction without an invented ID.
+- 8D-2026-014 was closed while its part-tracking action was still open. The action is now done two days before the closure, with its result (release blocked until all four screws are recorded) and revised ratings S9 O3 D3.
+- 8D root cause. The escape chain now states both facts: the changed program was released without a reject-master check, and the next weekly check came three days later, after parts had shipped. The Ishikawa diagram adds the leak tester's temperature drift as a ruled-out environment cause.
+- Audit trail. 8D-2026-019 now has an "opened" entry before its edits.
+- Audit programme. An auditor who is not qualified for the programme's standard shows a dash, not a monthly maximum.
+
+Declined in round 15, with the reason:
+- An action on PFMEA row 3 while 8D-2026-019 is at D3: PR-QA-14 updates the PFMEA at D7, after the root cause is verified.
+- Removing the "reconstructed from public sources" note under the AP table: it is the honest provenance the brief requires.
+- More insight themes: the seeded records contain one event per theme; more themes would be invented.
+- A "Revised" label above the optimisation result columns, an open-8D column on the PFMEA list and a citation hover-card capture: deferred, as they need new layout or capture steps beyond this round.

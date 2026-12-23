@@ -186,15 +186,22 @@ export const DEMO_ACTIONS: readonly DemoAction[] = [
     step6: 'prevention',
   },
   {
+    // Done before 8D-2026-014 closed (closedInDays -6): the closure rests on it.
     title: 'Part tracking on station 30 (lesson from 8D-2026-014)',
     process: 'Assembly',
     source: 'pfmea',
     sourceRef: 'PFMEA ASM-210 row 2',
     ap: 'H',
     owner: 'Priya Nair',
-    dueInDays: 8,
-    status: 'in_progress',
-    step6: 'prevention',
+    dueInDays: -7,
+    status: 'done',
+    completedInDays: -8,
+    step6: 'detection',
+    result: {
+      taken:
+        'Station 30 counts the tightening results per pump and blocks release until all four screws are recorded; tested with a part missing one screw',
+      revised: { severity: 9, occurrence: 3, detection: 3 },
+    },
   },
   {
     title: 'Replace worn O-ring insertion tool and add tool-life counter',
@@ -335,7 +342,7 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
             {
               why: 'Why was the copied limit not detected?',
               because:
-                'The changed program was released without a check against the reject master part',
+                'The changed program was released without a reject-master check; the next weekly check came three days later, after parts had shipped',
             },
             {
               why: 'Why was it released without that check?',
@@ -354,7 +361,9 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
             ],
             material: ['O-ring hardness (ruled out: within certificate)'],
             measurement: ['Leak-test limit copied from another variant'],
-            environment: [],
+            environment: [
+              'Leak-tester temperature drift (ruled out: within 0.3 cc/min since re-tuning)',
+            ],
           },
         },
         verifiedBy:
@@ -935,7 +944,7 @@ export const DEMO_PFMEA: DemoPfmea = {
       failureMode: 'Bore diameter undersize after tool change',
       failureEffect: 'Shaft cannot be pressed in at the customer line',
       failureCause: 'New boring insert not compensated',
-      preventionControl: 'Tool change instruction WI-OP20-04',
+      preventionControl: 'Tool change instruction for OP 20',
       detectionControl: 'Bore gauge on first part after tool change',
       severity: 7,
       occurrence: 4,
@@ -996,7 +1005,7 @@ export const DEMO_PFMEA: DemoPfmea = {
       failureMode: 'O-ring missing',
       failureEffect: 'Housing leaks at the customer leak test',
       failureCause: 'Operator skips insertion after interruption',
-      preventionControl: 'Work instruction WI-OP40-01',
+      preventionControl: 'Work instruction for OP 40',
       detectionControl: 'Leak test OP 50, 100 %; a missing ring leaks grossly',
       severity: 8,
       occurrence: 3,
@@ -1025,7 +1034,8 @@ export const DEMO_PFMEA: DemoPfmea = {
       preventionControl: 'None: program changes have no change control',
       detectionControl: 'Master part check, weekly',
       severity: 8,
-      occurrence: 4,
+      // No prevention control at all, so occurrence is rated high.
+      occurrence: 8,
       detection: 7,
     },
   ],
@@ -1061,7 +1071,7 @@ const ASM_210: DemoPfmea = {
       failureEffect: 'Cover loosens; coolant leak at the customer',
       failureCause:
         'Part tracking not enabled on station 30, so a program restart skips a screw',
-      preventionControl: 'Restart procedure in WI-ST30-02',
+      preventionControl: 'Restart procedure in the station 30 work instruction',
       detectionControl: 'Release checks the last tightening result only',
       severity: 9,
       occurrence: 3,
@@ -1537,6 +1547,13 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
     detail: 'Re-indexed: PR-QA-15 Internal Audit',
     daysAgo: 6,
     at: '09:05',
+  },
+  {
+    who: 'tomas.reyes',
+    action: 'eight_d_create',
+    detail: 'Opened 8D-2026-019: Bore diameter above tolerance on lot 26-1182',
+    daysAgo: 4,
+    at: '09:12',
   },
   {
     who: 'tomas.reyes',

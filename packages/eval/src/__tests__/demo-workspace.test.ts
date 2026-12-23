@@ -78,6 +78,23 @@ describe('demo 8D reports', () => {
       expect(d.closedInDays !== undefined).toBe(complete);
     }
   });
+
+  it('close only after every action that names them is done', () => {
+    let checked = 0;
+    for (const d of DEMO_EIGHT_DS) {
+      if (d.closedInDays === undefined) continue;
+      const linked = DEMO_ACTIONS.filter(
+        (a) =>
+          a.title.includes(d.reference) || a.sourceRef.startsWith(d.reference),
+      );
+      for (const a of linked) {
+        checked += 1;
+        expect(a.status, a.title).toBe('done');
+        expect(a.completedInDays!, a.title).toBeLessThanOrEqual(d.closedInDays);
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
 });
 
 describe('demo audit programme', () => {

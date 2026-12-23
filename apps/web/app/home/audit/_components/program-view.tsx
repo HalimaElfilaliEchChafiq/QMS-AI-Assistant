@@ -370,7 +370,14 @@ export function AuditorLoad({
                 {program.audits.filter((x) => x.auditorId === a.id).length}
               </td>
               <td className="py-2 pr-4 text-right tabular-nums">
-                {a.maxAuditsPerMonth}
+                {isQualified(a, parsed.standard) ? (
+                  a.maxAuditsPerMonth
+                ) : (
+                  <>
+                    <span aria-hidden="true">{'\u2013'}</span>
+                    <span className="sr-only">Not scheduled</span>
+                  </>
+                )}
               </td>
             </tr>
           ))}
