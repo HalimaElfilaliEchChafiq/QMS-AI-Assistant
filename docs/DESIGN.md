@@ -416,3 +416,14 @@ Declined or left open in round 20, with the reason:
 - Chat page header: unchanged from round 18; the conversation keeps the height.
 - Moving "Check N requirements" to the page header: the button belongs to the selection it checks and stays pinned under it.
 - Row height of 32 px on Documents and Users: not changed in this round; both use the shared table row.
+
+Round 21 independent review (captures at 53a6e52). No forbidden pattern found; every cross-screen count and AP letter consistent. Scores: cockpit 8.5, PFMEA grid 8.5, 8D list 8.5, 8D root cause 8.5, documents 8.5, audit trail 8.5, chat 8, PFMEA list 8, PFMEA optimisation 8, document check 8, Ishikawa 8, audit programme 8, users 8, SharePoint 8, model settings 8, insights 7.5. Fifteen of 16 screens reach 8.
+
+Round 21 fixes (e558f81):
+- Insights. Theme titles use the primary text colour; the evidence line is set at caption weight; supporting records are listed one per line so their type labels align; the record behind each planned action is a link, like its chip.
+- PFMEA grid. The AP filters read "AP High 6", as on the PFMEA list.
+- SharePoint. The criticality mapping lists High first, the order Users and Documents use.
+
+Declined or left open in round 21, with the reason:
+- Chat page header and the monospace citation chips: the chips use the code font for the passage labels the model writes; the header is unchanged from round 18.
+- Process risk pills on the audit programme: logged for the next design pass; they carry a "Risk" column header.
