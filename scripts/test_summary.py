@@ -56,8 +56,9 @@ def vitest(key: str, name: str, coverage: bool, scratch: Path) -> dict[str, obje
 def node_scripts() -> dict[str, object]:
     """Count the node:test tests of the repository scripts."""
     result = run("pnpm -s test:scripts")
-    tests = re.search(r"^# tests (\d+)", result.stdout, re.MULTILINE)
-    passed = re.search(r"^# pass (\d+)", result.stdout, re.MULTILINE)
+    # TAP output reads "# tests 3"; Node 24 here prints the spec form, "\u2139 tests 3".
+    tests = re.search(r"^(?:#|\u2139) tests (\d+)", result.stdout, re.MULTILINE)
+    passed = re.search(r"^(?:#|\u2139) pass (\d+)", result.stdout, re.MULTILINE)
     if not tests or not passed:
         sys.exit(f"Script tests printed no summary:\n{result.stdout[-2000:]}{result.stderr[-2000:]}")
     return {"tests": int(tests.group(1)), "passed": int(passed.group(1)), "failed": int(tests.group(1)) - int(passed.group(1))}
