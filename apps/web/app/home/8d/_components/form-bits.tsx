@@ -118,12 +118,17 @@ export function InlineTextField({
       {disabled ? (
         <ReadValue id={id} value={value} />
       ) : (
-        <Input
+        // A one-line answer that grows to show its whole text instead of cutting it off.
+        <textarea
           id={id}
+          rows={1}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => onChange(e.target.value.replace(/\n/g, ' '))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.preventDefault();
+          }}
           placeholder={placeholder}
-          className="hover:border-border focus-visible:border-ring h-8 border-transparent bg-transparent text-sm shadow-none"
+          className="hover:border-border focus-visible:border-ring placeholder:text-muted-foreground focus-visible:ring-ring field-sizing-content min-h-8 w-full resize-none rounded-md border border-transparent bg-transparent px-3 py-1.5 text-sm leading-5 transition-colors focus-visible:ring-1 focus-visible:outline-hidden"
         />
       )}
     </>

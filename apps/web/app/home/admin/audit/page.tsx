@@ -11,7 +11,6 @@ import {
   Download,
   FileSearch,
   FileUp,
-  GitBranch,
   LineChart,
   type LucideIcon,
   MessageSquare,
@@ -19,6 +18,7 @@ import {
   ScrollText,
   Settings,
   ShieldCheck,
+  Target,
 } from 'lucide-react';
 
 import { Button } from '@kit/ui/button';
@@ -107,7 +107,7 @@ const ACTION_GROUPS: {
   },
   {
     label: '8D reports',
-    Icon: GitBranch,
+    Icon: Target,
     actions: {
       eight_d_create: '8D opened',
       eight_d_edit: '8D saved',

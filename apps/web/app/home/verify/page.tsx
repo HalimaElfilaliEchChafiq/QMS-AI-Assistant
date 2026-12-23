@@ -232,7 +232,7 @@ function Results({ result }: { result: VerifyResult }) {
       <DataTable>
         <HeadRow>
           <Th className="w-72">Requirement</Th>
-          <Th className="w-28">Status</Th>
+          <Th className="w-24">Status</Th>
           <Th className="w-[34%]">Evidence in the procedure</Th>
           <Th>Assessment</Th>
         </HeadRow>

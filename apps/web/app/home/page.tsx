@@ -238,7 +238,7 @@ export default async function CockpitPage({
                 title="Audit coverage"
                 description={
                   data.program
-                    ? `${programmeName(data.program.title)}: planned audits per chapter and process. The programme shows each clause.`
+                    ? `${programmeName(data.program.title)}: planned audits per chapter and process. Open the programme for clause-level detail.`
                     : undefined
                 }
                 href={pathsConfig.app.audit}

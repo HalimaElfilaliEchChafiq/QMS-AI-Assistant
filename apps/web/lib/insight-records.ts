@@ -22,6 +22,33 @@ export function parseRecordLabel(label: string): LinkedRecord {
   return { kind: null, text: label };
 }
 
+const KIND_NOUN: Record<RecordKind, [string, string]> = {
+  '8D': ['8D report', '8D reports'],
+  PFMEA: ['PFMEA row', 'PFMEA rows'],
+  Action: ['open action', 'open actions'],
+};
+
+/**
+ * The supporting records counted by kind ("1 8D report and 1 PFMEA row"), so
+ * one occurrence and the PFMEA row that anticipated it do not read as two events.
+ */
+export function describeRecords(labels: readonly string[]): string {
+  const counts = new Map<RecordKind | null, number>();
+  for (const label of labels) {
+    const kind = parseRecordLabel(label).kind;
+    counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  }
+  const parts: string[] = [];
+  for (const kind of ['8D', 'PFMEA', 'Action'] as const) {
+    const n = counts.get(kind) ?? 0;
+    if (n > 0) parts.push(`${n} ${KIND_NOUN[kind][n === 1 ? 0 : 1]}`);
+  }
+  const other = counts.get(null) ?? 0;
+  if (other > 0) parts.push(`${other} other record${other === 1 ? '' : 's'}`);
+  if (parts.length <= 1) return parts.join('');
+  return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+}
+
 export interface StoredRecord {
   label: string;
   /** Set for a PFMEA record saved since report ids were stored. */

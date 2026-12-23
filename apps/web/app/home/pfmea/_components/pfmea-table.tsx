@@ -247,8 +247,9 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
                     align="right"
                     className={cn(
                       'tabular-nums',
+                      // Red as in the grid's own notice: AIAG-VDA requires an action on AP High.
                       r.highWithoutAction > 0
-                        ? 'text-warning font-medium'
+                        ? 'text-danger font-medium'
                         : 'text-muted-foreground',
                     )}
                   >

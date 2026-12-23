@@ -102,7 +102,7 @@ function WhyChain({
                   <X className="h-3.5 w-3.5" aria-hidden />
                 </button>
               ) : null}
-              <div className="grid grid-cols-[5.5rem_1fr] items-center gap-x-3 gap-y-1.5">
+              <div className="grid grid-cols-[5.5rem_1fr] items-baseline gap-x-3 gap-y-1.5">
                 <InlineTextField
                   label={`Why ${i + 1}`}
                   value={step.why}
@@ -197,6 +197,7 @@ export function RootCauseEditor({
   disabled: boolean;
 }) {
   const [drafting, setDrafting] = useState(false);
+  const [confirmRedraft, setConfirmRedraft] = useState(false);
   // The header slot exists only in the browser, after the discipline section has mounted.
   const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
   useEffect(() => {
@@ -258,12 +259,37 @@ export function RootCauseEditor({
     }
   }
 
-  const draftButton = !disabled ? (
+  // A redraft replaces reviewed, possibly verified analysis: it asks first.
+  const draftButton = disabled ? null : confirmRedraft ? (
+    <span className="flex items-center gap-2">
+      <span className="text-muted-foreground text-sm">
+        Replace the current analysis?
+      </span>
+      <Button
+        type="button"
+        size="sm"
+        onClick={() => {
+          setConfirmRedraft(false);
+          void draft();
+        }}
+      >
+        Replace analysis
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={() => setConfirmRedraft(false)}
+      >
+        Keep
+      </Button>
+    </span>
+  ) : (
     <Button
       type="button"
       variant={d4 ? 'outline' : 'default'}
       size="sm"
-      onClick={draft}
+      onClick={d4 ? () => setConfirmRedraft(true) : draft}
       disabled={drafting}
     >
       <PenLine className="mr-1.5 h-4 w-4" aria-hidden />
@@ -273,7 +299,7 @@ export function RootCauseEditor({
           ? 'Redraft with the model'
           : 'Draft with the model'}
     </Button>
-  ) : null;
+  );
 
   if (!d4) {
     return (

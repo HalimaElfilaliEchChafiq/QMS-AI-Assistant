@@ -317,6 +317,12 @@ function EmbeddingPanel() {
                     Switch and re-index
                   </Button>
                 </span>
+                {!target ? (
+                  <span className="text-muted-foreground text-xs">
+                    Pick a model to re-embed all {registry?.chunks.total ?? 0}{' '}
+                    passages with it.
+                  </span>
+                ) : null}
               </label>
             ) : null}
             <div className="flex flex-wrap items-center gap-3">

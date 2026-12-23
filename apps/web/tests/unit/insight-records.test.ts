@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  describeRecords,
   groupByDay,
   linkedRecords,
   parseRecordLabel,
@@ -146,5 +147,28 @@ describe('repeatedAction', () => {
   it('ignores 8D and PFMEA records and empty titles', () => {
     expect(repeatedAction('8D 2026 019 review', ['8D-2026-019'])).toBeNull();
     expect(repeatedAction('anything', ['Action: a b'])).toBeNull();
+  });
+});
+
+describe('describeRecords', () => {
+  it('counts records by kind in a fixed order', () => {
+    expect(
+      describeRecords(['PFMEA HSG-100 housing line, OP 40', '8D-2026-017']),
+    ).toBe('1 8D report and 1 PFMEA row');
+    expect(
+      describeRecords([
+        '8D-2026-017',
+        '8D-2026-014',
+        'Action: Tool-life counter',
+        'PFMEA ASM-210, Station 30',
+      ]),
+    ).toBe('2 8D reports, 1 PFMEA row and 1 open action');
+  });
+
+  it('names a single kind alone and counts unknown labels', () => {
+    expect(describeRecords(['8D-2026-017'])).toBe('1 8D report');
+    expect(describeRecords(['Lot 26-1182', 'Lot 26-1183'])).toBe(
+      '2 other records',
+    );
   });
 });

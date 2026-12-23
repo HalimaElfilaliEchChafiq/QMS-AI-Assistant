@@ -15,6 +15,7 @@ import { formatDate } from '~/components/quality/format';
 import pathsConfig from '~/config/paths.config';
 import {
   type RecordKind,
+  describeRecords,
   groupByDay,
   parseRecordLabel,
   repeatedAction,
@@ -157,7 +158,7 @@ function InsightRow({
         {linked.length > 0 ? (
           <div className="grid gap-1.5">
             <p className="text-muted-foreground text-xs font-medium">
-              Supported by {plural(linked.length, 'record')}
+              Supported by {describeRecords(linked)}
             </p>
             <ul
               className="flex flex-wrap gap-1.5"
