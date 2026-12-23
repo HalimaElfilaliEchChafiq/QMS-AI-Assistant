@@ -51,6 +51,13 @@ interface SyncResult {
   errors: Array<{ fileName: string; error: string }>;
 }
 
+/** Sort key of a "High: ..." mapping line: High first, unknown lines last. */
+function levelRank(line: string): number {
+  const order = ['High', 'Medium', 'Low'];
+  const index = order.findIndex((level) => line.startsWith(`${level}:`));
+  return index === -1 ? order.length : index;
+}
+
 export default function SharePointAdminPage() {
   const [config, setConfig] = useState<ConfigStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -340,26 +347,32 @@ export default function SharePointAdminPage() {
                 </p>
               </header>
               <ul className="grid gap-2 px-4 py-3 text-sm">
-                {(config?.criticalityDescription ?? []).map((line) => {
-                  // "Low: shared with ..." from describeAudiencePolicy: the level leads each line.
-                  const match = /^(Low|Medium|High):\s*(.*)$/.exec(line);
-                  if (!match) return <li key={line}>{line}</li>;
-                  return (
-                    <li
-                      key={line}
-                      className="grid grid-cols-[5.5rem_1fr] gap-2"
-                    >
-                      <span>
-                        <LevelPill
-                          level={
-                            match[1]!.toLowerCase() as 'low' | 'medium' | 'high'
-                          }
-                        />
-                      </span>
-                      <span>{sentenceCase(match[2]!)}</span>
-                    </li>
-                  );
-                })}
+                {/* High first, the order Users and Documents use. */}
+                {[...(config?.criticalityDescription ?? [])]
+                  .sort((a, b) => levelRank(a) - levelRank(b))
+                  .map((line) => {
+                    // "Low: shared with ..." from describeAudiencePolicy: the level leads each line.
+                    const match = /^(Low|Medium|High):\s*(.*)$/.exec(line);
+                    if (!match) return <li key={line}>{line}</li>;
+                    return (
+                      <li
+                        key={line}
+                        className="grid grid-cols-[5.5rem_1fr] gap-2"
+                      >
+                        <span>
+                          <LevelPill
+                            level={
+                              match[1]!.toLowerCase() as
+                                | 'low'
+                                | 'medium'
+                                | 'high'
+                            }
+                          />
+                        </span>
+                        <span>{sentenceCase(match[2]!)}</span>
+                      </li>
+                    );
+                  })}
               </ul>
               <p className="text-muted-foreground border-t px-4 py-3 text-xs">
                 Which groups count as the whole organisation is a server setting

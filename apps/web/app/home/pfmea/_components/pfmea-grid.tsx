@@ -1181,7 +1181,7 @@ export function PfmeaGrid({
             >
               {ap === 'all'
                 ? `All ${rows.length}`
-                : `${apLabel(ap)} ${counts[ap]}`}
+                : `AP ${apLabel(ap)} ${counts[ap]}`}
             </button>
           ))}
         </div>

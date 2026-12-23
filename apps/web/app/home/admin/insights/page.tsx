@@ -112,7 +112,7 @@ function InsightRow({
   return (
     <li className="group grid gap-x-8 gap-y-3 px-4 py-4 xl:grid-cols-[22.5rem_minmax(0,1fr)]">
       <div className="grid content-start gap-1.5">
-        <h3 className="text-base leading-6 font-semibold text-pretty">
+        <h3 className="text-foreground text-base leading-6 font-semibold text-pretty">
           {headline}
         </h3>
         {detail ? (
@@ -171,14 +171,15 @@ function InsightRow({
         </div>
         {linked.length > 0 ? (
           <div className="grid gap-1.5">
-            <p className="text-muted-foreground text-xs font-medium">
+            <p className="text-muted-foreground text-xs">
               Supported by {describeRecords(linked)}
               {events.length === 1
                 ? `, all from one event (${events[0]}): a lesson to read across rather than a recurring trend`
                 : null}
             </p>
             <ul
-              className="flex flex-wrap gap-1.5"
+              // One record per line, so the type labels line up.
+              className="flex flex-col items-start gap-1"
               aria-label="Supporting records"
             >
               {records.map((record, i) => (
@@ -200,10 +201,11 @@ function InsightRow({
               {plannedShown.map((p) => (
                 <li key={p.title} className="text-pretty">
                   {p.title}
-                  <span className="text-muted-foreground">
-                    {' \u00b7 '}
-                    {plannedSource(p.label)}
-                  </span>
+                  <span className="text-muted-foreground">{' \u00b7 '}</span>
+                  <PlannedSource
+                    label={p.label}
+                    pfmeaId={records.find((r) => r.label === p.label)?.pfmeaId}
+                  />
                 </li>
               ))}
             </ul>
@@ -252,6 +254,29 @@ function recordHref(
       : null;
   }
   return null;
+}
+
+/** The record that plans an action, linked as its chip above is. */
+function PlannedSource({
+  label,
+  pfmeaId,
+}: {
+  label: string;
+  pfmeaId?: string;
+}) {
+  const { kind, text } = parseRecordLabel(label);
+  const href = recordHref(kind, text, pfmeaId);
+  const name = plannedSource(label);
+  return href ? (
+    <Link
+      href={href}
+      className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm underline-offset-2 hover:underline focus-visible:ring-1 focus-visible:outline-none"
+    >
+      {name}
+    </Link>
+  ) : (
+    <span className="text-muted-foreground">{name}</span>
+  );
 }
 
 function RecordChip({ label, pfmeaId }: { label: string; pfmeaId?: string }) {
