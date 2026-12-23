@@ -35,8 +35,8 @@ export function LevelPill({
           <span
             key={bar}
             className={cn(
-              'w-0.5 rounded-full',
-              bar <= filled ? 'bg-foreground' : 'bg-border',
+              'w-[3px] rounded-[1px]',
+              bar <= filled ? 'bg-foreground' : 'bg-muted-foreground/35',
             )}
             style={{ height: `${4 + bar * 2}px` }}
           />

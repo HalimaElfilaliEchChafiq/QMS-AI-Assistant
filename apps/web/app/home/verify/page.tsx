@@ -245,9 +245,7 @@ function Results({ result }: { result: VerifyResult }) {
                 </span>
                 <span className="block font-medium">{f.title}</span>
                 {/* The requirement checked, so the status can be judged without opening the standard. */}
-                <span className="text-muted-foreground mt-1 block text-xs leading-5">
-                  {f.requirement}
-                </span>
+                <RequirementText text={f.requirement} />
               </Td>
               <Td className={TOP}>
                 {/* Nudged to the first text line of the neighbouring cells. */}
@@ -668,5 +666,30 @@ export default function VerifyPage() {
         </div>
       </PageBody>
     </>
+  );
+}
+
+/** Above this length the requirement is clamped to three lines, with a toggle. */
+const LONG_REQUIREMENT = 160;
+
+function RequirementText({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > LONG_REQUIREMENT;
+  return (
+    <span className="text-muted-foreground mt-1 block text-xs leading-5">
+      <span className={cn('block', long && !open && 'line-clamp-3')}>
+        {text}
+      </span>
+      {long ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className="text-primary font-medium hover:underline"
+        >
+          {open ? 'Less' : 'More'}
+        </button>
+      ) : null}
+    </span>
   );
 }

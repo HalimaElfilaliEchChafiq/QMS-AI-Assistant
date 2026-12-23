@@ -111,10 +111,12 @@ export function summarizeActions(
     bucket.open++;
     if (isOverdue(a)) bucket.overdue++;
   }
+  // Overdue actions lead, so the cockpit's first rows never hide a missed date.
   const list = [...open].sort((a, b) => {
     const rank = (x: ActionRecord) =>
       x.action_priority ? AP_RANK[x.action_priority] : AP_ORDER.length;
     return (
+      Number(isOverdue(b)) - Number(isOverdue(a)) ||
       rank(a) - rank(b) ||
       a.due_date.localeCompare(b.due_date) ||
       a.title.localeCompare(b.title)

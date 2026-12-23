@@ -313,6 +313,11 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
               why: 'Why was the copy not detected?',
               because: 'The master part is checked weekly, not at shift start',
             },
+            {
+              why: 'Why is the master part checked only weekly?',
+              because:
+                'The control plan frequency was not reviewed when the leak test became the only leak detection',
+            },
           ],
         },
         ishikawa: {

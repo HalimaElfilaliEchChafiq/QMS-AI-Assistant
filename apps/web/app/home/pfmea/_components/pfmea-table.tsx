@@ -42,7 +42,13 @@ export interface PfmeaSummary {
   createdOn: string;
 }
 
-type SortKey = 'process' | 'rows' | ActionPriority | 'open' | 'created';
+type SortKey =
+  | 'process'
+  | 'rows'
+  | ActionPriority
+  | 'open'
+  | 'uncovered'
+  | 'created';
 type Scope = 'all' | 'high';
 
 /** Column headers name the measure, so the counts do not read as a generic priority. */
@@ -77,6 +83,8 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
           return r.rowCount;
         case 'open':
           return r.openActions;
+        case 'uncovered':
+          return r.highWithoutAction;
         case 'created':
           return r.createdOn;
         default:
@@ -100,7 +108,7 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
   const showReview = reports.some((r) => r.review > 0);
   const totalRows = reports.reduce((n, r) => n + r.rowCount, 0);
   const totalOpen = reports.reduce((n, r) => n + r.openActions, 0);
-  const columns = showReview ? 9 : 8;
+  const columns = showReview ? 10 : 9;
 
   return (
     <div className="flex flex-col gap-3">
@@ -158,7 +166,14 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
               align="right"
               direction={direction('open')}
               onSort={() => setSort(nextSort(sort, 'open'))}
-              className="w-64"
+              className="w-40"
+            />
+            <SortTh
+              label="AP High without action"
+              align="right"
+              direction={direction('uncovered')}
+              onSort={() => setSort(nextSort(sort, 'uncovered'))}
+              className="w-52"
             />
             {showReview ? (
               <Th align="right" className="w-28">
@@ -218,7 +233,7 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
                       )}
                     </Td>
                   ))}
-                  {/* One line per row: the overdue and uncovered counts follow the total. */}
+                  {/* One line per row: the overdue count follows the total. */}
                   <Td align="right" className="whitespace-nowrap tabular-nums">
                     {r.openActions}
                     {r.overdueActions > 0 ? (
@@ -227,12 +242,17 @@ export function PfmeaTable({ reports }: { reports: PfmeaSummary[] }) {
                         {r.overdueActions} overdue
                       </span>
                     ) : null}
-                    {r.highWithoutAction > 0 ? (
-                      <span className="text-warning text-xs font-medium">
-                        {' · '}
-                        {r.highWithoutAction} AP High without action
-                      </span>
-                    ) : null}
+                  </Td>
+                  <Td
+                    align="right"
+                    className={cn(
+                      'tabular-nums',
+                      r.highWithoutAction > 0
+                        ? 'text-warning font-medium'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    {r.highWithoutAction}
                   </Td>
                   {showReview ? (
                     <Td

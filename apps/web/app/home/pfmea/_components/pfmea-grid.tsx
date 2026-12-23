@@ -1240,7 +1240,7 @@ export function PfmeaGrid({
           // number and process step (2.5rem + 7rem).
           'bg-surface snap-x snap-proximity scroll-pl-[9.5rem] overflow-x-auto rounded-md border',
           moreRight &&
-            '[mask-image:linear-gradient(to_right,black_calc(100%-6rem),transparent)]',
+            '[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]',
         )}
       >
         <table

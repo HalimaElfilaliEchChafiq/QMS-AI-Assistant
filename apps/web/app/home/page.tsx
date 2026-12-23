@@ -223,7 +223,7 @@ export default async function CockpitPage({
               <div id="open-actions">
                 <Panel
                   title="Open actions"
-                  description="Highest Action Priority first, then by due date. AP is computed from S, O and D, never by the model."
+                  description="Overdue first, then highest Action Priority and due date. AP is computed from S, O and D, never by the model."
                 >
                   <OpenActionsTable
                     actions={actions.list}

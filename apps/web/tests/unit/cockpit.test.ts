@@ -73,13 +73,13 @@ describe('summarizeActions', () => {
     expect(summary.withoutPriority).toEqual({ open: 1, overdue: 1 });
   });
 
-  it('lists AP High first, then by due date, actions without AP last', () => {
+  it('lists overdue actions first, then AP High first and by due date, actions without AP last', () => {
     expect(summary.list.map((a) => a.title)).toEqual([
       'late high',
+      'audit late',
       'high',
       'due today',
       'low',
-      'audit late',
     ]);
   });
 

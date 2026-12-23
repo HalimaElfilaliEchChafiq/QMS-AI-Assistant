@@ -310,7 +310,7 @@ export function CoverageHeatmapView({
       <table
         className="w-full table-fixed border-separate border-spacing-0.5 text-xs"
         style={{
-          minWidth: `${12 + map.processes.length * 5.5}rem`,
+          minWidth: `${10 + map.processes.length * 7}rem`,
         }}
       >
         <caption className="sr-only">
@@ -318,7 +318,7 @@ export function CoverageHeatmapView({
           {programTitle}. Empty cells: the process does not include the clause.
         </caption>
         <colgroup>
-          <col className="w-48" />
+          <col className="w-40" />
           {map.processes.map((p) => (
             <col key={p.id} />
           ))}
@@ -335,7 +335,7 @@ export function CoverageHeatmapView({
               <th
                 key={p.id}
                 scope="col"
-                className="text-muted-foreground px-0.5 pb-1 text-center align-bottom leading-tight font-medium text-balance"
+                className="text-muted-foreground px-0.5 pb-1 text-center align-bottom leading-tight font-medium whitespace-nowrap"
               >
                 {p.name}
               </th>
