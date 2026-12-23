@@ -312,3 +312,18 @@ Declined in round 13, with the reason:
 - Auditor independence based on action and 8D ownership: the planner checks department and process ownership. Wider checks are logged under open issues.
 - An "AP High without action" tile on the cockpit: the tiles count actions. The gap is a property of PFMEA rows and is shown on the PFMEA list and in the grid.
 - Customer-impact signal on the 8D list, approval and effective dates on Documents, a source chip on the optimisation view: these need fields the records do not have yet. Logged under open issues.
+
+Round 14 independent review (commit 3a9d30c). No forbidden pattern found. The reviewer re-checked every AP letter and every count across screens, and all agreed. Scores: cockpit 8.5, chat 7.5, PFMEA list 8, PFMEA grid 7.5, PFMEA optimisation 7.5, document check 7.5, 8D list 8.5, 8D root cause 7.5, Ishikawa 7, audit programme 8, documents 8, users 8, audit trail 7.5, insights 6, SharePoint 8, model settings 8.
+
+Round 14 fixes (9ac6b47, 56c6f12, verifier re-run 8aa7334):
+- Timeline. The HSG-100 and ASM-210 PFMEAs were dated after the complaints their rows "anticipated". They now predate them, which also puts row 10's completed action after the PFMEA's creation. The 8D-2026-017 D4 draft sits on the 8D's own timeline, by its leader, before the PFMEA lesson was saved.
+- PFMEA. Detection texts now state what the 100 % leak test catches. A missing O-ring is a gross leak (D4, so AP L), and small cuts can pass at 3 bar (D7). The 8D-2026-017 escape cause, a copied limit with no change control, is a new row 11 with its change-control action. 8D-2026-014 was closed with "PFMEA reviewed", and its row now carries the part-tracking action that review produced.
+- Insights. Each PFMEA record label names its failure mode, so two rows of station 30 cannot be confused. The screw theme no longer contradicts the cockpit.
+- Ishikawa. Causes on the bone nearest the head wrap before the effect box and may take three lines. Ruled-out causes are muted italics.
+- Document check. The verifier applies one delegation rule to every requirement: a hand-over to a named procedure covers the part it names. Verifier accuracy is unchanged at 0.963.
+- 8D list. Closures later than PR-QA-14's 30 days are marked. Audit trail: programme months are written in words, and document re-indexes are labelled as such. Model settings: Cloud cannot be chosen without a provider key, and the connection line says what was timed (a reply of up to 10 tokens) and when. Cockpit review titles wrap to two lines.
+
+Declined in round 14, with the reason:
+- Current (revised) AP as the register AP on the PFMEA list: AIAG-VDA keeps the initial AP in the risk analysis and shows the result in the optimisation step, which the grid already does.
+- Audit types (system, process, product) and shifts on the calendar, a department column on Users, and an overdue-review flag on chat citations: these need fields or joins the records do not have. Logged under open issues.
+- One field style for the 5-Why starting points: the bordered field marks where each chain starts.
