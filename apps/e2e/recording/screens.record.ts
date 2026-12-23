@@ -80,6 +80,11 @@ test('capture key screens', async ({ page }) => {
   await page.goto('/home');
   await shot(page, 'cockpit');
 
+  // Before the questions below: they are logged at the capture's clock time,
+  // all within a minute, which would push the seeded history off the screen.
+  await page.goto('/home/admin/audit');
+  await shot(page, 'admin-audit-trail');
+
   // The storyboard question (CLAUDE.md A.4) comes last, so it is the newest
   // conversation; it is typed rather than picked from the suggestions, which
   // change with the corpus.
@@ -150,7 +155,6 @@ test('capture key screens', async ({ page }) => {
   for (const [path, name] of [
     ['/home/admin/documents', 'admin-documents'],
     ['/home/admin/users', 'admin-users'],
-    ['/home/admin/audit', 'admin-audit-trail'],
     ['/home/admin/sharepoint', 'admin-sharepoint'],
     ['/home/admin/settings', 'admin-settings'],
   ] as const) {

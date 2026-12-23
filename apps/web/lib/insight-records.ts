@@ -28,6 +28,27 @@ const KIND_NOUN: Record<RecordKind, [string, string]> = {
   Action: ['open action', 'open actions'],
 };
 
+const NUMBER_WORDS = [
+  'no',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+];
+
+/**
+ * A count in running text: small numbers as words, so "1 8D report" does not
+ * read as "18D report".
+ */
+export function countWord(n: number): string {
+  return NUMBER_WORDS[n] ?? String(n);
+}
+
 /**
  * The supporting records counted by kind ("1 8D report and 1 PFMEA row"), so
  * one occurrence and the PFMEA row that anticipated it do not read as two events.
@@ -41,10 +62,12 @@ export function describeRecords(labels: readonly string[]): string {
   const parts: string[] = [];
   for (const kind of ['8D', 'PFMEA', 'Action'] as const) {
     const n = counts.get(kind) ?? 0;
-    if (n > 0) parts.push(`${n} ${KIND_NOUN[kind][n === 1 ? 0 : 1]}`);
+    if (n > 0)
+      parts.push(`${countWord(n)} ${KIND_NOUN[kind][n === 1 ? 0 : 1]}`);
   }
   const other = counts.get(null) ?? 0;
-  if (other > 0) parts.push(`${other} other record${other === 1 ? '' : 's'}`);
+  if (other > 0)
+    parts.push(`${countWord(other)} other record${other === 1 ? '' : 's'}`);
   if (parts.length <= 1) return parts.join('');
   return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
 }
@@ -108,7 +131,13 @@ export const MAX_PLANNED_SHOWN = 3;
 export function plannedActions(
   records: readonly StoredRecord[],
 ): { title: string; label: string }[] {
-  const seen = new Set<string>();
+  // An action already shown among the supporting records is not listed again.
+  const seen = new Set<string>(
+    records
+      .map((r) => parseRecordLabel(r.label))
+      .filter((r) => r.kind === 'Action')
+      .map((r) => r.text.trim().toLowerCase()),
+  );
   const out: { title: string; label: string }[] = [];
   for (const record of records)
     for (const title of record.planned ?? []) {
@@ -122,14 +151,14 @@ export function plannedActions(
 
 /**
  * Short source of a planned action: the 8D reference, or the PFMEA step
- * ("PFMEA OP 40 O-ring assembly"); the chip above carries the full label.
+ * ("PFMEA, OP 40 O-ring assembly"); the chip above carries the full label.
  */
 export function plannedSource(label: string): string {
   const { kind, text } = parseRecordLabel(label);
   if (kind !== 'PFMEA') return text;
   // "HSG-100 housing line, OP 40 O-ring assembly: O-ring twisted or cut"
   const step = text.split(', ').slice(1).join(', ').split(':')[0]?.trim();
-  return step ? `PFMEA ${step}` : text;
+  return step ? `PFMEA, ${step}` : text;
 }
 
 /** The labels of the records an insight cites. */
@@ -233,7 +262,7 @@ export function repeatedAction(
 }
 
 function countOf(n: number, noun: string): string {
-  return `${n} ${noun}${n === 1 ? '' : 's'}`;
+  return `${countWord(n)} ${noun}${n === 1 ? '' : 's'}`;
 }
 
 /**
@@ -253,7 +282,7 @@ export function runVerdict(
   const toRead = `${countOf(lessons, 'lesson')} to read across`;
   if (recurring === 0)
     return `No recurring theme across ${countOf(eightDReports, '8D report')}; ${toRead}.`;
-  return lessons === 0
-    ? `${countOf(recurring, 'recurring theme')}.`
-    : `${countOf(recurring, 'recurring theme')} and ${toRead}.`;
+  const themes = countOf(recurring, 'recurring theme');
+  const sentence = lessons === 0 ? `${themes}.` : `${themes} and ${toRead}.`;
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }

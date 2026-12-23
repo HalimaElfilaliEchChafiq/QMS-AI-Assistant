@@ -46,6 +46,20 @@ describe('referral', () => {
     });
   });
 
+  it('does not call a gap "Missing" inside a referred finding', () => {
+    const r = referral(
+      {
+        ...finding,
+        explanation:
+          'The passage names the disposition. Missing: the decision is recorded.',
+      },
+      'PR-QA-08-calibration.md',
+    );
+    expect(r?.explanation).toBe(
+      'To confirm in PR-DOC-01: The passage names the disposition. Not stated in this document: the decision is recorded.',
+    );
+  });
+
   it('leaves met findings and evidence without a hand-over alone', () => {
     expect(referral({ ...finding, status: 'met' }, 'x.md')).toBeNull();
     expect(

@@ -26,7 +26,12 @@ export function referral(
   if (finding.status !== 'partial' && finding.status !== 'missing') return null;
   const targets = finding.quote ? handOverTargets(finding.quote, fileName) : [];
   if (targets.length === 0) return null;
-  const points = finding.explanation.replace(/^\s*Missing:\s*/i, '');
+  // The gaps are points to confirm elsewhere, so the model's "Missing:"
+  // label would contradict the referred status: a leading one goes, a later
+  // one says what this document itself does not state.
+  const points = finding.explanation
+    .replace(/^\s*Missing:\s*/i, '')
+    .replace(/\s*\bMissing:\s*/gi, ' Not stated in this document: ');
   return {
     targets,
     explanation: `To confirm in ${targets.join(' and ')}: ${points}`,

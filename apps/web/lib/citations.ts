@@ -81,3 +81,33 @@ export function lacksCitations(
 ): boolean {
   return sourceCount > 0 && citedCount === 0 && !isAbstention(answer);
 }
+
+/**
+ * Renumber an answer's citations S1, S2, ... in order of first citation, and
+ * reorder its sources to match: cited passages first in that order, then the
+ * rest. The model cites passages by their retrieval rank, so an answer may
+ * cite S2, S3, S6 and leave the reader looking for S1; the passage behind
+ * each label is unchanged.
+ */
+export function renumberCitations<S extends { label?: string }>(
+  answer: string,
+  sources: S[],
+): { answer: string; sources: S[] } {
+  const cited = citedSources(answer, sources.length);
+  const order = [
+    ...cited,
+    ...sources.map((_, i) => i).filter((i) => !cited.includes(i)),
+  ];
+  const newIndex = new Map(order.map((oldIndex, n) => [oldIndex, n]));
+  const renumbered = answer.replace(CITATION, (match, digits: string) => {
+    const n = newIndex.get(Number(digits) - 1);
+    return n === undefined ? match : `[S${n + 1}]`;
+  });
+  return {
+    answer: renumbered,
+    sources: order.map((oldIndex, n) => ({
+      ...sources[oldIndex]!,
+      label: `S${n + 1}`,
+    })),
+  };
+}

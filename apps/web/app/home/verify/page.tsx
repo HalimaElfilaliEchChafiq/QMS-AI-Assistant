@@ -260,7 +260,7 @@ function Results({ result }: { result: VerifyResult }) {
       <DataTable>
         <HeadRow>
           <Th className="w-72">Requirement</Th>
-          <Th className="w-24">Status</Th>
+          <Th className="w-32">Status</Th>
           <Th className="w-[34%]">Evidence in the procedure</Th>
           <Th>Assessment</Th>
         </HeadRow>
@@ -281,7 +281,7 @@ function Results({ result }: { result: VerifyResult }) {
                   {STATUS[f.shown].label}
                 </StatusPill>
                 {f.referredTo.length > 0 ? (
-                  <span className="text-muted-foreground mt-1 block text-xs">
+                  <span className="text-muted-foreground mt-1 block text-xs whitespace-nowrap">
                     to {f.referredTo.join(', ')}
                   </span>
                 ) : null}
@@ -577,7 +577,7 @@ export default function VerifyPage() {
                                 {c.clause}
                               </span>
                               <span className="flex min-w-0 items-baseline gap-1.5">
-                                <span className="truncate text-sm">
+                                <span className="text-sm leading-snug">
                                   {c.title}
                                 </span>
                                 {c.standard === 'IATF16949' ? (

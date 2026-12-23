@@ -13,6 +13,7 @@ import {
   citedSources,
   cleanAnswer,
   lacksCitations,
+  renumberCitations,
   splitCitations,
 } from '~/lib/citations';
 
@@ -249,8 +250,11 @@ export function MessageBubble({
     );
   }
 
-  const sources = msg.sources ?? [];
-  const answer = cleanAnswer(msg.content);
+  // Labels follow reading order (S1, S2, ...) rather than retrieval rank.
+  const { answer, sources } = renumberCitations(
+    cleanAnswer(msg.content),
+    msg.sources ?? [],
+  );
   const cited = citedSources(answer, sources.length);
   return (
     <article className="flex flex-col gap-2" aria-busy={streaming || undefined}>
@@ -259,6 +263,9 @@ export function MessageBubble({
       </div>
       {!streaming ? (
         <div className="flex flex-col gap-2 border-t pt-2">
+          {cited.length > 0 ? (
+            <p className="text-muted-foreground text-xs font-medium">Sources</p>
+          ) : null}
           <SourceList sources={sources} cited={cited} />
           <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
             {lacksCitations(answer, sources.length, cited.length) ? (
@@ -275,8 +282,9 @@ export function MessageBubble({
                 {cited.length} of {sources.length} retrieved passages cited
               </span>
             ) : null}
+            <span>Written by the model</span>
             <span>
-              Answered{' '}
+              Answered at{' '}
               <time dateTime={msg.createdAt} className="tabular-nums">
                 {formatTime(msg.createdAt)}
               </time>

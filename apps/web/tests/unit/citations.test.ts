@@ -6,6 +6,7 @@ import {
   citedSources,
   cleanAnswer,
   lacksCitations,
+  renumberCitations,
   splitCitations,
 } from '../../lib/citations';
 
@@ -95,5 +96,43 @@ describe('lacksCitations', () => {
       false,
     );
     expect(lacksCitations('Hello.', 0, 0)).toBe(false);
+  });
+});
+
+describe('renumberCitations', () => {
+  const sources = ['a', 'b', 'c', 'd'].map((id, i) => ({
+    id,
+    label: `S${i + 1}`,
+  }));
+
+  it('numbers citations in reading order and keeps each label on its passage', () => {
+    const result = renumberCitations(
+      'First [S3]. Then [S2] and [S3] again.',
+      sources,
+    );
+    expect(result.answer).toBe('First [S1]. Then [S2] and [S1] again.');
+    expect(result.sources.map((s) => [s.label, s.id])).toEqual([
+      ['S1', 'c'],
+      ['S2', 'b'],
+      ['S3', 'a'],
+      ['S4', 'd'],
+    ]);
+  });
+
+  it('leaves a label that names no passage as written', () => {
+    expect(renumberCitations('Odd [S9] here [S4].', sources).answer).toBe(
+      'Odd [S9] here [S1].',
+    );
+  });
+
+  it('changes nothing when citations are already in order', () => {
+    const text = 'One [S1], two [S2].';
+    expect(renumberCitations(text, sources).answer).toBe(text);
+    expect(renumberCitations(text, sources).sources.map((s) => s.id)).toEqual([
+      'a',
+      'b',
+      'c',
+      'd',
+    ]);
   });
 });

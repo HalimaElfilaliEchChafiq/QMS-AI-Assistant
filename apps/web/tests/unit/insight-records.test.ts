@@ -87,6 +87,16 @@ describe('plannedActions', () => {
       { title: 'Restart check', label: '8D-2026-014' },
     ]);
   });
+
+  it('leaves out an action already shown among the supporting records', () => {
+    const records = storedRecords([
+      { label: '8D-2026-017', planned: ['Replace worn tool', 'Release check'] },
+      'Action: Replace worn tool',
+    ]);
+    expect(plannedActions(records).map((p) => p.title)).toEqual([
+      'Release check',
+    ]);
+  });
 });
 
 describe('plannedSource', () => {
@@ -95,7 +105,7 @@ describe('plannedSource', () => {
       plannedSource(
         'PFMEA HSG-100 housing line, OP 40 O-ring assembly: O-ring twisted or cut',
       ),
-    ).toBe('PFMEA OP 40 O-ring assembly');
+    ).toBe('PFMEA, OP 40 O-ring assembly');
     expect(plannedSource('PFMEA Water pump')).toBe('Water pump');
     expect(plannedSource('8D-2026-017')).toBe('8D-2026-017');
   });
@@ -215,7 +225,7 @@ describe('describeRecords', () => {
   it('counts records by kind in a fixed order', () => {
     expect(
       describeRecords(['PFMEA HSG-100 housing line, OP 40', '8D-2026-017']),
-    ).toBe('1 8D report and 1 PFMEA row');
+    ).toBe('one 8D report and one PFMEA row');
     expect(
       describeRecords([
         '8D-2026-017',
@@ -223,13 +233,13 @@ describe('describeRecords', () => {
         'Action: Tool-life counter',
         'PFMEA ASM-210, Station 30',
       ]),
-    ).toBe('2 8D reports, 1 PFMEA row and 1 open action');
+    ).toBe('two 8D reports, one PFMEA row and one open action');
   });
 
   it('names a single kind alone and counts unknown labels', () => {
-    expect(describeRecords(['8D-2026-017'])).toBe('1 8D report');
+    expect(describeRecords(['8D-2026-017'])).toBe('one 8D report');
     expect(describeRecords(['Lot 26-1182', 'Lot 26-1183'])).toBe(
-      '2 other records',
+      'two other records',
     );
   });
 });
@@ -240,15 +250,15 @@ describe('runVerdict', () => {
 
   it('says when every insight rests on a single 8D', () => {
     expect(runVerdict([lesson, lesson], 5)).toBe(
-      'No recurring theme across 5 8D reports; 2 lessons to read across.',
+      'No recurring theme across five 8D reports; two lessons to read across.',
     );
   });
 
   it('counts recurring themes and lessons separately', () => {
     expect(runVerdict([theme, lesson], 5)).toBe(
-      '1 recurring theme and 1 lesson to read across.',
+      'One recurring theme and one lesson to read across.',
     );
-    expect(runVerdict([theme, theme], 5)).toBe('2 recurring themes.');
+    expect(runVerdict([theme, theme], 5)).toBe('Two recurring themes.');
   });
 
   it('says when nothing was found', () => {

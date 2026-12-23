@@ -16,6 +16,7 @@ import pathsConfig from '~/config/paths.config';
 import {
   MAX_PLANNED_SHOWN,
   type RecordKind,
+  countWord,
   describeRecords,
   eventsBehind,
   groupByDay,
@@ -57,7 +58,7 @@ interface Scope {
 }
 
 function plural(n: number, one: string, many = `${one}s`) {
-  return `${n} ${n === 1 ? one : many}`;
+  return `${countWord(n)} ${n === 1 ? one : many}`;
 }
 
 async function readError(res: Response, fallback: string) {
@@ -125,7 +126,7 @@ function InsightRow({
             <p className="text-muted-foreground text-xs font-medium">
               Recommendation
             </p>
-            <p className="max-w-[75ch] text-sm leading-6">
+            <p className="max-w-[100ch] text-sm leading-6">
               <ProseWithIds text={insight.recommendation} />
             </p>
             {restates && !insight.recommendation.includes(restates) ? (
