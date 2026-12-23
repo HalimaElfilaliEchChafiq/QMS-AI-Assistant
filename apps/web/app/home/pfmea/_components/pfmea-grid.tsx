@@ -487,7 +487,9 @@ const STEP_VIEWS: ReadonlyArray<{
       'processStep',
       'failureMode',
       // The ratings before the action, next to the revised ones under "result".
-      'severity',
+      // Severity follows the effect and rarely moves with an action: the
+      // current AP carries it, and the result group shows the revised S. Left
+      // out here so the result's O, D and AP stay on screen at 1920 px.
       'occurrence',
       'detection',
       'ap',
@@ -973,7 +975,7 @@ export function PfmeaGrid({
         columns: [
           text('failureEffect', 'w-48'),
           rating('severity'),
-          text('failureMode', 'w-48'),
+          text('failureMode', 'w-40'),
           text('failureCause', 'w-44'),
         ],
       },
@@ -988,7 +990,7 @@ export function PfmeaGrid({
           {
             id: 'ap',
             header: 'AP',
-            meta: { width: 'w-24', title: 'Action Priority', sortKey: 'ap' },
+            meta: { width: 'w-16', title: 'Action Priority', sortKey: 'ap' },
             cell: ({ row, table }) => {
               const ap = table.options.meta!.apOf(row.original);
               return (
@@ -1022,8 +1024,8 @@ export function PfmeaGrid({
         id: 'optimization',
         header: 'Optimisation',
         columns: [
-          text('preventionAction', 'w-40'),
-          text('detectionAction', 'w-40'),
+          text('preventionAction', 'w-36'),
+          text('detectionAction', 'w-36'),
           text('responsible', 'w-28'),
           {
             id: 'targetDate',
