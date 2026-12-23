@@ -389,3 +389,17 @@ Declined or left open in round 18, with the reason:
 - Zero counters on the document check are already plain muted text; only non-zero counts are pills.
 - Audit trail filters as selects: the action list has 26 values in 10 groups, too many for segments.
 - The model's insight recommendation (a presence check for a pinched O-ring) and its chat source order are model output, labelled as such; logged in AUDIT.md.
+
+Round 19 independent review (captures at 0e49bbc). No forbidden pattern found; every cross-screen count and AP letter consistent. The rubric now also states that clock times of live actions in the captures are real and not a defect. Scores: cockpit 8.5, 8D list 8.5, audit programme 8.5, documents 8.5, chat 8, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 8, 8D root cause 8, Ishikawa 8, users 8, SharePoint 8, model settings 8, document check 7.5, audit trail 7.5, insights 7.5. Thirteen of 16 screens reach 8.
+
+Round 19 fixes (ae327d2, 2b2cbf1):
+- Document check. Findings follow clause order, as in the selection; the summary lists only the statuses that occur, worst first; requirement summaries are shown in full; the column reads "Assessment (model)". `compareClauses` moves to a dependency-free `@kit/quality/clauses` module, so the page does not load the catalogue.
+- Audit trail. Captured last again, so it lists the run's own questions, check and insights draft as the other screens show them. The demo reseed clears insights (each cites removed demo records), so the capture no longer deletes drafts and leaves "Insight deleted" entries.
+- Insights. Record chips cap long names, with the full name on hover.
+- Chat. An overdue review of a cited document uses the danger colour, as elsewhere.
+- PFMEA grid. The footer explains the red row stripe ("AP High, not yet lowered by an action").
+
+Declined or left open in round 19, with the reason:
+- Document check title: the checked file is an upload, not necessarily a library document, so its file name is what was checked.
+- Audit-trail links for PFMEA names and document ids: the stored entries hold text, not record ids; linking by name could open the wrong record.
+- The insight's "Already planned" action and the cockpit action word the same change differently: they are two records (the 8D's action and the PFMEA row's action), each shown with its source.
