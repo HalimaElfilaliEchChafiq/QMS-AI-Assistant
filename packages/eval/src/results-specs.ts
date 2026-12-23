@@ -59,6 +59,8 @@ const RERANKERS = [
 ];
 /** Context printed under a section heading in docs/RESULTS.md. */
 export const SECTION_NOTES: Readonly<Record<string, string>> = {
+  'Document verifier':
+    'Accuracy counts a met or partial verdict as correct for a requirement the procedure fully addresses, so it is lenient: the verifier reports most fully addressed requirements as partial. The rows below show this.',
   'LLM bake-off':
     'The Qwen rows come from the bake-off run; the Gemma row is the final run of the selected model, made later with the current prompts (see the Commit column). The bake-off table with all three models on one commit is in `reports/model_selection.md`.',
 };
@@ -330,6 +332,28 @@ export const RESULT_SPECS: ResultSpec[] = [
     metric: 'Gap recall',
     source: 'reports/eval/verifier-gemma4-e4b-text.json',
     path: ['summary', 'gapRecall'],
+    format: 'ratio',
+  },
+  {
+    section: 'Document verifier',
+    metric: 'Fully addressed cases',
+    source: 'reports/eval/verifier-gemma4-e4b-text.json',
+    path: ['summary', 'byExpected', 'addressed'],
+    format: 'count',
+  },
+  {
+    section: 'Document verifier',
+    metric: 'Fully addressed cases reported met (the rest reported partial)',
+    source: 'reports/eval/verifier-gemma4-e4b-text.json',
+    path: ['summary', 'confusion', 'addressed', 'met'],
+    format: 'count',
+  },
+  {
+    section: 'Document verifier',
+    metric:
+      'Partial precision (share of partial verdicts that are truly partial)',
+    source: 'reports/eval/verifier-gemma4-e4b-text.json',
+    path: ['summary', 'partialPrecision'],
     format: 'ratio',
   },
 

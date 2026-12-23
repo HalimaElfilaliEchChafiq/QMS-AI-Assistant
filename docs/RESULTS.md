@@ -62,17 +62,17 @@ Every number quoted in the README, the documentation and the demo video, with th
 
 | Metric | Value | Report | Commit | Date | Command |
 |---|---|---|---|---|---|
-| Abstention accuracy | 0.877 | `reports/eval/answers-gemma4-e4b-text.json` | `9ac00c8` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
-| Answer rate on answerable questions | 0.895 | `reports/eval/answers-gemma4-e4b-text.json` | `9ac00c8` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
-| Citation precision (document) | 0.753 | `reports/eval/answers-gemma4-e4b-text.json` | `9ac00c8` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
-| Citation precision (passage) | 0.565 | `reports/eval/answers-gemma4-e4b-text.json` | `9ac00c8` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
-| Grounded hit rate | 0.895 | `reports/eval/answers-gemma4-e4b-text.json` | `9ac00c8` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
-| Supported sentence rate | 0.938 | `reports/eval/answers-gemma4-e4b-text.json` | `9ac00c8` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
-| Time to first token p95 (retrieval + model, as the user waits) | 1,285 ms | `reports/eval/answers-gemma4-e4b-text.json` | `9ac00c8` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
-| Model time to first token p95 (after retrieval) | 752 ms | `reports/eval/answers-gemma4-e4b-text.json` | `9ac00c8` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
-| Full answer p95 | 2,378 ms | `reports/eval/answers-gemma4-e4b-text.json` | `9ac00c8` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
-| PFMEA rows schema-valid on first generation | 1.000 | `reports/eval/answers-gemma4-e4b-text.json` | `9ac00c8` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
-| PFMEA rows valid after repair | 1.000 | `reports/eval/answers-gemma4-e4b-text.json` | `9ac00c8` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
+| Abstention accuracy | 0.877 | `reports/eval/answers-gemma4-e4b-text.json` | `d6c3b5d` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
+| Answer rate on answerable questions | 0.895 | `reports/eval/answers-gemma4-e4b-text.json` | `d6c3b5d` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
+| Citation precision (document) | 0.765 | `reports/eval/answers-gemma4-e4b-text.json` | `d6c3b5d` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
+| Citation precision (passage) | 0.571 | `reports/eval/answers-gemma4-e4b-text.json` | `d6c3b5d` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
+| Grounded hit rate | 0.895 | `reports/eval/answers-gemma4-e4b-text.json` | `d6c3b5d` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
+| Supported sentence rate | 0.940 | `reports/eval/answers-gemma4-e4b-text.json` | `d6c3b5d` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
+| Time to first token p95 (retrieval + model, as the user waits) | 1,122 ms | `reports/eval/answers-gemma4-e4b-text.json` | `d6c3b5d` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
+| Model time to first token p95 (after retrieval) | 667 ms | `reports/eval/answers-gemma4-e4b-text.json` | `d6c3b5d` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
+| Full answer p95 | 2,283 ms | `reports/eval/answers-gemma4-e4b-text.json` | `d6c3b5d` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
+| PFMEA rows schema-valid on first generation | 1.000 | `reports/eval/answers-gemma4-e4b-text.json` | `d6c3b5d` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
+| PFMEA rows valid after repair | 1.000 | `reports/eval/answers-gemma4-e4b-text.json` | `d6c3b5d` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
 
 ## LLM bake-off
 
@@ -80,10 +80,10 @@ The Qwen rows come from the bake-off run; the Gemma row is the final run of the 
 
 | Metric | Value | Report | Commit | Date | Command |
 |---|---|---|---|---|---|
-| gemma4-e4b-text abstention accuracy | 0.877 | `reports/eval/answers-gemma4-e4b-text.json` | `9ac00c8` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
-| gemma4-e4b-text citation precision (document) | 0.753 | `reports/eval/answers-gemma4-e4b-text.json` | `9ac00c8` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
-| gemma4-e4b-text time to first token p95 (retrieval + model) | 1,285 ms | `reports/eval/answers-gemma4-e4b-text.json` | `9ac00c8` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
-| gemma4-e4b-text full answer p95 | 2,378 ms | `reports/eval/answers-gemma4-e4b-text.json` | `9ac00c8` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
+| gemma4-e4b-text abstention accuracy | 0.877 | `reports/eval/answers-gemma4-e4b-text.json` | `d6c3b5d` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
+| gemma4-e4b-text citation precision (document) | 0.765 | `reports/eval/answers-gemma4-e4b-text.json` | `d6c3b5d` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
+| gemma4-e4b-text time to first token p95 (retrieval + model) | 1,122 ms | `reports/eval/answers-gemma4-e4b-text.json` | `d6c3b5d` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
+| gemma4-e4b-text full answer p95 | 2,283 ms | `reports/eval/answers-gemma4-e4b-text.json` | `d6c3b5d` | 2026-12-23 | `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090` |
 | qwen3.5-4b abstention accuracy | 0.868 | `reports/eval/answers-qwen3.5-4b.json` | `c757a6f` | 2026-12-22 | `pnpm --filter @kit/eval eval:answers --label qwen3.5-4b --model qwen3.5:4b --think off --reranker http://127.0.0.1:8090` |
 | qwen3.5-4b citation precision (document) | 0.725 | `reports/eval/answers-qwen3.5-4b.json` | `c757a6f` | 2026-12-22 | `pnpm --filter @kit/eval eval:answers --label qwen3.5-4b --model qwen3.5:4b --think off --reranker http://127.0.0.1:8090` |
 | qwen3.5-4b time to first token p95 (retrieval + model) | 1,417 ms | `reports/eval/answers-qwen3.5-4b.json` | `c757a6f` | 2026-12-22 | `pnpm --filter @kit/eval eval:answers --label qwen3.5-4b --model qwen3.5:4b --think off --reranker http://127.0.0.1:8090` |
@@ -111,10 +111,15 @@ The Qwen rows come from the bake-off run; the Gemma row is the final run of the 
 
 ## Document verifier
 
+Accuracy counts a met or partial verdict as correct for a requirement the procedure fully addresses, so it is lenient: the verifier reports most fully addressed requirements as partial. The rows below show this.
+
 | Metric | Value | Report | Commit | Date | Command |
 |---|---|---|---|---|---|
-| Accuracy on the verifier cases | 0.963 [0.889, 1.000] | `reports/eval/verifier-gemma4-e4b-text.json` | `56c6f12` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
-| Gap recall | 0.923 | `reports/eval/verifier-gemma4-e4b-text.json` | `56c6f12` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
+| Accuracy on the verifier cases | 0.963 [0.889, 1.000] | `reports/eval/verifier-gemma4-e4b-text.json` | `7093942` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
+| Gap recall | 0.923 | `reports/eval/verifier-gemma4-e4b-text.json` | `7093942` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
+| Fully addressed cases | 11 | `reports/eval/verifier-gemma4-e4b-text.json` | `7093942` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
+| Fully addressed cases reported met (the rest reported partial) | 2 | `reports/eval/verifier-gemma4-e4b-text.json` | `7093942` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
+| Partial precision (share of partial verdicts that are truly partial) | 0.231 | `reports/eval/verifier-gemma4-e4b-text.json` | `7093942` | 2026-12-23 | `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off` |
 
 ## GPU memory and latency
 

@@ -342,3 +342,19 @@ Declined in round 15, with the reason:
 - Removing the "reconstructed from public sources" note under the AP table: it is the honest provenance the brief requires.
 - More insight themes: the seeded records contain one event per theme; more themes would be invented.
 - A "Revised" label above the optimisation result columns, an open-8D column on the PFMEA list and a citation hover-card capture: deferred, as they need new layout or capture steps beyond this round.
+
+Round 16 independent review (captures at aa40509). No forbidden pattern found; every AP letter and cross-screen count re-checked and consistent. Scores: cockpit 8.5, 8D list 8.5, PFMEA list 8, PFMEA optimisation 8, 8D root cause 8, Ishikawa 8, documents 8, users 8, audit trail 8, SharePoint 8, model settings 8, chat 7.5, PFMEA grid 7.5, document check 7.5, audit programme 7.5, insights 7. Eleven of 16 screens reach 8.
+
+Round 16 fixes (867919b, e765a82):
+- Audit programme. The clause coverage matrix had lost the calendar's risk order; the calendar, the matrix and the cockpit heat-map now share one order (`processesByRisk`, tested). The processes tile says how many auditors are qualified for the standard.
+- Document check. A partial or missing finding whose quoted evidence names another company document says that the point is handed over and should be checked there. Gap lists keep one "Missing:". The verifier writes British English.
+- Insights. A theme whose records all come from one 8D is marked as a lesson to read across rather than a recurring trend. Each insight lists the actions its 8D reports and PFMEA rows already plan, with one source each. A PFMEA-edit recommendation for a row that already has an action is replaced by that action. Quotes are typographic.
+- PFMEA grid. Text cells show up to three lines; the step-6 group headers are "Optimisation" and "Optimisation result", so the default view no longer cuts a header mid-word; the AP High flag is an icon with its explanation in the tooltip.
+- Chat. The answer time reads "Answered 04:38". A question about what "our procedure" requires may draw up to six passages from the leading PR- or WI- document; the answer now cites four sections of PR-QA-07.
+- Users: the clearance action is muted. Documents: the code is not repeated inside the title. Model settings: "Last full re-index".
+
+Declined or left open in round 16, with the reason:
+- Chat acceptance criteria and the opening citation: the criteria section is not retrieved and the model still opens with the quality manual. Logged as an open issue in AUDIT.md rather than tuned to the demo question.
+- Document-check verdicts on hand-overs: the verdict is the model's; the page now shows the hand-over, and the verifier's over-use of "partial" is measured in RESULTS.md and logged as an open issue.
+- Night-time timestamps: the screenshots were captured at night; the video and README captures will be made in working hours.
+- One process-step numbering scheme across PFMEAs (OP 40 against Station 30): the ASM-210 line names its stations; renaming would contradict the 8D reports that cite them.
