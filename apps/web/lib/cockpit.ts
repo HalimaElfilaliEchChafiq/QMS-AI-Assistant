@@ -148,6 +148,19 @@ export interface CoverageHeatmap {
   maxAudits: number;
 }
 
+const RISK_RANK = { high: 0, medium: 1, low: 2 } as const;
+
+/**
+ * Highest-risk processes first (IATF 16949 sets audit frequency by risk),
+ * keeping the request order within a risk level. The calendar, the clause
+ * coverage matrix and the cockpit heat-map all use this order.
+ */
+export function processesByRisk<T extends { risk: keyof typeof RISK_RANK }>(
+  processes: readonly T[],
+): T[] {
+  return [...processes].sort((a, b) => RISK_RANK[a.risk] - RISK_RANK[b.risk]);
+}
+
 /**
  * Clause x process audit counts of a saved programme. Processes follow the key
  * order of `processNames` (callers pass the programme request order, the order

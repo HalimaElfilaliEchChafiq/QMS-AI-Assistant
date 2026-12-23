@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   describeRecords,
+  eventsBehind,
   groupByDay,
   linkedRecords,
   parseRecordLabel,
@@ -96,6 +97,25 @@ describe('plannedSource', () => {
     ).toBe('PFMEA OP 40 O-ring assembly');
     expect(plannedSource('PFMEA Water pump')).toBe('Water pump');
     expect(plannedSource('8D-2026-017')).toBe('8D-2026-017');
+  });
+});
+
+describe('eventsBehind', () => {
+  it('counts each 8D once, whether cited or named by a lesson', () => {
+    expect(
+      eventsBehind([
+        '8D-2026-017',
+        'Action: Tool-life counter (lesson from 8D-2026-017)',
+        'PFMEA HSG-100 housing line, OP 40 O-ring assembly: O-ring cut',
+      ]),
+    ).toEqual(['8D-2026-017']);
+    expect(
+      eventsBehind([
+        '8D-2026-014',
+        'Action: Part tracking (lesson from 8D-2026-019)',
+      ]),
+    ).toEqual(['8D-2026-014', '8D-2026-019']);
+    expect(eventsBehind(['PFMEA Line, OP 10'])).toEqual([]);
   });
 });
 

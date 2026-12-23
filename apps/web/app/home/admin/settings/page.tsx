@@ -259,7 +259,7 @@ function EmbeddingPanel() {
               {registry.chunks.onActiveModel} of {registry.chunks.total} on the
               active model
             </dd>
-            <dt className="text-muted-foreground">Last job</dt>
+            <dt className="text-muted-foreground">Last full re-index</dt>
             <dd>
               {openJob ? (
                 `${humanise(openJob.status)}: ${openJob.done_chunks ?? 0} of ${openJob.total_chunks ?? 'unknown'} passages`

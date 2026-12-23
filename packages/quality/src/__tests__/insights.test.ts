@@ -939,7 +939,7 @@ describe('withoutRepeatedActions', () => {
       records,
     );
     expect(result.kept[0]!.recommendation).toBe(
-      'Already planned in 8D-2026-017: "Add a tool-life counter to the insertion tool". Check that it also covers similar stations and products.',
+      'Already planned in 8D-2026-017: \u201cAdd a tool-life counter to the insertion tool\u201d. Check that it also covers similar stations and products.',
     );
   });
 
@@ -971,7 +971,7 @@ describe('withoutRepeatedActions', () => {
       planned,
     );
     expect(result.kept[0]!.recommendation).toBe(
-      'Already planned in PFMEA Line, OP 40: "Tool-life counter on the insertion tool". Check that it also covers similar stations and products.',
+      'Already planned in PFMEA Line, OP 40: \u201cTool-life counter on the insertion tool\u201d. Check that it also covers similar stations and products.',
     );
   });
 

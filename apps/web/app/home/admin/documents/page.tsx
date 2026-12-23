@@ -73,9 +73,11 @@ const REVIEW_WARNING_DAYS = 30;
 /** Splits "PR-QA-07 Measurement System Analysis" into its document code and title. */
 function splitCode(title: string): { code: string | null; name: string } {
   const match = /^([A-Z]{2,4}(?:-[A-Z0-9]+)+)\s+(.+)$/.exec(title);
-  return match
-    ? { code: match[1]!, name: match[2]! }
-    : { code: null, name: title };
+  if (!match) return { code: null, name: title };
+  const code = match[1]!;
+  // "Customer Complaint CC-2026-017, Housing Leak": the code column already shows it.
+  const name = match[2]!.replace(` ${code}`, '').trim();
+  return { code, name };
 }
 
 type SortKey = 'title' | 'type' | 'criticality' | 'owner' | 'review';

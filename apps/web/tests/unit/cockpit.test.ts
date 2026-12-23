@@ -13,6 +13,7 @@ import {
   coverageHeatmap,
   daysBetween,
   heatmapByChapter,
+  processesByRisk,
   reviewsDue,
   summarizeActions,
 } from '../../lib/cockpit';
@@ -87,6 +88,19 @@ describe('summarizeActions', () => {
     const empty = summarizeActions([], TODAY);
     expect(empty.open).toBe(0);
     expect(empty.list).toEqual([]);
+  });
+});
+
+describe('processesByRisk', () => {
+  it('puts high-risk processes first and keeps the request order within a level', () => {
+    const order = processesByRisk([
+      { id: 'mgmt', risk: 'medium' as const },
+      { id: 'hr', risk: 'low' as const },
+      { id: 'mch', risk: 'high' as const },
+      { id: 'eng', risk: 'medium' as const },
+      { id: 'asm', risk: 'high' as const },
+    ]).map((p) => p.id);
+    expect(order).toEqual(['mch', 'asm', 'mgmt', 'eng', 'hr']);
   });
 });
 

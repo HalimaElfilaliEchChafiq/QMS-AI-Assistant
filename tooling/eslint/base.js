@@ -70,6 +70,8 @@ export default tsEsLint.config(
       '**/.next-prod',
       // The built component workshop (pnpm --filter web workshop:build).
       '**/.ladle/build',
+      // HTML coverage reports written by `vitest run --coverage`.
+      '**/coverage',
       '**/public',
       'dist',
       'pnpm-lock.yaml',

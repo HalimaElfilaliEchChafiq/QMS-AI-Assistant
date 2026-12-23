@@ -156,6 +156,19 @@ export function groupByDay<T extends { created_at: string | null }>(
 
 const EIGHT_D_REFERENCE = /\b8D-\d{4}-\d{3}\b/g;
 
+/**
+ * The 8D events behind an insight's records: an 8D cited directly, or named by
+ * an action or PFMEA row ("lesson from 8D-2026-017"). One event seen through
+ * its own action and PFMEA row is a lesson to read across, not a recurring theme.
+ */
+export function eventsBehind(labels: readonly string[]): string[] {
+  const events = new Set<string>();
+  for (const label of labels)
+    for (const [reference] of label.matchAll(EIGHT_D_REFERENCE))
+      events.add(reference);
+  return [...events];
+}
+
 export type TextSegment =
   | { kind: 'text'; text: string }
   | { kind: '8D'; reference: string };

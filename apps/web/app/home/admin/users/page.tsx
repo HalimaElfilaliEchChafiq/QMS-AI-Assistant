@@ -422,7 +422,7 @@ export default function AdminUsersPage() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="text-primary h-7 px-2 font-normal hover:underline"
+                            className="text-muted-foreground hover:text-foreground h-7 px-2 font-normal hover:underline"
                             aria-label={`Change clearance of ${user.name}`}
                             onClick={() => setEditing(user)}
                           >

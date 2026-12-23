@@ -275,9 +275,12 @@ export function MessageBubble({
                 {cited.length} of {sources.length} retrieved passages cited
               </span>
             ) : null}
-            <time dateTime={msg.createdAt} className="tabular-nums">
-              {formatTime(msg.createdAt)}
-            </time>
+            <span>
+              Answered{' '}
+              <time dateTime={msg.createdAt} className="tabular-nums">
+                {formatTime(msg.createdAt)}
+              </time>
+            </span>
             <span className="ml-auto">
               <CopyAnswerButton
                 text={answerForClipboard(answer, sources, cited)}

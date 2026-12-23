@@ -23,7 +23,7 @@ import { Panel, PanelEmpty } from '~/components/quality/panel';
 import pathsConfig from '~/config/paths.config';
 import { CoverageHeatmapView } from '~/home/_components/cockpit/cockpit-sections';
 import { type ProgramForm, requestToForm } from '~/lib/audit-forms';
-import { coverageHeatmap } from '~/lib/cockpit';
+import { coverageHeatmap, processesByRisk } from '~/lib/cockpit';
 
 import { PlanProgramDialog } from './_components/plan-program-dialog';
 import {
@@ -193,7 +193,10 @@ export default async function AuditProgramPage({
                 map={coverageHeatmap(
                   program,
                   Object.fromEntries(
-                    request.data.processes.map((p) => [p.id, p.name]),
+                    processesByRisk(request.data.processes).map((p) => [
+                      p.id,
+                      p.name,
+                    ]),
                   ),
                 )}
                 programTitle={selected.title}

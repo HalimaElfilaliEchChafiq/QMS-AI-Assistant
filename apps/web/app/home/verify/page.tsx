@@ -13,6 +13,7 @@ import { cn } from '@kit/ui/utils';
 
 import { StatusPill, type StatusTone } from '~/components/quality/pills';
 import { DataTable, HeadRow, Td, Th, Tr } from '~/components/quality/table';
+import { handOverTargets } from '~/lib/hand-over';
 
 interface CatalogueEntry {
   standard: 'ISO9001' | 'IATF16949';
@@ -33,6 +34,28 @@ interface Finding {
   heading: string | null;
   quote: string | null;
   explanation: string;
+}
+
+/**
+ * A gap whose evidence hands the point over to another company document:
+ * the reader checks that document before raising a finding.
+ */
+function HandOverNote({
+  finding,
+  fileName,
+}: {
+  finding: Finding;
+  fileName: string;
+}) {
+  if (finding.status !== 'partial' && finding.status !== 'missing') return null;
+  const targets = finding.quote ? handOverTargets(finding.quote, fileName) : [];
+  if (targets.length === 0) return null;
+  return (
+    <span className="text-foreground mt-1 block text-xs">
+      The quoted passage hands this over to {targets.join(' and ')}: check that
+      document before raising these points as gaps.
+    </span>
+  );
 }
 
 interface VerifyResult {
@@ -270,6 +293,7 @@ function Results({ result }: { result: VerifyResult }) {
               </Td>
               <Td className={cn(TOP, 'text-muted-foreground')}>
                 {f.explanation}
+                <HandOverNote finding={f} fileName={result.fileName} />
               </Td>
             </Tr>
           ))}

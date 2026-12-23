@@ -17,6 +17,7 @@ import {
   MAX_PLANNED_SHOWN,
   type RecordKind,
   describeRecords,
+  eventsBehind,
   groupByDay,
   parseRecordLabel,
   plannedActions,
@@ -76,6 +77,7 @@ function InsightRow({
   const records = storedRecords(insight.linked_documents);
   const linked = records.map((r) => r.label);
   const restates = repeatedAction(insight.recommendation, linked);
+  const events = eventsBehind(linked);
   // An action the recommendation already quotes is not listed twice.
   const planned = plannedActions(records).filter(
     (p) => !insight.recommendation.includes(p.title),
@@ -167,6 +169,9 @@ function InsightRow({
           <div className="grid gap-1.5">
             <p className="text-muted-foreground text-xs font-medium">
               Supported by {describeRecords(linked)}
+              {events.length === 1
+                ? `, all from one event (${events[0]}): a lesson to read across rather than a recurring trend`
+                : null}
             </p>
             <ul
               className="flex flex-wrap gap-1.5"
@@ -192,8 +197,8 @@ function InsightRow({
                 <li key={p.title} className="text-pretty">
                   {p.title}
                   <span className="text-muted-foreground">
-                    {' '}
-                    ({plannedSource(p.label)})
+                    {' \u00b7 '}
+                    {plannedSource(p.label)}
                   </span>
                 </li>
               ))}

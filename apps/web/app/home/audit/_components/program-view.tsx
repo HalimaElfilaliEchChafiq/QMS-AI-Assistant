@@ -12,6 +12,7 @@ import { cn } from '@kit/ui/utils';
 import { formatMonth, formatMonthShort } from '~/components/quality/format';
 import { Panel, PanelEmpty } from '~/components/quality/panel';
 import { Tag, humanise } from '~/components/quality/pills';
+import { processesByRisk } from '~/lib/cockpit';
 
 /** Months grouped by year, for the two-row calendar header. */
 function yearGroups(months: string[]): { year: string; span: number }[] {
@@ -53,7 +54,7 @@ export function ProgramSummary({
     {
       label: 'Processes',
       value: String(request.processes.length),
-      note: `${request.auditors.length} auditors`,
+      note: auditorNote(request),
     },
     {
       label: 'Clauses covered',
@@ -115,8 +116,17 @@ export function ProgramIssues({ program }: { program: AuditProgram }) {
   );
 }
 
-/** Highest-risk processes first: IATF 16949 sets their audit frequency by risk. */
-const RISK_RANK = { high: 0, medium: 1, low: 2 } as const;
+/** "4 auditors, 3 qualified for IATF 16949": only qualified auditors are scheduled. */
+function auditorNote(request: AuditProgramRequest): string {
+  const all = request.auditors.length;
+  const qualified = request.auditors.filter((a) =>
+    isQualified(a, request.standard),
+  ).length;
+  const noun = `auditor${all === 1 ? '' : 's'}`;
+  return qualified === all
+    ? `${all} ${noun}`
+    : `${all} ${noun}, ${qualified} qualified for ${standardLabel(request.standard)}`;
+}
 
 /** Processes by month: who audits what and when; past months are muted, the current month is marked. */
 export function ProgramCalendar({
@@ -206,55 +216,53 @@ export function ProgramCalendar({
             </tr>
           </thead>
           <tbody>
-            {[...request.processes]
-              .sort((a, b) => RISK_RANK[a.risk] - RISK_RANK[b.risk])
-              .map((p) => (
-                <tr key={p.id}>
-                  <th
-                    scope="row"
-                    className="truncate pr-2 text-left text-sm font-medium"
-                    title={p.name}
-                  >
-                    {p.name}
-                  </th>
-                  <td className="pr-2">
-                    {/* Risk is a plain tag: the bar glyph means criticality or clearance. */}
-                    <Tag>{humanise(p.risk)}</Tag>
-                  </td>
-                  {program.months.map((m) => {
-                    const audit = byCell.get(`${p.id}|${m}`);
-                    if (!audit)
-                      return (
-                        <td
-                          key={m}
-                          className="border-border/60 h-8 rounded-sm border border-dashed"
-                        />
-                      );
-                    const auditor = audit.auditorId
-                      ? auditors.get(audit.auditorId)
-                      : undefined;
-                    const past = m < currentMonth;
+            {processesByRisk(request.processes).map((p) => (
+              <tr key={p.id}>
+                <th
+                  scope="row"
+                  className="truncate pr-2 text-left text-sm font-medium"
+                  title={p.name}
+                >
+                  {p.name}
+                </th>
+                <td className="pr-2">
+                  {/* Risk is a plain tag: the bar glyph means criticality or clearance. */}
+                  <Tag>{humanise(p.risk)}</Tag>
+                </td>
+                {program.months.map((m) => {
+                  const audit = byCell.get(`${p.id}|${m}`);
+                  if (!audit)
                     return (
-                      <td key={m} className="p-0">
-                        <a
-                          href={`#${audit.id}`}
-                          className={cn(
-                            'focus-visible:ring-ring flex h-8 items-center justify-center rounded-sm border text-xs font-semibold focus-visible:ring-2 focus-visible:outline-none',
-                            !auditor
-                              ? 'border-warning/40 bg-warning-subtle text-warning'
-                              : past
-                                ? 'bg-surface text-muted-foreground border-dashed'
-                                : 'bg-seq-1 text-foreground hover:bg-seq-2 border-transparent',
-                          )}
-                          title={`${p.name}, ${formatMonth(m)}: ${auditor ? auditor.name : 'no auditor available'}, ${audit.clauses.length} clauses`}
-                        >
-                          {auditor ? initials(auditor.name) : '?'}
-                        </a>
-                      </td>
+                      <td
+                        key={m}
+                        className="border-border/60 h-8 rounded-sm border border-dashed"
+                      />
                     );
-                  })}
-                </tr>
-              ))}
+                  const auditor = audit.auditorId
+                    ? auditors.get(audit.auditorId)
+                    : undefined;
+                  const past = m < currentMonth;
+                  return (
+                    <td key={m} className="p-0">
+                      <a
+                        href={`#${audit.id}`}
+                        className={cn(
+                          'focus-visible:ring-ring flex h-8 items-center justify-center rounded-sm border text-xs font-semibold focus-visible:ring-2 focus-visible:outline-none',
+                          !auditor
+                            ? 'border-warning/40 bg-warning-subtle text-warning'
+                            : past
+                              ? 'bg-surface text-muted-foreground border-dashed'
+                              : 'bg-seq-1 text-foreground hover:bg-seq-2 border-transparent',
+                        )}
+                        title={`${p.name}, ${formatMonth(m)}: ${auditor ? auditor.name : 'no auditor available'}, ${audit.clauses.length} clauses`}
+                      >
+                        {auditor ? initials(auditor.name) : '?'}
+                      </a>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
           </tbody>
         </table>
         <p className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">

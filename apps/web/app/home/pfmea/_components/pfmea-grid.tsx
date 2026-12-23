@@ -31,6 +31,7 @@ import {
   Save,
   Search,
   Trash2,
+  TriangleAlert,
 } from 'lucide-react';
 
 import {
@@ -168,7 +169,7 @@ const STICKY_EDGE =
 const STICKY_SHADOW = 'shadow-[var(--qp-shadow-sticky-edge)]';
 /** Two lines of text at rest; the whole text while the cell is edited. */
 const CLAMPED_TEXT =
-  'max-h-[calc(2lh+0.5rem)] overflow-hidden focus-visible:max-h-none';
+  'max-h-[calc(3lh+0.5rem)] overflow-hidden focus-visible:max-h-none';
 
 type AnyRatingField = PfmeaRatingField | PfmeaRevisedRatingField;
 const RATING_LABEL: Record<AnyRatingField, { short: string; long: string }> = {
@@ -247,7 +248,7 @@ function TextCell({
         aria-hidden
         className="pointer-events-none absolute inset-0 border border-transparent px-1.5 py-1 text-sm leading-snug break-words group-focus-within/text:hidden"
       >
-        <span className="line-clamp-2">{row[field]}</span>
+        <span className="line-clamp-3">{row[field]}</span>
       </div>
     </div>
   );
@@ -947,7 +948,7 @@ export function PfmeaGrid({
             cell: ({ row, table }) => {
               const ap = table.options.meta!.apOf(row.original);
               return (
-                <div className="grid justify-items-start gap-1 px-1.5 pt-1.5">
+                <div className="flex items-center gap-1 px-1.5 pt-1.5">
                   {ap ? (
                     <ApBadge ap={ap} />
                   ) : (
@@ -959,8 +960,12 @@ export function PfmeaGrid({
                     </span>
                   )}
                   {needsAction(row.original, ap) ? (
-                    <span className="text-ap-high text-xs font-medium">
-                      Action needed
+                    <span
+                      className="text-ap-high inline-flex"
+                      title="Action needed: AP High with no optimisation action"
+                    >
+                      <TriangleAlert className="h-3.5 w-3.5" aria-hidden />
+                      <span className="sr-only">Action needed</span>
                     </span>
                   ) : null}
                 </div>
@@ -971,7 +976,7 @@ export function PfmeaGrid({
       },
       {
         id: 'optimization',
-        header: 'Optimisation: planned action',
+        header: 'Optimisation',
         columns: [
           text('preventionAction', 'w-40'),
           text('detectionAction', 'w-40'),
@@ -1020,7 +1025,7 @@ export function PfmeaGrid({
       },
       {
         id: 'results',
-        header: 'Optimisation: result',
+        header: 'Optimisation result',
         columns: [
           text('actionTaken', 'w-40'),
           {

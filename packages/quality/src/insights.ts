@@ -759,7 +759,7 @@ export function withoutRepeatedActions(
     // The record is named so the quoted title can be found where it lives.
     kept.push({
       ...draft,
-      recommendation: `Already planned in ${own[0]!.label}: "${own[0]!.title}". Check that it also covers similar stations and products.`,
+      recommendation: `Already planned in ${own[0]!.label}: \u201c${own[0]!.title}\u201d. Check that it also covers similar stations and products.`,
     });
   }
   return { kept, dropped };

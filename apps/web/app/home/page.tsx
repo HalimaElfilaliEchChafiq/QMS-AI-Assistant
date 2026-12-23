@@ -23,6 +23,7 @@ import {
   coverageHeatmap,
   daysBetween,
   heatmapByChapter,
+  processesByRisk,
   reviewsDue,
   summarizeActions,
 } from '~/lib/cockpit';
@@ -165,7 +166,10 @@ export default async function CockpitPage({
     .slice(0, COMPLAINT_ROWS);
   const oldestOpen = data.openReports[0];
   const processNames = Object.fromEntries(
-    (data.program?.request.processes ?? []).map((p) => [p.id, p.name]),
+    processesByRisk(data.program?.request.processes ?? []).map((p) => [
+      p.id,
+      p.name,
+    ]),
   );
   const heatmap = data.program
     ? heatmapByChapter(coverageHeatmap(data.program.program, processNames))
