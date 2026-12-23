@@ -953,15 +953,16 @@ export function PfmeaGrid({
         header: 'Structure analysis',
         columns: [
           {
-            ...text('processStep', 'w-28'),
-            meta: { width: 'w-28', sortKey: 'processStep', sticky: true },
+            // Wide enough for its "Structure analysis" group header.
+            ...text('processStep', 'w-36'),
+            meta: { width: 'w-36', sortKey: 'processStep', sticky: true },
           },
         ],
       },
       {
         id: 'function',
         header: 'Function analysis',
-        columns: [text('processFunction', 'w-48')],
+        columns: [text('processFunction', 'w-44')],
       },
       {
         id: 'failure',
