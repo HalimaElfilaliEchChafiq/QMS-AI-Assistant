@@ -24,7 +24,7 @@ Brackets: 95 % percentile-bootstrap intervals over questions (2,000 resamples, f
 | vram-after (ci) | `qualitypilot/gemma4-e4b-text` | 0.853 [0.76, 0.93] | 0.763 [0.61, 0.89] | 0.934 [0.88, 0.98] | 0.860 [0.74, 0.97] | 0.660 [0.55, 0.80] | 0.042 | 760 / 1260 | 1412 / 2037 | n/a | not run |
 | qwen3.5-9b | `qwen3.5:9b` | 0.868 [0.82, 0.91] | 0.895 [0.85, 0.94] | 0.897 [0.87, 0.92] | 0.615 [0.57, 0.66] | 0.449 [0.41, 0.50] | 0.026 | 1503 / 2267 | 3430 / 6626 | 5347 | 1.000 / 1.000 |
 | qwen3.5-4b | `qwen3.5:4b` | 0.868 [0.82, 0.91] | 0.863 [0.81, 0.91] | 0.792 [0.75, 0.83] | 0.725 [0.68, 0.77] | 0.487 [0.45, 0.53] | 0.177 | 1068 / 1417 | 2499 / 3626 | 2995 | 1.000 / 1.000 |
-| gemma4-e4b-text | `qualitypilot/gemma4-e4b-text` | 0.877 [0.83, 0.92] | 0.895 [0.85, 0.94] | 0.940 [0.92, 0.96] | 0.763 [0.72, 0.81] | 0.567 [0.52, 0.62] | 0.025 | 1072 / 1561 | 1925 / 2601 | n/a | 1.000 / 1.000 |
+| gemma4-e4b-text | `qualitypilot/gemma4-e4b-text` | 0.877 [0.83, 0.92] | 0.895 [0.85, 0.94] | 0.938 [0.92, 0.96] | 0.753 [0.70, 0.81] | 0.565 [0.51, 0.62] | 0.031 | 967 / 1285 | 1796 / 2378 | n/a | 1.000 / 1.000 |
 
 ## Runs
 
@@ -101,10 +101,10 @@ Brackets: 95 % percentile-bootstrap intervals over questions (2,000 resamples, f
 ### gemma4-e4b-text
 
 - Command: `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --reranker http://127.0.0.1:8090`
-- Commit: `323d132`; date 2026-12-23T03:12:57.476Z
+- Commit: `9ac00c8`; date 2026-12-23T03:52:49.658Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
 - Model `qualitypilot/gemma4-e4b-text` via ollama, thinking off; reranker `BAAI/bge-reranker-v2-m3`; subset full
 - 173 questions, 212 answers; answer rate 0.895, refusal rate 0.831, citation coverage 1.000, invalid citations 0
-- Model time to first token p50 / p95: 555 / 739 ms; retrieval p50 470 ms
-- PFMEA: 6 scenarios (0 failed), first-pass valid 1.000, valid after repair 1.000, 0 repair requests, latency p50 / p95 2622 / 3653 ms
+- Model time to first token p50 / p95: 531 / 752 ms; retrieval p50 410 ms
+- PFMEA: 6 scenarios (0 failed), first-pass valid 1.000, valid after repair 1.000, 0 repair requests, latency p50 / p95 2594 / 4536 ms
 
