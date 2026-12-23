@@ -17,6 +17,7 @@ import { z } from 'zod';
 import { createHybridSearch } from '@kit/ingestion/hybrid-search';
 import { createLLMProvider } from '@kit/llm/client';
 import { draftRootCause } from '@kit/quality/eight-d';
+import { eightDLabel } from '@kit/quality/insights';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest) {
   // retrieval, so nobody else receives text drafted from restricted documents.
   const { data: target } = await supabase
     .from('eight_d_reports')
-    .select('created_by')
+    .select('created_by, reference')
     .eq('id', parsed.data.reportId)
     .maybeSingle();
   if (!target)
@@ -113,7 +114,8 @@ export async function POST(request: NextRequest) {
     await recordAudit({
       userId: user.id,
       action: '8d_root_cause',
-      summary: `8D D4: ${parsed.data.part}`,
+      // Named by its reference, as the other 8D entries are, so the trail links the report.
+      summary: `Drafted D4 for ${eightDLabel(target.reference)}: ${parsed.data.part}`,
     });
     const level = highestCriticality(
       references.map((r) => r.document.criticality),

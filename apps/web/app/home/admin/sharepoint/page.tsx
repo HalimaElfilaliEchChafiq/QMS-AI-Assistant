@@ -173,7 +173,7 @@ export default function SharePointAdminPage() {
                   <p className="text-muted-foreground text-xs">
                     {ready
                       ? `Configured. ${config?.syncedDocuments ?? 0} document${config?.syncedDocuments === 1 ? '' : 's'} synchronised so far.`
-                      : `${missing.length} of ${env.length} settings are missing. Everything else in QualityPilot works without SharePoint.`}
+                      : `${missing.length === env.length ? `None of the ${env.length} settings is set` : `${env.length - missing.length} of ${env.length} settings set`}. Everything else in QualityPilot works without SharePoint.`}
                   </p>
                 </div>
                 <StatusPill tone={ready ? 'success' : 'neutral'}>
@@ -197,56 +197,54 @@ export default function SharePointAdminPage() {
                     never live in the database.
                   </p>
                 ) : (
-                  <ol className="grid max-w-prose list-decimal gap-2 pl-5">
-                    <li>
-                      In Microsoft Entra ID, register an application with an
-                      application permission that can read the library&rsquo;s
-                      files and their sharing (for example{' '}
-                      <code className="font-mono text-xs">Sites.Read.All</code>
-                      ), and grant admin consent.
-                    </li>
-                    <li>
-                      Add the tenant, the application&rsquo;s client ID and
-                      secret, the site and the drive to the server environment
-                      (README, &ldquo;SharePoint connector&rdquo;):
-                      <ul className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                  <div className="grid gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,65ch)_minmax(16rem,1fr)]">
+                    <ol className="grid list-decimal content-start gap-2 pl-5">
+                      <li>
+                        In Microsoft Entra ID, register an application with an
+                        application permission that can read the library&rsquo;s
+                        files and their sharing (for example{' '}
+                        <code className="font-mono text-xs">
+                          Sites.Read.All
+                        </code>
+                        ), and grant admin consent.
+                      </li>
+                      <li>
+                        Add the tenant, the application&rsquo;s client ID and
+                        secret, the site and the drive to the server
+                        environment, under the names listed here (README,
+                        &ldquo;SharePoint connector&rdquo;).
+                      </li>
+                      <li>
+                        Restart the web app, then test the connection here.
+                      </li>
+                    </ol>
+                    <div>
+                      <h3 className="text-muted-foreground mb-2 text-xs font-medium">
+                        Server settings
+                      </h3>
+                      {/* In the order of .env.example, one per line. */}
+                      <ul className="grid gap-1.5">
                         {env.map(([name, set]) => (
                           <li
                             key={name}
-                            className="flex items-center gap-2 text-xs"
+                            className="flex items-center justify-between gap-3 text-xs"
                           >
+                            <code className="font-mono">{name}</code>
                             {set ? (
-                              <Check
-                                className="text-success h-3.5 w-3.5"
-                                aria-hidden
-                              />
+                              <span className="text-success flex items-center gap-1">
+                                <Check className="h-3.5 w-3.5" aria-hidden />
+                                Set
+                              </span>
                             ) : (
-                              <span
-                                className="flex h-3.5 w-3.5 items-center justify-center"
-                                aria-hidden
-                              >
-                                <span className="bg-muted-foreground h-1.5 w-1.5 rounded-full" />
+                              <span className="text-muted-foreground">
+                                Not set
                               </span>
                             )}
-                            <code className="font-mono">{name}</code>
-                            <span
-                              className={
-                                set ? 'text-success' : 'text-muted-foreground'
-                              }
-                            >
-                              {/* The header already counts the missing settings; the word marks only the ones set. */}
-                              {set ? (
-                                'Set'
-                              ) : (
-                                <span className="sr-only">Missing</span>
-                              )}
-                            </span>
                           </li>
                         ))}
                       </ul>
-                    </li>
-                    <li>Restart the web app, then test the connection here.</li>
-                  </ol>
+                    </div>
+                  </div>
                 )}
               </div>
 

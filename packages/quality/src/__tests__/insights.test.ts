@@ -144,6 +144,41 @@ const evidence: Evidence[] = [
 const answer = (insights: unknown[]) => JSON.stringify({ insights });
 
 describe('buildEvidence', () => {
+  it("lists an 8D report's corrective actions and closure, so recommendations add to them", () => {
+    const [item] = buildEvidence({
+      eightD: [
+        {
+          reference: 'CC-2026-014',
+          title: 'Short bearing depth',
+          part: 'WP-220',
+          report: {
+            ...eightDReport,
+            d5Actions: [
+              {
+                action: 'Add stop block to TPM plan',
+                owner: 'A',
+                due: '2026-11-01',
+                addresses: 'occurrence',
+              },
+              {
+                action: 'Gauge every part',
+                owner: 'B',
+                due: '2026-11-02',
+                addresses: 'escape',
+              },
+            ],
+            d8Closure: { closedOn: '2026-12-01' },
+          },
+        },
+      ],
+      actions: [],
+      pfmea: [],
+    });
+    expect(item!.text).toContain(
+      'corrective actions: Add stop block to TPM plan | Gauge every part; closed on 2026-12-01',
+    );
+  });
+
   it('numbers records from every source and keeps only High-priority PFMEA rows', () => {
     const items = buildEvidence({
       eightD: [
@@ -180,7 +215,7 @@ describe('buildEvidence', () => {
       'failure: Short depth; direct cause: b; root cause: Stop block not in the TPM plan',
     );
     expect(items[0]!.text).toContain(
-      'escape cause: Gauge checked one part per shift',
+      'escape cause: Gauge checked one part per shift; open',
     );
     expect(items[1]!.text).toContain('from eight_d CC-2026-014');
     expect(items[2]!.label).toBe('PFMEA Water pump, Press');

@@ -84,7 +84,7 @@ function InsightRow({
   return (
     <li className="group grid gap-x-8 gap-y-3 px-4 py-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
       <div className="grid content-start gap-1.5">
-        <h3 className="text-sm leading-5 font-semibold text-pretty">
+        <h3 className="text-base leading-6 font-semibold text-pretty">
           {headline}
         </h3>
         {detail ? (
@@ -304,7 +304,7 @@ export default function InsightsPage() {
     <>
       <PageHeader
         title="Insights"
-        description="Themes that recur across 8D reports, open actions and AP High PFMEA rows, each citing at least two records. The wording is the model's: check each recommendation against its records before acting."
+        description="Themes shared by at least two records: 8D reports, open actions and the AP High PFMEA rows that anticipated them. The wording is the model's: check each recommendation against its records before acting."
       >
         {insights && insights.length > 0 ? draftButton : null}
       </PageHeader>

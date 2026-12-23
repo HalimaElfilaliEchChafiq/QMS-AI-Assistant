@@ -43,17 +43,19 @@ export const DEMO_USERS: readonly DemoUser[] = [
     clearance: 'low',
   },
   // Colleagues named as action owners and process owners elsewhere in the demo workspace.
+  // The internal auditors (Jonas Weber, Priya Nair, Daniel Reed, Maya Okafor) hold
+  // High clearance, so they can read every record of the processes they audit.
   {
     email: `jonas.weber@${DEMO_EMAIL_DOMAIN}`,
     name: 'Jonas Weber',
     role: 'user',
-    clearance: 'medium',
+    clearance: 'high',
   },
   {
     email: `priya.nair@${DEMO_EMAIL_DOMAIN}`,
     name: 'Priya Nair',
     role: 'user',
-    clearance: 'medium',
+    clearance: 'high',
   },
   {
     email: `sofia.marin@${DEMO_EMAIL_DOMAIN}`,

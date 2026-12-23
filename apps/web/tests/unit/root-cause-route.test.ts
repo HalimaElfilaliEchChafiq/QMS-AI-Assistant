@@ -25,7 +25,12 @@ const calls = vi.hoisted(() => ({
 vi.mock('@kit/supabase/server-client', () => serverClientModule);
 vi.mock('@kit/supabase/server-admin-client', () => adminClientModule);
 vi.mock('@kit/shared/logger', () => loggerModule);
-vi.mock('~/lib/audit-trail', () => ({ recordAudit: async () => undefined }));
+const audits: Array<{ action: string; summary: string }> = [];
+vi.mock('~/lib/audit-trail', () => ({
+  recordAudit: async (entry: { action: string; summary: string }) => {
+    audits.push(entry);
+  },
+}));
 vi.mock('@kit/ingestion/hybrid-search', () => ({
   createHybridSearch: () => ({
     search: async () => {
@@ -75,9 +80,11 @@ beforeEach(() => {
   resetState();
   calls.search = 0;
   calls.references = [];
+  audits.length = 0;
   state.user = { id: AUTHOR };
   state.rows.eight_d_reports = {
     created_by: AUTHOR,
+    reference: '8D-2026-017',
     criticality: 'low',
     updated_at: '2026-12-01T00:00:00Z',
   };
@@ -108,6 +115,14 @@ describe('POST /api/qms/8d/root-cause', () => {
     calls.references = [passage('medium'), passage('high')];
     const res = await post(body);
     expect(res.status).toBe(200);
+    // The trail names the report, as the other 8D entries do.
+    expect(audits).toEqual([
+      {
+        userId: AUTHOR,
+        action: '8d_root_cause',
+        summary: `Drafted D4 for 8D-2026-017: ${body.part}`,
+      },
+    ]);
     const json = (await res.json()) as {
       criticality: string;
       updatedAt: string;

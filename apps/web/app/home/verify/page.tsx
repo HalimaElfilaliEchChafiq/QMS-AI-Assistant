@@ -45,6 +45,9 @@ interface VerifyResult {
 }
 
 /** Worst first, in the summary and in the table. */
+/** Cells in a finding row start at the top, so clause, status, quote and assessment line up. */
+const TOP = 'py-2.5 align-top';
+
 const STATUS: Record<FindingStatus, { label: string; tone: StatusTone }> = {
   missing: { label: 'Missing', tone: 'danger' },
   partial: { label: 'Partial', tone: 'warning' },
@@ -235,8 +238,8 @@ function Results({ result }: { result: VerifyResult }) {
         </HeadRow>
         <tbody>
           {findings.map((f) => (
-            <Tr key={f.clause} className="align-top">
-              <Td>
+            <Tr key={f.clause}>
+              <Td className={TOP}>
                 <span className="text-muted-foreground text-xs tabular-nums">
                   {f.clause}
                 </span>
@@ -246,12 +249,13 @@ function Results({ result }: { result: VerifyResult }) {
                   {f.requirement}
                 </span>
               </Td>
-              <Td>
-                <StatusPill tone={STATUS[f.status].tone}>
+              <Td className={TOP}>
+                {/* Nudged to the first text line of the neighbouring cells. */}
+                <StatusPill className="mt-0.5" tone={STATUS[f.status].tone}>
                   {STATUS[f.status].label}
                 </StatusPill>
               </Td>
-              <Td>
+              <Td className={TOP}>
                 {f.quote ? (
                   <blockquote className="border-l-2 pl-3">
                     <p>&ldquo;{f.quote}&rdquo;</p>
@@ -266,7 +270,9 @@ function Results({ result }: { result: VerifyResult }) {
                   </span>
                 )}
               </Td>
-              <Td className="text-muted-foreground">{f.explanation}</Td>
+              <Td className={cn(TOP, 'text-muted-foreground')}>
+                {f.explanation}
+              </Td>
             </Tr>
           ))}
         </tbody>

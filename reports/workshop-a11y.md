@@ -1,6 +1,6 @@
 # Component workshop accessibility scan
 
-axe-core rules tagged wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa on every story of `apps/web/.ladle`, run by `apps/e2e/recording/workshop.record.ts` on 2026-12-22. Snapshots: `docs/screenshots/workshop/`.
+axe-core rules tagged wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa on every story of `apps/web/.ladle`, run by `apps/e2e/recording/workshop.record.ts` on 2026-12-23. Snapshots: `docs/screenshots/workshop/`.
 
 Stories: 11. Elements in violation: 0.
 

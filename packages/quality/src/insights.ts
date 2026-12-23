@@ -32,6 +32,8 @@ export const MAX_INSIGHTS = 6;
 /** Caps per source keep the prompt within the local model's context budget. */
 export const MAX_EVIDENCE_PER_SOURCE = 25;
 const MAX_FIELD_CHARS = 160;
+/** Corrective actions listed per 8D record; more would crowd out other records. */
+const MAX_8D_ACTIONS = 3;
 const MAX_FINDING = 300;
 /** A theme is a headline: short enough to scan in a list. */
 export const MAX_THEME_WORDS = 8;
@@ -140,6 +142,14 @@ export function buildEvidence(sources: {
       const escape = lastBecause(parsed.data, 'escape');
       if (occurrence) facts.push(`root cause: ${clip(occurrence)}`);
       if (escape) facts.push(`escape cause: ${clip(escape)}`);
+      // What the team already did, so a recommendation adds to it instead of repeating it.
+      const actions = parsed.data.d5Actions
+        .slice(0, MAX_8D_ACTIONS)
+        .map((a) => clip(a.action));
+      if (actions.length > 0)
+        facts.push(`corrective actions: ${actions.join(' | ')}`);
+      const closedOn = parsed.data.d8Closure.closedOn;
+      facts.push(closedOn ? `closed on ${closedOn}` : 'open');
     }
     items.push({
       kind: '8d',
@@ -233,9 +243,9 @@ Find themes that appear in at least ${MIN_EVIDENCE_PER_INSIGHT} different record
 One theme is one failure with one cause: do not join different failures or causes with "or" to make records fit; report them as separate themes, or not at all.
 For each theme give:
 - "theme": a headline of at most ${MAX_THEME_WORDS} words that names the shared subject in words the records use, for example "O-ring presence not verified at assembly". Name the failure as precisely as the records do ("bore diameter oversize", not "bore diameter issue" or "out of tolerance").
-- "finding": one or two plain sentences stating what the records have in common: the part, step, cause or control, with no filler such as "exhibits issues" or "there are instances where". Do not restate the headline: add what the records show, such as the station, the cause or the number of parts.
+- "finding": one or two plain sentences with the evidence behind the headline: where it happened, how many parts or lots, and which record anticipated it, with no filler such as "exhibits issues" or "there are instances where". Do not restate the headline.
 - "evidence": the identifiers (E1, E2, ...) of every record that shows the theme, at least ${MIN_EVIDENCE_PER_INSIGHT}.
-- "recommendation": one concrete system-level action (a procedure, control-plan, PFMEA or training change) that names the process, step, document or control to change, for example "Add a vision check for O-ring presence at OP 40 on the HSG-100 line and add it to the control plan". Not a repeat of an existing action and not generic advice such as "improve training".
+- "recommendation": one concrete system-level action (a procedure, control-plan, PFMEA or training change) that names the process, step, document or control to change, for example "Add a vision check for O-ring presence at OP 40 on the HSG-100 line and add it to the control plan". Not generic advice such as "improve training". The records list the corrective actions already taken and the open actions: recommend what they do not yet cover (for example carrying the fix to similar stations or products, or the PFMEA or control-plan update), never an action already listed.
 Cite only records that show the theme itself; a record that merely shares the same part or line is not evidence.
 Write in British English (standardise, analyse, behaviour, labelling) and in sentence case: common nouns such as poka-yoke, kanban or andon stay lower case mid-sentence.
 Report at most ${MAX_INSIGHTS} themes, strongest first. Report no theme that fewer than ${MIN_EVIDENCE_PER_INSIGHT} records support; an empty list is a valid answer. Answer with a JSON object only.`;

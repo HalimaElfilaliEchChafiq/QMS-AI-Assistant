@@ -133,7 +133,7 @@ export const DEMO_ACTIONS: readonly DemoAction[] = [
     step6: 'detection',
   },
   {
-    title: 'Check the leak-test master part every shift instead of weekly',
+    title: 'Re-tune the leak tester temperature compensation',
     process: 'Leak test',
     source: 'pfmea',
     sourceRef: 'PFMEA HSG-100 row 10',
@@ -142,11 +142,11 @@ export const DEMO_ACTIONS: readonly DemoAction[] = [
     dueInDays: -20,
     status: 'done',
     completedInDays: -24,
-    step6: 'detection',
+    step6: 'prevention',
     result: {
       taken:
-        'Control plan CP-HSG-100 rev. D: master part checked every shift; stop and recheck when the reading drifts by more than 0.3 cc/min',
-      revised: { severity: 8, occurrence: 5, detection: 4 },
+        'Temperature compensation re-tuned and verified with parts at 20 and 40 °C; drift now within 0.3 cc/min',
+      revised: { severity: 8, occurrence: 3, detection: 6 },
     },
   },
   {
@@ -298,7 +298,7 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
             },
             {
               why: 'Why was the copy not detected?',
-              because: 'No master-part verification at shift start',
+              because: 'The master part is checked weekly, not at shift start',
             },
           ],
         },
@@ -311,7 +311,7 @@ export const DEMO_EIGHT_DS: readonly DemoEightD[] = [
             material: ['O-ring hardness at the low end of the tolerance'],
             measurement: [
               'Leak-test limit copied from another variant',
-              'No master-part check',
+              'Master part checked weekly only',
             ],
             environment: [],
           },
@@ -685,6 +685,17 @@ export const DEMO_REVIEW_DUE: Readonly<Record<string, number>> = {
   'SQM-001': 330,
 };
 
+/** When the seeded programme was planned: its row and its audit-trail entry share it. */
+const PROGRAM_PLANNED = { daysAgo: 6, at: '09:30' } as const;
+
+/** A local time of day, some days before the seed's base date. */
+function trailTime(base: Date, moment: { daysAgo: number; at: string }): Date {
+  const [hours, minutes] = moment.at.split(':').map(Number);
+  const when = new Date(base.getTime() - moment.daysAgo * MS_PER_DAY);
+  when.setHours(hours ?? 0, minutes ?? 0, 0, 0);
+  return when;
+}
+
 /** IATF 16949 audit programme request for the Riverton plant, starting in the seed month. */
 export function demoAuditRequest(base: Date): AuditProgramRequest {
   return {
@@ -722,7 +733,7 @@ export function demoAuditRequest(base: Date): AuditProgramRequest {
         id: 'PUR',
         name: 'Purchasing',
         department: 'Purchasing',
-        ownerId: 'o-daniel-reed',
+        ownerId: 'a-reed',
         risk: 'medium',
         clauses: ['8.4', '9.1.2'],
       },
@@ -746,7 +757,7 @@ export function demoAuditRequest(base: Date): AuditProgramRequest {
         id: 'LOG',
         name: 'Logistics',
         department: 'Logistics',
-        ownerId: 'a-brandt',
+        ownerId: 'o-lena-brandt',
         risk: 'low',
         clauses: ['8.5.2', '7.5'],
       },
@@ -789,10 +800,11 @@ export function demoAuditRequest(base: Date): AuditProgramRequest {
         standards: ['ISO9001'],
         maxAuditsPerMonth: 1,
       },
+      // Auditors hold High clearance, so they can read every record they audit.
       {
-        id: 'a-brandt',
-        name: 'Lena Brandt',
-        department: 'Logistics',
+        id: 'a-reed',
+        name: 'Daniel Reed',
+        department: 'Purchasing',
         standards: ['ISO9001', 'IATF16949'],
         maxAuditsPerMonth: 1,
       },
@@ -1230,6 +1242,8 @@ export async function seedWorkspace(
     request,
     program,
     created_by: creatorId,
+    // The same moment as its audit-trail entry, so the page and the trail agree.
+    created_at: trailTime(base, PROGRAM_PLANNED).toISOString(),
   });
   if (programError)
     throw new Error(
@@ -1386,7 +1400,7 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
   {
     who: 'tomas.reyes',
     action: '8d_root_cause',
-    detail: '8D D4: HSG-100 pump housing',
+    detail: 'Drafted D4 for 8D-2026-017: HSG-100 pump housing',
     daysAgo: 1,
     at: '11:18',
   },
@@ -1448,8 +1462,8 @@ export const DEMO_AUDIT_TRAIL: readonly DemoTrailEntry[] = [
       const request = demoAuditRequest(base);
       return `Planned IATF 16949 internal audit programme ${request.startMonth} (${planAuditProgram(request).audits.length} audits)`;
     },
-    daysAgo: 6,
-    at: '09:30',
+    daysAgo: PROGRAM_PLANNED.daysAgo,
+    at: PROGRAM_PLANNED.at,
   },
   {
     who: 'maya.okafor',
@@ -1534,9 +1548,7 @@ export async function seedAuditTrail(
       throw new Error(
         `The audit trail names an unknown demo user: ${entry.who}`,
       );
-    const [hours, minutes] = entry.at.split(':').map(Number);
-    const when = new Date(base.getTime() - entry.daysAgo * MS_PER_DAY);
-    when.setHours(hours ?? 0, minutes ?? 0, 0, 0);
+    const when = trailTime(base, entry);
     const detail =
       typeof entry.detail === 'function' ? entry.detail(base) : entry.detail;
     return {
