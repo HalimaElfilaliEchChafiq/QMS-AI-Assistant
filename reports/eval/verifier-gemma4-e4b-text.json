@@ -1,10 +1,10 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off",
-    "commit": "ee13b02",
+    "commit": "56c6f12",
     "dirty": false,
     "diffHash": null,
-    "date": "2026-12-23T03:20:24.209Z",
+    "date": "2026-12-23T03:31:37.734Z",
     "node": "v24.17.0",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "memoryGb": 32,
@@ -27,11 +27,11 @@
       "partial": 3,
       "missing": 13
     },
-    "partialPrecision": 0.2727272727272727,
+    "partialPrecision": 0.25,
     "confusion": {
       "addressed": {
-        "met": 4,
-        "partial": 7,
+        "met": 3,
+        "partial": 8,
         "missing": 0,
         "needs-review": 0
       },
@@ -52,11 +52,11 @@
     "gapRecall": 0.9230769230769231,
     "gapPrecision": 1,
     "needsReviewRate": 0,
-    "repairRate": 0.36,
+    "repairRate": 0.4,
     "decidedWithoutModel": 2,
-    "latencyMsP50": 967.7584000000006,
-    "latencyMsP95": 1956.3537000000006,
-    "latencyMsMax": 2128.1342000000004
+    "latencyMsP50": 984.4116999999987,
+    "latencyMsP95": 1860.8675999999996,
+    "latencyMsMax": 1973.2852999999996
   },
   "records": [
     {
@@ -68,7 +68,7 @@
       "correct": true,
       "repairRequested": true,
       "llmCalls": 2,
-      "latencyMs": 1561.5601000000001,
+      "latencyMs": 1661.7246999999998,
       "quote": "A gauge R&R study uses three appraisers, ten parts that cover the process range and three trials per part and appraiser."
     },
     {
@@ -80,7 +80,7 @@
       "correct": true,
       "repairRequested": false,
       "llmCalls": 1,
-      "latencyMs": 926.6142999999997,
+      "latencyMs": 996.0956999999999,
       "quote": "Each instrument carries a label with its number and the next calibration date."
     },
     {
@@ -92,7 +92,7 @@
       "correct": true,
       "repairRequested": true,
       "llmCalls": 2,
-      "latencyMs": 1956.3537000000006,
+      "latencyMs": 1973.2852999999996,
       "quote": "Each department maintains a skills matrix that shows, for each person and each operation, one of four levels: in training, can work under supervision, fully qualified, can train others."
     },
     {
@@ -102,9 +102,9 @@
       "expected": "addressed",
       "status": "partial",
       "correct": true,
-      "repairRequested": false,
-      "llmCalls": 1,
-      "latencyMs": 1099.8591000000006,
+      "repairRequested": true,
+      "llmCalls": 2,
+      "latencyMs": 1860.8675999999996,
       "quote": "Production records, inspection records and PPAP files are kept for the life of the part in production plus one calendar year;"
     },
     {
@@ -116,7 +116,7 @@
       "correct": true,
       "repairRequested": true,
       "llmCalls": 2,
-      "latencyMs": 1776.1326,
+      "latencyMs": 1819.1199000000015,
       "quote": "Selection criteria are quality system certification (IATF 16949 preferred, ISO 9001 as a minimum), an on-site assessment score of at least 80 percent, financial stability, capacity and logistics performance."
     },
     {
@@ -128,7 +128,7 @@
       "correct": true,
       "repairRequested": false,
       "llmCalls": 1,
-      "latencyMs": 967.7584000000006,
+      "latencyMs": 984.4116999999987,
       "quote": "The material review board (quality engineer, production supervisor and process engineer) reviews quarantined product within 48 hours and decides on one of four dispositions: use as is, rework, scrap or return to supplier."
     },
     {
@@ -136,11 +136,11 @@
       "clause": "8.7.1.4",
       "document": "PR-QA-12-nonconforming-product.md",
       "expected": "addressed",
-      "status": "met",
+      "status": "partial",
       "correct": true,
-      "repairRequested": false,
-      "llmCalls": 1,
-      "latencyMs": 891.0769999999993,
+      "repairRequested": true,
+      "llmCalls": 2,
+      "latencyMs": 1641.0766000000003,
       "quote": "Rework is allowed only with an approved rework instruction, a risk assessment and, where the customer requires it, customer approval."
     },
     {
@@ -150,10 +150,10 @@
       "expected": "addressed",
       "status": "partial",
       "correct": true,
-      "repairRequested": true,
-      "llmCalls": 2,
-      "latencyMs": 1499.6424000000006,
-      "quote": "Their effectiveness is verified on at least three production lots or one month of production, whichever is longer."
+      "repairRequested": false,
+      "llmCalls": 1,
+      "latencyMs": 908.4115000000002,
+      "quote": "Root causes are identified within 10 working days, separately for occurrence (why the defect was made) and escape (why it was not detected)."
     },
     {
       "id": "V09",
@@ -164,8 +164,8 @@
       "correct": true,
       "repairRequested": true,
       "llmCalls": 2,
-      "latencyMs": 1543.1095000000005,
-      "quote": "The frequency is increased for processes with customer complaints, internal nonconformities above target, or major changes."
+      "latencyMs": 1481.7127,
+      "quote": "The quality manager prepares a three-year audit programme and an annual plan in December."
     },
     {
       "id": "V10",
@@ -176,7 +176,7 @@
       "correct": true,
       "repairRequested": false,
       "llmCalls": 1,
-      "latencyMs": 983.6315999999988,
+      "latencyMs": 934.1278999999995,
       "quote": "The control plan lists, for each process step, the product and process characteristics, the specification, the measurement method, the sample size and frequency, and the reaction plan."
     },
     {
@@ -188,7 +188,7 @@
       "correct": true,
       "repairRequested": true,
       "llmCalls": 2,
-      "latencyMs": 1597.919899999999,
+      "latencyMs": 1576.5807000000004,
       "quote": "Safety and regulatory characteristics are marked with the customer symbol on drawings, FMEA, control plan and work instructions."
     },
     {
@@ -200,7 +200,7 @@
       "correct": true,
       "repairRequested": false,
       "llmCalls": 1,
-      "latencyMs": 740.6953999999969,
+      "latencyMs": 825.7940999999992,
       "quote": null
     },
     {
@@ -212,7 +212,7 @@
       "correct": true,
       "repairRequested": false,
       "llmCalls": 1,
-      "latencyMs": 655.6563999999998,
+      "latencyMs": 660.6738000000005,
       "quote": null
     },
     {
@@ -224,7 +224,7 @@
       "correct": true,
       "repairRequested": false,
       "llmCalls": 0,
-      "latencyMs": 0.18219999999928405,
+      "latencyMs": 0.3532999999988533,
       "quote": null
     },
     {
@@ -236,7 +236,7 @@
       "correct": true,
       "repairRequested": false,
       "llmCalls": 1,
-      "latencyMs": 821.1605999999992,
+      "latencyMs": 832.0239999999976,
       "quote": null
     },
     {
@@ -248,7 +248,7 @@
       "correct": true,
       "repairRequested": false,
       "llmCalls": 1,
-      "latencyMs": 749.2672999999995,
+      "latencyMs": 788.4966000000022,
       "quote": null
     },
     {
@@ -260,7 +260,7 @@
       "correct": true,
       "repairRequested": false,
       "llmCalls": 1,
-      "latencyMs": 772.251400000001,
+      "latencyMs": 744.7662000000018,
       "quote": null
     },
     {
@@ -272,7 +272,7 @@
       "correct": true,
       "repairRequested": false,
       "llmCalls": 1,
-      "latencyMs": 779.0701999999983,
+      "latencyMs": 730.2671999999984,
       "quote": null
     },
     {
@@ -284,7 +284,7 @@
       "correct": true,
       "repairRequested": false,
       "llmCalls": 1,
-      "latencyMs": 696.0866999999998,
+      "latencyMs": 710.9032000000007,
       "quote": null
     },
     {
@@ -296,7 +296,7 @@
       "correct": true,
       "repairRequested": false,
       "llmCalls": 1,
-      "latencyMs": 760.538700000001,
+      "latencyMs": 729.1150000000016,
       "quote": null
     },
     {
@@ -308,7 +308,7 @@
       "correct": true,
       "repairRequested": false,
       "llmCalls": 1,
-      "latencyMs": 750.1281999999992,
+      "latencyMs": 818.6394,
       "quote": null
     },
     {
@@ -320,7 +320,7 @@
       "correct": true,
       "repairRequested": false,
       "llmCalls": 0,
-      "latencyMs": 0.16920000000027358,
+      "latencyMs": 0.18130000000019209,
       "quote": null
     },
     {
@@ -332,7 +332,7 @@
       "correct": true,
       "repairRequested": false,
       "llmCalls": 1,
-      "latencyMs": 834.2792000000009,
+      "latencyMs": 842.3297999999995,
       "quote": null
     },
     {
@@ -342,9 +342,9 @@
       "expected": "missing",
       "status": "partial",
       "correct": false,
-      "repairRequested": true,
-      "llmCalls": 2,
-      "latencyMs": 2128.1342000000004,
+      "repairRequested": false,
+      "llmCalls": 1,
+      "latencyMs": 1123.1219999999994,
       "quote": "Process FMEAs follow the seven-step approach of the AIAG and VDA FMEA handbook: planning and preparation, structure analysis, function analysis, failure analysis, risk analysis, optimisation and results documentation."
     },
     {
@@ -354,9 +354,9 @@
       "expected": "partial",
       "status": "partial",
       "correct": true,
-      "repairRequested": false,
-      "llmCalls": 1,
-      "latencyMs": 1110.4279999999999,
+      "repairRequested": true,
+      "llmCalls": 2,
+      "latencyMs": 1824.5714999999982,
       "quote": "Initial process capability Ppk must be at least 1.67 for every special characteristic, based on at least 100 parts from a significant production run of at least 300 consecutive parts."
     },
     {
@@ -368,7 +368,7 @@
       "correct": true,
       "repairRequested": true,
       "llmCalls": 2,
-      "latencyMs": 1594.284599999999,
+      "latencyMs": 1599.3948999999993,
       "quote": "Every container carries the customer label in the format required by the customer, with part number, quantity, lot, date and the deviation number when a deviation applies."
     },
     {
@@ -380,7 +380,7 @@
       "correct": true,
       "repairRequested": true,
       "llmCalls": 2,
-      "latencyMs": 1736.036799999998,
+      "latencyMs": 1745.2979000000014,
       "quote": "The gauge must show a valid calibration label (PR-QA-08)."
     }
   ]
