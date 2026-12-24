@@ -141,14 +141,14 @@ Accuracy counts a met or partial verdict as correct for a requirement the proced
 
 | Metric | Value | Report | Commit | Date | Clean | Valid now | Command |
 |---|---|---|---|---|---|---|---|
-| Unit tests (Vitest and node:test) | 857 | `reports/tests.json` | `06761e1` | 2026-12-23 | yes | no: `apps/e2e/package.json`, `apps/e2e/playwright.config.ts` and 183 more changed | `python scripts/test_summary.py` |
-| pgTAP assertions | 133 | `reports/tests.json` | `06761e1` | 2026-12-23 | yes | no: `apps/e2e/package.json`, `apps/e2e/playwright.config.ts` and 183 more changed | `python scripts/test_summary.py` |
-| Failed tests | 0 | `reports/tests.json` | `06761e1` | 2026-12-23 | yes | no: `apps/e2e/package.json`, `apps/e2e/playwright.config.ts` and 183 more changed | `python scripts/test_summary.py` |
-| llm line coverage | 92.3 % | `reports/tests.json` | `06761e1` | 2026-12-23 | yes | no: `apps/e2e/package.json`, `apps/e2e/playwright.config.ts` and 183 more changed | `python scripts/test_summary.py` |
-| llm branch coverage | 90.1 % | `reports/tests.json` | `06761e1` | 2026-12-23 | yes | no: `apps/e2e/package.json`, `apps/e2e/playwright.config.ts` and 183 more changed | `python scripts/test_summary.py` |
-| ingestion line coverage | 83.6 % | `reports/tests.json` | `06761e1` | 2026-12-23 | yes | no: `apps/e2e/package.json`, `apps/e2e/playwright.config.ts` and 183 more changed | `python scripts/test_summary.py` |
-| ingestion branch coverage | 92.1 % | `reports/tests.json` | `06761e1` | 2026-12-23 | yes | no: `apps/e2e/package.json`, `apps/e2e/playwright.config.ts` and 183 more changed | `python scripts/test_summary.py` |
-| quality line coverage | 99.5 % | `reports/tests.json` | `06761e1` | 2026-12-23 | yes | no: `apps/e2e/package.json`, `apps/e2e/playwright.config.ts` and 183 more changed | `python scripts/test_summary.py` |
-| quality branch coverage | 96.0 % | `reports/tests.json` | `06761e1` | 2026-12-23 | yes | no: `apps/e2e/package.json`, `apps/e2e/playwright.config.ts` and 183 more changed | `python scripts/test_summary.py` |
-| eval line coverage | 75.0 % | `reports/tests.json` | `06761e1` | 2026-12-23 | yes | no: `apps/e2e/package.json`, `apps/e2e/playwright.config.ts` and 183 more changed | `python scripts/test_summary.py` |
-| eval branch coverage | 93.0 % | `reports/tests.json` | `06761e1` | 2026-12-23 | yes | no: `apps/e2e/package.json`, `apps/e2e/playwright.config.ts` and 183 more changed | `python scripts/test_summary.py` |
+| Unit tests (Vitest and node:test) | 1,030 | `reports/tests.json` | `d8c700b` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| pgTAP assertions | 139 | `reports/tests.json` | `d8c700b` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| Failed tests | 0 | `reports/tests.json` | `d8c700b` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| llm line coverage | 92.5 % | `reports/tests.json` | `d8c700b` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| llm branch coverage | 90.3 % | `reports/tests.json` | `d8c700b` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| ingestion line coverage | 98.5 % | `reports/tests.json` | `d8c700b` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| ingestion branch coverage | 94.0 % | `reports/tests.json` | `d8c700b` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| quality line coverage | 99.4 % | `reports/tests.json` | `d8c700b` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| quality branch coverage | 96.0 % | `reports/tests.json` | `d8c700b` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| eval line coverage | 92.3 % | `reports/tests.json` | `d8c700b` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| eval branch coverage | 88.4 % | `reports/tests.json` | `d8c700b` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
