@@ -1,0 +1,53 @@
+{
+  "context": {
+    "command": "python scripts/bench/ollama_cpu_gpu.py --out reports/perf/cpu-gpu.json",
+    "commit": "95a421b",
+    "dirty": false,
+    "date": "2026-12-24T03:45:23+00:00",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
+  },
+  "host": {
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
+  },
+  "embed_model": "bge-m3",
+  "chat_model": "qualitypilot/gemma4-e4b-text",
+  "embedding": {
+    "cpu": {
+      "chunks": 167,
+      "seconds": 24.75,
+      "chunks_per_s": 6.7
+    },
+    "gpu": {
+      "chunks": 167,
+      "seconds": 3.55,
+      "chunks_per_s": 47.1
+    }
+  },
+  "answers": {
+    "cpu": {
+      "answers": 10,
+      "ttft_ms": {
+        "p50": 1323,
+        "p95": 2286
+      },
+      "total_ms": {
+        "p50": 2619,
+        "p95": 4933
+      },
+      "tokens_per_s_median": 25.2
+    },
+    "gpu": {
+      "answers": 10,
+      "ttft_ms": {
+        "p50": 109,
+        "p95": 200
+      },
+      "total_ms": {
+        "p50": 316,
+        "p95": 489
+      },
+      "tokens_per_s_median": 153.55
+    }
+  }
+}
