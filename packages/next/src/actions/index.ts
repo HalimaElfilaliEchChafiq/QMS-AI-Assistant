@@ -70,6 +70,8 @@ export function enhanceAction<
       user = auth.data as UserParam;
     }
 
+    // The schema's output type is the handler's input type by the generics
+    // above; zod 4 no longer exposes ZodTypeDef, so the link is a cast.
     return fn(data as Parameters<typeof fn>[0], user);
   };
 }

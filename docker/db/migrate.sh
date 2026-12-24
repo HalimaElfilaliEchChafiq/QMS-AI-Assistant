@@ -32,7 +32,8 @@ for file in /migrations/*.sql; do
 done
 # The stored local LLM URL takes precedence over the environment, and its
 # default (127.0.0.1) is the web container itself inside this stack. Point the
-# untouched default at the Ollama service; a URL an admin chose is kept.
+# default at the Ollama service on every start. Any other URL an admin set is
+# kept; 127.0.0.1 cannot reach Ollama from inside the web container anyway.
 if [ -n "${STACK_OLLAMA_URL:-}" ]; then
   psql -v ON_ERROR_STOP=1 -q -v url="$STACK_OLLAMA_URL" <<'SQL'
 update public.llm_config set local_url = :'url'
