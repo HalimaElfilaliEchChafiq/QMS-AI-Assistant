@@ -6,11 +6,11 @@ Hardware for every number below unless stated otherwise: Intel Core i7-13620H (1
 
 Command: `docker exec -i supabase_db_qms-ai-assistant psql -qU postgres -v n=<chunks> < scripts/bench_bm25.sql` (synthetic chunks in a rolled-back transaction; every chunk matches every query term, which is the worst case; the query runs as an authenticated low-clearance user, so row-level security is included). Date 2026-12-21, base commit `5c26137` plus the BM25 migration.
 
-| Chunks | First BM25 implementation | Final BM25 (cold / warm) | Legacy ts_rank_cd |
-|---:|---:|---:|---:|
-| 2,000 | more than 120 s (cancelled) | 27 ms / 32 ms | 3 ms |
-| 20,000 | not run | 212 ms / 163 ms | 6 ms |
-| 100,000 | not run | 905 ms / 897 ms | 26 ms |
+|  Chunks |   First BM25 implementation | Final BM25 (cold / warm) | Legacy ts_rank_cd |
+| ------: | --------------------------: | -----------------------: | ----------------: |
+|   2,000 | more than 120 s (cancelled) |            27 ms / 32 ms |              3 ms |
+|  20,000 |                     not run |          212 ms / 163 ms |              6 ms |
+| 100,000 |                     not run |          905 ms / 897 ms |             26 ms |
 
 The first implementation was quadratic in two places (see ADR 0006). `ts_rank_cd` is faster because AND semantics return almost nothing for natural-language questions (recall@5 = 0.289 on the gold set); it is not a usable alternative.
 
@@ -20,34 +20,36 @@ From `reports/eval.md`, end-to-end through PostgREST from Node, query embedding 
 
 Current configuration (run `bge-m3`, commit `7941e7b`: 169 clause chunks, BGE-M3 embeddings, bge-reranker-v2-m3 over 30 candidates):
 
-| Mode | p50 ms | p95 ms |
-|---|---:|---:|
-| hybrid + reranker (the application's path) | 199 | 313 |
-| hybrid (dense + BM25) | 95 | 125 |
-| dense only | 74 | 106 |
-| BM25 only | 16 | 25 |
+| Mode                                       | p50 ms | p95 ms |
+| ------------------------------------------ | -----: | -----: |
+| hybrid + reranker (the application's path) |    199 |    313 |
+| hybrid (dense + BM25)                      |     95 |    125 |
+| dense only                                 |     74 |    106 |
+| BM25 only                                  |     16 |     25 |
 
 Historical baseline (run `baseline`, 52 paragraph chunks, Ollama `nomic-embed-text` without task prefixes, before BM25):
 
-| Mode | p50 ms | p95 ms |
-|---|---:|---:|
-| hybrid (dense + BM25) | 85 | 115 |
-| dense only | 60 | 76 |
-| BM25 only | 16 | 32 |
-| ts_rank_cd (legacy) | 15 | 24 |
+| Mode                  | p50 ms | p95 ms |
+| --------------------- | -----: | -----: |
+| hybrid (dense + BM25) |     85 |    115 |
+| dense only            |     60 |     76 |
+| BM25 only             |     16 |     32 |
+| ts_rank_cd (legacy)   |     15 |     24 |
 
-Answer latency with the selected model (`qualitypilot/gemma4-e4b-text`) on the full gold set, idle machine: time to first token p95 1.12 s (retrieval plus model, as the user waits), full answer p95 2.28 s (`reports/eval/answers-gemma4-e4b-text.json`, commit `d6c3b5d`, listed in `docs/RESULTS.md`). An earlier run that overlapped CPU-heavy test runs measured 1.56 s, because the embedder runs on the CPU: benchmarks must run on an otherwise idle machine. Reranker latency per candidate count: `reports/model_selection.md`. Embedding throughput per model on the GPU: `reports/embeddings.md`. Not yet measured: CPU against GPU embedding throughput.
+Answer latency with the selected model (`qualitypilot/gemma4-e4b-text`) on the full gold set, idle machine: time to first token p95 1.12 s (retrieval plus model, as the user waits), full answer p95 2.28 s (`reports/eval/answers-gemma4-e4b-text.json`, commit `d6c3b5d`, listed in `docs/RESULTS.md`). An earlier run that overlapped CPU-heavy test runs measured 1.56 s, because the embedder runs on the CPU: benchmarks must run on an otherwise idle machine. Reranker latency per candidate count: `reports/model_selection.md`. Embedding throughput per model on the GPU: `reports/embeddings.md`.
 
 ## CPU against GPU (main workload)
 
-Command: `scripts/bench.sh cpu-gpu` (Windows: `scripts/bench.ps1 cpu-gpu`), which runs `python scripts/bench/ollama_cpu_gpu.py --out reports/perf/cpu-gpu.json`. Commit `95a421b`, clean tree, 2026-12-24 03:45 UTC. Ollama 0.40.21; CPU runs pass `num_gpu: 0`, GPU runs let Ollama offload every layer; each mode is warmed up first.
+Command: `scripts/bench.sh cpu-gpu` (Windows: `scripts/bench.ps1 cpu-gpu`), which runs `python scripts/bench/ollama_cpu_gpu.py --out reports/perf/cpu-gpu.json`. Commit `0a29155`, clean tree, 2026-12-24 08:32 UTC. Ollama 0.40.21; CPU runs pass `num_gpu: 0`, GPU runs let Ollama offload every layer; each mode is warmed up first. The script fails unless Ollama reports the model in VRAM in the GPU mode and out of it in the CPU mode; the VRAM column is the `nvidia-smi` difference across the warm-up, because Ollama's own figure is wrong for Gemma 4 (243 MB reported).
 
-| Workload | CPU (i7-13620H) | GPU (RTX 5060 Laptop) | Speed-up |
-|---|---:|---:|---:|
-| Embedding, bge-m3, 167 paragraph chunks in batches of 16 | 6.7 chunks/s (24.75 s) | 47.1 chunks/s (3.55 s) | 7.0x |
-| Answer, `qualitypilot/gemma4-e4b-text`, 10 short grounded prompts: first token p50 / p95 | 1,323 / 2,286 ms | 109 / 200 ms | 12x / 11x |
-| Same answers: full answer p50 / p95 | 2,619 / 4,933 ms | 316 / 489 ms | 8.3x / 10x |
-| Same answers: generated tokens per second (median) | 25.2 | 153.6 | 6.1x |
+| Workload                                                                                 |        CPU (i7-13620H) |  GPU (RTX 5060 Laptop) |   Speed-up | GPU memory added |
+| ---------------------------------------------------------------------------------------- | ---------------------: | ---------------------: | ---------: | ---------------: |
+| Embedding, bge-m3, 167 paragraph chunks in batches of 16                                 | 7.0 chunks/s (23.94 s) | 31.8 chunks/s (5.26 s) |       4.5x |          811 MiB |
+| Answer, `qualitypilot/gemma4-e4b-text`, 10 short grounded prompts: first token p50 / p95 |       1,307 / 2,915 ms |           107 / 169 ms |  12x / 17x |        3,499 MiB |
+| Same answers: full answer p50 / p95                                                      |       2,391 / 5,057 ms |           320 / 448 ms | 7.5x / 11x |                  |
+| Same answers: generated tokens per second (median)                                       |                   22.0 |                  153.8 |       7.0x |                  |
+
+The GPU embedding pass lasts about 5 s, so it varies between runs: a run ten minutes earlier on the same code (`781a338`, before the VRAM fix in the script) measured 45.1 chunks/s. Read the embedding speed-up as 4.5x to 6.5x.
 
 These numbers time the model alone (Ollama API), without retrieval. In the application the embedder runs on the CPU by choice: a query is one short text, and keeping it off the GPU leaves about 1.5 GB of VRAM free (`reports/model_selection.md`, GPU memory), while the reranker and the chat model stay on the GPU. Re-indexing the demo corpus on the CPU takes about 30 s (`ingestSeconds` in `reports/eval/retrieval-final.json`).
 
@@ -55,23 +57,22 @@ These numbers time the model alone (Ollama API), without retrieval. In the appli
 
 Command: `scripts/bench.sh k6` (Windows: `scripts/bench.ps1 k6`): the `grafana/k6:2.4.0` image runs `scripts/bench/k6-api.js` against the production build (`next start` on port 3101) signed in as a demo user, then `python scripts/bench/k6_report.py` writes `reports/perf/k6-api.json`. Commit `559e791` (Next.js 15.5.31, zod 4), clean tree, 2026-12-24 08:27 UTC. An earlier run the same morning, taken while two Docker image builds were running, was discarded: its search p50 was 1,654 ms against 913 ms here. The reranker and the chat model run on the GPU, the embedder on the CPU, as in the application. Search runs 60 s with 5 concurrent users; chat runs 90 s each at 1, 2 and 4 concurrent users, full answers (not streamed).
 
-| Scenario | Concurrent users | Requests | Failed | p50 ms | p95 ms | p99 ms |
-|---|---:|---:|---:|---:|---:|---:|
-| POST /api/search (hybrid search and reranker) | 5 | 247 | 0 % | 913 | 2,173 | 2,436 |
-| POST /api/chat (search, abstention, answer) | 1 | 35 | 0 % | 2,852 | 3,682 | 3,735 |
-| POST /api/chat | 2 | 39 | 0 % | 5,346 | 6,647 | 6,810 |
-| POST /api/chat | 4 | 40 | 0 % | 10,775 | 13,377 | 13,669 |
+| Scenario                                      | Concurrent users | Requests | Failed | p50 ms | p95 ms | p99 ms |
+| --------------------------------------------- | ---------------: | -------: | -----: | -----: | -----: | -----: |
+| POST /api/search (hybrid search and reranker) |                5 |      247 |    0 % |    913 |  2,173 |  2,436 |
+| POST /api/chat (search, abstention, answer)   |                1 |       35 |    0 % |  2,852 |  3,682 |  3,735 |
+| POST /api/chat                                |                2 |       39 |    0 % |  5,346 |  6,647 |  6,810 |
+| POST /api/chat                                |                4 |       40 |    0 % | 10,775 | 13,377 | 13,669 |
 
 The local model answers one request at a time, so chat latency grows with the number of users waiting: with four users at once, a full answer takes about 11 s at the median, against 2.9 s for one user. The streamed chat in the browser shows the first words much earlier (first token p95 1.1 s in the answer evaluation, `reports/model_selection.md`). A team larger than a few concurrent users needs a GPU server or a hosted model (the provider switch, ADR 0002).
-
 
 ## Docker images
 
 Measured on this laptop on 2026-12-24 with Docker Desktop (WSL 2), `docker compose build` and `docker image ls`.
 
-| Image | Size | Base |
-|---|---:|---|
-| `qualitypilot-web` (Next.js standalone server) | 352 MB | distroless `nodejs24-debian13`, non-root |
-| `qualitypilot-seed` (one-shot demo seed, full workspace) | 2.53 GB | `node:24.17.0-bookworm-slim` |
+| Image                                                    |    Size | Base                                     |
+| -------------------------------------------------------- | ------: | ---------------------------------------- |
+| `qualitypilot-web` (Next.js standalone server)           |  352 MB | distroless `nodejs24-debian13`, non-root |
+| `qualitypilot-seed` (one-shot demo seed, full workspace) | 2.53 GB | `node:24.17.0-bookworm-slim`             |
 
 The web image was 456 MB on the Debian slim runtime before the distroless switch. Build times for both images together: 16 min 35 s for the first build (dependency and base-image downloads on a slow connection, about 0.5 MB/s), 18 min 1 s after the Next.js upgrade invalidated the dependency layer, and 2 min 49 s for a rebuild with the dependency layer cached. Starting the stack from built images and seeded volumes takes 41 s to the end of `docker compose up -d` (`scripts/smoke.sh` then passes).
