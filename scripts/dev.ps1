@@ -1,7 +1,17 @@
-# Starts the Next.js dev server (http://localhost:3000) after checking the local services.
+# Starts the Next.js dev server on http://localhost:3100 after checking the local services.
+# With an NVIDIA GPU it also starts the cross-encoder reranker on port 8090 (on the CPU it is too slow to use).
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 npx supabase status *> $null
 if ($LASTEXITCODE -ne 0) { npx supabase start; if ($LASTEXITCODE -ne 0) { throw 'supabase start failed' } }
 try { Invoke-RestMethod http://127.0.0.1:11434/api/version | Out-Null } catch { throw 'Ollama is not running: start it, then run this again.' }
+if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
+  $env:RERANK_PORT = '8090'
+  Start-Process -FilePath uv -ArgumentList 'run', '--frozen', 'python', '-m', 'reranker' -WorkingDirectory 'services/reranker' -NoNewWindow
+  $env:RERANK_URL = 'http://127.0.0.1:8090'
+  Write-Host 'Reranker starting on port 8090 (the first start downloads about 2.2 GB).'
+} else {
+  Write-Host 'No NVIDIA GPU found: answers use hybrid search without the reranker.'
+}
+$env:PORT = '3100'
 pnpm --filter web dev

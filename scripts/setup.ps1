@@ -31,4 +31,4 @@ foreach ($name in $values.Keys) {
 Set-Content -Path $envFile -Value $lines -Encoding utf8NoBOM
 Invoke-Step { pnpm models:setup }
 Invoke-Step { pnpm --filter '@kit/eval' seed:demo }
-Write-Host 'Setup done. Start the app with scripts/dev.ps1 and open http://localhost:3000.'
+Write-Host 'Setup done. Start the app with scripts/dev.ps1 and open http://localhost:3100.'

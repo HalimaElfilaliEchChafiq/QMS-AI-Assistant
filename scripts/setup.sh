@@ -24,4 +24,4 @@ set_env NEXT_PUBLIC_SUPABASE_ANON_KEY "$(value ANON_KEY)"
 set_env SUPABASE_SERVICE_ROLE_KEY "$(value SERVICE_ROLE_KEY)"
 pnpm models:setup
 pnpm --filter @kit/eval seed:demo
-echo "Setup done. Start the app with scripts/dev.sh and open http://localhost:3000."
+echo "Setup done. Start the app with scripts/dev.sh and open http://localhost:3100."
