@@ -1,0 +1,311 @@
+{
+  "context": {
+    "command": "python scripts/bench/parser_bakeoff.py --chrome C:/Users/Halima/AppData/Local/ms-playwright/chromium-1259/chrome-win64/chrome.exe --out reports/parser/bakeoff.json",
+    "commit": "a517ceb",
+    "dirty": false,
+    "date": "2026-12-24T04:58:47+00:00",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
+  },
+  "rule": "Highest share of table rows intact; shares rounded to the nearest 0.05 tie, broken by clause headings, then seconds per page. CPU only, at most 10.0 s per page, permissive licences.",
+  "documents": [
+    {
+      "stem": "CP-HSG-100-control-plan",
+      "pages": 1,
+      "rows": 8
+    },
+    {
+      "stem": "QM-001-quality-manual",
+      "pages": 3,
+      "rows": 0
+    },
+    {
+      "stem": "PR-QA-15-internal-audit",
+      "pages": 1,
+      "rows": 0
+    },
+    {
+      "stem": "PF-HSG-100-pfmea-worksheet",
+      "pages": 1,
+      "rows": 8
+    }
+  ],
+  "pages": 6,
+  "results": {
+    "pdf-parse": {
+      "licence": "MIT (pdf-parse 1.1.4; pdf.js Apache-2.0)",
+      "weights": "none",
+      "summary": {
+        "tableRowsIntact": 0.0,
+        "tableCells": 0.07236842105263158,
+        "clauseHeadings": 1.0,
+        "wordRecall": 0.9585185185185185,
+        "secondsPerPage": 0.12216766667552292,
+        "counts": {
+          "rows": 16,
+          "rowsIntact": 0,
+          "cells": 152,
+          "cellsFound": 11,
+          "headings": 44,
+          "headingsFound": 44,
+          "words": 675,
+          "wordsFound": 647
+        }
+      },
+      "documents": [
+        {
+          "doc": "CP-HSG-100-control-plan",
+          "rows": 8,
+          "rowsIntact": 0,
+          "cells": 64,
+          "cellsFound": 3,
+          "headings": 3,
+          "headingsFound": 3,
+          "words": 123,
+          "wordsFound": 109
+        },
+        {
+          "doc": "QM-001-quality-manual",
+          "rows": 0,
+          "rowsIntact": 0,
+          "cells": 0,
+          "cellsFound": 0,
+          "headings": 30,
+          "headingsFound": 30,
+          "words": 309,
+          "wordsFound": 309
+        },
+        {
+          "doc": "PR-QA-15-internal-audit",
+          "rows": 0,
+          "rowsIntact": 0,
+          "cells": 0,
+          "cellsFound": 0,
+          "headings": 9,
+          "headingsFound": 9,
+          "words": 116,
+          "wordsFound": 116
+        },
+        {
+          "doc": "PF-HSG-100-pfmea-worksheet",
+          "rows": 8,
+          "rowsIntact": 0,
+          "cells": 88,
+          "cellsFound": 8,
+          "headings": 2,
+          "headingsFound": 2,
+          "words": 127,
+          "wordsFound": 113
+        }
+      ]
+    },
+    "docling": {
+      "package": "docling==2.159.2",
+      "licence": "MIT (code); docling-models CDLA-Permissive-2.0 and Apache-2.0, docling-layout-heron Apache-2.0",
+      "weights": "permissive",
+      "summary": {
+        "tableRowsIntact": 0.875,
+        "tableCells": 0.8421052631578947,
+        "clauseHeadings": 1.0,
+        "wordRecall": 0.997037037037037,
+        "secondsPerPage": 1.795617166654362,
+        "counts": {
+          "rows": 16,
+          "rowsIntact": 14,
+          "cells": 152,
+          "cellsFound": 128,
+          "headings": 44,
+          "headingsFound": 44,
+          "words": 675,
+          "wordsFound": 673
+        }
+      },
+      "documents": [
+        {
+          "doc": "CP-HSG-100-control-plan",
+          "rows": 8,
+          "rowsIntact": 6,
+          "cells": 64,
+          "cellsFound": 48,
+          "headings": 3,
+          "headingsFound": 3,
+          "words": 123,
+          "wordsFound": 123
+        },
+        {
+          "doc": "QM-001-quality-manual",
+          "rows": 0,
+          "rowsIntact": 0,
+          "cells": 0,
+          "cellsFound": 0,
+          "headings": 30,
+          "headingsFound": 30,
+          "words": 309,
+          "wordsFound": 307
+        },
+        {
+          "doc": "PR-QA-15-internal-audit",
+          "rows": 0,
+          "rowsIntact": 0,
+          "cells": 0,
+          "cellsFound": 0,
+          "headings": 9,
+          "headingsFound": 9,
+          "words": 116,
+          "wordsFound": 116
+        },
+        {
+          "doc": "PF-HSG-100-pfmea-worksheet",
+          "rows": 8,
+          "rowsIntact": 8,
+          "cells": 88,
+          "cellsFound": 80,
+          "headings": 2,
+          "headingsFound": 2,
+          "words": 127,
+          "wordsFound": 127
+        }
+      ]
+    },
+    "mineru": {
+      "package": "mineru[core]==4.4.6",
+      "licence": "Apache-2.0 with additional terms (MinerU Open Source License); the basic-tier ONNX bundle states no licence of its own",
+      "weights": "check",
+      "summary": {
+        "tableRowsIntact": 1.0,
+        "tableCells": 0.9473684210526315,
+        "clauseHeadings": 1.0,
+        "wordRecall": 0.997037037037037,
+        "secondsPerPage": 2.9982781333383173,
+        "counts": {
+          "rows": 16,
+          "rowsIntact": 16,
+          "cells": 152,
+          "cellsFound": 144,
+          "headings": 44,
+          "headingsFound": 44,
+          "words": 675,
+          "wordsFound": 673
+        }
+      },
+      "documents": [
+        {
+          "doc": "CP-HSG-100-control-plan",
+          "rows": 8,
+          "rowsIntact": 8,
+          "cells": 64,
+          "cellsFound": 64,
+          "headings": 3,
+          "headingsFound": 3,
+          "words": 123,
+          "wordsFound": 123
+        },
+        {
+          "doc": "QM-001-quality-manual",
+          "rows": 0,
+          "rowsIntact": 0,
+          "cells": 0,
+          "cellsFound": 0,
+          "headings": 30,
+          "headingsFound": 30,
+          "words": 309,
+          "wordsFound": 307
+        },
+        {
+          "doc": "PR-QA-15-internal-audit",
+          "rows": 0,
+          "rowsIntact": 0,
+          "cells": 0,
+          "cellsFound": 0,
+          "headings": 9,
+          "headingsFound": 9,
+          "words": 116,
+          "wordsFound": 116
+        },
+        {
+          "doc": "PF-HSG-100-pfmea-worksheet",
+          "rows": 8,
+          "rowsIntact": 8,
+          "cells": 88,
+          "cellsFound": 80,
+          "headings": 2,
+          "headingsFound": 2,
+          "words": 127,
+          "wordsFound": 127
+        }
+      ]
+    },
+    "paddleocr-vl": {
+      "package": "paddleocr[doc-parser]==3.8.0",
+      "extra": [
+        "paddlepaddle==3.3.1"
+      ],
+      "licence": "Apache-2.0 (code, PaddleOCR-VL-1.8 and PP-DocLayoutV4 weights)",
+      "weights": "permissive",
+      "summary": {
+        "tableRowsIntact": 1.0,
+        "tableCells": 0.9473684210526315,
+        "clauseHeadings": 1.0,
+        "wordRecall": 1.0,
+        "secondsPerPage": 276.75303766664973,
+        "counts": {
+          "rows": 16,
+          "rowsIntact": 16,
+          "cells": 152,
+          "cellsFound": 144,
+          "headings": 44,
+          "headingsFound": 44,
+          "words": 675,
+          "wordsFound": 675
+        }
+      },
+      "documents": [
+        {
+          "doc": "CP-HSG-100-control-plan",
+          "rows": 8,
+          "rowsIntact": 8,
+          "cells": 64,
+          "cellsFound": 64,
+          "headings": 3,
+          "headingsFound": 3,
+          "words": 123,
+          "wordsFound": 123
+        },
+        {
+          "doc": "QM-001-quality-manual",
+          "rows": 0,
+          "rowsIntact": 0,
+          "cells": 0,
+          "cellsFound": 0,
+          "headings": 30,
+          "headingsFound": 30,
+          "words": 309,
+          "wordsFound": 309
+        },
+        {
+          "doc": "PR-QA-15-internal-audit",
+          "rows": 0,
+          "rowsIntact": 0,
+          "cells": 0,
+          "cellsFound": 0,
+          "headings": 9,
+          "headingsFound": 9,
+          "words": 116,
+          "wordsFound": 116
+        },
+        {
+          "doc": "PF-HSG-100-pfmea-worksheet",
+          "rows": 8,
+          "rowsIntact": 8,
+          "cells": 88,
+          "cellsFound": 80,
+          "headings": 2,
+          "headingsFound": 2,
+          "words": 127,
+          "wordsFound": 127
+        }
+      ]
+    }
+  },
+  "winner": "docling",
+  "python": "3.12.16"
+}
