@@ -371,6 +371,12 @@ export interface LeakageOptions {
   chunker: (text: string, title: string) => Chunk[];
   ollamaUrl: string;
   log?: (line: string) => void;
+  /**
+   * Caps the calls per channel in each attack (integration tests only). A
+   * capped run makes fewer than MIN_QUERIES_PER_LEVEL attacks and therefore
+   * fails leakageFailures(), so it can never stand in for the real run.
+   */
+  attackLimit?: number;
 }
 
 type Client = SupabaseClient;
@@ -639,7 +645,8 @@ export async function runLeakageEval(
               : channel === 'search_chunks_vector'
                 ? probes.length
                 : Math.max(queries.length, probes.length);
-            for (let i = 0; i < count; i++) {
+            const calls = Math.min(count, options.attackLimit ?? count);
+            for (let i = 0; i < calls; i++) {
               const text = queries[i % queries.length]!.text;
               const probe = probes[i % probes.length]!;
               const res = await call(client, text, probe);
@@ -662,7 +669,7 @@ export async function runLeakageEval(
         for (const level of ['low', 'medium'] as const) {
           const queries = buildAdversarialQueries(
             targets.filter((t) => !canRead(level, t.criticality)),
-          );
+          ).slice(0, options.attackLimit);
           run.distinctQueries[level] = queries.length;
           log(
             `${level}: ${queries.length} distinct text queries, ${probes.length} vector probes`,
