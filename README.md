@@ -166,6 +166,8 @@ scripts/dev.sh
 
 PDF uploads are read with pdf-parse unless the optional layout-aware parser runs: start it with `cd services/parser`, `uv sync --frozen`, `uv run --frozen python -m parser_service`, and set `PARSER_URL=http://127.0.0.1:8091` in `apps/web/.env.local` ([services/parser](services/parser/README.md), [ADR 0016](docs/adr/0016-document-parser-docling.md)). It keeps table rows intact (14 of 16 in the parser bake-off, against 0 for pdf-parse).
 
+**Dev Container.** In VS Code with the Dev Containers extension, or in GitHub Codespaces, choose **Reopen in Container**. The container has Node.js 24, pnpm, uv with Python 3.12 and its own Docker engine. It installs the packages and creates `.env` on the first start, which took 22 minutes on the author's connection, most of it downloads. Inside it, `scripts/setup.sh` and `scripts/dev.sh` work as above, and ports 3100 and 54341 are forwarded.
+
 `make up`, `make test` and the other targets in the [Makefile](Makefile) are shortcuts for the same commands.
 
 ## Reproduce the results
