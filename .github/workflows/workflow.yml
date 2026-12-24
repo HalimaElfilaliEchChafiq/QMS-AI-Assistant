@@ -128,10 +128,18 @@ jobs:
           ollama pull bge-m3
       - name: Start Supabase (database, auth, REST and storage)
         run: supabase start -x studio,imgproxy,logflare,vector,edge-runtime,supavisor,mailpit,realtime
+      # The keys go to the environment of every later step (the seed and the
+      # e2e teardown read them there) and replace the placeholders of
+      # .env.example in the app's .env.local.
       - name: Configure the app for the local stack
         run: |
-          cp .env.example apps/web/.env.local
-          supabase status -o env | sed -n 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/p; s/^ANON_KEY=/NEXT_PUBLIC_SUPABASE_ANON_KEY=/p; s/^SERVICE_ROLE_KEY=/SUPABASE_SERVICE_ROLE_KEY=/p' | tr -d '"' >> apps/web/.env.local
+          supabase status -o env | sed -n 's/^API_URL=/SUPABASE_URL=/p; s/^ANON_KEY=/SUPABASE_ANON_KEY=/p; s/^SERVICE_ROLE_KEY=/SUPABASE_SERVICE_ROLE_KEY=/p' | tr -d '"' > stack.env
+          sed -n 's/^SUPABASE_URL=/NEXT_PUBLIC_SUPABASE_URL=/p' stack.env >> stack.env
+          sed -n 's/^SUPABASE_ANON_KEY=/NEXT_PUBLIC_SUPABASE_ANON_KEY=/p' stack.env >> stack.env
+          cat stack.env >> "$GITHUB_ENV"
+          grep -vE '^(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_ANON_KEY|SUPABASE_SERVICE_ROLE_KEY)=' .env.example > apps/web/.env.local
+          grep -E '^(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_ANON_KEY|SUPABASE_SERVICE_ROLE_KEY)=' stack.env >> apps/web/.env.local
+          rm stack.env
       - name: Load the demo seed
         run: pnpm --filter @kit/eval seed:demo
       - name: Build and start the web app
@@ -145,6 +153,21 @@ jobs:
       # reranker on a GPU; they run locally (reports/e2e/). CI runs the rest.
       - name: Run the role scenarios
         run: pnpm --filter web-e2e exec playwright test --grep-invert @model
+      # A test that failed once and passed on its retry is flaky: shown as a
+      # warning on the run, never hidden (docs/AUDIT.md N12).
+      - name: Summarise the results
+        if: always()
+        run: python3 scripts/e2e_summary.py --github
+      - name: Keep the logs and traces of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure
+          path: |
+            web.log
+            apps/e2e/test-results/
+            reports/e2e/
+          retention-days: 7
 
   secrets:
     name: Secret scan

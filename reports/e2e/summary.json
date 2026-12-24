@@ -1,0 +1,105 @@
+{
+  "context": {
+    "command": "python scripts/e2e_summary.py",
+    "commit": "62a099f",
+    "dirty": true,
+    "date": "2026-12-24T01:12:53+00:00",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
+  },
+  "stats": {
+    "expected": 11,
+    "unexpected": 0,
+    "flaky": 1,
+    "skipped": 0,
+    "duration": 119662.02500000001
+  },
+  "startTime": "2026-12-24T01:10:52.869Z",
+  "tests": [
+    {
+      "file": "journeys.spec.ts",
+      "title": "upload a procedure and find it in the document register",
+      "status": "flaky",
+      "attempts": 2,
+      "errors": [
+        "+   \"pageerror in http://localhost:3101/home/admin/documents (complete): Uncaught Error: Minified React error #418; visit https://react.dev/errors/418?args[]=HTML&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings.\","
+      ]
+    },
+    {
+      "file": "journeys.spec.ts",
+      "title": "ask a clause question and get a cited answer from that procedure",
+      "status": "expected",
+      "attempts": 2,
+      "errors": []
+    },
+    {
+      "file": "journeys.spec.ts",
+      "title": "generate a PFMEA for a four-step process and export it to Excel",
+      "status": "expected",
+      "attempts": 2,
+      "errors": []
+    },
+    {
+      "file": "journeys.spec.ts",
+      "title": "check a procedure against a requirement and get a quoted finding",
+      "status": "expected",
+      "attempts": 2,
+      "errors": []
+    },
+    {
+      "file": "roles.spec.ts",
+      "title": "search never returns a high-criticality document",
+      "status": "expected",
+      "attempts": 1,
+      "errors": []
+    },
+    {
+      "file": "roles.spec.ts",
+      "title": "search never returns a medium-criticality document",
+      "status": "expected",
+      "attempts": 1,
+      "errors": []
+    },
+    {
+      "file": "roles.spec.ts",
+      "title": "a chat answer never cites a high-criticality document",
+      "status": "expected",
+      "attempts": 1,
+      "errors": []
+    },
+    {
+      "file": "roles.spec.ts",
+      "title": "administration pages send the user back to the cockpit",
+      "status": "expected",
+      "attempts": 1,
+      "errors": []
+    },
+    {
+      "file": "roles.spec.ts",
+      "title": "administration APIs refuse the request",
+      "status": "expected",
+      "attempts": 1,
+      "errors": []
+    },
+    {
+      "file": "roles.spec.ts",
+      "title": "the high-clearance admin finds the restricted documents",
+      "status": "expected",
+      "attempts": 1,
+      "errors": []
+    },
+    {
+      "file": "roles.spec.ts",
+      "title": "sees medium documents but not high ones",
+      "status": "expected",
+      "attempts": 1,
+      "errors": []
+    },
+    {
+      "file": "roles.spec.ts",
+      "title": "is sent to sign-in and refused by the APIs",
+      "status": "expected",
+      "attempts": 1,
+      "errors": []
+    }
+  ]
+}

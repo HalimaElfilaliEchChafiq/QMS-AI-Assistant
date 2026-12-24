@@ -224,6 +224,31 @@ Phase 6 closing review (`9b206b1..8cf2d5b`, the design-round fixes: 78 files, ab
 | 12 | Nit | `describeDates` printed "null" for a missing creation date | Handled |
 | 13 | Nit | Citation chips renumber while an answer streams | Fixed after the review: `extendCitationOrder` gives each source its number on first citation and the chat keeps that order across renders and across the id change at the end of the stream; tests feed answers in fragments of every size and check every prefix (`tests/unit/citations.test.ts`) |
 
+### Phase 7 review: findings and resolution
+
+Independent code review of the phase 7 diff `89375d6..62a099f` (score 6/10, 18 findings). Resolved in the commit that follows this log.
+
+| # | Sev. | Finding | Resolution |
+|---|---|---|---|
+| 1 | High | CI e2e teardown read the placeholder service-role key: its `.env.local` parser kept the first occurrence of a name | The CI job exports the stack keys to the environment and writes `.env.local` without the placeholders; the parser keeps the last occurrence, as dotenv does |
+| 2 | Medium | The teardown deleted with the service-role key against any database, and chat sessions of any user | Refuses hosts other than 127.0.0.1 and localhost; deletes only the demo users' sessions with a user message starting "E2E check:"; checks every delete |
+| 3 | Medium | The medium-clearance test matched "Control Plan" in a low document's title | Exact title "CP-HSG-100 Production Control Plan for Housing HSG-100" |
+| 4 | Medium | The low-clearance test never checked medium documents | New test: no medium title for the low user; the admin positive control proves the pattern matches |
+| 5 | Medium | `retries: 1` lets a console error pass in CI | Kept, so the suite can pass while N12 is open; `scripts/e2e_summary.py --github` puts a warning for every flaky test on the CI run. Decision rule: honesty over a green badge, and nothing hidden |
+| 6 | Medium | COMPLIANCE claimed 0 console errors | Reworded with the real counts from `reports/e2e/summary.json` |
+| 7 | Medium | The CI seed fell back to `npx supabase` | Fixed by item 1 (keys in the environment) |
+| 8 | Medium | Removing `app/home/loading.tsx` left no feedback during client navigation | Each sidebar link shows a pending dot (Next.js `useLinkStatus`, after 150 ms, still under reduced motion); page-level Suspense boundaries are not brought back while N12 is open |
+| 9 | Low | The admin redirect dropped refreshed session cookies | Cookies written on the response are copied to the redirect |
+| 10 | Low | Teardown ignored delete errors | Every step checks its error; audit-trail rows are kept on purpose (the trail is not rewritten) |
+| 11 | Low | The Excel check accepted H/M/L anywhere | Each body row's AP must equal `computeActionPriority` of its S, O and D columns |
+| 12 | Low | SECURITY.md implied the chat leakage test runs in CI | Says it runs locally (it needs the model) |
+| 13 | Low | Unrelated lockfile changes | Lockfile regenerated from the base; only the e2e packages are added |
+| 14 | Low | Column count measured on every scroll event and not on container resize | Measured at most once per frame; a ResizeObserver on the container and table |
+| 15 | Low | Duplicated comment | Removed |
+| 16 | Low | `reports/e2e/results.json` held local paths and colour codes | Untracked and ignored; `reports/e2e/summary.json` keeps counts, outcomes and first error lines without paths |
+| 17 | Low | CI kept nothing from a failed run | `web.log`, test results and reports uploaded on failure |
+| 18 | Low | SECURITY.md overstated the admin-API evidence | Names the endpoints the e2e probes and the shared `adminOrResponse` guard for the rest |
+
 ## Open issues
 
 - Insight recommendations are only as good as the local model's reading of the records: on the demo seed it proposed a visual presence check for an O-ring that was pinched, not missing (round 18 review). The page labels the wording as the model's and lists the actions already planned beside it; improving the recommendation itself needs prompt or model work measured on a gold set of insights, which does not exist yet.
@@ -246,7 +271,7 @@ Phase 6 closing review (`9b206b1..8cf2d5b`, the design-round fixes: 78 files, ab
 - Agent skills (B.8) are installed (ADR 0009, `skills-lock.json`); they still have to be applied in the phase 6 design reviews and the Q7 docs pass.
 - The document verifier is over-cautious: on the 27 gold cases it reported 8 of the 11 fully addressed requirements as partial (partial precision 0.250, `reports/verifier.md`, run at ed9aed6), often where the procedure hands the point to another procedure. The headline accuracy (0.963) counts that as correct. The page now shows such a finding as "Referred" to the named document; fixing the verdict itself needs verifier work (passages from the referenced procedure, or a stricter "met" rule) measured on the same cases.
 - A broad question about a procedure ("What does our procedure require for measurement-system analysis?") does not retrieve every relevant section: the acceptance-criteria section of PR-QA-07 is not among the 30 candidates, so the answer omits the gauge R&R limits, and the model still opens with the quality manual's sentence. The procedure focus (`contextFor`, up to six passages from the leading procedure) made the answer cite four PR-QA-07 sections instead of two.
-- Production build only: a rare React hydration error 418 is still open (N12). Measured on 2026-12-24 at the phase 7 commit: 4 of 9 full e2e runs had one failing test on Chromium 159 (each a different page: documents, PFMEA, cockpit, chat, verify) and the remaining 5 were clean; Edge showed a similar rate earlier. Not reproduced by 8 dev-server runs of the journeys, 16 dev journey tests, 25 production sign-in loops through three pages, or 30 loops of rapid navigation. Every failure reports `document.readyState === "loading"` from the page that raised it, so React starts hydrating while the browser is still parsing a large server response; the working hypothesis, not confirmed by any public source found, is that cached production scripts run between parser slices and meet a partly built DOM. React recovers by rendering that page on the client, and the content is the same. Decision (honesty over a green badge): the console guard stays strict, with no allow-list; `retries: 1` in `apps/e2e/playwright.config.ts` reports such a test as "flaky" in `reports/e2e/results.json` rather than hiding it.
+- Production build only: a rare React hydration error 418 is still open (N12). Measured on 2026-12-24 at the phase 7 commit: 4 of 9 full e2e runs had one failing test on Chromium 159 (each a different page: documents, PFMEA, cockpit, chat, verify) and the remaining 5 were clean; Edge showed a similar rate earlier. Not reproduced by 8 dev-server runs of the journeys, 16 dev journey tests, 25 production sign-in loops through three pages, or 30 loops of rapid navigation. Of six captured failures, five reported `document.readyState === "loading"` from the page that raised it (React started hydrating while the browser was still parsing the response) and one reported `complete`, so the partial-parse explanation covers most cases but not all; no public source confirming it was found, and the root cause is open. React recovers by rendering that page on the client, and the content is the same. Decision (honesty over a green badge): the console guard stays strict, with no allow-list; `retries: 1` in `apps/e2e/playwright.config.ts` reports such a test as "flaky" in `reports/e2e/results.json` rather than hiding it.
 
 ## Backlog (suggestions, not built)
 

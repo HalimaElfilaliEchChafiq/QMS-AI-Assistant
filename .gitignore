@@ -76,3 +76,6 @@ __pycache__/
 .playwright-mcp/
 .eval-stack/
 .worktrees/
+
+# Raw Playwright results hold local paths; reports/e2e/summary.json is committed instead.
+reports/e2e/results.json

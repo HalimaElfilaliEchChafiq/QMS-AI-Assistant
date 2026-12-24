@@ -1,6 +1,8 @@
 import path from 'node:path';
 import readXlsxFile from 'read-excel-file/node';
 
+import { computeActionPriority } from '@kit/quality/action-priority';
+
 import { E2E_PREFIX, USERS, expect, signIn, test } from './fixtures';
 
 /**
@@ -141,11 +143,18 @@ test(
     expect(cells).toContain(
       'Action Priority follows the AIAG-VDA 2019 logic, reconstructed from public sources.',
     );
-    // One body row per generated row, each with its computed AP letter.
-    const header = data.findIndex((r) => r.includes('Failure mode (FM)'));
-    const body = data.slice(header + 1).filter((r) => r.some((c) => c));
+    // One body row per generated row, and each row's AP is the one the
+    // AIAG-VDA table gives for its S, O and D (the first S/O/D/AP columns;
+    // the later ones are the optimisation ratings).
+    const headerIndex = data.findIndex((r) => r.includes('Failure mode (FM)'));
+    const header = data[headerIndex]!.map((c) => String(c ?? ''));
+    const body = data.slice(headerIndex + 1).filter((r) => r.some((c) => c));
     expect(body.length).toBe(all);
-    expect(cells.filter((c) => /^(H|M|L)$/.test(c)).length).toBeGreaterThanOrEqual(all);
+    const [s, o, d, ap] = ['S', 'O', 'D', 'AP'].map((h) => header.indexOf(h));
+    for (const row of body)
+      expect(row[ap!]).toBe(
+        computeActionPriority(Number(row[s!]), Number(row[o!]), Number(row[d!])),
+      );
   },
 );
 

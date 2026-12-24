@@ -160,7 +160,14 @@ function getPatterns() {
             .eq('id', data.claims.sub)
             .maybeSingle();
           if (account?.role !== 'admin') {
-            return NextResponse.redirect(new URL(pathsConfig.app.home, origin));
+            const redirect = NextResponse.redirect(
+              new URL(pathsConfig.app.home, origin),
+            );
+            // Keep any session cookies refreshed on `res` while reading the
+            // claims, or the browser would reuse a rotated refresh token.
+            for (const cookie of res.cookies.getAll())
+              redirect.cookies.set(cookie);
+            return redirect;
           }
         }
       },

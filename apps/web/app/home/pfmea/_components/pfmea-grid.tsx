@@ -182,8 +182,7 @@ const STICKY_EDGE =
   'after:bg-border after:absolute after:inset-y-0 after:right-0 after:w-px';
 /** The last frozen column also casts a shadow over the cells scrolling beneath it. */
 const STICKY_SHADOW = 'shadow-[var(--qp-shadow-sticky-edge)]';
-/** Two lines of text at rest; the whole text while the cell is edited. */
-// Two lines at rest; the toolbar's "Wrap text" (data-wrap on the grid) shows every line.
+/** Two lines of text at rest; the whole text while the cell is edited or with "Wrap text" on (data-wrap on the grid). */
 const CLAMPED_TEXT =
   'max-h-[calc(2lh+0.5rem)] overflow-hidden focus-visible:max-h-none group-data-[wrap=true]/grid:max-h-none';
 
@@ -648,7 +647,8 @@ export function PfmeaGrid({
   const [hiddenColumns, setHiddenColumns] = useState(0);
   const [wrap, setWrap] = useState(false);
   const moreRight = hiddenColumns > 0;
-  const updateMoreRight = useCallback(() => {
+  const frameRef = useRef(0);
+  const measureMoreRight = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
     // Column headers (the last header row) that start beyond the visible edge.
@@ -660,14 +660,32 @@ export function PfmeaGrid({
     });
     setHiddenColumns(hidden);
   }, []);
+  // Measured at most once per frame: scroll events fire faster than paint.
+  const updateMoreRight = useCallback(() => {
+    if (frameRef.current) return;
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = 0;
+      measureMoreRight();
+    });
+  }, [measureMoreRight]);
   const scrollRight = useCallback(() => {
     const el = scrollRef.current;
     if (el) el.scrollBy({ left: el.clientWidth * 0.6, behavior: 'smooth' });
   }, []);
+  // The container and the table change size with the window, the sidebar
+  // and "Wrap text"; observing both keeps the count current.
   useEffect(() => {
-    updateMoreRight();
-    window.addEventListener('resize', updateMoreRight);
-    return () => window.removeEventListener('resize', updateMoreRight);
+    const el = scrollRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(updateMoreRight);
+    observer.observe(el);
+    const table = el.querySelector('table');
+    if (table) observer.observe(table);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = 0;
+    };
   }, [updateMoreRight]);
   // A narrower view may fit the screen; start it at the first column.
   useEffect(() => {

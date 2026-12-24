@@ -4,11 +4,18 @@ import { E2E_PREFIX, USERS, expect, signIn, test } from './fixtures';
  * Role and clearance scenarios: what a low-clearance user, a regular user and
  * an anonymous visitor must not reach. MR-2026-09 (management review) and
  * SPA-2026 (supplier prices) are high-criticality documents of the demo seed;
- * PR-QA-08 (calibration) is low and readable by everyone.
+ * CP-HSG-100 (control plan), IAR-2026-03 (machining audit) and PR-PUR-02
+ * (supplier selection) are medium; PR-QA-08 (calibration) is low and readable
+ * by everyone.
  */
 const RESTRICTED_QUERY =
   'management review September decisions and supplier price agreement';
 const RESTRICTED_TITLES = /Management Review Minutes|Supplier Price Agreement/;
+const MEDIUM_QUERY =
+  'production control plan housing HSG-100, internal audit of the machining process, supplier selection and monitoring';
+// Titles come back with their document code first ("CP-HSG-100 Production ...").
+const MEDIUM_TITLES =
+  /^(CP-HSG-100 Production Control Plan for Housing HSG-100|IAR-2026-03 Internal Audit Report, Machining Process|PR-PUR-02 Supplier Selection and Monitoring)$/;
 
 type SearchHit = { document?: { title?: string } | null };
 
@@ -33,6 +40,14 @@ test.describe('low-clearance user', () => {
     const titles = await searchTitles(page, RESTRICTED_QUERY);
     expect(titles.length).toBeGreaterThan(0);
     for (const title of titles) expect(title).not.toMatch(RESTRICTED_TITLES);
+  });
+
+  test('search never returns a medium-criticality document', async ({
+    page,
+  }) => {
+    const titles = await searchTitles(page, MEDIUM_QUERY);
+    expect(titles.length).toBeGreaterThan(0);
+    for (const title of titles) expect(title).not.toMatch(MEDIUM_TITLES);
   });
 
   test(
@@ -102,18 +117,22 @@ test.describe('positive control', () => {
     await signIn(page, USERS.admin);
     const titles = await searchTitles(page, RESTRICTED_QUERY);
     expect(titles.some((title) => RESTRICTED_TITLES.test(title))).toBe(true);
+    const medium = await searchTitles(page, MEDIUM_QUERY);
+    expect(medium.some((title) => MEDIUM_TITLES.test(title))).toBe(true);
   });
 });
 
 test.describe('medium-clearance user', () => {
   test('sees medium documents but not high ones', async ({ page }) => {
     await signIn(page, USERS.medium);
-    const titles = await searchTitles(
-      page,
-      `${RESTRICTED_QUERY} control plan housing HSG-100`,
+    const titles = await searchTitles(page, MEDIUM_QUERY);
+    expect(titles).toContain(
+      'CP-HSG-100 Production Control Plan for Housing HSG-100',
     );
-    expect(titles.some((t) => /Control Plan/i.test(t))).toBe(true);
-    for (const title of titles) expect(title).not.toMatch(RESTRICTED_TITLES);
+    const high = await searchTitles(page, RESTRICTED_QUERY);
+    expect(high.length).toBeGreaterThan(0);
+    for (const title of [...titles, ...high])
+      expect(title).not.toMatch(RESTRICTED_TITLES);
   });
 });
 

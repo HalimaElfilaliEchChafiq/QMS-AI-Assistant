@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { Slot } from '@radix-ui/react-slot';
@@ -928,6 +928,7 @@ export function SidebarNavigation({
                                     defaults={child.label}
                                   />
                                 </span>
+                                {open ? <LinkPending /> : null}
                               </Link>
                             </SidebarMenuButton>
                           );
@@ -986,6 +987,7 @@ export function SidebarNavigation({
                                                     defaults={child.label}
                                                   />
                                                 </span>
+                                                {open ? <LinkPending /> : null}
                                               </Link>
                                             </SidebarMenuSubButton>
                                           </SidebarMenuSubItem>
@@ -1048,3 +1050,19 @@ export {
   SidebarTrigger,
   useSidebar,
 };
+
+/**
+ * Feedback while the page a sidebar link opens is still rendering on the
+ * server: a dot that fades in after a short delay, so quick navigations do
+ * not flash it. Must render inside a next/link Link.
+ */
+function LinkPending() {
+  const { pending } = useLinkStatus();
+  return (
+    <span
+      aria-hidden
+      data-pending={pending}
+      className="bg-muted-foreground ml-auto size-1.5 shrink-0 rounded-full opacity-0 transition-opacity delay-150 duration-200 data-[pending=true]:opacity-100 data-[pending=true]:motion-safe:animate-pulse"
+    />
+  );
+}
