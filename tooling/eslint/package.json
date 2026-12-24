@@ -13,9 +13,9 @@
     "format": "prettier --check \"**/*.{js,json}\""
   },
   "dependencies": {
-    "@next/eslint-plugin-next": "15.5.4",
+    "@next/eslint-plugin-next": "15.5.31",
     "@types/eslint": "9.6.1",
-    "eslint-config-next": "15.5.7",
+    "eslint-config-next": "15.5.31",
     "eslint-config-turbo": "^2.5.8",
     "typescript-eslint": "8.46.0"
   },

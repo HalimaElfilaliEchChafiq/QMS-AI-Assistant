@@ -5,6 +5,9 @@ packages:
 
 overrides:
   react-is: 19.0.0
+  # One Babel for every copy of Next: packages without Babel would otherwise get
+  # Babel 8 as an auto-installed peer, and two Next copies with clashing types.
+  '@babel/core': 7.29.21
 
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'
