@@ -10,10 +10,11 @@ from __future__ import annotations
 
 import os
 import platform
+import shlex
 import subprocess
 import sys
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
 
 ROOT = Path(__file__).resolve().parent.parent
 IGNORED_PATHSPECS = [".", ":(exclude)reports", ":(exclude)supabase/.temp"]
@@ -88,19 +89,42 @@ def _cpu_name() -> str:
     return platform.processor() or platform.machine()
 
 
-def portable_command(argv: list[str], root: Path = ROOT) -> str:
-    """The command line with repository paths made relative and other absolute paths cut to their name."""
-    base = root.resolve().as_posix().rstrip("/") + "/"
+TOOL_SUFFIXES = (".cmd", ".exe", ".bat")
+
+
+def _portable_path(arg: str, base: str, windows: bool) -> str:
+    """One argument with the repository root removed, or an outside absolute path cut to its tool name."""
+    path = arg.replace("\\", "/") if windows else arg
+    fold = str.lower if windows else str
+    if fold(path) == fold(base):
+        return "."
+    if fold(path).startswith(fold(base + "/")):
+        return path[len(base) + 1 :]
+    absolute = PureWindowsPath(path).is_absolute() if windows else PurePosixPath(path).is_absolute()
+    if not absolute:
+        return arg
+    name = path.rsplit("/", 1)[-1]
+    return name.rsplit(".", 1)[0] if name.lower().endswith(TOOL_SUFFIXES) else name
+
+
+def portable_command(argv: list[str], root: PurePath = ROOT, windows: bool | None = None) -> str:
+    """The command line with repository paths made relative and other absolute paths cut to their name.
+
+    `--option=value` arguments are rewritten on their value; the result is quoted so it can be pasted
+    back into a shell. Paths compare case-insensitively on Windows only.
+    """
+    windows = sys.platform == "win32" if windows is None else windows
+    # A concrete Path is resolved; tests pass a pure path of either OS as it is.
+    base = (root.resolve() if isinstance(root, Path) else root).as_posix().rstrip("/")
     parts = []
     for arg in argv:
-        path = arg.replace("\\", "/")
-        if path.lower().startswith(base.lower()):
-            path = path[len(base) :]
-        elif Path(path).is_absolute():
-            name = Path(path).name
-            path = name.rsplit(".", 1)[0] if name.lower().endswith((".cmd", ".exe", ".bat")) else name
-        parts.append(path)
-    return " ".join(["python", *parts])
+        option, sep, value = arg.partition("=")
+        if sep and option.startswith("-"):
+            parts.append(f"{option}={_portable_path(value, base, windows)}")
+        else:
+            parts.append(_portable_path(arg, base, windows))
+    line = ["python", *parts]
+    return subprocess.list2cmdline(line) if windows else shlex.join(line)
 
 
 def provenance() -> dict:

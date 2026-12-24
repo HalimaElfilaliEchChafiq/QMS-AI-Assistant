@@ -28,6 +28,10 @@ class StripRootTest(unittest.TestCase):
             {"statusReason": "error at packages/llm/.stryker-tmp/x.ts:3"},
         )
 
+    def test_the_root_alone_becomes_a_dot_but_a_sibling_does_not(self) -> None:
+        text = json.dumps({"root": self.base, "other": f"{self.base}2/x"})
+        self.assertEqual(json.loads(strip_root(text, self.root)), {"root": ".", "other": f"{self.base}2/x"})
+
     def test_other_text_is_unchanged(self) -> None:
         text = json.dumps({"file": "src/action-priority.ts", "status": "Killed"})
         self.assertEqual(strip_root(text, self.root), text)

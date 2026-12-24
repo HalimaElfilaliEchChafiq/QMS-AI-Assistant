@@ -36,7 +36,8 @@ def strip_root(text: str, root: Path = ROOT) -> str:
     forms = {base + "/", base.replace("/", "\\\\") + "\\\\", base.replace("/", "\\") + "\\"}
     for form in sorted(forms, key=len, reverse=True):
         text = re.sub(re.escape(form), "", text, flags=re.IGNORECASE)
-    return re.sub(re.escape(base), ".", text, flags=re.IGNORECASE)
+    # The root on its own, but not a sibling folder such as `<root>2`.
+    return re.sub(re.escape(base) + r'(?=["\\/]|$)', ".", text, flags=re.IGNORECASE | re.MULTILINE)
 
 
 def score(counts: Counter[str]) -> float:
