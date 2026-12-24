@@ -2,7 +2,7 @@
 
 All notable changes. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2026-12-24)
 
 The rewrite of the QMS assistant into QualityPilot. Measured results for every claim below are in [docs/RESULTS.md](docs/RESULTS.md).
 
@@ -35,7 +35,8 @@ The rewrite of the QMS assistant into QualityPilot. Measured results for every c
 - One-command Docker stack, CPU only by default, with a GPU override and a smoke test that CI runs.
 - Optional layout-aware PDF parser service (Docling), chosen by a bake-off against pdf-parse, MinerU and PaddleOCR-VL; pdf-parse remains the fallback.
 - Provider abstraction for Ollama, OpenAI-compatible endpoints and Anthropic, selected by configuration.
-- English throughout, design tokens, and guards against hard-coded colours, emoji and marketing copy.
+- Mutation testing (StrykerJS) of Action Priority, chunking, abstention and calibration: every file between 72.97 and 95.30 %, above the 70 % threshold ([reports/mutation/summary.md](reports/mutation/summary.md)).
+- English throughout, design tokens, and guards against hard-coded colours, emoji, marketing copy and local folder paths.
 
 ### Removed
 - The starter's demo dashboard, Google sign-in, unused starter components and their dependencies.
