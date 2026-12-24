@@ -57,7 +57,7 @@ for entry in "${CANDIDATES[@]}"; do
   # The first start downloads the weights (about 2.3 GB for bge-reranker-v2-m3).
   curl -sf "http://127.0.0.1:$PORT/health" > /dev/null || { echo "service not healthy after 30 minutes; see reports/rerank/$slug.log" >&2; exit 1; }
   if ! pnpm --filter @kit/eval eval:retrieval --label "$label" --chunker clause --reranker "http://127.0.0.1:$PORT" \
-    --note "Cross-encoder $repo (revision ${revision:0:12}, device $device) over the top 30 hybrid candidates; clause chunker, prefixed nomic embedder." \
+    --note "Cross-encoder $repo (revision ${revision:0:12}, device $device) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model)." \
     > "$ROOT/reports/rerank/$label.eval.log" 2>&1; then
     echo "evaluation failed; see reports/rerank/$label.eval.log" >&2
     tail -20 "$ROOT/reports/rerank/$label.eval.log" >&2
