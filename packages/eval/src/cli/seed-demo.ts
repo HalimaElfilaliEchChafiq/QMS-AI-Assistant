@@ -50,7 +50,7 @@ async function main(): Promise<void> {
   await seedWorkspace(admin, manager, base, log);
   await seedAuditTrail(admin, userIds, DEMO_EMAIL_DOMAIN, base, log);
   log(
-    `Done. Sign in at http://localhost:3000 with any user above and the demo password${process.env.DEMO_PASSWORD ? ' from DEMO_PASSWORD' : ` "${DEFAULT_DEMO_PASSWORD}"`} (local only).`,
+    `Done. Sign in at ${process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3100'} with any user above and the demo password${process.env.DEMO_PASSWORD ? ' from DEMO_PASSWORD' : ` "${DEFAULT_DEMO_PASSWORD}"`} (local only).`,
   );
 }
 

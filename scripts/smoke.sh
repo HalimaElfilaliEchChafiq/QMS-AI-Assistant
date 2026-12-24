@@ -11,7 +11,7 @@ PY=python3
 "$PY" -c '' 2> /dev/null || PY=python
 WEB=http://localhost:3100
 API=http://localhost:54341
-ANON=$(docker compose config --format json | "$PY" -c "import json,sys; print(json.load(sys.stdin)['services']['web']['environment']['SUPABASE_ANON_KEY'])")
+ANON=$(docker compose config --format json | "$PY" -c "import json,sys; print(json.load(sys.stdin)['services']['web']['environment']['SUPABASE_ANON_KEY'])" | tr -d '\r')
 PASSWORD=QualityPilot-demo-2026
 
 deadline=$((SECONDS + TIMEOUT))
@@ -28,11 +28,11 @@ echo "OK web: $WEB/auth/sign-in answers"
 token() {
   curl -sf "$API/auth/v1/token?grant_type=password" -H "apikey: $ANON" -H 'Content-Type: application/json' \
     -d "{\"email\":\"$1@atlas-components.example\",\"password\":\"$PASSWORD\"}" |
-    "$PY" -c "import json,sys; print(json.load(sys.stdin)['access_token'])"
+    "$PY" -c "import json,sys; print(json.load(sys.stdin)['access_token'])" | tr -d '\r'
 }
 documents() {
   curl -sf "$API/rest/v1/documents?select=id" -H "apikey: $ANON" -H "Authorization: Bearer $1" |
-    "$PY" -c "import json,sys; print(len(json.load(sys.stdin)))"
+    "$PY" -c "import json,sys; print(len(json.load(sys.stdin)))" | tr -d '\r'
 }
 admin=$(documents "$(token maya.okafor)")
 low=$(documents "$(token lena.brandt)")

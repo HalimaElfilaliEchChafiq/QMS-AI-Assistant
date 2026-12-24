@@ -1,0 +1,51 @@
+# syntax=docker/dockerfile:1.7
+# QualityPilot web app: Next.js standalone server on a slim Node image, run as
+# the unprivileged `node` user. Build from the repository root:
+#   docker build -f apps/web/Dockerfile -t qualitypilot-web .
+# The `tools` stage keeps the workspace and its dependencies for one-shot jobs
+# (the demo seed) and is never served.
+
+ARG NODE_IMAGE=node:24.17.0-bookworm-slim
+
+FROM ${NODE_IMAGE} AS deps
+ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=true NEXT_TELEMETRY_DISABLED=1
+RUN corepack enable && corepack prepare pnpm@10.18.2 --activate
+WORKDIR /repo
+COPY . .
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm install --frozen-lockfile --store-dir /pnpm/store
+
+FROM deps AS build
+# Public values inlined into the browser bundle. The defaults are the local
+# Docker stack's gateway and its well-known demo anon key (local only).
+ARG NEXT_PUBLIC_SITE_URL=http://localhost:3100
+ARG NEXT_PUBLIC_SUPABASE_URL=http://localhost:54341
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
+ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL} \
+    NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL} \
+    NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY} \
+    NEXT_PUBLIC_PRODUCT_NAME=QualityPilot \
+    NEXT_PUBLIC_AUTH_PASSWORD=true \
+    NEXT_PUBLIC_AUTH_MAGIC_LINK=false \
+    NEXT_OUTPUT=standalone
+# The other public settings come from .env.example (public lines only: no
+# server setting is baked into the image).
+RUN grep '^NEXT_PUBLIC_' .env.example > apps/web/.env.production \
+    && pnpm --filter web build
+
+FROM deps AS tools
+# The seed only reads the workspace (root-owned, world-readable), so no chown
+# of node_modules is needed; it runs unprivileged.
+USER node
+
+FROM ${NODE_IMAGE} AS runtime
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+WORKDIR /app
+COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
+COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=node:node /repo/apps/web/public ./apps/web/public
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=5 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/auth/sign-in').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+CMD ["node", "apps/web/server.js"]

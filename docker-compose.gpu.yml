@@ -1,0 +1,49 @@
+# GPU override (NVIDIA): Ollama runs the models on the GPU and the
+# cross-encoder reranker joins the stack.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+#
+# Needs an NVIDIA driver and Docker GPU support: Docker Desktop with the WSL 2
+# backend on Windows, or the NVIDIA Container Toolkit on Linux.
+
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  reranker:
+    build:
+      context: services/reranker
+    restart: unless-stopped
+    environment:
+      RERANK_DEVICE: cuda
+    volumes:
+      - reranker-models:/models
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=4).status == 200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 600s
+      retries: 3
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    mem_limit: 6g
+
+  web:
+    depends_on:
+      reranker: { condition: service_healthy }
+    environment:
+      RERANK_URL: http://reranker:8090
+
+volumes:
+  reranker-models:

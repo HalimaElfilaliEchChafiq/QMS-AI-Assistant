@@ -1,4 +1,8 @@
+import { fileURLToPath } from 'node:url';
+
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+/** The Docker image builds a self-contained server (NEXT_OUTPUT=standalone). */
+const STANDALONE = process.env.NEXT_OUTPUT === 'standalone';
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const ENABLE_REACT_COMPILER = process.env.ENABLE_REACT_COMPILER === 'true';
 
@@ -19,6 +23,13 @@ const config = {
   devIndicators: false,
   /** A production build can sit next to a running dev server (NEXT_DIST_DIR=.next-prod). */
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
+  ...(STANDALONE
+    ? {
+        output: 'standalone',
+        // Trace files from the repository root: the app imports workspace packages.
+        outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)),
+      }
+    : {}),
   /** Enables hot reloading for local packages without a build step */
   transpilePackages: INTERNAL_PACKAGES,
   images: {
@@ -41,7 +52,6 @@ const config = {
       resolveExtensions: ['.ts', '.tsx', '.js', '.jsx'],
     },
     optimizePackageImports: [
-      'recharts',
       'lucide-react',
       '@radix-ui/react-icons',
       '@radix-ui/react-avatar',
