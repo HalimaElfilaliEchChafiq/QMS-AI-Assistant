@@ -140,6 +140,25 @@ Docling's first measurement, through its command line, loaded the models for eve
 
 Integration: `services/parser` (ADR 0016), optional through `PARSER_URL`, with pdf-parse as the fallback. The retrieval results in this file and in `docs/RESULTS.md` were measured on the Markdown sources of the corpus, not on PDFs, so they do not depend on the parser.
 
+## Speech recognition
+
+Command: `uv run scripts/bench/speech_bakeoff.py --out reports/speech/bakeoff.json --kokoro <folder with kokoro-v1.0.onnx and voices-v1.0.bin>`, commit `deca26e`, clean tree, 2026-12-24, CPU only (the default Docker profile has no GPU, and the GPU is reserved for the language model). Report: `reports/speech/bakeoff.json`.
+
+There are no recordings of real shop-floor questions, so the test set is synthetic and labelled as such: 40 gold-set questions (178.7 s of audio) spoken by Kokoro-82M in four voices (two American, two British, female and male), each once clean and once mixed with generated machine noise (broadband noise, a 50 Hz hum and its harmonics) at 10 dB signal-to-noise ratio, seed 20261224. Word error rate is computed after normalising case, punctuation and dotted clause numbers; intervals are 95 % bootstrap intervals over questions.
+
+Rule, written before the run: lowest WER on the noisy set among candidates whose real-time factor on the CPU is below 0.5 (a 5-second question transcribed in under 2.5 s).
+
+| Model | Licence | WER clean | WER noisy | Real-time factor (noisy) |
+|---|---|---:|---:|---:|
+| Parakeet TDT 0.6B v3 (ONNX, onnx-asr 0.13.0) | CC-BY-4.0 | 0.023 [0.008, 0.041] | 0.028 [0.012, 0.046] | 0.19 |
+| faster-whisper small (int8) | MIT | 0.044 [0.020, 0.072] | 0.044 [0.023, 0.067] | 0.40 |
+| Whisper large-v3-turbo (faster-whisper, int8) | MIT | 0.021 [0.007, 0.040] | 0.030 [0.015, 0.047] | 1.68 |
+
+- Parakeet wins under the rule. Its WER matches or slightly improves on Whisper small (the intervals overlap), at half the CPU time.
+- Large-v3-turbo is as accurate but more than three times over the real-time limit on the CPU.
+- Synthetic speech is cleaner than a real shop floor: these WERs are a lower bound, useful to rank the models, not a prediction of field accuracy.
+- The application does not ship a transcription server: voice questions go to any OpenAI-compatible transcription endpoint (`WHISPER_LOCAL_URL`, `apps/web/app/api/chat/transcribe/route.ts`). Parakeet is the recommended model for that server; the configuration default stays `Systran/faster-whisper-small`, which more servers support. ADR 0017.
+
 ## GPU memory with every model loaded
 
 Command: `python scripts/vram_stack.py --llm <model> --embed-device <gpu|cpu> --out reports/vram/stack-<before|after>.json`. The script loads the models one at a time and reads `nvidia-smi` memory.used after each step. Total GPU memory is 8,151 MiB. Both runs: commit `7668c6b`, clean tree, 2026-12-24 02:51 UTC, with the production server, two browsers and the desktop running.
