@@ -39,9 +39,7 @@ const STORAGE_BUCKET = DOCUMENTS_BUCKET;
 
 const metadataSchema = z.object({
   criticality: z.enum(['low', 'medium', 'high'], {
-    errorMap: () => ({
-      message: 'Criticality is required and must be one of: low, medium, high',
-    }),
+    error: 'Criticality is required and must be one of: low, medium, high',
   }),
   title: z.string().trim().max(300).optional(),
   doc_type: z.string().trim().max(100).optional(),

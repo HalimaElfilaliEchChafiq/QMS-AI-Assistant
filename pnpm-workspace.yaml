@@ -10,11 +10,35 @@ overrides:
   '@babel/core': 7.29.21
   # Patch releases that fix advisories trivy reports in the web image (Next
   # 15.5.31 pins postcss 8.4.31).
-  postcss: 8.5.18
+  postcss: 8.5.35
   nanoid@3: 3.3.18
   source-map-js: 1.2.2
   # Next 15.5.31 accepts sharp ^0.34.3 || ^0.35.5.
   sharp: 0.35.5
+  # Patched releases, same major, for advisories `pnpm audit --prod` reports
+  # (docs/SECURITY.md, "Dependency audit"). Runtime: DOCX parsing (xmldom),
+  # PDF export (dompurify), Supabase realtime (ws), build (browserslist).
+  '@xmldom/xmldom@0.8': 0.8.15
+  dompurify: 3.5.2
+  ws@8: 8.23.4
+  semver@6: 6.3.2
+  semver@7: 7.8.6
+  browserslist: 4.30.0
+  baseline-browser-mapping: 2.11.46
+  # Lint and format tooling only.
+  nanoid@5: 5.1.16
+  minimatch@3: 3.1.5
+  minimatch@9: 11.0.22
+  brace-expansion@1: 1.1.22
+  brace-expansion@2: 2.1.8
+  cross-spawn@7: 7.1.2
+  js-yaml@4: 4.3.3
+  flatted: 3.6.1
+  lodash: 4.18.1
+  ajv@6: 6.15.0
+  picomatch@2: 2.3.2
+  picomatch@4: 4.0.7
+  '@humanfs/node': 0.16.8
 
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'

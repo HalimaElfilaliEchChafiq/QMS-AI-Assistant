@@ -2,17 +2,12 @@ import { z } from 'zod';
 
 const AuthConfigSchema = z.object({
   captchaTokenSiteKey: z
-    .string({
-      description: 'The reCAPTCHA site key.',
-    })
+    .string()
+    .describe('The reCAPTCHA site key.')
     .optional(),
   providers: z.object({
-    password: z.boolean({
-      description: 'Enable password authentication.',
-    }),
-    magicLink: z.boolean({
-      description: 'Enable magic link authentication.',
-    }),
+    password: z.boolean().describe('Enable password authentication.'),
+    magicLink: z.boolean().describe('Enable magic link authentication.'),
   }),
 });
 

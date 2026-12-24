@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
 const RouteMatchingEnd = z
-  .union([z.boolean(), z.function().args(z.string()).returns(z.boolean())])
+  .union([
+    z.boolean(),
+    z.custom<(path: string) => boolean>((value) => typeof value === 'function'),
+  ])
   .default(false)
   .optional();
 

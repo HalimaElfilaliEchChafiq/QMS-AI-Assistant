@@ -37,7 +37,7 @@ export const apTableFileSchema = z.object({
     occurrence: z.array(band).min(1),
     detection: z.array(band).min(1),
   }),
-  rows: z.record(z.record(z.string())),
+  rows: z.record(z.string(), z.record(z.string(), z.string())),
   // Provenance only: how the published rows were derived from the sources.
   // Lookups always use `rows`; the tests check the rows against the votes.
   tieBreak: z.enum(['higher', 'lower']).optional(),
@@ -49,7 +49,7 @@ export const apTableFileSchema = z.object({
         publisher: z.string(),
         url: z.string().url(),
         kind: z.string(),
-        rows: z.record(z.record(z.string())),
+        rows: z.record(z.string(), z.record(z.string(), z.string())),
       }),
     )
     .optional(),
