@@ -1,0 +1,54 @@
+{
+  "context": {
+    "command": "python scripts/bench/llamacpp_vs_ollama.py --llama-server C:/Users/Halima/AppData/Local/qualitypilot/llama.cpp/b13683/bin/llama-server.exe --gguf C:/Users/Halima/.ollama/models/blobs/sha256-370c2879f17648d337b0ab4e208fdce348e24d1060064e93d7645daafd56d39c --out reports/perf/llamacpp-vs-ollama.json",
+    "commit": "f9b0319",
+    "dirty": false,
+    "date": "2026-12-24T10:27:22+00:00",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cpuCount": 16,
+    "ramGb": 31.6,
+    "gpus": [
+      "NVIDIA GeForce RTX 5060 Laptop GPU, 621.47, 8151 MiB"
+    ],
+    "os": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.9"
+  },
+  "gguf": "sha256-370c2879f17648d337b0ab4e208fdce348e24d1060064e93d7645daafd56d39c",
+  "ollamaModel": "qualitypilot/gemma4-e4b-text",
+  "llamaServer": "version: 1.2.0-dev (build 13683, commit d5805a310)",
+  "ollama": {
+    "answers": 10,
+    "ollamaVramBytes": 243384974,
+    "vramMiB": 3494,
+    "ttft_ms": {
+      "p50": 103,
+      "p95": 169
+    },
+    "total_ms": {
+      "p50": 321,
+      "p95": 452
+    },
+    "tokens_per_s_median": 148.4
+  },
+  "llamaCpp": {
+    "answers": 10,
+    "vramMiB": 3477,
+    "ttft_ms": {
+      "p50": 79,
+      "p95": 94
+    },
+    "total_ms": {
+      "p50": 591,
+      "p95": 872
+    },
+    "tokens_per_s_median": 59.5,
+    "anyReasoningTokens": false,
+    "sampleAnswer": "Torque wrenches are calibrated every six months against the reference transducer [S1]. If a wrench is outside 3 percent of nominal, it is removed from use, and the parts checked since its last calibration are assessed [S1]."
+  },
+  "verdict": {
+    "rule": "llama.cpp replaces Ollama only if more than 10% better on both first-token p95 and median tokens per second",
+    "ttftP95Gain": 0.444,
+    "tokensPerSecondGain": -0.599,
+    "winner": "Ollama"
+  }
+}
