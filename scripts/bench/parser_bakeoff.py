@@ -42,6 +42,9 @@ from pathlib import Path
 
 import markdown
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from provenance import provenance
+
 REPO = Path(__file__).resolve().parents[2]
 CORPUS = REPO / "packages" / "eval" / "corpus"
 WORK = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "qualitypilot" / "parser"
@@ -273,6 +276,7 @@ def main() -> None:
         ),
     )
     report = {
+        "context": provenance(),
         "rule": (
             "Highest share of table rows intact; shares rounded to the nearest 0.05 tie, broken by clause headings, "
             f"then seconds per page. CPU only, at most {MAX_SECONDS_PER_PAGE} s per page, permissive licences."
