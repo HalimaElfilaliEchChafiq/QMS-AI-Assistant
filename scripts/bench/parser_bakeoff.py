@@ -51,7 +51,8 @@ WORK = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "qualitypilot" / "par
 SOURCES = ["CP-HSG-100-control-plan.md", "QM-001-quality-manual.md", "PR-QA-15-internal-audit.md"]
 MAX_SECONDS_PER_PAGE = 10.0
 TIE = 0.05
-PAGE_TIMEOUT_S = 1800
+# A document of at most two pages that takes longer is far beyond the 10 s per page limit.
+PAGE_TIMEOUT_S = 600
 
 # A synthetic PFMEA worksheet in the corpus style: the second table-heavy document.
 PFMEA_WORKSHEET = Path(__file__).with_name("fixtures") / "PF-HSG-100-pfmea-worksheet.md"
