@@ -258,6 +258,21 @@ Independent code review of `99f3b99..2692555` (score 6/10, 20 findings). Finding
 | 19 | Low | `COPY . .` before `pnpm install` invalidated the install layer on any change | `pnpm fetch` from the lockfile first, then an offline install |
 | 20 | Low | Lockfile changes never mark a report stale | Kept as a documented limit: third-party versions are pinned by the lockfile and reviewed by hand. This phase's lockfile changes (Next.js, its ESLint packages, postcss, nanoid, source-map-js, sharp, `@types/node`, `@babel/core`) touch none of the packages the evaluation commands import |
 
+### Release clean-up review: findings and resolution
+
+Independent review of `15a4acd..4cfd710` (private notes untracked, report-validity check made comment-insensitive, demo deliverables moved out of the repository). Score 7/10, 8 findings, all fixed in `ae230d1` and `65536ec`.
+
+| # | Severity | Finding | Resolution |
+|---|---|---|---|
+| 1 | High | A script that fails to parse could print the same as its previous version (error recovery drops tokens), leaving a report marked valid | Either side with a parse diagnostic counts as a change; tested |
+| 2 | Medium | Previous contents read with one `git show` per changed file and report, before the relevance check | Read only for files the report depends on, cached per commit and path; tested |
+| 3 | Medium | The provenance-only exemption for `run-context.ts` was not justified | Comment states why a later edit cannot change a saved report; a test pins the module's exports |
+| 4 | Low | CRLF against LF could defeat the comment-only comparison | Line endings normalised; directive and line-ending tests added |
+| 5 | Low | Local notes could enter the Docker build context | Excluded in `.dockerignore` |
+| 6 | Low | A demo script docstring still cited the private notes | Reworded |
+| 7 | Low | The demo output folder was not documented | README row names it |
+| 8 | Low | `typescript` imported at run time but declared as a dev dependency with a range | Pinned runtime dependency |
+
 ## README walkthrough
 
 Run on 2026-12-24 on the author's laptop (Windows 11, Windows PowerShell 5.1, Docker Desktop 4.82.0), each path in its own fresh clone in a temporary folder, following the README commands as written. GitHub does not have this branch yet (nothing is pushed), so `git clone` used the local repository at the same branch instead of the GitHub URL; every other command was copied from the README.
