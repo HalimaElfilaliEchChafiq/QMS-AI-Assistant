@@ -19,7 +19,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import statistics
+import subprocess
 import sys
 import time
 import urllib.request
@@ -38,6 +40,9 @@ EMBED_BATCH = 16
 MIN_CHUNK_CHARS = 200
 ANSWER_TOKENS = 160
 REQUEST_TIMEOUT_S = 900
+#: How long to wait for Ollama to release an unloaded model.
+UNLOAD_TIMEOUT_S = 60
+UNLOAD_POLL_S = 0.5
 CONTEXT = (
     "Passage S1 (PR-QA-08, clause 4.2): Torque wrenches are calibrated every six months "
     "against the reference transducer; a wrench outside 3 percent of nominal is removed "
@@ -70,11 +75,14 @@ def options(mode: str) -> dict:
 
 
 def placement(model: str, mode: str) -> int:
-    """Bytes of the loaded model in VRAM (Ollama /api/ps); fails if the mode is not where it should be."""
-    with urllib.request.urlopen(OLLAMA + "/api/ps", timeout=REQUEST_TIMEOUT_S) as response:  # noqa: S310 - fixed local URL
-        loaded = json.load(response).get("models", [])
+    """Ollama's VRAM bytes for the model (/api/ps); fails if the mode is not where it should be.
+
+    Only the placement is trusted: Ollama 0.40.21 reports 243 MB for the chat model while
+    nvidia-smi shows it adding about 3.4 GiB, so the size itself comes from gpu_used_mib().
+    """
     match = next(
-        (m for m in loaded if m.get("name", "").startswith(model) or m.get("model", "").startswith(model)), None
+        (m for m in loaded_models() if any(m.get(key, "").startswith(model) for key in ("name", "model"))),
+        None,
     )
     if match is None:
         raise RuntimeError(f"{model} is not loaded after the warm-up")
@@ -86,9 +94,40 @@ def placement(model: str, mode: str) -> int:
     return vram
 
 
+def loaded_models() -> list[dict]:
+    """Models Ollama holds in memory (/api/ps)."""
+    with urllib.request.urlopen(OLLAMA + "/api/ps", timeout=REQUEST_TIMEOUT_S) as response:  # noqa: S310 - fixed local URL
+        return json.load(response).get("models", [])
+
+
 def unload(model: str) -> None:
-    """Unload a model so the next mode loads it with its own placement."""
+    """Unload a model and wait until Ollama has released it, so the next mode starts clean."""
     post("/api/generate", {"model": model, "keep_alive": 0}).read()
+    deadline = time.monotonic() + UNLOAD_TIMEOUT_S
+    while any(m.get("name", "").startswith(model) for m in loaded_models()):
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"{model} is still loaded {UNLOAD_TIMEOUT_S} s after the unload request")
+        time.sleep(UNLOAD_POLL_S)
+
+
+def gpu_used_mib() -> int | None:
+    """GPU memory in use on the first GPU (nvidia-smi), or None without an NVIDIA GPU."""
+    smi = shutil.which("nvidia-smi")
+    if smi is None:
+        return None
+    out = subprocess.run(
+        [smi, "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    return int(out.split()[0])
+
+
+def vram_delta(before: int | None) -> int | None:
+    """MiB the model added to GPU memory since `before` (nvidia-smi), when measurable."""
+    after = gpu_used_mib()
+    return None if before is None or after is None else after - before
 
 
 def corpus_chunks() -> list[str]:
@@ -109,11 +148,13 @@ def corpus_chunks() -> list[str]:
 def embed_throughput(mode: str, chunks: list[str]) -> dict:
     """Chunks per second for bge-m3 in one mode, after a warm-up batch."""
     unload(EMBED_MODEL)
+    before = gpu_used_mib()
     post(
         "/api/embed",
         {"model": EMBED_MODEL, "input": chunks[:EMBED_BATCH], **options(mode)},
     ).read()
-    vram = placement(EMBED_MODEL, mode)
+    ollama_vram = placement(EMBED_MODEL, mode)
+    vram_mib = vram_delta(before)
     start = time.perf_counter()
     for i in range(0, len(chunks), EMBED_BATCH):
         post(
@@ -128,7 +169,8 @@ def embed_throughput(mode: str, chunks: list[str]) -> dict:
     unload(EMBED_MODEL)
     return {
         "chunks": len(chunks),
-        "vramBytes": vram,
+        "ollamaVramBytes": ollama_vram,
+        "vramMiB": vram_mib,
         "seconds": round(seconds, 2),
         "chunks_per_s": round(len(chunks) / seconds, 1),
     }
@@ -183,8 +225,10 @@ def percentile(values: list[float], q: float) -> float:
 def answer_latency(mode: str, rounds: int) -> dict:
     """Latency over rounds x questions answers in one mode, after one warm-up answer."""
     unload(CHAT_MODEL)
+    before = gpu_used_mib()
     answer(mode, QUESTIONS[0])
-    vram = placement(CHAT_MODEL, mode)
+    ollama_vram = placement(CHAT_MODEL, mode)
+    vram_mib = vram_delta(before)
     runs = [answer(mode, q) for _ in range(rounds) for q in QUESTIONS]
     unload(CHAT_MODEL)
     ttft = [r["ttft_ms"] for r in runs]
@@ -192,7 +236,8 @@ def answer_latency(mode: str, rounds: int) -> dict:
     tps = [r["tokens_per_s"] for r in runs if r["tokens_per_s"]]
     return {
         "answers": len(runs),
-        "vramBytes": vram,
+        "ollamaVramBytes": ollama_vram,
+        "vramMiB": vram_mib,
         "ttft_ms": {"p50": percentile(ttft, 0.5), "p95": percentile(ttft, 0.95)},
         "total_ms": {"p50": percentile(total, 0.5), "p95": percentile(total, 0.95)},
         "tokens_per_s_median": statistics.median(tps) if tps else None,

@@ -2,16 +2,15 @@
   "name": "QualityPilot",
   "image": "mcr.microsoft.com/devcontainers/typescript-node:24-bookworm",
   "features": {
-    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
-    "ghcr.io/devcontainers/features/python:1": { "version": "3.12" },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
     "ghcr.io/va-h/devcontainers-features/uv:1": {}
   },
-  "forwardPorts": [3100, 54321],
+  "forwardPorts": [3100, 54341],
   "portsAttributes": {
-    "3100": { "label": "QualityPilot (dev server)" },
-    "54321": { "label": "Supabase API" }
+    "3100": { "label": "QualityPilot" },
+    "54341": { "label": "Supabase gateway (Docker stack)" }
   },
-  "postCreateCommand": "corepack enable && pnpm install --frozen-lockfile && cp -n .env.example apps/web/.env.local || true",
+  "postCreateCommand": "sudo corepack enable && pnpm install --frozen-lockfile && uv python install 3.12 && cp -n .env.example .env",
   "customizations": {
     "vscode": {
       "extensions": [
