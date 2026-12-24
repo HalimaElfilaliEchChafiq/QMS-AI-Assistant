@@ -3,7 +3,7 @@
 Date: 2026-12-24. Status: accepted.
 
 ## Context
-CLAUDE.md B.9.4 asks to serve the local LLM with llama.cpp (`llama-server`) or Ollama, and to compare both on this laptop. The stack uses Ollama 0.40.21: it pulls the models, derives `qualitypilot/gemma4-e4b-text` (thinking off, ADR 0012), unloads idle models and runs in the Docker stack with the same API. llama.cpp release b13683 (CUDA 13.5 Windows build, checked on the release page on 2026-12-24) can serve the same GGUF file through an OpenAI-compatible API with JSON-schema constrained output.
+The local LLM can be served by llama.cpp (`llama-server`) or Ollama; both were compared on this laptop. The stack uses Ollama 0.40.21: it pulls the models, derives `qualitypilot/gemma4-e4b-text` (thinking off, ADR 0012), unloads idle models and runs in the Docker stack with the same API. llama.cpp release b13683 (CUDA 13.5 Windows build, checked on the release page on 2026-12-24) can serve the same GGUF file through an OpenAI-compatible API with JSON-schema constrained output.
 
 ## Options considered
 1. Ollama, as today.

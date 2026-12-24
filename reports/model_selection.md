@@ -1,6 +1,6 @@
 # Model selection
 
-These are the bake-offs that CLAUDE.md B.9 requires. Each section gives the selection rule, which was written before the measurements, then the candidates, the measured results and the decision. Licences, pinned revisions and sizes are in `docs/MODELS.md`.
+These are the model bake-offs. Each section gives the selection rule, which was written before the measurements, then the candidates, the measured results and the decision. Licences, pinned revisions and sizes are in `docs/MODELS.md`.
 
 Every number below comes from the clean measurement run on gold set v2: 173 questions (`packages/eval/gold/questions.json`, commit `d11ce9a`), of which 153 have a gold passage and 20 are unanswerable. The runs were made at commit `c757a6f` on 2026-12-22, and their reports were committed in `b505ff4`. An earlier version of this file used the 97-question gold set v1; those numbers are superseded and are no longer quoted here.
 
@@ -13,7 +13,7 @@ Brackets are 95 % percentile-bootstrap intervals over questions (2,000 resamples
 
 ## Reranker
 
-Rule (CLAUDE.md A.2b): best nDCG@10 within 150 ms for 50 candidates.
+Rule: best nDCG@10 within 150 ms for 50 candidates.
 
 How it was measured:
 - Command: `bash scripts/rerank_bakeoff.sh`.
@@ -76,7 +76,7 @@ Decision: **BGE-M3**, unchanged from gold set v1 (ADR 0013).
 
 ## Local LLM
 
-Rule (A.2b), written before the runs: choose Qwen3.5-9B unless it fails the latency budget. The budget is time to first token p95 at most 1.5 s, and full answer p95 at most 6 s. If the 9B fails, choose the candidate with the best answer quality within the budget. Quality is read from grounded hits, supported sentences, citation precision, abstention accuracy and PFMEA schema validity.
+Rule, written before the runs: choose Qwen3.5-9B unless it fails the latency budget. The budget is time to first token p95 at most 1.5 s, and full answer p95 at most 6 s. If the 9B fails, choose the candidate with the best answer quality within the budget. Quality is read from grounded hits, supported sentences, citation precision, abstention accuracy and PFMEA schema validity.
 
 ### Current re-run (commit `796965d`, CI subset)
 
@@ -121,7 +121,7 @@ These three runs come from one commit without uncommitted changes. The Gemma rep
 
 ### Serving: llama.cpp against Ollama
 
-CLAUDE.md B.9.4 asks to compare llama.cpp and Ollama on this machine. On the same Gemma 4 E4B GGUF, llama.cpp b13683 had a lower first-token p95 (94 ms against 169 ms) but generated 59.5 tokens per second against Ollama's 148.4, so its full answers took longer (872 ms against 452 ms at p95). The rule written before the run required a gain of more than 10 % on both measures, so Ollama stays. Details: `docs/PERFORMANCE.md`, "LLM server", and `reports/perf/llamacpp-vs-ollama.json`.
+llama.cpp and Ollama were compared on this machine. On the same Gemma 4 E4B GGUF, llama.cpp b13683 had a lower first-token p95 (94 ms against 169 ms) but generated 59.5 tokens per second against Ollama's 148.4, so its full answers took longer (872 ms against 452 ms at p95). The rule written before the run required a gain of more than 10 % on both measures, so Ollama stays. Details: `docs/PERFORMANCE.md`, "LLM server", and `reports/perf/llamacpp-vs-ollama.json`.
 
 ## Document parser
 

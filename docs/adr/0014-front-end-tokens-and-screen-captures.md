@@ -3,7 +3,7 @@
 Date: 2026-12-22. Status: accepted.
 
 ## Context
-CLAUDE.md Part C asks for a product that looks designed rather than generated: a restrained palette with colour reserved for Action Priority and status, one icon set, no hard-coded colours outside the token files, every state designed, and an independent review of 1920x1080 captures until every key screen scores at least 8/10. The app started from MakerKit, whose screens use stock shadcn/ui styling, a demo dashboard and Radix icons next to Lucide.
+The product has to look designed rather than generated: a restrained palette with colour reserved for Action Priority and status, one icon set, no hard-coded colours outside the token files, every state designed, and an independent review of 1920x1080 captures until every key screen scores at least 8/10. The app started from MakerKit, whose screens use stock shadcn/ui styling, a demo dashboard and Radix icons next to Lucide.
 
 Three questions had to be settled: where the visual decisions live, how screens share layout without each page restyling tables and filters, and how the captures for the review (and later the demo video) are produced so that they are repeatable.
 

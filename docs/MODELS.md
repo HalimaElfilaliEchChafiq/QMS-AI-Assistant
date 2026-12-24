@@ -1,6 +1,6 @@
 # Models
 
-Every model the project runs or has benchmarked, with its licence and pinned revision (CLAUDE.md B.9). Selection measurements: `reports/model_selection.md`.
+Every model the project runs or has benchmarked, with its licence and pinned revision. Selection measurements: `reports/model_selection.md`.
 
 Licences were read on each model card on Hugging Face (dates in the table). Parameter counts of the Hugging Face models run by `services/reranker` were computed from the downloaded safetensors headers; for models served by Ollama the source is given in the cell. VRAM is measured on the RTX 5060 Laptop GPU by the bake-off scripts.
 

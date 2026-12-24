@@ -3,7 +3,7 @@
 Date: 2026-12-22. Status: accepted.
 
 ## Context
-CLAUDE.md A.2b asks for an embedding bake-off between Qwen3-Embedding-0.6B, BGE-M3 and EmbeddingGemma, with the model in use (nomic-embed-text v1.5 with its task prefixes, ADR 0003) as the baseline. The rule, written before the run: best recall@5 on the gold set, then MRR@10, among models with a permissive licence that fit in VRAM next to the LLM (Gemma 4 E4B, 4,546 MiB) and the reranker (about 1,200 MiB) on the 8 GB RTX 5060 Laptop GPU.
+The model choice needed an embedding bake-off between Qwen3-Embedding-0.6B, BGE-M3 and EmbeddingGemma, with the model in use (nomic-embed-text v1.5 with its task prefixes, ADR 0003) as the baseline. The rule, written before the run: best recall@5 on the gold set, then MRR@10, among models with a permissive licence that fit in VRAM next to the LLM (Gemma 4 E4B, 4,546 MiB) and the reranker (about 1,200 MiB) on the 8 GB RTX 5060 Laptop GPU.
 
 The chunk table stored vectors in a `vector(768)` column. Two candidates produce 1,024 dimensions, so the bake-off ran in memory (same chunks, exact cosine, clearance filter) to compare them before any schema change.
 

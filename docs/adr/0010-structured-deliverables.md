@@ -3,9 +3,9 @@
 Date: 2026-12-22. Status: accepted.
 
 ## Context
-The original audit planner, document verifier and checklist generator returned free-form model output (Markdown or loosely parsed JSON). Nothing checked that an auditor was independent of the audited process, that every clause in scope was covered, or that a verifier finding pointed to text that exists in the document. The brief (A.2) asks for a clause-coverage matrix with an independence check, a verifier that returns a gap list with citations, an 8D assistant with 5-Why and Ishikawa data, and a PFMEA export in the standard layout.
+The original audit planner, document verifier and checklist generator returned free-form model output (Markdown or loosely parsed JSON). Nothing checked that an auditor was independent of the audited process, that every clause in scope was covered, or that a verifier finding pointed to text that exists in the document. The brief asks for a clause-coverage matrix with an independence check, a verifier that returns a gap list with citations, an 8D assistant with 5-Why and Ishikawa data, and a PFMEA export in the standard layout.
 
-The requirements also cannot reproduce ISO 9001 or IATF 16949 text, which is copyrighted (G.2).
+The requirements also cannot reproduce ISO 9001 or IATF 16949 text, which is copyrighted.
 
 ## Options considered
 Audit programme:

@@ -38,7 +38,7 @@ Inter (variable, SIL OFL 1.1) for the interface, including clause numbers, ratin
 | mono | 13 / 20 | 450 | Clause numbers, S/O/D, ids |
 
 ## Colour
-All raw colours live in `apps/web/styles/tokens.css`. The shadcn variables are aliases of the `--qp-*` tokens (`shadcn-ui.css`), and Tailwind exposes the status, Action Priority and heat-map colours (`bg-ap-high-bg text-ap-high`, `text-success`, `bg-seq-3`, ...). `scripts/check_colors.py` fails on hex values, colour functions and Tailwind palette utilities anywhere else (C.5). It reports zero and runs in pre-commit and CI.
+All raw colours live in `apps/web/styles/tokens.css`. The shadcn variables are aliases of the `--qp-*` tokens (`shadcn-ui.css`), and Tailwind exposes the status, Action Priority and heat-map colours (`bg-ap-high-bg text-ap-high`, `text-success`, `bg-seq-3`, ...). `scripts/check_colors.py` fails on hex values, colour functions and Tailwind palette utilities anywhere else. It reports zero and runs in pre-commit and CI.
 
 - Neutral ramp: warm grey, `--qp-n0` to `--qp-n950`. Background `--qp-bg` (n25), surfaces white, borders `--qp-border`.
 - One accent: `--qp-accent` #2550C4 (light) / #7A9CF0 (dark) for primary actions, links, focus and selection.
@@ -74,7 +74,7 @@ Decisions taken in earlier reviews, kept so that one review does not undo anothe
 - Text the local model wrote is labelled where it appears ("written by the model", "Assessment (model)").
 
 ## Review log
-Each screen is captured at 1920x1080 and reviewed twice (C.3), then graded by an independent reviewer. Findings and fixes are logged here.
+Each screen is captured at 1920x1080 and reviewed twice, then graded by an independent reviewer. Findings and fixes are logged here.
 
 | Date | Screen | Reviewer | Score | Findings | Fixes |
 |---|---|---|---|---|---|
@@ -489,7 +489,7 @@ Round 26 independent review (captures at 1e9eb29). No forbidden pattern found; e
 
 Suggestions from round 26 kept for the next pass (none below 8): a work-element (4M) column in the PFMEA grid; the referred document's review status on the document check; an auditor own-work warning beside the department independence rule; one step-naming convention across PFMEAs ("OP" versus "Station"); cross-references between a complaint record and its 8D.
 
-### Round 27: unguided review (final instruction, item 2g)
+### Round 27: unguided review
 
 The reviewer received only the screenshots, the brief above "Settled conventions" and the forbidden-pattern list, with no note on what is or is not a defect. First-pass captures at `89375d6`; final captures in the commit that adds this entry.
 

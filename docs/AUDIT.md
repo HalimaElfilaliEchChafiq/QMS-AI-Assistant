@@ -4,26 +4,7 @@ Baseline commit: `4f1c919` (branch `main`). Work branch: `revamp/v2`. Audit date
 Machine: Windows 11 Home, Intel Core i7-13620H, 32 GB RAM, NVIDIA GeForce RTX 5060 Laptop GPU (8 GB, driver 621.47).
 Toolchain: Node 24.17.0, pnpm 10.18.2, Docker 29.6.1, Supabase CLI 2.107.0 (PostgreSQL 17), Ollama 0.40.21, Python 3.11.9, uv 0.13.14.
 
-## Definition of done (Part F)
-
-Status as of 2026-12-21. A box is ticked only when the evidence is in the repository.
-
-- [ ] Every Part A finding is fixed (with a regression test) or documented as a known limitation with a reason. *(8 of 14 Part A findings fixed with tests, plus new finding N1; see table below)*
-- [ ] Every Part A phase is implemented and every quality gate Q0-Q8 is green, recorded in `docs/PLAN.md`. *(Q0 done; phases 1-2 green locally; phase 3 started)*
-- [ ] The metrics scorecard is filled with real measured values, before and after.
-- [ ] Zero lint/type/security errors; coverage and mutation thresholds met; CI green. *(locally: lint 0 errors, types, 147 unit, 45 pgTAP, 9 integration tests, gitleaks and build all pass, see `reports/gates/SUMMARY.md`; coverage and mutation not yet measured; CI not yet run on GitHub because nothing is pushed)*
-- [ ] Clean-clone verification done; one command starts everything.
-- [ ] Independent code review and independent design review done for every phase / key screen; all findings closed.
-- [ ] Model bake-offs (B.9) done; `reports/model_selection.md` and `docs/MODELS.md` complete.
-- [ ] Agent skills from B.8 installed (`skills-lock.json` committed) and applied in the reviews.
-- [ ] No emojis, no French, no TODO/FIXME, no debug prints, no dead code anywhere in the repository (guards pass).
-- [ ] `docs/demo/demo.mp4` produced and verified frame by frame.
-- [ ] README rewritten per Part E and verified by the literal walkthrough test.
-- [ ] Docker stack starts with one command on a clean machine; GPU profile verified; CI smoke job green.
-- [ ] History audit done (G.3). *(gitleaks on all 17 commits: no leaks; trufflehog not yet run)*
-- [ ] Final summary at the top of this file.
-
-## Baseline (Q0)
+## Baseline
 
 Commands run on the baseline commit; full logs in `reports/baseline/`.
 
@@ -35,7 +16,7 @@ Commands run on the baseline commit; full logs in `reports/baseline/`.
 | `pnpm test` | Unit: 18 chunking tests pass. It also runs the MakerKit Playwright suite, which fails (7 failed, 1 did not run) without a running app, then blocks on the Playwright HTML report server. |
 | `reports/baseline/sql/repro_escalation.sql` on the original 9 migrations | Escalation reproduced, see A.1b.9. Output in `reports/baseline/escalation_repro.txt`. |
 
-## Part A findings, re-verified on this machine
+## Original audit findings, re-verified on this machine
 
 | # | Finding | Status here | Resolution |
 |---|---|---|---|
@@ -76,7 +57,7 @@ Action Priority follows the AIAG-VDA 2019 logic, reconstructed from public sourc
 
 The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was built on 2026-12-21 by majority vote over eight public sources; a tie goes to the higher priority. 11 of the 1,000 cells are contested, and each one has a note with its vote count. The largest disagreement is severity 9-10, occurrence 2-3, detection 2-4: four table sources give Low, and three example or summary pages give High. The table uses Low. Sources, exclusions and the reasoning are in [ADR 0005](adr/0005-action-priority-table.md). The tests read the data file and check the majority rule, the notes, all 1,000 combinations and monotonicity. An organisation with a licensed handbook replaces the table with `AP_TABLE_PATH`, without changing code.
 
-## Independent reviews (B.5)
+## Independent reviews
 
 | Date | Scope | Score | Findings | Outcome |
 |---|---|---|---|---|
@@ -109,7 +90,7 @@ The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was buil
 | 15 | Low | Worker updates unchecked; no atomic claim | Atomic claim (also takes over a job idle for 15 minutes), every update checked |
 | 16 | Low | Filters applied after the limit; relaxed HNSW order | Over-fetch x4 when filtering; outer ORDER BY in `search_chunks_vector` |
 | 17 | Low | Raw upstream text stored in `ingestion_error` and returned | Only our own error messages are stored or returned; integration test with a garbled upstream error |
-| 18 | Low | French text in route headers | Translation pass over all remaining files (B.7), separate commit |
+| 18 | Low | French text in route headers | Translation pass over all remaining files, separate commit |
 
 ### Phase 4 review: findings and resolution
 
@@ -140,7 +121,7 @@ The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was buil
 | 6 | Medium | ADR 0013's VRAM sum (8,558 MiB) exceeded the GPU | Measured with all three models loaded: 7,517 of 8,151 MiB (`reports/llm/vram-stack.txt`) |
 | 7 | Low | The answer evaluation skipped the embedder binding | Passes `lastEmbeddingModelId` |
 | 8 | Low | A run-context test could not fail | Asserts the hash format when dirty and null when clean |
-| 9 | Low | One git process per untracked file; CLAUDE.md exclusion undocumented | `git hash-object --stdin-paths`; the exclusion is explained in the code |
+| 9 | Low | One git process per untracked file; a path exclusion undocumented | `git hash-object --stdin-paths`; the exclusion is explained in the code |
 | 10 | Low | `total_chunks` counts chunks without vectors | No change: the worker counts the same set (`pipeline.ts`), so progress reaches 100 % |
 | 11 | Low | PERFORMANCE.md latency table still described nomic; CI model download size | Current BGE-M3 latencies added, the old table labelled historical; ADR 0013 states the 1.2 GB CI download |
 | 12 | Low | The new 22000 error was undocumented for API consumers | `comment on function`; the leakage run still has no wrong-dimension channel (the error returns no rows by construction) |
@@ -236,7 +217,7 @@ Independent code review of the phase 7 diff `89375d6..62a099f` (score 6/10, 18 f
 | 3 | Medium | The medium-clearance test matched "Control Plan" in a low document's title | Exact title "CP-HSG-100 Production Control Plan for Housing HSG-100" |
 | 4 | Medium | The low-clearance test never checked medium documents | New test: no medium title for the low user; the admin positive control proves the pattern matches |
 | 5 | Medium | `retries: 1` lets a console error pass in CI | Kept, so the suite can pass while N12 is open; `scripts/e2e_summary.py --github` puts a warning for every flaky test on the CI run. Decision rule: honesty over a green badge, and nothing hidden |
-| 6 | Medium | COMPLIANCE claimed 0 console errors | Reworded with the real counts from `reports/e2e/summary.json` |
+| 6 | Medium | The compliance notes claimed 0 console errors | Reworded with the real counts from `reports/e2e/summary.json` |
 | 7 | Medium | The CI seed fell back to `npx supabase` | Fixed by item 1 (keys in the environment) |
 | 8 | Medium | Removing `app/home/loading.tsx` left no feedback during client navigation | Each sidebar link shows a pending dot (Next.js `useLinkStatus`, after 150 ms, still under reduced motion); page-level Suspense boundaries are not brought back while N12 is open |
 | 9 | Low | The admin redirect dropped refreshed session cookies | Cookies written on the response are copied to the redirect |
@@ -277,7 +258,7 @@ Independent code review of `99f3b99..2692555` (score 6/10, 20 findings). Finding
 | 19 | Low | `COPY . .` before `pnpm install` invalidated the install layer on any change | `pnpm fetch` from the lockfile first, then an offline install |
 | 20 | Low | Lockfile changes never mark a report stale | Kept as a documented limit: third-party versions are pinned by the lockfile and reviewed by hand. This phase's lockfile changes (Next.js, its ESLint packages, postcss, nanoid, source-map-js, sharp, `@types/node`, `@babel/core`) touch none of the packages the evaluation commands import |
 
-## README walkthrough (E.2)
+## README walkthrough
 
 Run on 2026-12-24 on the author's laptop (Windows 11, Windows PowerShell 5.1, Docker Desktop 4.82.0), each path in its own fresh clone in a temporary folder, following the README commands as written. GitHub does not have this branch yet (nothing is pushed), so `git clone` used the local repository at the same branch instead of the GitHub URL; every other command was copied from the README.
 
@@ -287,9 +268,9 @@ Run on 2026-12-24 on the author's laptop (Windows 11, Windows PowerShell 5.1, Do
 | Docker, CPU default | `cp .env.example .env`, `docker compose up --build` | Run as a separate Compose project (`COMPOSE_PROJECT_NAME=qpwalk`), so the database, storage and seed started empty and the existing stack's volumes were not touched. Only the 7.2 GB model volume was copied in, to avoid downloading it again. Image layers came from the build cache. The `models`, `migrate` and `seed` jobs exited with code 0 and the web container printed the README's ready line after about 8 minutes; `scripts/smoke.sh` passed (admin 22 documents, low clearance 16). The full Playwright suite did not finish: when Ollama loaded the chat model on the CPU (5.2 GB), the Docker VM, which shares 15.8 GB with another project's containers, ran out of memory and the engine stopped answering for about two minutes. After `docker compose down` and a second `up` (36 s), the seven tests that do not use the chat model passed, the same set the CI e2e job runs. The model journeys passed earlier on the Docker stack with the GPU override (`docs/PERFORMANCE.md`, GPU profile). |
 | Dev Container | `devcontainer up` (CLI 0.80.2) | First attempt failed: the docker-in-docker feature cannot install moby on Debian 13, and its error message says to set `"moby": false` (fixed in `9e9af2b`). After the fix it came up in 22 min 27 s, mostly package downloads, with Node.js 24.22.3, pnpm 10.18.2, uv with Python 3.12, Docker 29.10.2 and `.env`; `pnpm --filter @kit/quality test` passed 212/212 inside it. The check container, its volume and its images were removed afterwards. |
 
-## Decisions and scope under the final instruction
+## Decisions and scope
 
-One line per choice made without asking (final instruction, rule 1), and each requirement built in a reduced but honest form (rule 5).
+One line per significant choice, and each requirement built in a reduced but honest form.
 
 - LLM bake-off re-run on the CI subset (68 question and user pairs, 6 PFMEA scenarios) instead of the full gold set: Qwen3.5-9B answered about one question a minute, so the full set would have taken several hours, beyond the 45-minute cap (rule 4). The intervals in `reports/answers.md` widen accordingly.
 - The LLM latencies of that re-run were measured with the desktop, two browsers and the production server holding about 2 GB of VRAM (7.6 of 8.15 GB used, 98 to 100 % GPU utilisation during the Qwen3.5-9B run). They rank the models; the idle-machine numbers of the selected model are the ones quoted in the README.
@@ -301,13 +282,13 @@ One line per choice made without asking (final instruction, rule 1), and each re
 - The CI smoke job sets `PULL_LLM=false`: it checks the stack, the seed and row-level security without the 6.6 GB chat model, which a free runner's disk cannot hold next to the images.
 - `packages/ingestion/src/chunking.ts` keeps its defensive `cleanOverlap.length > 0` branch. Mutation testing showed it cannot be reached (chunks are trimmed, so the overlap is never empty) and a refactor removed it, but every retrieval, answer and abstention report depends on that file, and rule 3 makes a report invalid once the file changes. Restoring the file byte for byte keeps 69 numbers valid without two hours of re-runs; the branch is the one equivalent mutant recorded in `reports/mutation/summary.md`.
 - Parser bake-off timing, corrected after the first run: that run timed Docling through its command line, which loads the models again for every document (11.2 s per page, over the 10 s limit), while MinerU parses through a running server. The second run times parsing only for every candidate (Docling and PaddleOCR-VL in one process with the models loaded first). The selection rule itself is unchanged; both Docling timings are given in `reports/model_selection.md`.
-- Writing-guidelines pass (Vercel writing guidelines, fetched 2026-12-24) on README, CONTRIBUTING, CHANGELOG, every file in `docs/` and the service READMEs. Scripted checks: filler words (9 found, all rewritten), em dashes, "here" links and bare URLs (0), placeholders (one `<...>` placeholder in the README, now `path_to_chrome`), and sentences over 35 words (README 1, ADRs 12 and AUDIT 3; the README sentence was split, and the two longest ADR sentences and one in ADR 0015 became lists). Not applied, because CLAUDE.md takes precedence: curly quotes, the `<Steps/>` component and TypeScript-first examples. The 23 long sentences in the DESIGN.md review log are kept: each one is a dated record of what a review found.
+- Writing-guidelines pass (Vercel writing guidelines, fetched 2026-12-24) on README, CONTRIBUTING, CHANGELOG, every file in `docs/` and the service READMEs. Scripted checks: filler words (9 found, all rewritten), em dashes, "here" links and bare URLs (0), placeholders (one `<...>` placeholder in the README, now `path_to_chrome`), and sentences over 35 words (README 1, ADRs 12 and AUDIT 3; the README sentence was split, and the two longest ADR sentences and one in ADR 0015 became lists). Not applied, because the project's own conventions take precedence: curly quotes, the `<Steps/>` component and TypeScript-first examples. The 23 long sentences in the DESIGN.md review log are kept: each one is a dated record of what a review found.
 - Docker stack ports are published on 127.0.0.1 only, and the web app listens on 3100 inside the container too, so the start log shows the address a visitor opens.
 - Container scan (trivy 0.69.1): Next.js 15.5.9 had three critical advisories. Upgraded to 15.5.31 (`89ca250`); the web runtime moved to a distroless Node 24 image.
 - Parser bake-off on four documents rendered to PDF by Chromium (two with tables, 16 table rows; two with 44 numbered clause headings), not a large scanned corpus: the demo corpus is plain text, and the question for this project is whether tables and clause headings survive extraction.
 - Speech recognition: the bake-off used synthetic speech (Kokoro voices with machine noise at 10 dB SNR), because no recorded shop-floor audio exists and the user provides none (rule 2). The recommended model, Parakeet, is not shipped in the stack: voice input stays optional (ADR 0017).
 - llama.cpp against Ollama: measured once on the chat model (ADR 0018); Ollama stays by the rule written before the run. A first run with thinking on is discarded and said so in `docs/PERFORMANCE.md`.
-- Docker Desktop's VM on this laptop has 15.8 GB, and the containers of another project hold about 7.9 GB of it, which this mission must not stop. With the full stack and a browser also running, the VM swapped and some browser tests timed out at sign-in. Results from those runs are reported as they were, and the stack's memory use is listed in `docs/PERFORMANCE.md`; on a machine without other containers this does not occur.
+- Docker Desktop's VM on this laptop has 15.8 GB, and the containers of another project hold about 7.9 GB of it, which this project must not stop. With the full stack and a browser also running, the VM swapped and some browser tests timed out at sign-in. Results from those runs are reported as they were, and the stack's memory use is listed in `docs/PERFORMANCE.md`; on a machine without other containers this does not occur.
 - Commit `87a2773` (a VRAM fix in the CPU against GPU script) also contains the Dev Container change to docker-in-docker and `uv python install`, swept in by `git commit -a`. History is not rewritten (forbidden); this line records it.
 - Container base images moved from Debian 12 to Debian 13 (`node:24.24.0-trixie-slim`, `python:3.12.16-slim-trixie`): every HIGH and CRITICAL finding in the reranker image was in Debian 12 system packages.
 
@@ -330,16 +311,15 @@ One line per choice made without asking (final instruction, rule 1), and each re
 - One capture run (2026-12-22) stalled for ten minutes after clicking a PFMEA link on the production build: the link took focus but no navigation started. Not reproduced in the next five runs, three of which click the same links (`a11y.record.ts`). The capture script now opens records by their link address.
 - One unexplained failure of the re-index integration test (run right after editing a neighbouring test; output not kept). It did not recur in 7 consecutive runs. Gate logs are now kept in full.
 - Development server only: about one load in three logs a React hydration mismatch on the Radix ids of the sidebar (`next dev --turbopack`, Next.js 15.5.9). The server HTML ids are identical on every load; the client intermittently computes a different tree position, and the diff passes through the dev-only segment explorer nodes. A production build (`next build` + `next start`) logged no hydration error over 36 loads of 12 pages on 2026-12-22. Re-checked later the same day: in dev it now appears on every hard load of a `/home` page, and goes away when `app/home/loading.tsx` is removed; the production build (`NEXT_DIST_DIR=.next-prod`, port 3101) still logs no console error of any kind on six pages. Screen captures and the demo recording therefore run on the production build. The production run also found the sidebar's Audit trail link pointing to a missing route (fixed; `tests/unit/paths-config.test.ts` now checks every configured path).
-- Agent skills (B.8) are installed (ADR 0009, `skills-lock.json`); they still have to be applied in the phase 6 design reviews and the Q7 docs pass.
 - The document verifier is over-cautious: on the 27 gold cases it reported 8 of the 11 fully addressed requirements as partial (partial precision 0.250, `reports/verifier.md`, run at ed9aed6), often where the procedure hands the point to another procedure. The headline accuracy (0.963) counts that as correct. The page now shows such a finding as "Referred" to the named document; fixing the verdict itself needs verifier work (passages from the referenced procedure, or a stricter "met" rule) measured on the same cases.
 - A broad question about a procedure ("What does our procedure require for measurement-system analysis?") does not retrieve every relevant section: the acceptance-criteria section of PR-QA-07 is not among the 30 candidates, so the answer omits the gauge R&R limits, and the model still opens with the quality manual's sentence. The procedure focus (`contextFor`, up to six passages from the leading procedure) made the answer cite four PR-QA-07 sections instead of two.
 - Production build only: a rare React hydration error 418 is still open (N12). Measured on 2026-12-24 at the phase 7 commit: 4 of 9 full e2e runs had one failing test on Chromium 159 (each a different page: documents, PFMEA, cockpit, chat, verify) and the remaining 5 were clean; Edge showed a similar rate earlier. Not reproduced by 8 dev-server runs of the journeys, 16 dev journey tests, 25 production sign-in loops through three pages, or 30 loops of rapid navigation. Of six captured failures, five reported `document.readyState === "loading"` from the page that raised it (React started hydrating while the browser was still parsing the response) and one reported `complete`, so the partial-parse explanation covers most cases but not all; no public source confirming it was found, and the root cause is open. React recovers by rendering that page on the client, and the content is the same. Decision (honesty over a green badge): the console guard stays strict, with no allow-list; `retries: 1` in `apps/e2e/playwright.config.ts` reports such a test as "flaky" in `reports/e2e/results.json` rather than hiding it.
 
 ## Backlog (suggestions, not built)
 
-Suggestions from reviewers and design rounds that go beyond CLAUDE.md and the final instruction. They are recorded, not scheduled (final instruction, item 2i: no new features).
+Suggestions from reviewers and design rounds that go beyond the planned scope. They are recorded, not scheduled.
 
-- PFMEA register Owner column: not built, by decision. Showing colleagues' names needs a row-level-security exception on `accounts`; the final instruction rules out such exceptions.
+- PFMEA register Owner column: not built, by decision. Showing colleagues' names needs a row-level-security exception on `accounts`; the access model allows no such exceptions.
 - A work-element (4M) column in the PFMEA grid; one process-step naming scheme across PFMEAs (OP against Station); the referred document's review status on the document check; a warning when an auditor would audit their own work (design round 26, `docs/DESIGN.md`).
 - PFMEA register: a stored report has no revision number or team; the last-revised date exists since migration 20261223000100 (design rounds 11 and 23). An Owner column needs colleagues' names, which row-level security lets each user read only for their own account; showing them needs a reviewed exception.
 - Audit programme: the planner schedules process-based QMS audits only; IATF 16949 manufacturing-process audits (all shifts) and product audits are not planned, and audits have no done or overdue record, so the calendar cannot show their status (design round 23).

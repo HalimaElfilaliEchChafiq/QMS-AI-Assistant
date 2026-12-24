@@ -3,7 +3,7 @@
 Date: 2026-12-24. Status: accepted.
 
 ## Context
-CLAUDE.md G.1 asks for one `docker compose up` that starts the whole system on any laptop, CPU only by default, with a GPU option, multi-stage non-root images and health checks. Development uses the Supabase CLI (`supabase start`), which starts its own containers through the Docker socket and cannot be declared inside a compose file.
+The project needs one `docker compose up` that starts the whole system on any laptop, CPU only by default, with a GPU option, multi-stage non-root images and health checks. Development uses the Supabase CLI (`supabase start`), which starts its own containers through the Docker socket and cannot be declared inside a compose file.
 
 The web app needs one Supabase URL that works in the browser and in the server (middleware, route handlers): `NEXT_PUBLIC_SUPABASE_URL` is inlined into the browser bundle at build time.
 

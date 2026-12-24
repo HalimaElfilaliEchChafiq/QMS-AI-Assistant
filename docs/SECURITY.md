@@ -96,7 +96,7 @@ trivy 0.69.1, HIGH and CRITICAL findings (`reports/security/trivy.json`). Three 
 - The seed image keeps the whole workspace with its development tools, because the seed runs the TypeScript sources with `tsx`. Its findings are in that tooling: 52 high in Debian packages, 11 critical and 112 high in Node packages (the npm bundled with Node, pnpm, Vite, the Vitest worker pool, handlebars, tar), and 4 critical and 172 high in two Go binaries (the Supabase CLI and esbuild). It runs once against the local database, publishes no port, and exits; nothing in it is served. Accepted for a local demo job; a production deployment would seed with a migration or an admin import instead. `pnpm audit --prod` reports 0 advisories for the packages the app runs.
 - The Next.js advisories (CVE-2026-75604, GHSA-2xp9-vwfh-vxw4, GHSA-2464-fhr4-w9xw) affected the app itself, in and out of Docker, and are fixed by the upgrade (`89ca250`), as are the bundled postcss, nanoid, source-map-js and sharp findings (`d9f2104`).
 
-## History audit (CLAUDE.md G.3)
+## History audit
 
 Run on 2026-12-23 over every ref of the local repository (300 commits; gitleaks reports the 293 non-merge commits it reads).
 

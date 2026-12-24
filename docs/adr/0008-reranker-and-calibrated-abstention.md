@@ -3,7 +3,7 @@
 Date: 2026-12-22. Status: accepted.
 
 ## Context
-Hybrid search ranks with reciprocal rank fusion of two first-stage scores; neither reads the question and the passage together. The brief asks for a local cross-encoder reranker (A.2) chosen by a bake-off with a rule written in advance: best nDCG@10 within 150 ms for 50 candidates (A.2b).
+Hybrid search ranks with reciprocal rank fusion of two first-stage scores; neither reads the question and the passage together. A local cross-encoder reranker can, chosen by a bake-off with a rule written in advance: best nDCG@10 within 150 ms for 50 candidates.
 
 Finding A.1.5: the old confidence score was a hand-weighted mix (0.5 similarity, 0.3 coverage, 0.2 freshness) with fixed thresholds, and the hallucination guard answered whenever any dense similarity reached 0.35. On the gold set that guard never abstained (`reports/abstention.md`).
 

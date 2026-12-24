@@ -3,11 +3,11 @@
 Date: 2026-12-24. Status: accepted.
 
 ## Context
-Uploaded PDFs were extracted with pdf-parse, which returns the text stream of each page. Control plans and PFMEA worksheets are tables, and CLAUDE.md A.2b asks for the parser with the best table fidelity among Docling, MinerU 2.5 and PaddleOCR-VL. The parser bake-off (`reports/model_selection.md`, Document parser) measured the four on six pages of the demo corpus with a rule written before the run.
+Uploaded PDFs were extracted with pdf-parse, which returns the text stream of each page. Control plans and PFMEA worksheets are tables, so the parser is chosen for the best table fidelity among Docling, MinerU 2.5 and PaddleOCR-VL. The parser bake-off (`reports/model_selection.md`, Document parser) measured the four on six pages of the demo corpus with a rule written before the run.
 
 ## Options considered
 1. Keep pdf-parse: fast (0.12 s per page) and finds every clause heading, but 0 of 16 table rows intact.
-2. MinerU: 16 of 16 rows, 3.0 s per page, but its basic-tier ONNX model bundle states no licence, so it fails the licence rule (CLAUDE.md B.9.2).
+2. MinerU: 16 of 16 rows, 3.0 s per page, but its basic-tier ONNX model bundle states no licence, so it fails the licence rule (permissive licences only).
 3. PaddleOCR-VL: 16 of 16 rows, Apache-2.0, but 277 s per page on the CPU, far over the 10 s budget.
 4. Docling: 14 of 16 rows, 1.8 s per page with the models loaded once, MIT code with CDLA-Permissive-2.0 and Apache-2.0 models.
 

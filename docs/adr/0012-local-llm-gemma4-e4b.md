@@ -3,7 +3,7 @@
 Date: 2026-12-22. Status: accepted.
 
 ## Context
-The local model answers questions with citations, drafts PFMEA rows and root-cause analyses under a JSON schema, and judges evidence in the verifier. The budget (CLAUDE.md A.1c) is time to first token p95 at most 1.5 s and full answer p95 at most 6 s on the RTX 5060 Laptop GPU (8 GB), next to the embedder and the reranker. The rule, written before the runs, was: Qwen3.5-9B unless it fails the budget; otherwise the best answer quality within it.
+The local model answers questions with citations, drafts PFMEA rows and root-cause analyses under a JSON schema, and judges evidence in the verifier. The latency budget is time to first token p95 at most 1.5 s and full answer p95 at most 6 s on the RTX 5060 Laptop GPU (8 GB), next to the embedder and the reranker. The rule, written before the runs, was: Qwen3.5-9B unless it fails the budget; otherwise the best answer quality within it.
 
 ## Options considered
 | Model | Licence | Quality (grounded hits; supported sentences; passage citation precision) | First token p95 | Total p95 | VRAM |

@@ -3,7 +3,7 @@
 Date: 2026-12-24. Status: accepted.
 
 ## Context
-Voice questions are sent by `apps/web/app/api/chat/transcribe/route.ts` to an OpenAI-compatible transcription endpoint: a cloud provider, or a local server at `WHISPER_LOCAL_URL` whose model defaults to `Systran/faster-whisper-small`. CLAUDE.md A.2b asks for the model with the lowest word error rate on shop-floor style questions among Whisper large-v3-turbo and Parakeet TDT 0.6B v3. No real recordings exist, so the bake-off (`reports/model_selection.md`, Speech recognition) uses synthetic speech with machine noise, on the CPU.
+Voice questions are sent by `apps/web/app/api/chat/transcribe/route.ts` to an OpenAI-compatible transcription endpoint: a cloud provider, or a local server at `WHISPER_LOCAL_URL` whose model defaults to `Systran/faster-whisper-small`. The choice goes to the model with the lowest word error rate on shop-floor style questions among Whisper large-v3-turbo and Parakeet TDT 0.6B v3. No real recordings exist, so the bake-off (`reports/model_selection.md`, Speech recognition) uses synthetic speech with machine noise, on the CPU.
 
 ## Options considered
 1. Whisper large-v3-turbo: noisy WER 0.030, but a real-time factor of 1.68 on the CPU, over the 0.5 limit set before the run.

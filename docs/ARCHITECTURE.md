@@ -73,7 +73,7 @@ The model proposes failure chains as JSON validated with Zod, and invalid rows a
 | [0006](adr/0006-bm25-in-sql.md) | BM25 in SQL |
 | [0007](adr/0007-clause-aware-chunking.md) | Clause-aware chunking |
 | [0008](adr/0008-reranker-and-calibrated-abstention.md) | Cross-encoder reranker and calibrated abstention |
-| [0009](adr/0009-agent-skills.md) | Agent skills used during the work |
+| [0009](adr/0009-review-rule-sets.md) | Review rule sets used in code, design and writing reviews |
 | [0010](adr/0010-structured-deliverables.md) | Structured deliverables with validation and repair |
 | [0011](adr/0011-sharepoint-criticality-from-audience.md) | SharePoint audiences mapped to clearance |
 | [0012](adr/0012-local-llm-gemma4-e4b.md) | Local LLM: Gemma 4 E4B |
