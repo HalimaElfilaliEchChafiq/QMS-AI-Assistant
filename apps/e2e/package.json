@@ -14,7 +14,9 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "^1.56.0",
+    "@supabase/supabase-js": "2.75.0",
     "@types/node": "^24.7.1",
-    "node-html-parser": "^7.0.1"
+    "node-html-parser": "^7.0.1",
+    "read-excel-file": "9.3.31"
   }
 }

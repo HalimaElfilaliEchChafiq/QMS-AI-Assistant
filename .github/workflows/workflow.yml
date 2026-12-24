@@ -103,6 +103,49 @@ jobs:
       - name: Run the evaluation subset with the regression gate
         run: pnpm --filter @kit/eval eval:retrieval --label ci-subset --subset ci --chunker clause --gate
 
+  e2e:
+    name: End-to-end role scenarios (Playwright)
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    env:
+      OLLAMA_VERSION: 0.40.21
+      E2E_BASE_URL: http://localhost:3101
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.107.0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install Ollama and the embedding model (CPU)
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama pull bge-m3
+      - name: Start Supabase (database, auth, REST and storage)
+        run: supabase start -x studio,imgproxy,logflare,vector,edge-runtime,supavisor,mailpit,realtime
+      - name: Configure the app for the local stack
+        run: |
+          cp .env.example apps/web/.env.local
+          supabase status -o env | sed -n 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/p; s/^ANON_KEY=/NEXT_PUBLIC_SUPABASE_ANON_KEY=/p; s/^SERVICE_ROLE_KEY=/SUPABASE_SERVICE_ROLE_KEY=/p' | tr -d '"' >> apps/web/.env.local
+      - name: Load the demo seed
+        run: pnpm --filter @kit/eval seed:demo
+      - name: Build and start the web app
+        run: |
+          pnpm --filter web build
+          (pnpm --filter web exec next start -p 3101 > web.log 2>&1 &)
+          timeout 120 bash -c 'until curl -sf http://localhost:3101/auth/sign-in > /dev/null; do sleep 2; done'
+      - name: Install the Playwright browser
+        run: pnpm --filter web-e2e exec playwright install --with-deps chromium
+      # The journeys tagged @model need the local language model and the
+      # reranker on a GPU; they run locally (reports/e2e/). CI runs the rest.
+      - name: Run the role scenarios
+        run: pnpm --filter web-e2e exec playwright test --grep-invert @model
+
   secrets:
     name: Secret scan
     timeout-minutes: 5
