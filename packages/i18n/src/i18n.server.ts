@@ -25,7 +25,7 @@ export async function initializeServerI18n(
 
             return callback(null, data);
           } catch (error) {
-            console.log(
+            console.error(
               `Error loading i18n file: locales/${language}/${namespace}.json`,
               error,
             );
