@@ -1,9 +1,9 @@
 {
   "context": {
     "command": "python scripts/test_summary.py",
-    "commit": "d8c700b",
+    "commit": "74ce6ed",
     "dirty": false,
-    "date": "2026-12-24T14:04:29+00:00",
+    "date": "2026-12-24T14:47:40+00:00",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "cpuCount": 16,
     "ramGb": 31.6,
@@ -29,7 +29,7 @@
       "failed": 0,
       "coverage": {
         "lines": 98.55,
-        "branches": 94.02
+        "branches": 94.03
       }
     },
     "quality": {
@@ -60,6 +60,11 @@
       "passed": 3,
       "failed": 0
     },
+    "python": {
+      "tests": 13,
+      "passed": 13,
+      "failed": 0
+    },
     "pgtap": {
       "files": 7,
       "tests": 139,
@@ -67,7 +72,7 @@
       "failed": 0
     }
   },
-  "unitTests": 1030,
-  "totalTests": 1169,
+  "unitTests": 1043,
+  "totalTests": 1182,
   "failed": 0
 }
