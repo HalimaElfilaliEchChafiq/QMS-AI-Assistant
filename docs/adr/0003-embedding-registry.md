@@ -6,7 +6,7 @@ Date: 2026-12-21. Status: accepted.
 All vectors lived in one `vector(768)` column without a record of the producing model. Local mode used `nomic-embed-text`; cloud mode used `text-embedding-3-small` truncated to 768 dimensions. A query embedded with one model against vectors of the other returns meaningless neighbours.
 
 ## Options considered
-1. One column per model. Simple queries, but a migration per model and wasted space.
+1. One column per model. Queries name one column, but a migration per model and wasted space.
 2. A registry table plus `embedding_model_id` per chunk, filtered in every search. Chosen.
 3. Separate tables per model. More isolation, more code paths.
 

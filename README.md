@@ -1,72 +1,238 @@
-# QMS AI Assistant
+# QualityPilot
 
-A quality-engineering assistant for manufacturing plants: question answering over your QMS documents with access control by document criticality, and structured quality deliverables (PFMEA, audit plans, document verification).
+A quality-engineering copilot for automotive suppliers. It answers questions from a plant's own QMS documents with clause-level citations, and refuses to guess when the documents do not hold the answer. It also produces PFMEAs, audit programmes and document checks that code validates.
 
-> Status: the project is being rebuilt on the `revamp/v2` branch. This README describes what works today; the full guide (Docker quick start, results, screenshots) will replace it when the rebuild is finished. Progress and measured results: [docs/PLAN.md](docs/PLAN.md) and [docs/AUDIT.md](docs/AUDIT.md).
+[![CI](https://github.com/HalimaElfilaliEchChafiq/QMS-AI-Assistant/actions/workflows/workflow.yml/badge.svg)](https://github.com/HalimaElfilaliEchChafiq/QMS-AI-Assistant/actions/workflows/workflow.yml)
+![License: MIT](https://img.shields.io/badge/license-MIT-informational)
+![Docker Compose](https://img.shields.io/badge/run%20with-docker%20compose-informational)
 
-## What works today
+[![Demo preview](docs/demo/demo-preview.gif)](docs/demo/demo.mp4)
 
-- **Document search with access control.** Uploaded procedures are chunked, embedded and searchable. Retrieval combines dense vectors (pgvector HNSW) with Okapi BM25 implemented in SQL, using weighted Reciprocal Rank Fusion. Documents are chunked by numbered clause, so answers can cite "PR-QA-07, clause 4.2". On the 97-question gold set, hybrid recall@5 is 0.988, recall@1 0.892 and MRR@10 0.930 (`reports/eval.md`). Row-level security limits every search path to the documents the user's criticality clearance allows; this is covered by SQL tests.
-- **One embedding model at a time.** Each vector records the model that produced it, and queries only compare vectors from the same model. Changing the model queues a re-index job; the new model becomes active only when every chunk has been re-embedded.
-- **Local or cloud language models.** Ollama, any OpenAI-compatible endpoint, or Anthropic, chosen by configuration. Provider keys are read only from server environment variables.
-- **PFMEA rows with deterministic Action Priority.** The model proposes failure chains and severity, occurrence and detection ratings as JSON; every row is validated, and the Action Priority is computed by code, never by the model.
+The full demo (under three minutes, narrated and captioned) is [docs/demo/demo.mp4](docs/demo/demo.mp4).
 
-Action Priority follows the AIAG-VDA 2019 logic, reconstructed from public sources. It is not an official or certified copy of the handbook table. An organisation with a licensed copy can load its own table with `AP_TABLE_PATH` (see [docs/adr/0005-action-priority-table.md](docs/adr/0005-action-priority-table.md)).
+## Results at a glance
 
-## Run it locally
+Every number comes from a script in this repository; [docs/RESULTS.md](docs/RESULTS.md) lists each one with its report, command, commit and date. Intervals are 95 % bootstrap intervals.
 
-Prerequisites: Node.js 20 or later, pnpm 10, Docker Desktop, and optionally [Ollama](https://ollama.com) for local models (`ollama pull bge-m3` for embeddings).
+| Metric | Before (original project) | After | How it was measured |
+|---|---|---|---|
+| Retrieval recall@5 | 0.882 [0.830, 0.928] | 0.987 [0.967, 1.000] | 153 answerable questions of the 173-question gold set; original hybrid search against clause chunks, BGE-M3, BM25 and a cross-encoder reranker |
+| Abstention decision accuracy | 0.717 (always answers) | 0.863 [0.816, 0.906] | answer or abstain on 212 question and user pairs, logistic calibration on retrieval features |
+| Criticality leakage | not measured | 0 rows in 16,061 attack calls | adversarial queries by low and medium clearance users against every search path |
+| Privilege escalation through one's own account row | possible (reproduced) | blocked | 139 pgTAP database tests |
+| Cloud API key readable by any user | yes (reproduced) | no | key only in a server environment variable; pgTAP |
+| Action Priority | written by the language model | computed by code | exhaustive test of all 1,000 severity, occurrence and detection combinations |
+| CI | red (lint failed in 3 packages) | lint, types, unit, database, eval subset, e2e roles, smoke | [.github/workflows/workflow.yml](.github/workflows/workflow.yml) |
 
-```bash
-pnpm install
-npx supabase start          # local database, auth and storage; applies supabase/migrations
-cp .env.example apps/web/.env.local
+Targets that were not reached are reported as measured: see [Known limitations](#known-limitations).
+
+## What it does
+
+Quality engineers spend days writing PFMEAs and preparing audits, and generic chatbots answer confidently with clause numbers that do not exist. QualityPilot keeps every answer tied to the plant's documents and leaves the parts that must be exact, such as the Action Priority of a PFMEA row, to deterministic code.
+
+- **Cited answers.** Hybrid search (pgvector HNSW and Okapi BM25 in SQL, fused by reciprocal rank) over clause-aware chunks, re-ranked by a cross-encoder; each statement cites the document and clause, and a hover card shows the exact passage.
+- **Calibrated abstention.** A logistic model over retrieval features decides whether the documents can answer; below the threshold the assistant says the answer is not in the QMS documents.
+- **Access by document criticality.** Row-level security filters every search path by the user's clearance; leakage is tested with adversarial queries.
+- **PFMEA generator.** The local model drafts failure chains and ratings as JSON validated by a schema; Action Priority follows the AIAG-VDA 2019 logic, reconstructed from public sources, and is computed by code. The grid is editable and exports to Excel in the PFMEA layout.
+- **Audit planner.** A twelve-month ISO 9001 / IATF 16949 programme with clause coverage per process, auditor qualification and independence checks, and checklists per clause.
+- **Document check.** A procedure is checked against selected requirements; each gap cites the passage, or says what is missing.
+- **8D reports** with 5-Why and Ishikawa diagrams as editable data.
+- **Local first.** Gemma 4 E4B through Ollama, BGE-M3 embeddings and bge-reranker-v2-m3 run on the laptop; an OpenAI-compatible or Anthropic endpoint can be configured instead.
+
+Action Priority follows the AIAG-VDA 2019 logic, reconstructed from public sources. It is not an official or certified copy of the handbook table. An organisation with a licensed copy can load its own table with `AP_TABLE_PATH` ([ADR 0005](docs/adr/0005-action-priority-table.md)).
+
+| Quality cockpit | Cited answer | PFMEA grid |
+|---|---|---|
+| ![Quality cockpit](docs/screenshots/cockpit.png) | ![Chat with citations](docs/screenshots/chat.png) | ![PFMEA grid](docs/screenshots/pfmea-grid.png) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  U[Quality engineer<br/>browser] --> W[Next.js 15 app<br/>API routes, auth, validation]
+  W --> G[Supabase<br/>Postgres 17, pgvector, BM25 in SQL,<br/>row-level security, auth, storage]
+  W --> O[Ollama<br/>Gemma 4 E4B, BGE-M3]
+  W --> R[Reranker service<br/>bge-reranker-v2-m3]
 ```
 
-Copy the `ANON_KEY` and `SERVICE_ROLE_KEY` values printed by `npx supabase status` into `apps/web/.env.local` (`NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`), then start the app:
+C4 context and container diagrams, the answer and PFMEA flows: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Key decisions:
+[access control and secrets](docs/adr/0001-access-control-and-secrets.md),
+[embedding registry](docs/adr/0003-embedding-registry.md),
+[BM25 in SQL](docs/adr/0006-bm25-in-sql.md),
+[reranker and calibrated abstention](docs/adr/0008-reranker-and-calibrated-abstention.md),
+[deterministic Action Priority](docs/adr/0004-deterministic-action-priority.md),
+[local LLM](docs/adr/0012-local-llm-gemma4-e4b.md),
+[embeddings](docs/adr/0013-embeddings-bge-m3.md),
+[Docker stack](docs/adr/0015-docker-stack.md),
+[document parser](docs/adr/0016-document-parser-docling.md).
+
+## Start with Docker (recommended)
+
+### 1. Prerequisites
+
+- [Git](https://git-scm.com/downloads) 2.40 or later.
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) 4.40 or later on Windows or macOS (on Windows it uses WSL 2, which the installer sets up), or Docker Engine 27 with the Compose plugin on Linux.
+- 16 GB of RAM (32 GB recommended) and 25 GB of free disk space. The first start downloads about 8 GB of models (Gemma 4 E4B 6.6 GB, BGE-M3 1.2 GB) and about 3 GB of images.
+- No GPU is needed. Without one, answers take longer (see [Performance](docs/PERFORMANCE.md)); an NVIDIA GPU is used with the [GPU option](#optional-gpu-acceleration).
+
+### 2. Get the code
 
 ```bash
-pnpm dev                    # http://localhost:3000
+git clone https://github.com/HalimaElfilaliEchChafiq/QMS-AI-Assistant.git
+cd QMS-AI-Assistant
 ```
 
-Load the demo (fictional supplier Atlas Components: 21 documents and one user per role and clearance) into the local database:
+### 3. Configure
+
+Nothing to fill in: the Docker stack runs entirely on local models with demo keys for its own local database. A `.env` file is optional and only needed to change ports or use a cloud model:
 
 ```bash
-pnpm --filter @kit/eval seed:demo            # prints the demo users and the local-only password
-pnpm --filter @kit/eval seed:demo --remove   # removes the demo data again
+cp .env.example .env
 ```
 
-## Evaluation database
+PowerShell: `Copy-Item .env.example .env`.
 
-Evaluations run on a second local Supabase stack, `qms-ai-assistant-eval` (API on port 55321), generated from `supabase/` with the same migrations. They never need the demo removed and cannot write to it: the evaluation commands only connect to the eval stack (or to `EVAL_SUPABASE_URL` when set), and the demo seed refuses the eval stack.
+### 4. Start
 
 ```bash
-pnpm eval:db start          # about 40 s once the app stack's Docker images are pulled
-pnpm --filter @kit/eval eval:retrieval --label my-run --subset ci --chunker clause --gate
-pnpm eval:db reset          # empty it again after an interrupted run
-pnpm eval:db stop
+docker compose up --build
 ```
 
-## SharePoint connector (optional)
+The first start builds two images and downloads about 8 GB of models and 3 GB of images, so its length depends on your connection: on the author's laptop the image build alone took 17 minutes. Later starts take about a minute. The stack applies the database migrations, loads the demo company (Atlas Components, a fictional automotive supplier: 22 documents, PFMEAs, audits, complaints and eight users with different roles and clearances) and starts the app. It is ready when the log shows this line, followed by one that contains `Ready in`:
 
-The connector imports a SharePoint document library and derives each file's criticality from who can read it.
+```text
+web-1  |    - Local:        http://localhost:3100
+```
 
-1. In Microsoft Entra ID, register an application with an application permission that can read the library's files and their sharing (for example `Sites.Read.All`), and grant admin consent.
-2. Set `SHAREPOINT_TENANT_ID`, `SHAREPOINT_CLIENT_ID`, `SHAREPOINT_CLIENT_SECRET`, `SHAREPOINT_SITE_ID` and `SHAREPOINT_DRIVE_ID` in the server environment (`apps/web/.env.local` when running locally; see `.env.example`). Optionally list the groups that mean "the whole organisation" in `SHAREPOINT_ORG_WIDE_GROUPS`.
-3. Restart the web app, open **Administration > SharePoint**, test the connection, then synchronise.
+The `seed-1` and `migrate-1` containers stop after their one-time job; that is expected.
 
-## Tests
+### 5. Open
+
+Go to <http://localhost:3100> and sign in with a demo account (local only):
+
+| Email | Role and clearance |
+|---|---|
+| `maya.okafor@atlas-components.example` | Admin, high clearance |
+| `tomas.reyes@atlas-components.example` | User, medium clearance |
+| `lena.brandt@atlas-components.example` | User, low clearance |
+
+The password for every demo account is `QualityPilot-demo-2026`.
+
+A five-minute tour:
+
+1. **Cockpit**: open actions by Action Priority, audit coverage, documents due for review.
+2. **Ask the QMS**: ask "What does our procedure require for measurement-system analysis?" and hover a citation.
+3. **PFMEA**: open "HSG-100 housing line", change a severity or occurrence rating and watch the AP column; click **Export to Excel**.
+4. **Audit programme**: the calendar, auditor independence and the clause coverage matrix.
+5. Sign out and sign in as `lena.brandt@...`: the same question about a restricted document now gets no restricted passages.
+
+### 6. Stop or reset
 
 ```bash
-pnpm typecheck
-pnpm lint
-pnpm test                   # unit tests
-npx supabase test db        # pgTAP access-control and embedding-registry tests
-pnpm test:integration       # ingestion and retrieval against the local database
+docker compose down        # stop, keep the data and the models
+docker compose down -v     # stop and delete the database and the downloaded models
 ```
 
-## License
+## Optional: GPU acceleration
+
+With an NVIDIA GPU (8 GB or more), the model runs on the GPU and the cross-encoder reranker is added:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+```
+
+Prerequisites: a recent NVIDIA driver; on Windows, Docker Desktop with the WSL 2 backend (GPU support is built in); on Linux, the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). The measured difference between CPU and GPU is in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+
+## Optional: local development without Docker
+
+Prerequisites: Node.js 24 (see `.nvmrc`), pnpm 10, Docker Desktop (for the local Supabase stack), [Ollama](https://ollama.com/download), Python 3.12 and [uv](https://docs.astral.sh/uv/) for the reranker and the parser.
+
+Windows (PowerShell):
+
+```powershell
+./scripts/setup.ps1     # installs packages, starts Supabase, writes apps/web/.env.local, pulls the models, seeds the demo
+./scripts/dev.ps1       # web app on http://localhost:3100; with an NVIDIA GPU, also the reranker on port 8090
+```
+
+macOS and Linux:
+
+```bash
+scripts/setup.sh
+scripts/dev.sh
+```
+
+PDF uploads are read with pdf-parse unless the optional layout-aware parser runs: start it with `cd services/parser`, `uv sync --frozen`, `uv run --frozen python -m parser_service`, and set `PARSER_URL=http://127.0.0.1:8091` in `apps/web/.env.local` ([services/parser](services/parser/README.md), [ADR 0016](docs/adr/0016-document-parser-docling.md)). It keeps table rows intact (14 of 16 in the parser bake-off, against 0 for pdf-parse).
+
+`make up`, `make test` and the other targets in the [Makefile](Makefile) are shortcuts for the same commands.
+
+## Reproduce the results
+
+| What | Command | Time on this laptop |
+|---|---|---|
+| Unit, database and script tests with coverage | `python scripts/test_summary.py` | about 3 minutes |
+| Retrieval evaluation (all modes) | `pnpm eval:db start`, then `pnpm --filter @kit/eval eval:retrieval --label final --chunker clause --reranker http://127.0.0.1:8090` | about 4 minutes |
+| Embedding bake-off | `pnpm --filter @kit/eval eval:embeddings` | about 2 minutes |
+| Reranker bake-off | `bash scripts/rerank_bakeoff.sh` | about 15 minutes |
+| LLM bake-off (CI subset) | `LLM_SUBSET=ci bash scripts/llm_bakeoff.sh` | about 30 minutes per model on the GPU |
+| Abstention calibration | `pnpm --filter @kit/eval eval:abstention --run final` | under a minute |
+| Leakage attack | `pnpm --filter @kit/eval eval:leakage` | about 6 minutes |
+| Mutation testing | `pnpm --filter @kit/quality mutation` (and `@kit/ingestion`, `@kit/llm`, `@kit/eval`) | 1 to 3 minutes each |
+| Parser bake-off | `python scripts/bench/parser_bakeoff.py --chrome path_to_chrome --out reports/parser/bakeoff.json` (each parser's setup is in the script's docstring) | about 30 minutes on the CPU, most of it PaddleOCR-VL (277 s per page), plus model downloads |
+| Load test and CPU against GPU | `scripts/bench.ps1` or `scripts/bench.sh` | about 15 minutes |
+| Every number in docs/RESULTS.md | `pnpm --filter @kit/eval results` | seconds (reads the reports) |
+| Demo video | `python scripts/record_demo.py` | about 10 minutes |
+
+The evaluations run against a separate local database (`pnpm eval:db start`, port 55321), so they never touch the demo data.
+
+## Troubleshooting
+
+- **Port already in use** (3100 or 54341, the only ports the stack publishes): stop the program using it and start again. `netstat -ano | findstr :3100` (Windows) or `lsof -i :3100` (macOS, Linux) shows which program it is.
+- **"Cannot connect to the Docker daemon"**: start Docker Desktop and wait until it reports that the engine is running.
+- **WSL 2 is not enabled** (Windows): run `wsl --install` in an administrator PowerShell, restart, then start Docker Desktop.
+- **The model download stops or is slow**: run `docker compose up` again; downloads resume. `docker compose logs models` shows the progress.
+- **Out of memory, containers restarting**: give Docker Desktop at least 12 GB in Settings, Resources, and close other heavy programs.
+- **Antivirus blocks the model files**: allow Docker's data folder, or the `ollama-models` volume, in the antivirus settings.
+- **Answers are slow without a GPU**: expected on CPU; use the GPU option, or point `LLM_PROVIDER` at an OpenAI-compatible endpoint in `.env`.
+
+## Testing and quality
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test     # static checks and unit tests
+npx supabase test db                         # pgTAP: access control, secrets, embedding registry
+pnpm test:e2e                                # Playwright user journeys and role restrictions
+```
+
+Unit tests per package, coverage and mutation scores: [docs/RESULTS.md](docs/RESULTS.md). Pre-commit hooks and CI also run gitleaks, ruff, and the emoji, copy and colour guards.
+
+## Project structure
+
+```text
+apps/web            Next.js app: pages, API routes, components
+apps/e2e            Playwright journeys, role tests and the demo recording
+packages/llm        provider abstraction, prompts, abstention, memory
+packages/ingestion  extraction, clause-aware chunking, embeddings, hybrid search, SharePoint
+packages/quality    PFMEA schema and Action Priority, audit planner, document check, 8D
+packages/eval       gold set, demo corpus and seed, evaluation harness
+services/reranker   FastAPI cross-encoder service
+supabase            migrations and pgTAP tests
+docker              database roles, gateway and model setup for the Docker stack
+scripts             setup, tests, benchmarks, guards, demo recording
+docs                audit, plan, design, architecture, security, performance, ADRs
+reports             machine-generated evaluation, benchmark and test reports
+```
+
+## Known limitations
+
+- Clause-citation precision and abstention accuracy are below the 0.9 targets; the measured values and the reasons are in [docs/AUDIT.md](docs/AUDIT.md).
+- The demo corpus is plain text, so citations give the document and clause but no page number.
+- The speech-recognition comparison uses synthetic speech with added machine noise, not recordings from a plant floor.
+- A rare React hydration warning appears in production builds (AUDIT N12); the e2e suite retries once and reports it.
+- The corpus and the full-text search configuration are English only.
+
+## Credits and license
 
 Built on MakerKit's open-source Next.js Supabase Lite starter (MIT).
 
-MIT. See [LICENSE](LICENSE), which keeps MakerKit's copyright notice next to the author's.
+Models: Gemma 4 E4B (Apache-2.0), BGE-M3 (MIT), bge-reranker-v2-m3 (Apache-2.0), Kokoro-82M for the demo narration (Apache-2.0); versions and revisions in [docs/MODELS.md](docs/MODELS.md). Typeface: Inter (SIL Open Font License). The demo company, its documents and its people are fictional; ISO 9001 and IATF 16949 requirements are summarised in the author's own words and referenced by clause number only.
+
+MIT. See [LICENSE](LICENSE), which keeps MakerKit's copyright notice next to the author's, Halima Elfilali Ech-Chafiq.

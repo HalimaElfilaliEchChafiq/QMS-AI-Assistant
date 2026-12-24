@@ -18,7 +18,7 @@ The chunk table stored vectors in a `vector(768)` column. Two candidates produce
 Source: `reports/embeddings.md` (commit `ba03684`), 83 scored questions, 95 % bootstrap intervals. Qwen3-Embedding-4B was not run: it would not fit next to the LLM and the reranker.
 
 For storage of more than one dimension, three designs were considered:
-1. One column per dimension (`embedding_768`, `embedding_1024`): simple indexes, but every new dimension is a migration and every function names the column.
+1. One column per dimension (`embedding_768`, `embedding_1024`): one plain index per column, but every new dimension is a migration and every function names the column.
 2. A table per model: clean, but the RLS cascade, the BM25 index and the chunk lifecycle would be duplicated.
 3. A dimension-free `vector` column with one partial HNSW expression index per dimension (`(embedding::vector(1024)) ... where vector_dims(embedding) = 1024`), the approach the pgvector README documents for mixed dimensions (FAQ section of github.com/pgvector/pgvector, read 2026-12-22).
 
