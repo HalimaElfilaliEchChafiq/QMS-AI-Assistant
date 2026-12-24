@@ -13,7 +13,9 @@ quality document needs to survive parsing:
 - table cells: share of gold cells on the line of their row;
 - clause headings: share of numbered headings found at the start of a line;
 - word recall: share of the source's distinct words (4+ letters) in the output;
-- seconds per page on the CPU.
+- seconds per page on the CPU, parsing only: models are loaded before the
+  clock starts (Docling and PaddleOCR-VL parse every PDF in one process,
+  MinerU through its running local server).
 
 Candidates: pdf-parse 1.1.4 (the application's current extractor, Node),
 Docling, MinerU 4 (local "basic" tier, ONNX models) and PaddleOCR-VL (through
@@ -63,22 +65,28 @@ WARMUP_TIMEOUT_S = 3600
 # A synthetic PFMEA worksheet in the corpus style: the second table-heavy document.
 PFMEA_WORKSHEET = Path(__file__).with_name("fixtures") / "PF-HSG-100-pfmea-worksheet.md"
 
+# Run in one process with the models loaded once (helpers in parsers/); MinerU keeps its own server warm.
+WARM = {"docling", "paddleocr-vl"}
+
 CANDIDATES = {
     "pdf-parse": {"licence": "MIT (pdf-parse 1.1.4; pdf.js Apache-2.0)", "weights": "none"},
     "docling": {
         "package": "docling==2.159.2",
-        "licence": "MIT (code); layout and TableFormer models CDLA-Permissive-2.0 / MIT (to confirm in the run log)",
+        "licence": "MIT (code); docling-models CDLA-Permissive-2.0 and Apache-2.0, docling-layout-heron Apache-2.0",
         "weights": "permissive",
     },
     "mineru": {
         "package": "mineru[core]==4.4.6",
-        "licence": "Apache-2.0 with additional terms (MinerU Open Source License); MinerU2.5 VLM weights AGPL-3.0",
+        "licence": (
+            "Apache-2.0 with additional terms (MinerU Open Source License); "
+            "the basic-tier ONNX bundle states no licence of its own"
+        ),
         "weights": "check",
     },
     "paddleocr-vl": {
         "package": "paddleocr[doc-parser]==3.8.0",
         "extra": ["paddlepaddle==3.3.1"],
-        "licence": "Apache-2.0 (code and PaddleOCR-VL weights)",
+        "licence": "Apache-2.0 (code, PaddleOCR-VL-1.8 and PP-DocLayoutV4 weights)",
         "weights": "permissive",
     },
 }
@@ -170,15 +178,10 @@ def run_candidate(name: str, pdf: Path, out_dir: Path, timeout: int = PAGE_TIMEO
         return res.stdout
     with_args = ["--with", spec["package"], *[a for x in spec.get("extra", []) for a in ("--with", x)]]
     base = ["uv", "run", "--no-project", "--python", "3.12", *with_args]
-    if name == "docling":
-        cmd = [*base, "docling", str(pdf), "--to", "md", "--output", str(out_dir), "--device", "cpu"]
-    elif name == "mineru":
-        # MinerU 4 CLI: local parse at the CPU tier, every page; telemetry is disabled beforehand.
-        out_md = out_dir / f"{pdf.stem}.md"
-        cmd = [*base, "mineru", "parse", str(pdf), "--tier", "basic", "--pages", "all", "--force"]
-        cmd += ["--no-marker", "--wait", str(PAGE_TIMEOUT_S), "-o", str(out_md)]
-    else:
-        cmd = [*base, "paddleocr", "doc_parser", "-i", str(pdf), "--save_path", str(out_dir), "--device", "cpu"]
+    # MinerU 4 CLI: local parse at the CPU tier, every page; telemetry is disabled beforehand.
+    out_md = out_dir / f"{pdf.stem}.md"
+    cmd = [*base, "mineru", "parse", str(pdf), "--tier", "basic", "--pages", "all", "--force"]
+    cmd += ["--no-marker", "--wait", str(PAGE_TIMEOUT_S), "-o", str(out_md)]
     log = out_dir.parent / f"{out_dir.name}.log"
     with log.open("w", encoding="utf8") as fh:
         subprocess.run(cmd, check=True, stdout=fh, stderr=subprocess.STDOUT, timeout=timeout)
@@ -186,6 +189,38 @@ def run_candidate(name: str, pdf: Path, out_dir: Path, timeout: int = PAGE_TIMEO
     if not parts:
         raise RuntimeError(f"{name} wrote no markdown for {pdf.name}; see {log}")
     return "\n".join(p.read_text("utf8", errors="replace") for p in parts)
+
+
+def run_warm(name: str, docs: list[dict]) -> tuple[dict[str, str], float]:
+    """Docling and PaddleOCR-VL in one process (models loaded once, untimed): texts and parse seconds."""
+    spec = CANDIDATES[name]
+    out_dir = WORK / "out" / name
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True)
+    with_args = ["--with", spec["package"], *[a for x in spec.get("extra", []) for a in ("--with", x)]]
+    helper = Path(__file__).with_name("parsers") / f"{name.replace('-', '_')}_warm.py"
+    cmd = ["uv", "run", "--no-project", "--python", "3.12", *with_args, "python", "-I", str(helper), str(out_dir)]
+    cmd += [d["pdf"] for d in docs]
+    log = WORK / "out" / f"{name}.log"
+    res = subprocess.run(
+        cmd,
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf8",
+        errors="replace",
+        timeout=WARMUP_TIMEOUT_S + PAGE_TIMEOUT_S * len(docs),
+    )
+    log.write_text(res.stderr, encoding="utf8")
+    if res.returncode != 0:
+        raise RuntimeError(f"{name} failed (exit {res.returncode}); see {log}")
+    seconds = json.loads(res.stdout.strip().splitlines()[-1])
+    texts = {}
+    for d in docs:
+        parts = sorted((out_dir / d["stem"]).rglob("*.md")) or [out_dir / f"{d['stem']}.md"]
+        texts[d["stem"]] = "\n".join(p.read_text("utf8", errors="replace") for p in parts if p.exists())
+    return texts, sum(seconds.values())
 
 
 def in_order(line: str, cells: list[str]) -> bool:
@@ -255,7 +290,10 @@ def main() -> None:
         per_doc = []
         seconds = 0.0
         try:
-            for d in docs:
+            if name in WARM:
+                texts, seconds = run_warm(name, docs)
+                per_doc = [{"doc": d["stem"], **score(texts[d["stem"]], d["gold"])} for d in docs]
+            for d in docs if name not in WARM else []:
                 # A warm-up parse loads the models so the timing measures parsing, not downloads.
                 if not per_doc and name != "pdf-parse":
                     run_candidate(name, Path(d["pdf"]), WORK / "out" / name / "warmup", WARMUP_TIMEOUT_S)
