@@ -1,0 +1,90 @@
+{
+  "commit": "f2f4eb5",
+  "dirty": false,
+  "tool": "lighthouse@13.9.1",
+  "preset": "desktop",
+  "baseURL": "http://localhost:3101",
+  "measuredAt": "2026-12-24T11:45:52.567Z",
+  "screens": [
+    {
+      "name": "Sign in",
+      "path": "/auth/sign-in",
+      "finalPath": "/auth/sign-in",
+      "performance": 100,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "cls": 0,
+      "lcpMs": 178.64605
+    },
+    {
+      "name": "Quality cockpit",
+      "path": "/home",
+      "finalPath": "/home",
+      "performance": 100,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "cls": 0.004377873507865627,
+      "lcpMs": 226.9762
+    },
+    {
+      "name": "Chat",
+      "path": "/home/chat",
+      "finalPath": "/home/chat",
+      "performance": 100,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "cls": 0,
+      "lcpMs": 218.9114
+    },
+    {
+      "name": "PFMEA list",
+      "path": "/home/pfmea",
+      "finalPath": "/home/pfmea",
+      "performance": 100,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "cls": 0.0001142266439015848,
+      "lcpMs": 222.85615
+    },
+    {
+      "name": "Audit planner",
+      "path": "/home/audit",
+      "finalPath": "/home/audit",
+      "performance": 100,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "cls": 0.00002676619093482766,
+      "lcpMs": 277.6494
+    },
+    {
+      "name": "Document check",
+      "path": "/home/verify",
+      "finalPath": "/home/verify",
+      "performance": 100,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "cls": 0.009618006596036541,
+      "lcpMs": 225.64225
+    },
+    {
+      "name": "8D reports",
+      "path": "/home/8d",
+      "finalPath": "/home/8d",
+      "performance": 100,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "cls": 0.005209528646061349,
+      "lcpMs": 222.779
+    },
+    {
+      "name": "Documents (admin)",
+      "path": "/home/admin/documents",
+      "finalPath": "/home/admin/documents",
+      "performance": 100,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "cls": 0.010770405466538244,
+      "lcpMs": 220.8271
+    }
+  ]
+}
