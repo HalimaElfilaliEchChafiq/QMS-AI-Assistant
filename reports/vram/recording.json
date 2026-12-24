@@ -1,9 +1,9 @@
 {
   "context": {
     "command": "python scripts/vram_record.py --out reports/vram/recording.json -- pnpm --filter web-e2e exec playwright test -c recording demo.record.ts",
-    "commit": "c6a1b75",
+    "commit": "5102021",
     "dirty": false,
-    "date": "2026-12-24T14:22:01+00:00",
+    "date": "2026-12-24T14:58:34+00:00",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "cpuCount": 16,
     "ramGb": 31.6,
@@ -15,13 +15,13 @@
   },
   "command": "pnpm --filter web-e2e exec playwright test -c recording demo.record.ts",
   "exit_code": 0,
-  "seconds": 60.3,
+  "seconds": 60.4,
   "sample_ms": 250,
-  "samples": 199,
+  "samples": 198,
   "total_mib": 8151,
-  "used_before_mib": 6040,
-  "peak_used_mib": 6216,
-  "min_free_mib": 1935,
+  "used_before_mib": 6048,
+  "peak_used_mib": 6222,
+  "min_free_mib": 1929,
   "models_before": [
     {
       "name": "qualitypilot/gemma4-e4b-text:latest",
@@ -29,6 +29,10 @@
     },
     {
       "name": "bge-m3:latest",
+      "size_vram_mib": 0
+    },
+    {
+      "name": "nomic-embed-text:latest",
       "size_vram_mib": 0
     }
   ],
@@ -39,6 +43,10 @@
     },
     {
       "name": "bge-m3:latest",
+      "size_vram_mib": 0
+    },
+    {
+      "name": "nomic-embed-text:latest",
       "size_vram_mib": 0
     }
   ]
