@@ -1,11 +1,14 @@
 import { z } from 'zod';
 
+// Optional fields carry no .default(): zod 4 applies a default even inside
+// .optional(), which would give every item an empty `children` array (an empty
+// sub-menu in the sidebar) and `end: false` (deeper active-route matching).
+
 const RouteMatchingEnd = z
   .union([
     z.boolean(),
     z.custom<(path: string) => boolean>((value) => typeof value === 'function'),
   ])
-  .default(false)
   .optional();
 
 const Divider = z.object({
@@ -25,9 +28,9 @@ const RouteChild = z.object({
   path: z.string(),
   Icon: z.custom<React.ReactNode>().optional(),
   end: RouteMatchingEnd,
-  children: z.array(RouteSubChild).default([]).optional(),
-  collapsible: z.boolean().default(false).optional(),
-  collapsed: z.boolean().default(false).optional(),
+  children: z.array(RouteSubChild).optional(),
+  collapsible: z.boolean().optional(),
+  collapsed: z.boolean().optional(),
   renderAction: z.custom<React.ReactNode>().optional(),
 });
 
@@ -43,7 +46,6 @@ export const NavigationConfigSchema = z.object({
   style: z.enum(['custom', 'sidebar', 'header']).default('sidebar'),
   sidebarCollapsed: z
     .enum(['false', 'true'])
-    .default('true')
     .optional()
     .transform((value) => value === `true`),
   sidebarCollapsedStyle: z.enum(['offcanvas', 'icon', 'none']).default('icon'),
