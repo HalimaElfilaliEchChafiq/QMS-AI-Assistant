@@ -21,7 +21,7 @@ A plant quality engineer or quality manager at an automotive supplier, working o
 ## Layout principles
 - App shell: a 232 px left sidebar (collapsible to icons) whose header holds the logo and the command palette trigger ("Go to", Ctrl+K or Cmd+K: every page the role can see, every PFMEA and 8D report the user can read; words match as substrings, never as scattered letters). There is no separate top bar: the page header carries the title, a one-line description and the page's primary action. Detail pages (a PFMEA, an 8D report, procedure checklists) show a breadcrumb above the title back to their list. Content sits on a 12-column grid with 24 px gutters; grids and tables use the full width.
 - Left-aligned content; no centred hero blocks inside the app. One primary action per view, top right of the page header.
-- Density: 32 px table rows (28 px in the compact PFMEA grid), 36 px controls, 14 px body text. Whitespace separates groups; borders separate rows; shadows only on floating layers (popover, dialog, hover-card).
+- Density: 32 px table rows, 36 px controls, 14 px body text. PFMEA grid rows hold two lines of text (about 50 px): failure effects, causes and controls are sentences an engineer reviews, and one line hid most of them; "Wrap text" in the grid toolbar shows every line. Whitespace separates groups; borders separate rows; shadows only on floating layers (popover, dialog, hover-card).
 - Every list and table: sortable columns, a filter bar, an empty state with one action, skeleton rows while loading.
 
 ## Type
@@ -488,3 +488,13 @@ Declined or left open in round 25, with the reason:
 Round 26 independent review (captures at 1e9eb29). No forbidden pattern found; every count, AP letter and date checked across screens agrees. The reviewer brief gained one rubric note this round: a wide AIAG-VDA table that scrolls sideways, with a fade at its right edge and a footer hint, is expected, and a column under the fade is not a rendering defect. Scores: cockpit 8.5, PFMEA optimisation 8.5, 8D list 8.5, 8D root cause 8.5, documents 8.5, audit trail 8.5, chat 8, PFMEA list 8, PFMEA grid 8, document check 8, Ishikawa 8, audit programme 8, users 8, insights 8, SharePoint 8, model settings 8. All 16 key screens reach 8: the Q6 design-review gate is met.
 
 Suggestions from round 26 kept for the next pass (none below 8): a work-element (4M) column in the PFMEA grid; the referred document's review status on the document check; an auditor own-work warning beside the department independence rule; one step-naming convention across PFMEAs ("OP" versus "Station"); cross-references between a complaint record and its 8D.
+
+### Round 27: unguided review (final instruction, item 2g)
+
+The reviewer received only the screenshots, the brief above "Settled conventions" and the forbidden-pattern list, with no note on what is or is not a defect. First-pass captures at `89375d6`; final captures in the commit that adds this entry.
+
+- First pass, 16 screens: no forbidden pattern; 15 screens at 8 to 8.5; the PFMEA grid at 7.5. The right-edge fade over cut text "reads as a rendering bug", and rows of three lines plus an ellipsis made the grid less dense than the brief.
+- Fixes: the fade is gone. The table ends at the visible edge, a shadow drawn over the cells marks that it scrolls on, and a "N more columns" button scrolls to the next columns. Text cells clamp to two lines, and "Wrap text" shows them in full. The row filters and actions stay above the table, and the column views sit in a labelled strip with the table ("Rows", "Columns"). The extra warning triangle next to the AP pill and the red "Action needed" text are gone: the row bar and the pill carry the signal. The footer no longer repeats the scrolling hint.
+- An intermediate pass (overlay button over the "Optimisation" header) scored 7.5 and was revised as above.
+- Final pass, fresh reviewer, PFMEA grid and optimisation view: 8.0 and 8.0, no forbidden pattern. Every key screen is now at 8 or above in an unguided review.
+- Kept for later, none below 8: "Add action" as a button in an empty action cell; severity beside O and D in the optimisation view; a sticky footer legend; lighter S/O/D figures.

@@ -21,17 +21,17 @@ import {
 } from '@tanstack/react-table';
 import {
   ArrowDown,
-  ArrowRight,
   ArrowUp,
   ArrowUpDown,
   Check,
   ChevronDown,
+  ChevronRight,
   Download,
   Plus,
   Save,
   Search,
   Trash2,
-  TriangleAlert,
+  WrapText,
 } from 'lucide-react';
 
 import {
@@ -183,8 +183,9 @@ const STICKY_EDGE =
 /** The last frozen column also casts a shadow over the cells scrolling beneath it. */
 const STICKY_SHADOW = 'shadow-[var(--qp-shadow-sticky-edge)]';
 /** Two lines of text at rest; the whole text while the cell is edited. */
+// Two lines at rest; the toolbar's "Wrap text" (data-wrap on the grid) shows every line.
 const CLAMPED_TEXT =
-  'max-h-[calc(3lh+0.5rem)] overflow-hidden focus-visible:max-h-none';
+  'max-h-[calc(2lh+0.5rem)] overflow-hidden focus-visible:max-h-none group-data-[wrap=true]/grid:max-h-none';
 
 type AnyRatingField = PfmeaRatingField | PfmeaRevisedRatingField;
 const RATING_LABEL: Record<AnyRatingField, { short: string; long: string }> = {
@@ -262,14 +263,16 @@ function TextCell({
           'focus-visible:text-foreground placeholder:text-muted-foreground text-transparent caret-current',
           'hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none',
           missing && 'placeholder:text-danger bg-danger-subtle',
-          needed && 'placeholder:text-ap-high placeholder:font-medium',
+          needed && 'placeholder:text-foreground placeholder:font-medium',
         )}
       />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 border border-transparent px-1.5 py-1 text-sm leading-snug break-words group-focus-within/text:hidden"
       >
-        <span className="line-clamp-3">{row[field]}</span>
+        <span className="line-clamp-2 group-data-[wrap=true]/grid:line-clamp-none">
+          {row[field]}
+        </span>
       </div>
     </div>
   );
@@ -640,12 +643,26 @@ export function PfmeaGrid({
   }, [rows]);
   // The row holding focus stays visible while it is edited, even if an edit makes it stop matching the filters.
   const [pinnedKey, setPinnedKey] = useState<string | null>(null);
-  // A fade on the right edge says more columns are off screen; it goes once the table is scrolled to the end.
+  // A button on the right edge says more columns are off screen and scrolls to them; it goes once the table is scrolled to the end.
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [moreRight, setMoreRight] = useState(false);
+  const [hiddenColumns, setHiddenColumns] = useState(0);
+  const [wrap, setWrap] = useState(false);
+  const moreRight = hiddenColumns > 0;
   const updateMoreRight = useCallback(() => {
     const el = scrollRef.current;
-    if (el) setMoreRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    if (!el) return;
+    // Column headers (the last header row) that start beyond the visible edge.
+    const edge = el.scrollLeft + el.clientWidth - 1;
+    const headers = el.querySelectorAll<HTMLElement>('thead tr:last-child th');
+    let hidden = 0;
+    headers.forEach((th) => {
+      if (th.offsetLeft + th.offsetWidth / 2 > edge) hidden += 1;
+    });
+    setHiddenColumns(hidden);
+  }, []);
+  const scrollRight = useCallback(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollBy({ left: el.clientWidth * 0.6, behavior: 'smooth' });
   }, []);
   useEffect(() => {
     updateMoreRight();
@@ -1005,13 +1022,9 @@ export function PfmeaGrid({
                     </span>
                   )}
                   {needsAction(row.original, ap) ? (
-                    <span
-                      className="text-ap-high inline-flex"
-                      title="Action needed: AP High with no optimisation action"
-                    >
-                      <TriangleAlert className="h-3.5 w-3.5" aria-hidden />
-                      <span className="sr-only">Action needed</span>
-                    </span>
+                    // The row's left bar and the action cell already say so;
+                    // a third red mark here would compete with the pill.
+                    <span className="sr-only">Action needed</span>
                   ) : null}
                 </div>
               );
@@ -1171,6 +1184,9 @@ export function PfmeaGrid({
             className="h-8 w-56 pl-8 text-sm"
           />
         </div>
+        <span className="text-muted-foreground text-xs" aria-hidden>
+          Rows
+        </span>
         <div
           role="group"
           aria-label="Filter by Action Priority"
@@ -1192,28 +1208,6 @@ export function PfmeaGrid({
               {ap === 'all'
                 ? `All ${rows.length}`
                 : `AP ${apLabel(ap)} ${counts[ap]}`}
-            </button>
-          ))}
-        </div>
-        <div
-          role="group"
-          aria-label="Show AIAG-VDA steps"
-          className="flex rounded-md border p-0.5"
-        >
-          {STEP_VIEWS.map((view) => (
-            <button
-              key={view.id}
-              type="button"
-              aria-pressed={stepView === view.id}
-              onClick={() => setStepView(view.id)}
-              className={cn(
-                'focus-visible:ring-ring h-7 rounded-sm px-2.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none',
-                stepView === view.id
-                  ? 'bg-surface-sunken text-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {view.label}
             </button>
           ))}
         </div>
@@ -1259,229 +1253,294 @@ export function PfmeaGrid({
         </div>
       </div>
 
-      <div
-        ref={scrollRef}
-        onScroll={updateMoreRight}
-        className={cn(
-          // Hand scrolling settles on column edges just after the sticky row
-          // number and process step (2.5rem + 9rem, the w-10 and w-36 columns).
-          'bg-surface snap-x snap-proximity scroll-pl-[11.5rem] overflow-x-auto rounded-md border',
-          moreRight &&
-            '[mask-image:linear-gradient(to_right,black_calc(100%-6rem),transparent)]',
-        )}
-      >
-        <table
-          className="w-full table-fixed border-collapse text-sm"
-          style={{ minWidth: tableWidth }}
+      {/* Views of the columns sit with the table they change; row filters and actions stay above. */}
+      <div className="-mb-1 flex flex-wrap items-center gap-2">
+        <span className="text-muted-foreground text-xs" aria-hidden>
+          Columns
+        </span>
+        <div
+          role="group"
+          aria-label="Show AIAG-VDA steps"
+          className="flex rounded-md border p-0.5"
         >
-          {/* A fixed layout takes widths from the first row, here the step groups; the colgroup sets them per column. */}
-          <colgroup>
-            <col className="w-10" />
-            {table.getVisibleLeafColumns().map((column) => (
-              <col key={column.id} className={column.columnDef.meta?.width} />
-            ))}
-          </colgroup>
-          <thead className="bg-surface-sunken">
-            {table.getHeaderGroups().map((group, depth) => (
-              <tr key={group.id} className="border-b">
-                {depth === 0 ? (
-                  <th
-                    scope="col"
-                    rowSpan={2}
-                    className={cn(
-                      'text-muted-foreground bg-surface-sunken sticky left-0 z-20 w-10 px-2 text-right text-xs font-medium',
-                      STICKY_EDGE,
-                    )}
-                  >
-                    #
-                  </th>
-                ) : null}
-                {group.headers.map((header) => {
-                  const meta = header.column.columnDef.meta;
-                  if (depth === 0) {
+          {STEP_VIEWS.map((view) => (
+            <button
+              key={view.id}
+              type="button"
+              aria-pressed={stepView === view.id}
+              onClick={() => setStepView(view.id)}
+              className={cn(
+                'focus-visible:ring-ring h-7 rounded-sm px-2.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none',
+                stepView === view.id
+                  ? 'bg-surface-sunken text-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {view.label}
+            </button>
+          ))}
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          aria-pressed={wrap}
+          onClick={() => setWrap((w) => !w)}
+          className={cn('h-8 px-2 text-xs', wrap && 'bg-surface-sunken')}
+          title="Show every line of the text cells"
+        >
+          <WrapText className="mr-1 h-3.5 w-3.5" aria-hidden />
+          Wrap text
+        </Button>
+        {moreRight ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={scrollRight}
+            className="h-8 gap-1 px-2 text-xs"
+            title="Scroll the table to the next columns"
+          >
+            {hiddenColumns} more column{hiddenColumns === 1 ? '' : 's'}
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+          </Button>
+        ) : null}
+      </div>
+
+      <div className="relative">
+        {moreRight ? (
+          // A shadow at the visible edge says the table scrolls on; it is
+          // drawn over the cells, never as a fade of their text.
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-px right-px z-30 w-4 rounded-r-md shadow-[var(--qp-shadow-scroll-edge)]"
+          />
+        ) : null}
+        <div
+          ref={scrollRef}
+          onScroll={updateMoreRight}
+          data-wrap={wrap}
+          className={cn(
+            'group/grid',
+            // Hand scrolling settles on column edges just after the sticky row
+            // number and process step (2.5rem + 9rem, the w-10 and w-36 columns).
+            // The scrollbar stays visible so the sideways scroll is obvious.
+            'bg-surface snap-x snap-proximity scroll-pl-[11.5rem] overflow-x-scroll rounded-md border [scrollbar-width:thin]',
+          )}
+        >
+          <table
+            className="w-full table-fixed border-collapse text-sm"
+            style={{ minWidth: tableWidth }}
+          >
+            {/* A fixed layout takes widths from the first row, here the step groups; the colgroup sets them per column. */}
+            <colgroup>
+              <col className="w-10" />
+              {table.getVisibleLeafColumns().map((column) => (
+                <col key={column.id} className={column.columnDef.meta?.width} />
+              ))}
+            </colgroup>
+            <thead className="bg-surface-sunken">
+              {table.getHeaderGroups().map((group, depth) => (
+                <tr key={group.id} className="border-b">
+                  {depth === 0 ? (
+                    <th
+                      scope="col"
+                      rowSpan={2}
+                      className={cn(
+                        'text-muted-foreground bg-surface-sunken sticky left-0 z-20 w-10 px-2 text-right text-xs font-medium',
+                        STICKY_EDGE,
+                      )}
+                    >
+                      #
+                    </th>
+                  ) : null}
+                  {group.headers.map((header) => {
+                    const meta = header.column.columnDef.meta;
+                    if (depth === 0) {
+                      return (
+                        <th
+                          key={header.id}
+                          scope="colgroup"
+                          colSpan={header.colSpan}
+                          title={
+                            typeof header.column.columnDef.header === 'string'
+                              ? header.column.columnDef.header
+                              : undefined
+                          }
+                          className={cn(
+                            'text-muted-foreground overflow-hidden border-r px-2 py-1.5 text-left text-xs font-medium text-ellipsis whitespace-nowrap last:border-r-0',
+                            // The structure group holds only the frozen process step, so its name stays with it.
+                            header.column.id === 'structure' &&
+                              'bg-surface-sunken sticky left-10 z-20',
+                          )}
+                        >
+                          {typeof header.column.columnDef.header === 'string' &&
+                          header.colSpan === 1 &&
+                          RATING_WIDTHS.has(
+                            header.column
+                              .getLeafColumns()
+                              .find((c) => c.getIsVisible())?.columnDef.meta
+                              ?.width ?? '',
+                          ) ? (
+                            // A group narrowed by the step view to one rating column is too
+                            // narrow for its name: the leaf header (S) carries the column,
+                            // the name stays for screen readers and in the title.
+                            <span className="sr-only">
+                              {header.column.columnDef.header}
+                            </span>
+                          ) : (
+                            flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            )
+                          )}
+                        </th>
+                      );
+                    }
+                    const label = flexRender(
+                      header.column.columnDef.header,
+                      header.getContext(),
+                    );
                     return (
                       <th
                         key={header.id}
-                        scope="colgroup"
-                        colSpan={header.colSpan}
-                        title={
-                          typeof header.column.columnDef.header === 'string'
-                            ? header.column.columnDef.header
-                            : undefined
-                        }
+                        scope="col"
+                        title={meta?.title}
                         className={cn(
-                          'text-muted-foreground overflow-hidden border-r px-2 py-1.5 text-left text-xs font-medium text-ellipsis whitespace-nowrap last:border-r-0',
-                          // The structure group holds only the frozen process step, so its name stays with it.
-                          header.column.id === 'structure' &&
-                            'bg-surface-sunken sticky left-10 z-20',
-                        )}
-                      >
-                        {typeof header.column.columnDef.header === 'string' &&
-                        header.colSpan === 1 &&
-                        RATING_WIDTHS.has(
-                          header.column
-                            .getLeafColumns()
-                            .find((c) => c.getIsVisible())?.columnDef.meta
-                            ?.width ?? '',
-                        ) ? (
-                          // A group narrowed by the step view to one rating column is too
-                          // narrow for its name: the leaf header (S) carries the column,
-                          // the name stays for screen readers and in the title.
-                          <span className="sr-only">
-                            {header.column.columnDef.header}
-                          </span>
-                        ) : (
-                          flexRender(
-                            header.column.columnDef.header,
-                            header.getContext(),
-                          )
-                        )}
-                      </th>
-                    );
-                  }
-                  const label = flexRender(
-                    header.column.columnDef.header,
-                    header.getContext(),
-                  );
-                  return (
-                    <th
-                      key={header.id}
-                      scope="col"
-                      title={meta?.title}
-                      className={cn(
-                        // Relative, so the visually hidden label of the last column stays inside the scroll area.
-                        'text-muted-foreground relative px-2 py-2 text-left align-bottom text-xs font-medium',
-                        meta?.width,
-                        !meta?.sticky && 'snap-start',
-                        startsGroup(header.column) && 'border-l',
-                        meta?.sortKey &&
-                          ['severity', 'occurrence', 'detection'].includes(
-                            meta.sortKey,
-                          ) &&
-                          'text-center',
-                        meta?.sticky &&
-                          cn(
-                            'bg-surface-sunken sticky left-10 z-20',
-                            STICKY_EDGE,
-                            STICKY_SHADOW,
-                          ),
-                      )}
-                    >
-                      {meta?.sortKey ? (
-                        <SortButton
-                          label={String(header.column.columnDef.header)}
-                          sortKey={meta.sortKey}
-                          sort={sort}
-                          onSort={applySort}
-                        />
-                      ) : (
-                        label
-                      )}
-                    </th>
-                  );
-                })}
-              </tr>
-            ))}
-          </thead>
-          <tbody
-            onFocus={(e) =>
-              setPinnedKey(
-                (e.target as HTMLElement).closest<HTMLElement>('[data-row]')
-                  ?.dataset.row ?? null,
-              )
-            }
-            onBlur={(e) => {
-              const next = (
-                e.relatedTarget as HTMLElement | null
-              )?.closest<HTMLElement>('[data-row]');
-              if (!next) setPinnedKey(null);
-            }}
-          >
-            {shown.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={table.getVisibleLeafColumns().length + 1}
-                  className="text-muted-foreground px-4 py-10 text-center text-sm"
-                >
-                  {rows.length === 0
-                    ? 'This PFMEA has no rows. Add the first failure chain.'
-                    : 'No row matches the filters.'}
-                </td>
-              </tr>
-            ) : (
-              shown.map((row) => {
-                const ap = apOf(row.original);
-                const revised = revisedApOf(row.original);
-                const highRisk = isOpenHighRisk(ap, revised);
-                return (
-                  <tr
-                    key={row.id}
-                    data-row={row.original.key}
-                    className="group hover:bg-surface-sunken border-b align-top last:border-b-0"
-                  >
-                    <td
-                      className={cn(
-                        'text-muted-foreground bg-surface group-hover:bg-surface-sunken sticky left-0 z-10 px-2 pt-2 text-right text-xs tabular-nums',
-                        STICKY_EDGE,
-                      )}
-                      title={
-                        ap
-                          ? `Action Priority ${apLabel(ap)}${revised && revised !== ap ? `, ${apLabel(revised)} after the action` : ''}`
-                          : undefined
-                      }
-                    >
-                      {highRisk ? (
-                        <span
-                          className={cn(
-                            'absolute inset-y-0 left-0 w-1',
-                            HIGH_RISK_MARKER,
-                          )}
-                          aria-hidden
-                        />
-                      ) : null}
-                      {/* The row number gives way to the delete button under the mouse,
-                          so the grid needs no extra column for it. It stays while a
-                          cell of the row is edited, and on touch screens the button
-                          sits below it. */}
-                      <span className="group-hover:invisible group-has-[[data-row-delete]:focus-visible]:invisible pointer-coarse:group-hover:visible">
-                        {numberOf(row.original.key)}
-                      </span>
-                      <button
-                        type="button"
-                        data-row-delete
-                        onClick={() => remove(row.original.key)}
-                        className="text-muted-foreground hover:text-danger focus-visible:text-danger focus-visible:ring-ring absolute top-1 right-1.5 flex h-7 w-7 items-center justify-center rounded-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none pointer-coarse:top-7 pointer-coarse:opacity-100"
-                        aria-label={`Delete row ${numberOf(row.original.key)}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                      </button>
-                    </td>
-                    {row.getVisibleCells().map((cell) => (
-                      <td
-                        key={cell.id}
-                        className={cn(
-                          'px-0.5 py-0.5 align-top',
-                          startsGroup(cell.column) && 'border-l',
-                          cell.column.columnDef.meta?.sticky &&
+                          // Relative, so the visually hidden label of the last column stays inside the scroll area.
+                          'text-muted-foreground relative px-2 py-2 text-left align-bottom text-xs font-medium',
+                          meta?.width,
+                          !meta?.sticky && 'snap-start',
+                          startsGroup(header.column) && 'border-l',
+                          meta?.sortKey &&
+                            ['severity', 'occurrence', 'detection'].includes(
+                              meta.sortKey,
+                            ) &&
+                            'text-center',
+                          meta?.sticky &&
                             cn(
-                              'bg-surface group-hover:bg-surface-sunken sticky left-10 z-10',
+                              'bg-surface-sunken sticky left-10 z-20',
                               STICKY_EDGE,
                               STICKY_SHADOW,
                             ),
                         )}
                       >
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
+                        {meta?.sortKey ? (
+                          <SortButton
+                            label={String(header.column.columnDef.header)}
+                            sortKey={meta.sortKey}
+                            sort={sort}
+                            onSort={applySort}
+                          />
+                        ) : (
+                          label
                         )}
+                      </th>
+                    );
+                  })}
+                </tr>
+              ))}
+            </thead>
+            <tbody
+              onFocus={(e) =>
+                setPinnedKey(
+                  (e.target as HTMLElement).closest<HTMLElement>('[data-row]')
+                    ?.dataset.row ?? null,
+                )
+              }
+              onBlur={(e) => {
+                const next = (
+                  e.relatedTarget as HTMLElement | null
+                )?.closest<HTMLElement>('[data-row]');
+                if (!next) setPinnedKey(null);
+              }}
+            >
+              {shown.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={table.getVisibleLeafColumns().length + 1}
+                    className="text-muted-foreground px-4 py-10 text-center text-sm"
+                  >
+                    {rows.length === 0
+                      ? 'This PFMEA has no rows. Add the first failure chain.'
+                      : 'No row matches the filters.'}
+                  </td>
+                </tr>
+              ) : (
+                shown.map((row) => {
+                  const ap = apOf(row.original);
+                  const revised = revisedApOf(row.original);
+                  const highRisk = isOpenHighRisk(ap, revised);
+                  return (
+                    <tr
+                      key={row.id}
+                      data-row={row.original.key}
+                      className="group hover:bg-surface-sunken border-b align-top last:border-b-0"
+                    >
+                      <td
+                        className={cn(
+                          'text-muted-foreground bg-surface group-hover:bg-surface-sunken sticky left-0 z-10 px-2 pt-2 text-right text-xs tabular-nums',
+                          STICKY_EDGE,
+                        )}
+                        title={
+                          ap
+                            ? `Action Priority ${apLabel(ap)}${revised && revised !== ap ? `, ${apLabel(revised)} after the action` : ''}`
+                            : undefined
+                        }
+                      >
+                        {highRisk ? (
+                          <span
+                            className={cn(
+                              'absolute inset-y-0 left-0 w-1',
+                              HIGH_RISK_MARKER,
+                            )}
+                            aria-hidden
+                          />
+                        ) : null}
+                        {/* The row number gives way to the delete button under the mouse,
+                          so the grid needs no extra column for it. It stays while a
+                          cell of the row is edited, and on touch screens the button
+                          sits below it. */}
+                        <span className="group-hover:invisible group-has-[[data-row-delete]:focus-visible]:invisible pointer-coarse:group-hover:visible">
+                          {numberOf(row.original.key)}
+                        </span>
+                        <button
+                          type="button"
+                          data-row-delete
+                          onClick={() => remove(row.original.key)}
+                          className="text-muted-foreground hover:text-danger focus-visible:text-danger focus-visible:ring-ring absolute top-1 right-1.5 flex h-7 w-7 items-center justify-center rounded-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none pointer-coarse:top-7 pointer-coarse:opacity-100"
+                          aria-label={`Delete row ${numberOf(row.original.key)}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                        </button>
                       </td>
-                    ))}
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+                      {row.getVisibleCells().map((cell) => (
+                        <td
+                          key={cell.id}
+                          className={cn(
+                            'px-0.5 py-0.5 align-top',
+                            startsGroup(cell.column) && 'border-l',
+                            cell.column.columnDef.meta?.sticky &&
+                              cn(
+                                'bg-surface group-hover:bg-surface-sunken sticky left-10 z-10',
+                                STICKY_EDGE,
+                                STICKY_SHADOW,
+                              ),
+                          )}
+                        >
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext(),
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div
@@ -1494,12 +1553,6 @@ export function PfmeaGrid({
             : `${shown.length} of ${rows.length} rows shown`}
           {counts.pending > 0 ? `, ${counts.pending} without AP` : ''}
         </span>
-        {moreRight ? (
-          <span className="text-muted-foreground flex items-center gap-1">
-            <ArrowRight className="h-3 w-3" aria-hidden />
-            More columns to the right: scroll sideways or pick a step view
-          </span>
-        ) : null}
         {highRiskRows > 0 ? (
           <span className="text-muted-foreground flex items-center gap-1.5">
             <span
