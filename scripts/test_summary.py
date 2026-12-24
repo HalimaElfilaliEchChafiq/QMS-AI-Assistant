@@ -102,6 +102,24 @@ def node_scripts() -> dict[str, object]:
     }
 
 
+def python_scripts() -> dict[str, object]:
+    """Count the unittest tests of the Python scripts."""
+    result = subprocess.run(
+        [sys.executable, "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_*.py"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    ran = re.search(r"^Ran (\d+) tests?", result.stderr, re.MULTILINE)
+    if not ran:
+        sys.exit(f"Python script tests printed no summary:\n{result.stderr[-2000:]}")
+    failures = re.search(r"failures=(\d+)", result.stderr)
+    errors = re.search(r"errors=(\d+)", result.stderr)
+    failed = sum(int(m.group(1)) for m in (failures, errors) if m)
+    return {"tests": int(ran.group(1)), "passed": int(ran.group(1)) - failed, "failed": failed}
+
+
 def pgtap() -> dict[str, object]:
     """Run the pgTAP suite on the local stack and count its assertions."""
     result = run("npx", "supabase", "test", "db")
@@ -124,10 +142,12 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         suites = {key: vitest(key, name, cov, config, Path(tmp)) for key, name, cov, config in VITEST_PACKAGES}
     suites["scripts"] = node_scripts()
+    suites["python"] = python_scripts()
     suites["pgtap"] = pgtap()
     total = sum(int(s["tests"]) for s in suites.values())
     failed = sum(int(s["failed"]) for s in suites.values())
-    unit = sum(int(suites[key]["tests"]) for key, _, _, _ in VITEST_PACKAGES) + int(suites["scripts"]["tests"])
+    script_tests = int(suites["scripts"]["tests"]) + int(suites["python"]["tests"])
+    unit = sum(int(suites[key]["tests"]) for key, _, _, _ in VITEST_PACKAGES) + script_tests
     REPORT.write_text(
         json.dumps(
             {"context": context, "suites": suites, "unitTests": unit, "totalTests": total, "failed": failed}, indent=2

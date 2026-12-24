@@ -381,7 +381,7 @@ export const RESULT_SPECS: ResultSpec[] = [
   },
   {
     section: 'GPU memory and latency',
-    metric: 'Peak VRAM used while recording a chat session',
+    metric: 'Peak VRAM used while recording the demo',
     source: 'reports/vram/recording.json',
     path: ['peak_used_mib'],
     format: 'mib',
@@ -432,7 +432,7 @@ export const RESULT_SPECS: ResultSpec[] = [
   // Tests.
   {
     section: 'Tests',
-    metric: 'Unit tests (Vitest and node:test)',
+    metric: 'Unit tests (Vitest, node:test and unittest)',
     source: 'reports/tests.json',
     path: ['unitTests'],
     format: 'count',

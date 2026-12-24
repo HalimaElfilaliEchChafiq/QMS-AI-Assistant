@@ -2,7 +2,8 @@
 
 Mirrors packages/eval/src/run-context.ts: the short commit, and whether the
 working tree differs from it (modified tracked files or untracked files),
-ignoring generated reports, local CLI state and the agent brief.
+ignoring generated reports and local CLI state. Commands are recorded with
+paths relative to the repository, so reports hold no local folder names.
 """
 
 from __future__ import annotations
@@ -87,6 +88,21 @@ def _cpu_name() -> str:
     return platform.processor() or platform.machine()
 
 
+def portable_command(argv: list[str], root: Path = ROOT) -> str:
+    """The command line with repository paths made relative and other absolute paths cut to their name."""
+    base = root.resolve().as_posix().rstrip("/") + "/"
+    parts = []
+    for arg in argv:
+        path = arg.replace("\\", "/")
+        if path.lower().startswith(base.lower()):
+            path = path[len(base) :]
+        elif Path(path).is_absolute():
+            name = Path(path).name
+            path = name.rsplit(".", 1)[0] if name.lower().endswith((".cmd", ".exe", ".bat")) else name
+        parts.append(path)
+    return " ".join(["python", *parts])
+
+
 def provenance() -> dict:
     """Command, commit, dirty flag, date and hardware of this run."""
     commit = (_git("rev-parse", "--short", "HEAD") or "unknown").strip()
@@ -94,7 +110,7 @@ def provenance() -> dict:
     untracked = _git("ls-files", "--others", "--exclude-standard", "--", *IGNORED_PATHSPECS)
     dirty = modified is None or untracked is None or bool(modified.strip() or untracked.strip())
     return {
-        "command": " ".join(["python", *[a.replace("\\", "/") for a in sys.argv]]),
+        "command": portable_command(sys.argv),
         "commit": commit,
         "dirty": dirty,
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
