@@ -1,0 +1,44 @@
+{
+  "context": {
+    "command": "python scripts/bench/k6_report.py reports/perf/k6-summary.json reports/perf/k6-api.json",
+    "commit": "3df3162",
+    "dirty": false,
+    "date": "2026-12-24T04:01:48+00:00",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
+  },
+  "tool": "k6 2.4.0 (grafana/k6 image)",
+  "scenarios": {
+    "chat_1": {
+      "failed_rate": 0,
+      "requests": 29,
+      "p50_ms": 2751,
+      "p95_ms": 4326,
+      "p99_ms": 12883,
+      "max_ms": 16166
+    },
+    "chat_2": {
+      "failed_rate": 0,
+      "requests": 38,
+      "p50_ms": 5441,
+      "p95_ms": 6559,
+      "p99_ms": 6785,
+      "max_ms": 6821
+    },
+    "chat_4": {
+      "failed_rate": 0,
+      "requests": 41,
+      "p50_ms": 11042,
+      "p95_ms": 12792,
+      "p99_ms": 13071,
+      "max_ms": 13256
+    },
+    "search": {
+      "failed_rate": 0,
+      "requests": 266,
+      "p50_ms": 902,
+      "p95_ms": 2142,
+      "p99_ms": 3030,
+      "max_ms": 3882
+    }
+  }
+}
