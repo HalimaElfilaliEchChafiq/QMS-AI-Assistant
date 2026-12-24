@@ -87,6 +87,17 @@ for (const source of new Set(rows.map((r) => r.spec.source))) {
       ...untracked,
     ]);
   const closure = importClosure(dependency.entries, packages, readRepoFile);
+  const readAtCommit: FileReader = (repoPath) => {
+    try {
+      return execFileSync('git', ['show', `${commit}:${repoPath}`], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      });
+    } catch {
+      return undefined;
+    }
+  };
   staleness.set(
     source,
     invalidatingChanges(
@@ -94,6 +105,7 @@ for (const source of new Set(rows.map((r) => r.spec.source))) {
       dependency,
       closure,
       readRepoFile,
+      readAtCommit,
     ),
   );
 }

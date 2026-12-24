@@ -1,3 +1,5 @@
+import ts from 'typescript';
+
 /**
  * Is a saved report still valid at the current commit? A report is valid when
  * none of the files it depends on changed between the commit that produced it
@@ -27,6 +29,52 @@ export interface WorkspacePackage {
 export type FileReader = (repoPath: string) => string | undefined;
 
 const MIGRATIONS_DIR = 'supabase/migrations/';
+
+/**
+ * Files that only record provenance (command, commit, date, hardware) for a
+ * report. They cannot change a measured value, so editing them leaves saved
+ * reports valid.
+ */
+export const PROVENANCE_ONLY: readonly string[] = [
+  'packages/eval/src/run-context.ts',
+];
+
+const SCRIPT_FILE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+
+const PRINTER = ts.createPrinter({ removeComments: true });
+
+/** A script reprinted from its syntax tree: no comments, uniform layout. */
+function printedCode(path: string, source: string): string {
+  const kind = /x$/.test(path)
+    ? ts.ScriptKind.TSX
+    : /\.[cm]?js$/.test(path)
+      ? ts.ScriptKind.JS
+      : ts.ScriptKind.TS;
+  const file = ts.createSourceFile(
+    path,
+    source,
+    ts.ScriptTarget.Latest,
+    false,
+    kind,
+  );
+  return PRINTER.printFile(file);
+}
+
+/**
+ * True when two versions of a file differ only in comments or whitespace, so
+ * the change cannot alter what a command computes. Only script files are
+ * compared this way; any other file must be byte-identical.
+ */
+export function sameCode(
+  path: string,
+  before: string | undefined,
+  after: string | undefined,
+): boolean {
+  if (before === undefined || after === undefined) return before === after;
+  if (before === after) return true;
+  if (!SCRIPT_FILE.test(path)) return false;
+  return printedCode(path, before) === printedCode(path, after);
+}
 
 const IMPORT_PATTERN =
   /(?:from\s+|import\s*\(\s*|require\s*\(\s*|^\s*import\s+)['"]([^'"]+)['"]/gm;
@@ -115,16 +163,23 @@ function isTestFile(path: string): boolean {
  * The changed files that invalidate a report: in the import closure, under an
  * extra path, or a migration whose text matches the dependency's pattern.
  * A deleted migration (no text) always counts when migrations matter.
+ * Provenance-only files never count. With `readBefore` (the file at the
+ * report's commit), a script changed only in comments or whitespace does
+ * not count either.
  */
 export function invalidatingChanges(
   changed: readonly string[],
   dependency: Dependency,
   closure: ReadonlySet<string>,
   read: FileReader,
+  readBefore?: FileReader,
 ): string[] {
   return changed.filter((raw) => {
     const file = normalise(raw);
     if (!dependency.includeTests && isTestFile(file)) return false;
+    if (PROVENANCE_ONLY.includes(file)) return false;
+    if (readBefore && sameCode(file, readBefore(file), read(file)))
+      return false;
     if (closure.has(file)) return true;
     if (
       dependency.extra.some((p) =>
