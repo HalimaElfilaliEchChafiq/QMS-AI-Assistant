@@ -79,6 +79,23 @@ Command: `scripts/bench.sh k6` (Windows: `scripts/bench.ps1 k6`): the `grafana/k
 
 The local model answers one request at a time, so chat latency grows with the number of users waiting: with four users at once, a full answer takes about 11 s at the median, against 2.9 s for one user. The streamed chat in the browser shows the first words much earlier (first token p95 1.1 s in the answer evaluation, `reports/model_selection.md`). A team larger than a few concurrent users needs a GPU server or a hosted model (the provider switch, ADR 0002).
 
+## Lighthouse
+
+Command: `RECORD_BASE_URL=http://localhost:3101 pnpm --filter web-e2e exec playwright test -c recording lighthouse`. It signs in as the demo admin in Chromium and runs Lighthouse 13.9.1 (desktop preset) on each screen through the same browser, so the session is kept. Production build of `bf13c02`; report from `f2f4eb5`, which changed only the script; clean tree; 2026-12-24; `reports/perf/lighthouse.json`. The report records each page's final address, which proves the signed-in pages were measured and not the sign-in redirect.
+
+| Screen | Performance | Accessibility | Best practices | CLS | LCP |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Sign in | 100 | 100 | 100 | 0.000 | 179 ms |
+| Quality cockpit | 100 | 100 | 100 | 0.004 | 227 ms |
+| Chat | 100 | 100 | 100 | 0.000 | 219 ms |
+| PFMEA list | 100 | 100 | 100 | 0.000 | 223 ms |
+| Audit planner | 100 | 100 | 100 | 0.000 | 278 ms |
+| Document check | 100 | 100 | 100 | 0.010 | 226 ms |
+| 8D reports | 100 | 100 | 100 | 0.005 | 223 ms |
+| Documents (admin) | 100 | 100 | 100 | 0.011 | 221 ms |
+
+The first run scored 98 for accessibility on every screen because no page had a `main` landmark; the page shells now render one (`41c40b2`). The same commit shortened the sign-in entrance animation from 1,000 ms to 200 ms and turns it off under `prefers-reduced-motion`. The desktop preset fits a tool used at a workstation; the 390 px layout is covered by the screen captures, not by this table.
+
 ## Docker images
 
 Measured on this laptop on 2026-12-24 with Docker Desktop (WSL 2), `docker compose build` and `docker image ls`.
