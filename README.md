@@ -194,6 +194,7 @@ The evaluations run against a separate local database (`pnpm eval:db start`, por
 ## Troubleshooting
 
 - **Port already in use** (3100 or 54341, the only ports the stack publishes): stop the program using it and start again. `netstat -ano | findstr :3100` (Windows) or `lsof -i :3100` (macOS, Linux) shows which program it is.
+- **Sign-in or data requests fail at <http://127.0.0.1:3100>** (Docker path): open <http://localhost:3100> instead. The local database gateway accepts requests from that one address only.
 - **"Cannot connect to the Docker daemon"**: start Docker Desktop and wait until it reports that the engine is running.
 - **WSL 2 is not enabled** (Windows): run `wsl --install` in an administrator PowerShell, restart, then start Docker Desktop.
 - **The model download stops or is slow**: run `docker compose up` again; downloads resume. `docker compose logs models` shows the progress.
