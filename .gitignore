@@ -69,8 +69,13 @@ __pycache__/
 .ruff_cache/
 .coverage
 
-# Agent skills: restored from skills-lock.json with `npx skills install` (vendor files, not edited here)
-.claude/skills/
+# Local assistant setup and working notes: never published
+CLAUDE.md
+AGENTS.md
+.claude/
+skills-lock.json
+docs/COMPLIANCE.md
+docs/PLAN.md
 
 # Playwright MCP browser session output (screenshots, snapshots, console logs)
 .playwright-mcp/

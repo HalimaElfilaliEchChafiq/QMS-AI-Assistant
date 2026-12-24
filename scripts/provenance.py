@@ -1,4 +1,4 @@
-"""Provenance for benchmark files written by the Python scripts (rule B.1.6).
+"""Provenance for benchmark files written by the Python scripts.
 
 Mirrors packages/eval/src/run-context.ts: the short commit, and whether the
 working tree differs from it (modified tracked files or untracked files),
@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-IGNORED_PATHSPECS = [".", ":(exclude)reports", ":(exclude)supabase/.temp", ":(exclude)CLAUDE.md"]
+IGNORED_PATHSPECS = [".", ":(exclude)reports", ":(exclude)supabase/.temp"]
 
 
 def _git(*args: str) -> str | None:

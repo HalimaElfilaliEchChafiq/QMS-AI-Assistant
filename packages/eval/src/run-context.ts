@@ -1,4 +1,4 @@
-/** Provenance recorded with every report (rule B.1.6): command, commit, date, hardware. */
+/** Provenance recorded with every report: command, commit, date, hardware. */
 import { execFileSync, execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpus, totalmem } from 'node:os';
@@ -61,14 +61,12 @@ function gpuName(): string {
 
 /**
  * Paths whose changes do not affect results: the reports a run writes,
- * Supabase CLI state, and the agent brief (untracked; were it ever tracked,
- * its edits would be ignored here too, which is acceptable for a prose file).
+ * and Supabase CLI state.
  */
 export const IGNORED_PATHSPECS = [
   '.',
   ':(exclude)reports',
   ':(exclude)supabase/.temp',
-  ':(exclude)CLAUDE.md',
 ] as const;
 
 /**
