@@ -3,6 +3,7 @@
  * here before quoting a new number anywhere in the README, the docs or the video.
  */
 import { type ResultSpec } from './results';
+import { type Dependency } from './validity';
 
 type Path = ResultSpec['path'];
 
@@ -465,3 +466,107 @@ export const RESULT_SPECS: ResultSpec[] = [
     ],
   ),
 ];
+
+/** Migrations that define what search reads: the search functions, chunks, documents and embedding models. */
+const SEARCH_MIGRATIONS =
+  /search_chunks|document_chunks|embedding_models|on public\.documents\b/i;
+/** The leakage run also depends on how a reader's role and clearance are stored. */
+const ACCESS_MIGRATIONS =
+  /search_chunks|document_chunks|embedding_models|on public\.documents\b|public\.accounts\b/i;
+
+const EVAL_DATA = ['packages/eval/gold/', 'packages/eval/corpus/'];
+const RERANKER = ['services/reranker/'];
+const cli = (name: string) => `packages/eval/src/cli/${name}.ts`;
+
+/**
+ * What each report depends on, by report path. Every source of RESULT_SPECS
+ * must match one rule; the results command refuses a source without one.
+ */
+const DEPENDENCY_RULES: Array<{ pattern: RegExp; dependency: Dependency }> = [
+  {
+    pattern: /^reports\/eval\/retrieval-.+\.json$/,
+    dependency: {
+      entries: [cli('retrieval')],
+      extra: [...EVAL_DATA, ...RERANKER],
+      migrations: SEARCH_MIGRATIONS,
+    },
+  },
+  {
+    pattern: /^reports\/eval\/embeddings-bakeoff\.json$/,
+    dependency: {
+      entries: [cli('embeddings')],
+      extra: EVAL_DATA,
+      migrations: SEARCH_MIGRATIONS,
+    },
+  },
+  {
+    pattern: /^reports\/eval\/answers-.+\.json$/,
+    dependency: {
+      entries: [cli('answers')],
+      extra: [...EVAL_DATA, ...RERANKER, 'scripts/setup-ollama-models.mjs'],
+      migrations: SEARCH_MIGRATIONS,
+    },
+  },
+  {
+    pattern: /^reports\/eval\/abstention-.+\.json$/,
+    dependency: {
+      entries: [cli('abstention')],
+      extra: EVAL_DATA,
+      migrations: SEARCH_MIGRATIONS,
+    },
+  },
+  {
+    pattern: /^reports\/eval\/leakage\.json$/,
+    dependency: {
+      entries: [cli('leakage')],
+      extra: EVAL_DATA,
+      migrations: ACCESS_MIGRATIONS,
+    },
+  },
+  {
+    pattern: /^reports\/eval\/verifier-.+\.json$/,
+    dependency: {
+      entries: [cli('verifier')],
+      extra: [...EVAL_DATA, 'scripts/setup-ollama-models.mjs'],
+    },
+  },
+  {
+    pattern: /^reports\/(rerank\/latency-.+|vram\/rerank-.+)\.json$/,
+    dependency: { entries: ['scripts/rerank_latency.py'], extra: RERANKER },
+  },
+  {
+    pattern: /^reports\/vram\/stack-.+\.json$/,
+    dependency: {
+      entries: ['scripts/vram_stack.py'],
+      extra: [...RERANKER, 'scripts/setup-ollama-models.mjs'],
+    },
+  },
+  {
+    // The recording drives the whole web app.
+    pattern: /^reports\/vram\/recording\.json$/,
+    dependency: {
+      entries: ['scripts/vram_record.py'],
+      extra: [
+        'apps/web/',
+        'apps/e2e/recording/',
+        'packages/',
+        ...RERANKER,
+        'scripts/setup-ollama-models.mjs',
+      ],
+    },
+  },
+  {
+    // Test counts change with any code or test.
+    pattern: /^reports\/tests\.json$/,
+    dependency: {
+      entries: ['scripts/test_summary.py'],
+      extra: ['apps/', 'packages/', 'supabase/', 'services/'],
+      includeTests: true,
+    },
+  },
+];
+
+export function dependencyFor(source: string): Dependency | undefined {
+  return DEPENDENCY_RULES.find((rule) => rule.pattern.test(source))
+    ?.dependency;
+}

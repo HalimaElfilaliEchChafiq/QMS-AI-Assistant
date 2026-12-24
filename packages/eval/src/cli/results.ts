@@ -6,13 +6,20 @@
  * produced from a modified working tree. --check compares with the committed
  * file instead of writing it.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { renderResults, resolveResults } from '../results';
-import { RESULT_SPECS, SECTION_NOTES } from '../results-specs';
+import { RESULT_SPECS, SECTION_NOTES, dependencyFor } from '../results-specs';
 import { REPO_ROOT } from '../supabase';
+import {
+  type FileReader,
+  type WorkspacePackage,
+  importClosure,
+  invalidatingChanges,
+} from '../validity';
 
 const argv = process.argv.slice(2).filter((a, i) => !(i === 0 && a === '--'));
 const { values } = parseArgs({
@@ -35,8 +42,71 @@ if (problems.length) {
   process.exit(1);
 }
 
+const readRepoFile: FileReader = (repoPath) => {
+  const file = join(REPO_ROOT, repoPath);
+  try {
+    return readFileSync(file, 'utf8');
+  } catch {
+    return undefined;
+  }
+};
+
+const packages: Record<string, WorkspacePackage> = {};
+for (const dir of readdirSync(join(REPO_ROOT, 'packages'))) {
+  const manifest = readRepoFile(`packages/${dir}/package.json`);
+  if (!manifest) continue;
+  const { name, exports } = JSON.parse(manifest) as {
+    name?: string;
+    exports?: Record<string, string>;
+  };
+  if (name && exports && typeof exports === 'object')
+    packages[name] = { dir: `packages/${dir}`, exports };
+}
+
+const git = (...args: string[]): string[] =>
+  execFileSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8' })
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+// Files changed since a commit: committed, uncommitted and untracked.
+const untracked = git('ls-files', '--others', '--exclude-standard');
+const changedSince = new Map<string, string[]>();
+const staleness = new Map<string, string[]>();
+const unmapped: string[] = [];
+for (const source of new Set(rows.map((r) => r.spec.source))) {
+  const dependency = dependencyFor(source);
+  if (!dependency) {
+    unmapped.push(source);
+    continue;
+  }
+  const commit = rows.find((r) => r.spec.source === source)!.provenance.commit;
+  if (!changedSince.has(commit))
+    changedSince.set(commit, [
+      ...git('diff', '--name-only', commit),
+      ...untracked,
+    ]);
+  const closure = importClosure(dependency.entries, packages, readRepoFile);
+  staleness.set(
+    source,
+    invalidatingChanges(
+      changedSince.get(commit)!,
+      dependency,
+      closure,
+      readRepoFile,
+    ),
+  );
+}
+if (unmapped.length) {
+  process.stderr.write(
+    `docs/RESULTS.md not written; no dependency rule in results-specs.ts for:\n${unmapped.map((s) => `- ${s}`).join('\n')}\n`,
+  );
+  process.exit(1);
+}
+
 const target = join(REPO_ROOT, 'docs', 'RESULTS.md');
-const markdown = renderResults(rows, SECTION_NOTES);
+const markdown = renderResults(rows, SECTION_NOTES, staleness);
+const staleCount = [...staleness.values()].filter((s) => s.length).length;
 if (values.check) {
   const current = existsSync(target)
     ? readFileSync(target, 'utf8').replace(/\r\n/g, '\n')
@@ -52,5 +122,7 @@ if (values.check) {
   );
 } else {
   writeFileSync(target, markdown);
-  process.stdout.write(`Wrote docs/RESULTS.md (${rows.length} numbers).\n`);
+  process.stdout.write(
+    `Wrote docs/RESULTS.md (${rows.length} numbers; ${staleCount} of ${staleness.size} reports no longer valid).\n`,
+  );
 }

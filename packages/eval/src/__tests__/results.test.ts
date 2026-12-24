@@ -136,7 +136,7 @@ describe('renderResults', () => {
     expect(md).toContain('## Retrieval');
     expect(md).toContain('## Latency');
     expect(md).toContain(
-      '| Recall@5 | 0.500 | `reports/eval/run.json` | `abc1234` | 2026-12-22 | `run \\| tee` |',
+      '| Recall@5 | 0.500 | `reports/eval/run.json` | `abc1234` | 2026-12-22 | yes | not checked | `run \\| tee` |',
     );
   });
 
@@ -163,5 +163,38 @@ describe('RESULT_SPECS', () => {
       expect(s.source).toMatch(/^reports\/.+\.json$/);
       expect(s.path.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('renderResults validity columns', () => {
+  const rows = resolveResults(
+    [spec(), spec({ metric: 'MRR', source: 'reports/eval/other.json' })],
+    (source) => ({
+      context: { ...clean, command: `run ${source}` },
+      summary: { recall: 0.9 },
+    }),
+  ).rows;
+
+  it('marks clean reports and says whether each is still valid', () => {
+    const markdown = renderResults(
+      rows,
+      {},
+      new Map([
+        ['reports/eval/run.json', []],
+        [
+          'reports/eval/other.json',
+          ['packages/a.ts', 'packages/b.ts', 'packages/c.ts'],
+        ],
+      ]),
+    );
+    expect(markdown).toContain('| Clean | Valid now |');
+    expect(markdown).toContain('| yes | yes |');
+    expect(markdown).toContain(
+      '| yes | no: `packages/a.ts`, `packages/b.ts` and 1 more changed |',
+    );
+  });
+
+  it('says "not checked" when no validity was computed', () => {
+    expect(renderResults(rows)).toContain('| yes | not checked |');
   });
 });
