@@ -172,7 +172,7 @@ PDF uploads are read with pdf-parse unless the optional layout-aware parser runs
 
 ## Reproduce the results
 
-One command runs the tests, the evaluations, the benchmarks and the `docs/RESULTS.md` generator in order, in about 35 minutes: `scripts/reproduce.ps1` on Windows or `scripts/reproduce.sh` on macOS and Linux. Add `full` to also re-run every model bake-off, which takes several hours. The table lists each step on its own.
+One command re-runs the tests, the retrieval, abstention and leakage evaluations, the embedding bake-off and the benchmarks, then regenerates `docs/RESULTS.md`, in about 35 minutes: `scripts/reproduce.ps1` on Windows or `scripts/reproduce.sh` on macOS and Linux. Add `full` to also re-run the reranker and LLM bake-offs, which take several hours. The other bake-offs and the answer evaluation have their own commands in the table; `docs/RESULTS.md` shows the commit of every number and whether it is still valid.
 
 | What | Command | Time on this laptop |
 |---|---|---|

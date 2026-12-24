@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
-# Regenerates the numbers in README.md and docs/RESULTS.md (CLAUDE.md G.4).
+# Re-runs the tests, evaluations and benchmarks behind README.md and
+# docs/RESULTS.md, then regenerates docs/RESULTS.md from the reports.
 # Needs the local Supabase stack, Ollama with the models from scripts/setup.sh,
 # the reranker on RERANKER_URL and, for the benchmarks, the production web
 # server on APP_URL. Times are for the RTX 5060 laptop in docs/PERFORMANCE.md.
-#   scripts/reproduce.sh          # tests, evaluations, benchmarks, RESULTS.md (about 35 minutes)
-#   scripts/reproduce.sh full     # also every model bake-off (several hours)
+#   scripts/reproduce.sh          # about 35 minutes
+#   scripts/reproduce.sh full     # also the reranker and LLM bake-offs (several hours)
+# The default run refreshes tests, retrieval, embeddings, abstention, leakage,
+# the load test and CPU against GPU. Grounded-answer, PFMEA-validity, verifier
+# and VRAM rows keep their committed reports unless `full` re-runs the LLM
+# bake-off; RESULTS.md shows each row's commit and whether it is still valid.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 what="${1:-default}"
