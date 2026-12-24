@@ -2,8 +2,13 @@
 # With an NVIDIA GPU it also starts the cross-encoder reranker on port 8090 (on the CPU it is too slow to use).
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
+# Windows PowerShell 5.1 turns a native command's redirected stderr (npm warnings)
+# into a terminating error under 'Stop', so the exit code is checked instead.
+$ErrorActionPreference = 'Continue'
 npx supabase status *> $null
-if ($LASTEXITCODE -ne 0) { npx supabase start; if ($LASTEXITCODE -ne 0) { throw 'supabase start failed' } }
+$supabaseRunning = $LASTEXITCODE -eq 0
+$ErrorActionPreference = 'Stop'
+if (-not $supabaseRunning) { npx supabase start; if ($LASTEXITCODE -ne 0) { throw 'supabase start failed' } }
 try { Invoke-RestMethod http://127.0.0.1:11434/api/version | Out-Null } catch { throw 'Ollama is not running: start it, then run this again.' }
 if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
   $env:RERANK_PORT = '8090'
@@ -19,5 +24,8 @@ try {
   pnpm --filter web dev
 } finally {
   # Stop the reranker and the Python server uv started, so the next run finds port 8090 free.
-  if ($reranker) { taskkill /PID $reranker.Id /T /F *> $null }
+  if ($reranker) {
+    $ErrorActionPreference = 'Continue'
+    taskkill /PID $reranker.Id /T /F *> $null
+  }
 }
