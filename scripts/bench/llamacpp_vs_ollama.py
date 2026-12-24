@@ -116,7 +116,12 @@ def llama_answer(question: str) -> dict:
 def llama_latency(server: Path, gguf: Path, rounds: int) -> dict:
     """Start llama-server with every layer on the GPU, measure, stop it."""
     before = gpu_used_mib()
-    command = [str(server), "-m", str(gguf), "-ngl", "999", "-c", str(CONTEXT_TOKENS), "--port", str(PORT), "--jinja"]
+    # Thinking off, as Ollama runs the derived text model: Gemma 4's template
+    # otherwise spends the whole 160-token budget on reasoning (first run).
+    command = [
+        str(server), "-m", str(gguf), "-ngl", "999", "-c", str(CONTEXT_TOKENS),
+        "--port", str(PORT), "--jinja", "--reasoning", "off",
+    ]  # fmt: skip
     process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         wait_ready(process)
