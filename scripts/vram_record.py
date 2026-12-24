@@ -20,7 +20,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from provenance import provenance
+from provenance import portable_line, provenance
 
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLE_MS = 250
@@ -83,7 +83,7 @@ def main() -> None:
     peak = max(samples) if samples else before_used
     report = {
         "context": context,
-        "command": " ".join(command),
+        "command": portable_line(command),
         "exit_code": result.returncode,
         "seconds": round(seconds, 1),
         "sample_ms": SAMPLE_MS,

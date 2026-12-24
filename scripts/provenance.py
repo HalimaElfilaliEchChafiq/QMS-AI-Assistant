@@ -108,7 +108,12 @@ def _portable_path(arg: str, base: str, windows: bool) -> str:
 
 
 def portable_command(argv: list[str], root: PurePath = ROOT, windows: bool | None = None) -> str:
-    """The command line with repository paths made relative and other absolute paths cut to their name.
+    """This Python script's command line (`sys.argv`), made portable by `portable_line`."""
+    return portable_line(["python", *argv], root, windows)
+
+
+def portable_line(argv: list[str], root: PurePath = ROOT, windows: bool | None = None) -> str:
+    """A command line with repository paths made relative and other absolute paths cut to their name.
 
     `--option=value` arguments are rewritten on their value; the result is quoted so it can be pasted
     back into a shell. Paths compare case-insensitively on Windows only.
@@ -123,8 +128,7 @@ def portable_command(argv: list[str], root: PurePath = ROOT, windows: bool | Non
             parts.append(f"{option}={_portable_path(value, base, windows)}")
         else:
             parts.append(_portable_path(arg, base, windows))
-    line = ["python", *parts]
-    return subprocess.list2cmdline(line) if windows else shlex.join(line)
+    return subprocess.list2cmdline(parts) if windows else shlex.join(parts)
 
 
 def provenance() -> dict:

@@ -8,7 +8,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from provenance import portable_command
+from provenance import portable_command, portable_line
 
 POSIX_ROOT = PurePosixPath("/work/repo")
 WINDOWS_ROOT = PureWindowsPath("C:/work/repo")
@@ -54,6 +54,13 @@ class PortableCommandTest(unittest.TestCase):
     def test_arguments_with_spaces_are_quoted(self) -> None:
         self.assertEqual(posix(["x.py", "--title", "Torque check"]), "python x.py --title 'Torque check'")
         self.assertEqual(windows(["x.py", "--title", "Torque check"]), 'python x.py --title "Torque check"')
+
+    def test_a_wrapped_command_keeps_its_own_program(self) -> None:
+        argv = ["C:\\Users\\someone\\AppData\\Roaming\\npm\\pnpm.CMD", "--filter", "web-e2e", "exec", "playwright"]
+        self.assertEqual(
+            portable_line(argv, WINDOWS_ROOT, windows=True),
+            "pnpm --filter web-e2e exec playwright",
+        )
 
     def test_urls_and_options_are_unchanged(self) -> None:
         argv = ["scripts/rerank_latency.py", "--url", "http://127.0.0.1:8090", "-n", "30"]
