@@ -797,7 +797,9 @@ def narration(timed: list[Timed], work: Path, total: float) -> Path:
         text=True,
         check=True,
     ).stderr
-    measured = json.loads(probe[probe.rindex("{") :])
+    # loudnorm prints one flat JSON object; ffmpeg may log more lines after it.
+    start = probe.rindex("{")
+    measured = json.loads(probe[start : probe.index("}", start) + 1])
     normalised = work / "voice.wav"
     ffmpeg(
         "-i",
