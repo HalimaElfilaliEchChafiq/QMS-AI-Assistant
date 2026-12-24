@@ -1,6 +1,6 @@
 {
   "context": {
-    "command": "python C:/Users/Halima/Projets/QMS-AI-Assistant/.worktrees/ui/scripts/vram_record.py --out C:/Users/Halima/Projets/QMS-AI-Assistant/.worktrees/ui/reports/vram/recording.json -- C:/Users/Halima/AppData/Roaming/npm/pnpm.CMD --filter web-e2e exec playwright test -c recording demo.record.ts",
+    "command": "python scripts/vram_record.py --out reports/vram/recording.json -- pnpm --filter web-e2e exec playwright test -c recording demo.record.ts",
     "commit": "c6a1b75",
     "dirty": false,
     "date": "2026-12-24T14:22:01+00:00",
@@ -13,7 +13,7 @@
     "os": "Windows-10-10.0.26300-SP0",
     "python": "3.11.9"
   },
-  "command": "C:\\Users\\Halima\\AppData\\Roaming\\npm\\pnpm.CMD --filter web-e2e exec playwright test -c recording demo.record.ts",
+  "command": "pnpm --filter web-e2e exec playwright test -c recording demo.record.ts",
   "exit_code": 0,
   "seconds": 60.3,
   "sample_ms": 250,

@@ -1,6 +1,6 @@
 {
   "context": {
-    "command": "python scripts/bench/parser_bakeoff.py --chrome C:/Users/Halima/AppData/Local/ms-playwright/chromium-1259/chrome-win64/chrome.exe --out reports/parser/bakeoff.json",
+    "command": "python scripts/bench/parser_bakeoff.py --chrome chrome --out reports/parser/bakeoff.json",
     "commit": "a517ceb",
     "dirty": false,
     "date": "2026-12-24T04:58:47+00:00",

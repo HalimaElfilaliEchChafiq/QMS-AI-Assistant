@@ -1,6 +1,6 @@
 {
   "context": {
-    "command": "python scripts/bench/speech_bakeoff.py --out reports/speech/bakeoff.json --kokoro C:/Users/Halima/AppData/Local/qualitypilot/kokoro",
+    "command": "python scripts/bench/speech_bakeoff.py --out reports/speech/bakeoff.json --kokoro %LOCALAPPDATA%/qualitypilot/kokoro",
     "commit": "deca26e",
     "dirty": false,
     "date": "2026-12-24T08:56:02+00:00",

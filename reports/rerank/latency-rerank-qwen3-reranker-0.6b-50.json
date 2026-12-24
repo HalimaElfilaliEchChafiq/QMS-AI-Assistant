@@ -18,7 +18,7 @@
   "peak_gpu_memory_mb": 1262.9,
   "date": "2026-12-24T01:34:35+0000",
   "context": {
-    "command": "python C:/Users/Halima/Projets/QMS-AI-Assistant/.worktrees/ui/scripts/rerank_latency.py --url http://127.0.0.1:8090 --passages 50 --out C:/Users/Halima/Projets/QMS-AI-Assistant/.worktrees/ui/reports/rerank/latency-rerank-qwen3-reranker-0.6b-50.json",
+    "command": "python scripts/rerank_latency.py --url http://127.0.0.1:8090 --passages 50 --out reports/rerank/latency-rerank-qwen3-reranker-0.6b-50.json",
     "commit": "3fe2703",
     "dirty": false,
     "date": "2026-12-24T01:34:36+00:00",
