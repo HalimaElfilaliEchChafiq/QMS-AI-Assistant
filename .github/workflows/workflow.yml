@@ -44,6 +44,8 @@ jobs:
         run: python3 scripts/check_copy.py
       - name: No hard-coded colours outside the tokens
         run: python3 scripts/check_colors.py
+      - name: No local home-folder paths in tracked files
+        run: python3 scripts/check_local_paths.py
       - name: Python scripts (ruff)
         run: |
           python3 -m pip install --quiet ruff==0.17.8

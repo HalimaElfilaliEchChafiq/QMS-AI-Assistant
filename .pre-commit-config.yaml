@@ -64,3 +64,8 @@ repos:
         entry: python scripts/check_colors.py
         language: system
         pass_filenames: false
+      - id: local-paths
+        name: no local home-folder paths in tracked files
+        entry: python scripts/check_local_paths.py
+        language: system
+        pass_filenames: false
