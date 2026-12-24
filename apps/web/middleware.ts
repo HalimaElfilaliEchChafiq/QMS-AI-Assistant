@@ -11,6 +11,7 @@ import pathsConfig from '~/config/paths.config';
 
 const CSRF_SECRET_COOKIE = 'csrfSecret';
 const NEXT_ACTION_HEADER = 'next-action';
+const ADMIN_PATH = '/home/admin';
 
 export const config = {
   matcher: ['/((?!_next/static|_next/image|images|locales|assets|api/*).*)'],
@@ -147,6 +148,20 @@ function getPatterns() {
           return NextResponse.redirect(
             new URL(pathsConfig.auth.verifyMfa, origin).href,
           );
+        }
+
+        // Administration pages: send other roles back with an HTTP redirect
+        // before anything renders. The admin layout checks again (defence in
+        // depth) with the service client.
+        if (next === ADMIN_PATH || next.startsWith(`${ADMIN_PATH}/`)) {
+          const { data: account } = await supabase
+            .from('accounts')
+            .select('role')
+            .eq('id', data.claims.sub)
+            .maybeSingle();
+          if (account?.role !== 'admin') {
+            return NextResponse.redirect(new URL(pathsConfig.app.home, origin));
+          }
         }
       },
     },

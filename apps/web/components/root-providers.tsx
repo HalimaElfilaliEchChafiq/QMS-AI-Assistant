@@ -22,11 +22,10 @@ import { ReactQueryProvider } from './react-query-provider';
 
 const captchaSiteKey = authConfig.captchaTokenSiteKey;
 
+// Loaded only when a captcha is configured: a lazy component in the root of
+// every page suspends hydration while its chunk loads, even when it renders
+// nothing.
 const CaptchaTokenSetter = dynamic(async () => {
-  if (!captchaSiteKey) {
-    return Promise.resolve(() => null);
-  }
-
   const { CaptchaTokenSetter } = await import('@kit/auth/captcha/client');
 
   return {
@@ -48,7 +47,9 @@ export function RootProviders({
     <ReactQueryProvider>
       <I18nProvider settings={i18nSettings} resolver={i18nResolver}>
         <CaptchaProvider>
-          <CaptchaTokenSetter siteKey={captchaSiteKey} />
+          {captchaSiteKey ? (
+            <CaptchaTokenSetter siteKey={captchaSiteKey} />
+          ) : null}
 
           <AuthProvider>
             <ThemeProvider
