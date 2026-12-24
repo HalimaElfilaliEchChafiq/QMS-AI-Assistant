@@ -16,8 +16,12 @@ quality document needs to survive parsing:
 - seconds per page on the CPU.
 
 Candidates: pdf-parse 1.1.4 (the application's current extractor, Node),
-Docling, MinerU (pipeline backend) and PaddleOCR-VL (through PaddleOCR's
-doc_parser), each in its own uv environment, all on the CPU.
+Docling, MinerU 4 (local "basic" tier, ONNX models) and PaddleOCR-VL (through
+PaddleOCR's doc_parser), each in its own uv environment, all on the CPU.
+MinerU 4 parses through a local server: run `mineru-kit models download --tier
+basic`, `mineru config set parse_server.local.mode managed`, `mineru config set
+parse_server.local.managed_tier basic`, `mineru telemetry disable` and
+`mineru server start` first (each through `uv run --with mineru[core]==4.4.6`).
 
 Selection rule, written before the run: the highest share of table rows
 intact; shares are compared rounded to the nearest 0.05 (a tie), broken by clause headings, then by
@@ -53,6 +57,8 @@ MAX_SECONDS_PER_PAGE = 10.0
 TIE = 0.05
 # A document of at most two pages that takes longer is far beyond the 10 s per page limit.
 PAGE_TIMEOUT_S = 600
+# The warm-up downloads the models, which can take long on a slow connection; it is not timed.
+WARMUP_TIMEOUT_S = 3600
 
 # A synthetic PFMEA worksheet in the corpus style: the second table-heavy document.
 PFMEA_WORKSHEET = Path(__file__).with_name("fixtures") / "PF-HSG-100-pfmea-worksheet.md"
@@ -145,7 +151,7 @@ def make_inputs(chrome: str) -> list[dict]:
     return out
 
 
-def run_candidate(name: str, pdf: Path, out_dir: Path) -> str:
+def run_candidate(name: str, pdf: Path, out_dir: Path, timeout: int = PAGE_TIMEOUT_S) -> str:
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)
@@ -167,12 +173,15 @@ def run_candidate(name: str, pdf: Path, out_dir: Path) -> str:
     if name == "docling":
         cmd = [*base, "docling", str(pdf), "--to", "md", "--output", str(out_dir), "--device", "cpu"]
     elif name == "mineru":
-        cmd = [*base, "mineru", "-p", str(pdf), "-o", str(out_dir), "-b", "pipeline", "-d", "cpu"]
+        # MinerU 4 CLI: local parse at the CPU tier, every page; telemetry is disabled beforehand.
+        out_md = out_dir / f"{pdf.stem}.md"
+        cmd = [*base, "mineru", "parse", str(pdf), "--tier", "basic", "--pages", "all", "--force"]
+        cmd += ["--no-marker", "--wait", str(PAGE_TIMEOUT_S), "-o", str(out_md)]
     else:
         cmd = [*base, "paddleocr", "doc_parser", "-i", str(pdf), "--save_path", str(out_dir), "--device", "cpu"]
     log = out_dir.parent / f"{out_dir.name}.log"
     with log.open("w", encoding="utf8") as fh:
-        subprocess.run(cmd, check=True, stdout=fh, stderr=subprocess.STDOUT, timeout=PAGE_TIMEOUT_S)
+        subprocess.run(cmd, check=True, stdout=fh, stderr=subprocess.STDOUT, timeout=timeout)
     parts = sorted(out_dir.rglob("*.md"))
     if not parts:
         raise RuntimeError(f"{name} wrote no markdown for {pdf.name}; see {log}")
@@ -249,7 +258,7 @@ def main() -> None:
             for d in docs:
                 # A warm-up parse loads the models so the timing measures parsing, not downloads.
                 if not per_doc and name != "pdf-parse":
-                    run_candidate(name, Path(d["pdf"]), WORK / "out" / name / "warmup")
+                    run_candidate(name, Path(d["pdf"]), WORK / "out" / name / "warmup", WARMUP_TIMEOUT_S)
                 start = time.perf_counter()
                 text = run_candidate(name, Path(d["pdf"]), WORK / "out" / name / d["stem"])
                 seconds += time.perf_counter() - start
