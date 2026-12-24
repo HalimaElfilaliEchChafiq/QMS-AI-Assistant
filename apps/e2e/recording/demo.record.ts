@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { signIn } from './sign-in';
 
 /**
- * The live scenes of the demo video (docs/demo/script.md), one video file per
+ * The live scenes of the demo video (storyboard in scripts/record_demo.py), one video file per
  * scene. Run by scripts/record_demo.py, which warms the models up first and
  * assembles the video from these files and the timeline each scene writes:
  *   DEMO_OUT=<dir> RECORD_BASE_URL=http://localhost:3101 \

@@ -2,7 +2,7 @@
 # Run everything: pre-commit run --all-files
 # Hook revisions checked against the upstream tags on 2026-12-22.
 default_install_hook_types: [pre-commit, commit-msg]
-exclude: ^(reports/|docs/screenshots/|docs/demo/|pnpm-lock\.yaml$)
+exclude: ^(reports/|docs/screenshots/|pnpm-lock\.yaml$)
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

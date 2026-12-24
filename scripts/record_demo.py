@@ -7,11 +7,13 @@
 Needs the local Supabase stack with the demo seed, the production web server
 (RECORD_BASE_URL, default http://localhost:3101), Ollama with the application
 models, the reranker (RERANK_URL, default http://127.0.0.1:8090), ffmpeg, uv
-and the Playwright browser of apps/e2e. Outputs go to docs/demo/; the working
-files (scene videos, cards, narration) to DEMO_OUT, outside the repository.
+and the Playwright browser of apps/e2e. Everything is written outside the
+repository: working files (scene videos, cards, narration) to DEMO_OUT, and
+the deliverables (video, captions, thumbnail, previews, storyboard and the
+verification summary) to DEMO_FINAL, by default DEMO_OUT/final.
 
 The storyboard below is the single source of the narration and captions;
-docs/demo/script.md is generated from it with the real timestamps. Numbers on
+script.md is generated from it with the real timestamps. Numbers on
 the proof and end cards are read from reports/ when the cards are rendered.
 """
 
@@ -38,7 +40,7 @@ from provenance import provenance
 ROOT = Path(__file__).resolve().parent.parent
 LOCAL = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".cache")) / "qualitypilot"
 OUT = Path(os.environ.get("DEMO_OUT", LOCAL / "demo"))
-DOCS = ROOT / "docs" / "demo"
+DOCS = Path(os.environ.get("DEMO_FINAL", OUT / "final"))
 FONTS = LOCAL / "fonts"
 KOKORO = LOCAL / "kokoro"
 BASE_URL = os.environ.get("RECORD_BASE_URL", "http://localhost:3101")
@@ -807,7 +809,7 @@ def narration(timed: list[Timed], work: Path, total: float) -> Path:
 
 
 def stage_assemble() -> None:
-    """Cut the scenes, add the voice and the captions, and write every deliverable to docs/demo."""
+    """Cut the scenes, add the voice and the captions, and write every deliverable to DOCS."""
     work = OUT / "work"
     work.mkdir(parents=True, exist_ok=True)
     for font in INTER_FILES:
@@ -881,7 +883,7 @@ def stage_assemble() -> None:
 
 
 def write_script(timed: list[Timed], cues: list[tuple[float, float, str]]) -> None:
-    """docs/demo/script.md: the storyboard with the timestamps of this cut."""
+    """script.md: the storyboard with the timestamps of this cut."""
     ctx = provenance()
     lines = [
         "# Demo video script",
@@ -969,7 +971,7 @@ def stage_verify() -> None:
     )
     summary = {
         "context": provenance(),
-        "file": "docs/demo/demo.mp4",
+        "file": "demo.mp4",
         "durationS": round(duration, 2),
         "sizeMb": round(size_mb, 1),
         "video": {
@@ -987,7 +989,7 @@ def stage_verify() -> None:
         "checks": checks,
         "framesExtracted": len(list(frames.glob("*.png"))),
     }
-    (ROOT / "reports" / "demo.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8", newline="\n")
+    (DOCS / "demo.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8", newline="\n")
     for name, ok in checks.items():
         print(f"{'ok  ' if ok else 'FAIL'} {name}")
     print(f"Frames for inspection: {frames}")

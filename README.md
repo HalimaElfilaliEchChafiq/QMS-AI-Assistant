@@ -6,9 +6,7 @@ A quality-engineering copilot for automotive suppliers. It answers questions fro
 ![License: MIT](https://img.shields.io/badge/license-MIT-informational)
 ![Docker Compose](https://img.shields.io/badge/run%20with-docker%20compose-informational)
 
-[![Demo preview](docs/demo/demo-preview.gif)](docs/demo/demo.mp4)
-
-The full demo (under three minutes, narrated and captioned) is [docs/demo/demo.mp4](docs/demo/demo.mp4).
+![Quality cockpit: open actions by Action Priority, audit coverage by clause and process, documents due for review and recent complaints](docs/screenshots/cockpit.png)
 
 ## Results at a glance
 
@@ -41,9 +39,9 @@ Quality engineers spend days writing PFMEAs and preparing audits, and generic ch
 
 Action Priority follows the AIAG-VDA 2019 logic, reconstructed from public sources. It is not an official or certified copy of the handbook table. An organisation with a licensed copy can load its own table with `AP_TABLE_PATH` ([ADR 0005](docs/adr/0005-action-priority-table.md)).
 
-| Quality cockpit | Cited answer | PFMEA grid |
+| Audit programme | Cited answer | PFMEA grid |
 |---|---|---|
-| ![Quality cockpit](docs/screenshots/cockpit.png) | ![Chat with citations](docs/screenshots/chat.png) | ![PFMEA grid](docs/screenshots/pfmea-grid.png) |
+| ![Audit programme with clause coverage](docs/screenshots/audit-programme.png) | ![Chat with citations](docs/screenshots/chat.png) | ![PFMEA grid](docs/screenshots/pfmea-grid.png) |
 
 ## Architecture
 
@@ -187,7 +185,7 @@ One command re-runs the tests, the retrieval, abstention and leakage evaluations
 | Parser bake-off | `python scripts/bench/parser_bakeoff.py --chrome path_to_chrome --out reports/parser/bakeoff.json` (each parser's setup is in the script's docstring) | about 30 minutes on the CPU, most of it PaddleOCR-VL (277 s per page), plus model downloads |
 | Load test and CPU against GPU | `scripts/bench.ps1` or `scripts/bench.sh` | about 15 minutes |
 | Every number in docs/RESULTS.md | `pnpm --filter @kit/eval results` | seconds (reads the reports) |
-| Demo video | `python scripts/record_demo.py` | about 10 minutes |
+| Demo video (written outside the repository) | `python scripts/record_demo.py` | about 10 minutes |
 
 The evaluations run against a separate local database (`pnpm eval:db start`, port 55321), so they never touch the demo data.
 
