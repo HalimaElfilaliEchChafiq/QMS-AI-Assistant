@@ -4,6 +4,28 @@ Baseline commit: `4f1c919` (branch `main`). Work branch: `revamp/v2`. Audit date
 Machine: Windows 11 Home, Intel Core i7-13620H, 32 GB RAM, NVIDIA GeForce RTX 5060 Laptop GPU (8 GB, driver 621.47).
 Toolchain: Node 24.17.0, pnpm 10.18.2, Docker 29.6.1, Supabase CLI 2.107.0 (PostgreSQL 17), Ollama 0.40.21, Python 3.11.9, uv 0.13.14.
 
+## Summary
+
+The original project was a MakerKit starter with a RAG chat, free-form PFMEA and audit outputs, no evaluation and a red CI. Two critical database flaws let any signed-in user raise their own clearance and read the cloud API key. Version 2.0.0 closes both, rebuilds retrieval and measures it, turns PFMEA, audit, verifier and 8D outputs into validated structured data with Action Priority computed by code, and replaces the demo dashboard with a quality cockpit. Every value below comes from a saved report listed in `docs/RESULTS.md` (commit, command, date) or from `reports/`.
+
+| Metric | Original project | Version 2.0.0 |
+|---|---|---|
+| CI | red: lint failed in 3 packages | lint, types, unit, pgTAP, eval subset, e2e role tests, Docker smoke and link check in one workflow; all pass locally |
+| Privilege escalation through one's own account row | possible (reproduced) | blocked; 139 pgTAP assertions pass |
+| Secrets readable by non-admin users | cloud API key readable by every user | none: the key lives only in a server environment variable |
+| Criticality leakage | not measured | 0 restricted rows in 16,061 adversarial calls |
+| Tests | 18 unit tests (chunking) | 1,169: 1,030 unit, 139 pgTAP; line coverage 92 to 99 %, branch coverage 88 to 96 % on llm, ingestion, quality and eval |
+| Mutation score on the core algorithms | not measured | 73 to 95 % per file (`reports/mutation/summary.md`) |
+| Retrieval recall@5 / MRR@10 | 0.882 / 0.721 | 0.987 [0.967, 1.000] / 0.904 [0.868, 0.937] with the reranker |
+| Citation precision (document / passage) | not measured | 0.823 / 0.613 on the CI subset (target 0.9 not reached) |
+| Abstention decision accuracy | 0.717 (similarity rule) | 0.863 [0.816, 0.906], calibrated (target 0.9 not reached) |
+| PFMEA rows schema-valid, first try / after repair | not measured (free text) | 1.000 / 1.000 |
+| Action Priority correctness | written by the language model | computed by code; all 1,000 combinations tested |
+| Answer latency p95, first token / full answer | not measured | 2.0 s / 2.8 s (targets 1.5 s / 6 s; first-token target not reached) |
+| Free GPU memory with all models loaded | 558 MiB | 2,097 MiB |
+
+The targets that were not reached are listed under "Open issues" with the measured values and the reasons.
+
 ## Baseline
 
 Commands run on the baseline commit; full logs in `reports/baseline/`.

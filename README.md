@@ -210,7 +210,7 @@ npx supabase test db                         # pgTAP: access control, secrets, e
 pnpm test:e2e                                # Playwright user journeys and role restrictions
 ```
 
-Unit tests per package, coverage and mutation scores: [docs/RESULTS.md](docs/RESULTS.md). Pre-commit hooks and CI also run gitleaks, ruff, and the emoji, copy and colour guards.
+Unit tests per package and coverage: [docs/RESULTS.md](docs/RESULTS.md). Mutation scores of the core algorithms: [reports/mutation/summary.md](reports/mutation/summary.md). Pre-commit hooks and CI also run gitleaks, ruff, and the emoji, copy and colour guards.
 
 ## Project structure
 
