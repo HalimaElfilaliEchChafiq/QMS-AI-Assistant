@@ -249,6 +249,20 @@ Independent code review of the phase 7 diff `89375d6..62a099f` (score 6/10, 18 f
 | 17 | Low | CI kept nothing from a failed run | `web.log`, test results and reports uploaded on failure |
 | 18 | Low | SECURITY.md overstated the admin-API evidence | Names the endpoints the e2e probes and the shared `adminOrResponse` guard for the rest |
 
+## Decisions and scope under the final instruction
+
+One line per choice made without asking (final instruction, rule 1), and each requirement built in a reduced but honest form (rule 5).
+
+- LLM bake-off re-run on the CI subset (68 question and user pairs, 6 PFMEA scenarios) instead of the full gold set: Qwen3.5-9B answered about one question a minute, so the full set would have taken several hours, beyond the 45-minute cap (rule 4). The intervals in `reports/answers.md` widen accordingly.
+- The LLM latencies of that re-run were measured with the desktop, two browsers and the production server holding about 2 GB of VRAM (7.6 of 8.15 GB used, 98 to 100 % GPU utilisation during the Qwen3.5-9B run). They rank the models; the idle-machine numbers of the selected model are the ones quoted in the README.
+- Leakage runner: an `attackLimit` option exists for the integration tests only. A capped run records the queries it really made, so `leakageFailures()` rejects it; the reported 16,061-call run is uncapped.
+- Eval coverage counts the integration tests of the runners (`vitest.int.config.ts`, eval database required); `pnpm test` stays database-free.
+- Native development uses port 3100, like the Docker stack: port 3000 is taken on this machine by another project, and one port in every instruction is simpler for a stranger.
+- `scripts/dev.*` start the reranker only when `nvidia-smi` is present: on the CPU it needs 9.2 s p95 for 30 passages (`reports/vram/rerank-cpu-30.json`), which would make every answer slow.
+- The GPU variant of the Docker stack is an override file (`docker-compose.gpu.yml`) rather than a `gpu` profile: the web service's `RERANK_URL` and its dependency on the reranker cannot change with a profile. `dev`, `data` and `test` profiles are not provided: development runs natively (`scripts/dev.*`), the seed is a one-shot service of the default stack, and tests run from the host.
+- The CI smoke job sets `PULL_LLM=false`: it checks the stack, the seed and row-level security without the 6.6 GB chat model, which a free runner's disk cannot hold next to the images.
+- Parser bake-off on four documents rendered to PDF by Chromium (two with tables, 16 table rows; two with 44 numbered clause headings), not a large scanned corpus: the demo corpus is plain text, and the question for this project is whether tables and clause headings survive extraction.
+
 ## Open issues
 
 - Insight recommendations are only as good as the local model's reading of the records: on the demo seed it proposed a visual presence check for an O-ring that was pinched, not missing (round 18 review). The page labels the wording as the model's and lists the actions already planned beside it; improving the recommendation itself needs prompt or model work measured on a gold set of insights, which does not exist yet.
