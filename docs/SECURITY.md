@@ -29,7 +29,7 @@ Trust boundaries: the browser and the Next.js server; the server and PostgreSQL 
 | Information disclosure | The cloud API key is read from the database | The key column was dropped; keys live only in server environment variables; the UI receives `has_cloud_key` | pgTAP (column absent, non-admins read 0 rows) |
 | Information disclosure | A SharePoint file shared with named people is imported as public | Criticality follows the sharing audience and fails closed: a permission read failure raises the document to high | ADR 0011, `sharepoint-permissions.test.ts` |
 | Information disclosure | Answers cite a document the user may not read | Citations come from the user's own retrieval results, never from the model's text | `apps/web/lib/citations.ts`, e2e "a chat answer never cites a high-criticality document" (runs locally: it needs the language model, so CI skips it) |
-| **Denial of service** | Very large uploads or request bodies | Upload limit 20 MB; the verifier answers 413 from `Content-Length` before parsing; planner input is capped by schema | route tests |
+| **Denial of service** | Uploads or request bodies of hundreds of megabytes | Upload limit 20 MB; the verifier answers 413 from `Content-Length` before parsing; planner input is capped by schema | route tests |
 | Denial of service | Expensive model calls | Model timeouts and bounded retries in `@kit/llm`; no rate limiting (see limits) | `packages/llm/src/providers.ts` |
 | **Elevation of privilege** | A non-admin opens administration pages or APIs | Middleware redirects non-admins before rendering; the admin layout checks again; every admin API checks the role and answers 403 | e2e "administration pages" (four pages) and "administration APIs" (documents, users, llm-config and audit GET, users PATCH); the other admin routes use the same `adminOrResponse()` guard in code |
 | Elevation of privilege | Server-side request forgery through the local model URL | `local_url` must be an allowed host on port 11434, checked in code and by a CHECK constraint | `url-allowlist.test.ts` (23 tests), pgTAP |
@@ -44,6 +44,21 @@ Some server routes read with the service-role client because they combine rows t
 - No rate limiting on the chat, PFMEA and verifier routes; a deployment on a shared network should add it at the reverse proxy.
 - The local stack uses Supabase's default local keys and the demo password `QualityPilot-demo-2026`. They are for a single machine; a deployment must generate its own keys and users.
 - Leakage through the service-role routes above is covered by unit tests, not by an adversarial run.
+- The optional parser service (`services/parser`) and the reranker have no authentication of their own. They listen on `127.0.0.1` by default, keep nothing between requests, and receive only content the web app has already authorised; exposing them on a network would let anyone use them as a free conversion or scoring service.
+- The Docker stack's gateway does not check API keys as the CLI's Kong does: every service checks the JWT itself, and the stack publishes its ports on the local machine only (ADR 0015).
+
+## Container scan
+
+trivy 0.69.1, HIGH and CRITICAL findings (`reports/security/trivy.json`, 2026-12-24):
+
+| Image | Before (Next.js 15.5.9, Debian 12 slim runtime) | After (Next.js 15.5.31, distroless Debian 13 runtime) |
+|---|---|---|
+| `qualitypilot-web` (the served app) | 8 critical, 96 high | 0 critical, 1 high |
+| `qualitypilot-seed` (one-shot demo seed job) | 27 critical, 414 high | 21 critical, 377 high |
+
+- The web image's remaining finding is CVE-2026-146838 in `libc6` 2.41-12+deb13u6, with no fixed version published on the scan date. Rebuilding the image picks up the fix once Debian releases it.
+- The seed image keeps the whole workspace with its development tools (Vite, esbuild, the Supabase CLI, test runners) on the Debian 12 build base, because the seed runs the TypeScript sources with `tsx`. It runs once against the local database, publishes no port, and exits; nothing in it is served. The findings are in that tooling and the build base, not in code the app runs. Accepted for a local demo job; a production deployment would seed with a migration or an admin import instead.
+- The Next.js advisories (CVE-2026-75604, GHSA-2xp9-vwfh-vxw4, GHSA-2464-fhr4-w9xw) affected the app itself, in and out of Docker, and are fixed by the upgrade (`89ca250`), as are the bundled postcss, nanoid, source-map-js and sharp findings (`d9f2104`).
 
 ## History audit (CLAUDE.md G.3)
 

@@ -64,3 +64,14 @@ Command: `scripts/bench.sh k6` (Windows: `scripts/bench.ps1 k6`): the `grafana/k
 
 The local model answers one request at a time, so chat latency grows with the number of users waiting: with four users at once, a full answer takes about 11 s at the median, against 2.8 s for one user. The streamed chat in the browser shows the first words much earlier (first token p95 1.1 s in the answer evaluation, `reports/model_selection.md`). A team larger than a few concurrent users needs a GPU server or a hosted model (the provider switch, ADR 0002).
 
+
+## Docker images
+
+Measured on this laptop on 2026-12-24 with Docker Desktop (WSL 2), `docker compose build` and `docker image ls`.
+
+| Image | Size | Base |
+|---|---:|---|
+| `qualitypilot-web` (Next.js standalone server) | 352 MB | distroless `nodejs24-debian13`, non-root |
+| `qualitypilot-seed` (one-shot demo seed, full workspace) | 2.53 GB | `node:24.17.0-bookworm-slim` |
+
+The web image was 456 MB on the Debian slim runtime before the distroless switch. Build times for both images together: 16 min 35 s for the first build (dependency and base-image downloads on a slow connection, about 0.5 MB/s), 18 min 1 s after the Next.js upgrade invalidated the dependency layer, and 2 min 49 s for a rebuild with the dependency layer cached. Starting the stack from built images and seeded volumes takes 41 s to the end of `docker compose up -d` (`scripts/smoke.sh` then passes).

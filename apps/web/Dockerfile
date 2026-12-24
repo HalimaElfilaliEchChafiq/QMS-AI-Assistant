@@ -1,11 +1,14 @@
 # syntax=docker/dockerfile:1.7
-# QualityPilot web app: Next.js standalone server on a slim Node image, run as
-# the unprivileged `node` user. Build from the repository root:
+# QualityPilot web app: Next.js standalone server on a distroless Node image
+# (no shell, no package manager, no npm), run as the unprivileged `nonroot`
+# user. Build from the repository root:
 #   docker build -f apps/web/Dockerfile -t qualitypilot-web .
 # The `tools` stage keeps the workspace and its dependencies for one-shot jobs
 # (the demo seed) and is never served.
 
 ARG NODE_IMAGE=node:24.17.0-bookworm-slim
+# Same Node 24 line; digest pinned on 2026-12-24.
+ARG RUNTIME_IMAGE=gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe
 
 FROM ${NODE_IMAGE} AS deps
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=true NEXT_TELEMETRY_DISABLED=1
@@ -38,14 +41,16 @@ FROM deps AS tools
 # of node_modules is needed; it runs unprivileged.
 USER node
 
-FROM ${NODE_IMAGE} AS runtime
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+FROM ${RUNTIME_IMAGE} AS runtime
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3100 HOSTNAME=0.0.0.0
 WORKDIR /app
-COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
-COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
-COPY --from=build --chown=node:node /repo/apps/web/public ./apps/web/public
-USER node
-EXPOSE 3000
+# 65532 is the image's `nonroot` user.
+COPY --from=build --chown=65532:65532 /repo/apps/web/.next/standalone ./
+COPY --from=build --chown=65532:65532 /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=65532:65532 /repo/apps/web/public ./apps/web/public
+USER 65532
+EXPOSE 3100
 HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=5 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/auth/sign-in').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
-CMD ["node", "apps/web/server.js"]
+  CMD ["/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:3100/auth/sign-in').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+# The image's entrypoint is the Node binary.
+CMD ["apps/web/server.js"]

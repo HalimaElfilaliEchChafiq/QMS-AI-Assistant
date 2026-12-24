@@ -11,6 +11,7 @@ The rewrite of the QMS assistant into QualityPilot. Measured results for every c
 - The cloud LLM key was stored in a table every signed-in user could read. It now lives only in the server environment (`LLM_API_KEY`), and the settings table is admin-only.
 - The model server address an admin can set is checked against an allow-list, which closes a server-side request forgery path.
 - Adversarial leakage test: 16,061 search calls by low-clearance users, 0 restricted rows returned.
+- Next.js upgraded from 15.5.9 to 15.5.31, which fixes the critical advisories a container scan (trivy) reported. The web image runs on a distroless Node base, and the Docker stack publishes its ports on 127.0.0.1 only.
 
 ### Retrieval and answers
 - Embedding registry: every chunk records the model that produced it, and queries always use the index's model. Switching models re-indexes in the background.
@@ -31,7 +32,8 @@ The rewrite of the QMS assistant into QualityPilot. Measured results for every c
 ### Engineering
 - Evaluation harness (`packages/eval`) with a gold set, a separate evaluation database, and `docs/RESULTS.md`, which flags any number whose code or data changed since it was measured.
 - Playwright journeys and role-restriction scenarios. A console guard fails a test on any browser error.
-- One-command Docker stack, CPU only by default, with a GPU override.
+- One-command Docker stack, CPU only by default, with a GPU override and a smoke test that CI runs.
+- Optional layout-aware PDF parser service (Docling), chosen by a bake-off against pdf-parse, MinerU and PaddleOCR-VL; pdf-parse remains the fallback.
 - Provider abstraction for Ollama, OpenAI-compatible endpoints and Anthropic, selected by configuration.
 - English throughout, design tokens, and guards against hard-coded colours, emoji and marketing copy.
 

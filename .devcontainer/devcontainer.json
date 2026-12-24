@@ -6,9 +6,9 @@
     "ghcr.io/devcontainers/features/python:1": { "version": "3.12" },
     "ghcr.io/va-h/devcontainers-features/uv:1": {}
   },
-  "forwardPorts": [3000, 54321],
+  "forwardPorts": [3100, 54321],
   "portsAttributes": {
-    "3000": { "label": "QualityPilot (dev server)" },
+    "3100": { "label": "QualityPilot (dev server)" },
     "54321": { "label": "Supabase API" }
   },
   "postCreateCommand": "corepack enable && pnpm install --frozen-lockfile && cp -n .env.example apps/web/.env.local || true",

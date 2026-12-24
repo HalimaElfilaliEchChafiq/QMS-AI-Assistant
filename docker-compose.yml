@@ -155,8 +155,8 @@ services:
     volumes:
       - ./docker/gateway/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
     ports:
-      - "54341:54341" # Supabase APIs (browser)
-      - "3100:3000" # the web app, which shares this network namespace
+      - "127.0.0.1:54341:54341" # Supabase APIs (browser); this machine only
+      - "127.0.0.1:3100:3100" # the web app, which shares this network namespace
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:54341/health"]
       interval: 5s
