@@ -4,7 +4,10 @@ Reads reports/mutation/<package>.json (written by `pnpm --filter <package> mutat
 and writes reports/mutation/summary.json and summary.md. Score as Stryker
 computes it: killed and timed-out mutants over all valid mutants (survived and
 no-coverage count against the score; compile errors and ignored mutants are
-excluded).
+excluded). Run it right after the package runs, at the same commit: the
+summary's provenance is the commit of every score. StrykerJS writes absolute
+paths into its reports; they are rewritten relative to the repository so the
+committed reports hold no local folder names.
 
     python scripts/mutation_summary.py
 """
@@ -12,6 +15,7 @@ excluded).
 from __future__ import annotations
 
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -24,6 +28,15 @@ PACKAGES = ["quality", "ingestion", "llm", "eval"]
 THRESHOLD = 70.0
 DETECTED = {"Killed", "Timeout"}
 UNDETECTED = {"Survived", "NoCoverage"}
+
+
+def strip_root(text: str, root: Path = ROOT) -> str:
+    """Remove the repository root, in forward- and backslash form as JSON writes them, from a report."""
+    base = root.resolve().as_posix()
+    forms = {base + "/", base.replace("/", "\\\\") + "\\\\", base.replace("/", "\\") + "\\"}
+    for form in sorted(forms, key=len, reverse=True):
+        text = re.sub(re.escape(form), "", text, flags=re.IGNORECASE)
+    return re.sub(re.escape(base), ".", text, flags=re.IGNORECASE)
 
 
 def score(counts: Counter[str]) -> float:
@@ -40,7 +53,11 @@ def main() -> None:
         path = OUT / f"{pkg}.json"
         if not path.exists():
             sys.exit(f"{path} is missing: run `pnpm --filter @kit/{pkg} mutation` first.")
-        report = json.loads(path.read_text(encoding="utf-8"))
+        raw = path.read_text(encoding="utf-8")
+        portable = strip_root(raw)
+        if portable != raw:
+            path.write_text(portable, encoding="utf-8")
+        report = json.loads(portable)
         for name, file in sorted(report["files"].items()):
             counts = Counter(m["status"] for m in file["mutants"])
             rows.append(
