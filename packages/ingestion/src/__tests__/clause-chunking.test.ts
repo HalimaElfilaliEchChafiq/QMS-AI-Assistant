@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -9,6 +9,17 @@ import {
   referencedClauses,
   splitIntoSections,
 } from '../clause-chunking';
+
+/** The workspace root, found upwards so the test also runs from a mutation-testing sandbox. */
+function workspaceRoot(from: string): string {
+  let dir = from;
+  while (!existsSync(resolve(dir, 'pnpm-workspace.yaml'))) {
+    const parent = dirname(dir);
+    if (parent === dir) throw new Error(`No pnpm-workspace.yaml above ${from}`);
+    dir = parent;
+  }
+  return dir;
+}
 
 const procedure = `# PR-QA-07 Measurement System Analysis
 
@@ -173,7 +184,7 @@ describe('chunkByClause', () => {
 
   it('returns nothing for empty text and never loses body text (property over the demo corpus)', () => {
     expect(chunkByClause('   ')).toEqual([]);
-    const corpusDir = resolve(__dirname, '../../../eval/corpus');
+    const corpusDir = resolve(workspaceRoot(__dirname), 'packages/eval/corpus');
     const body = readFileSync(
       resolve(corpusDir, 'PR-QA-07-measurement-system-analysis.md'),
       'utf8',

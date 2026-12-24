@@ -1,45 +1,46 @@
 {
-    "name": "@kit/llm",
-    "private": true,
-    "version": "0.1.0",
-    "scripts": {
-        "clean": "git clean -xdf .turbo node_modules",
-        "format": "prettier --check \"**/*.{ts,tsx}\"",
-        "lint": "eslint .",
-        "typecheck": "tsc --noEmit",
-        "test": "vitest run"
-    },
-    "prettier": "@kit/prettier-config",
-    "exports": {
-        "./client": "./src/client.ts",
-        "./prompts": "./src/prompts.ts",
-        "./abstention-message": "./src/abstention-message.ts",
-        "./memory": "./src/memory.ts",
-        "./confidence": "./src/confidence.ts",
-        "./abstention": "./src/abstention.ts",
-        "./procedural-rules": "./src/procedural-rules.ts",
-        "./providers": "./src/providers.ts",
-        "./url-allowlist": "./src/url-allowlist.ts",
-        "./abstention-loader": "./src/abstention-loader.ts",
-        "./chat-stream": "./src/chat-stream.ts"
-    },
-    "devDependencies": {
-        "@kit/eslint-config": "workspace:*",
-        "@kit/prettier-config": "workspace:*",
-        "@kit/tsconfig": "workspace:*",
-        "@vitest/coverage-v8": "3.2.6",
-        "vitest": "^3.2.4"
-    },
-    "dependencies": {
-        "@kit/ingestion": "workspace:*",
-        "@supabase/supabase-js": "2.75.0",
-        "zod": "^3.25.32"
-    },
-    "typesVersions": {
-        "*": {
-            "*": [
-                "src/*"
-            ]
-        }
+  "name": "@kit/llm",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "clean": "git clean -xdf .turbo node_modules",
+    "format": "prettier --check \"**/*.{ts,tsx}\"",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "mutation": "stryker run"
+  },
+  "prettier": "@kit/prettier-config",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./prompts": "./src/prompts.ts",
+    "./abstention-message": "./src/abstention-message.ts",
+    "./memory": "./src/memory.ts",
+    "./confidence": "./src/confidence.ts",
+    "./abstention": "./src/abstention.ts",
+    "./procedural-rules": "./src/procedural-rules.ts",
+    "./providers": "./src/providers.ts",
+    "./url-allowlist": "./src/url-allowlist.ts",
+    "./abstention-loader": "./src/abstention-loader.ts",
+    "./chat-stream": "./src/chat-stream.ts"
+  },
+  "devDependencies": {
+    "@kit/eslint-config": "workspace:*",
+    "@kit/prettier-config": "workspace:*",
+    "@kit/tsconfig": "workspace:*",
+    "@vitest/coverage-v8": "3.2.6",
+    "vitest": "^3.2.4"
+  },
+  "dependencies": {
+    "@kit/ingestion": "workspace:*",
+    "@supabase/supabase-js": "2.75.0",
+    "zod": "^3.25.32"
+  },
+  "typesVersions": {
+    "*": {
+      "*": [
+        "src/*"
+      ]
     }
+  }
 }

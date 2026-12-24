@@ -19,7 +19,8 @@
     "eval:embeddings": "tsx src/cli/embeddings.ts",
     "seed:demo": "tsx src/cli/seed-demo.ts",
     "eval:db": "tsx src/cli/eval-db.ts",
-    "results": "tsx src/cli/results.ts"
+    "results": "tsx src/cli/results.ts",
+    "mutation": "stryker run"
   },
   "prettier": "@kit/prettier-config",
   "exports": {

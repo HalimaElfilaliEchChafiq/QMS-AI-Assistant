@@ -109,8 +109,7 @@ function applyOverlap(chunks: string[], overlapPercent: number): string[] {
 
       let cleanOverlap: string;
       if (lastBoundary >= 0) {
-        // Keep from the start of the overlap zone up to (and including)
-        // the sentence ending, then start from the next sentence.
+        // Start the overlap at the sentence that follows the boundary.
         cleanOverlap = overlapText.slice(lastBoundary + 2).trim();
 
         // If slicing at the last boundary leaves almost nothing,
@@ -123,11 +122,9 @@ function applyOverlap(chunks: string[], overlapPercent: number): string[] {
         cleanOverlap = overlapText.trim();
       }
 
-      if (cleanOverlap.length > 0) {
-        result.push(`${cleanOverlap} ${currentChunk}`);
-      } else {
-        result.push(currentChunk);
-      }
+      // Chunks are trimmed, so the overlap zone ends with a visible character
+      // and cleanOverlap is never empty.
+      result.push(`${cleanOverlap} ${currentChunk}`);
     } else {
       result.push(currentChunk);
     }

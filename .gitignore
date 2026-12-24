@@ -79,3 +79,6 @@ __pycache__/
 
 # Raw Playwright results hold local paths; reports/e2e/summary.json is committed instead.
 reports/e2e/results.json
+
+# StrykerJS sandboxes
+.stryker-tmp/
