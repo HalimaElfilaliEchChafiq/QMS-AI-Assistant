@@ -119,6 +119,10 @@ Decision: **qualitypilot/gemma4-e4b-text** (ADR 0012).
 
 These three runs come from one commit without uncommitted changes. The Gemma report file was later replaced by the final run of the selected model with the current prompts (commit `d6c3b5d`, idle machine): abstention accuracy 0.877, citation precision 0.571 per passage and 0.765 per document, supported sentences 0.940, first token p95 1,122 ms, full answer p95 2,283 ms. The bake-off version is kept in git: `git show b505ff4:reports/eval/answers-gemma4-e4b-text.json`. The cross-commit provenance limit of the v1 runs no longer applies.
 
+### Serving: llama.cpp against Ollama
+
+CLAUDE.md B.9.4 asks to compare llama.cpp and Ollama on this machine. On the same Gemma 4 E4B GGUF, llama.cpp b13683 had a lower first-token p95 (94 ms against 169 ms) but generated 59.5 tokens per second against Ollama's 148.4, so its full answers took longer (872 ms against 452 ms at p95). The rule written before the run required a gain of more than 10 % on both measures, so Ollama stays. Details: `docs/PERFORMANCE.md`, "LLM server", and `reports/perf/llamacpp-vs-ollama.json`.
+
 ## Document parser
 
 Command: `python scripts/bench/parser_bakeoff.py --chrome <chromium> --out reports/parser/bakeoff.json` (`reports/parser/bakeoff.json`, commit `a517ceb`, clean tree, 2026-12-24, CPU only: Intel Core i7-13620H).

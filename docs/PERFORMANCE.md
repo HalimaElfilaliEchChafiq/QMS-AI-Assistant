@@ -53,6 +53,19 @@ The GPU embedding pass lasts about 5 s, so it varies between runs: a run ten min
 
 These numbers time the model alone (Ollama API), without retrieval. In the application the embedder runs on the CPU by choice: a query is one short text, and keeping it off the GPU leaves about 1.5 GB of VRAM free (`reports/model_selection.md`, GPU memory), while the reranker and the chat model stay on the GPU. Re-indexing the demo corpus on the CPU takes about 30 s (`ingestSeconds` in `reports/eval/retrieval-final.json`).
 
+## LLM server: llama.cpp against Ollama
+
+Command: `python scripts/bench/llamacpp_vs_ollama.py --llama-server <folder>/llama-server.exe --gguf <Ollama store>/blobs/sha256-370c2879... --out reports/perf/llamacpp-vs-ollama.json`. Commit `f9b0319` (report committed in `38369e6`), 2026-12-24. Both servers load the same GGUF file, the `gemma4:e4b` blob from the Ollama store, with every layer on the GPU, and answer the same 10 short grounded prompts as the CPU against GPU table (160-token limit, temperature 0, streamed), one server at a time. llama.cpp is release b13683 (CUDA 13.5 build, checksums verified against the release page) with `--jinja --reasoning off`; Ollama is 0.40.21 with `qualitypilot/gemma4-e4b-text`.
+
+Rule written before the run: llama.cpp replaces Ollama only if it is more than 10 % better on both first-token p95 and median tokens per second.
+
+| Server | First token p50 / p95 | Full answer p50 / p95 | Tokens per second (median) | GPU memory added |
+| --- | ---: | ---: | ---: | ---: |
+| Ollama 0.40.21 | 103 / 169 ms | 321 / 452 ms | 148.4 | 3,494 MiB |
+| llama.cpp b13683 | 79 / 94 ms | 591 / 872 ms | 59.5 | 3,477 MiB |
+
+llama.cpp starts answering 44 % sooner at p95, but generates at 40 % of Ollama's speed, so its full answers take about twice as long. The rule keeps Ollama (ADR 0018). This run did not look for the cause of the slower generation. A first run without `--reasoning off` is discarded: Gemma 4's chat template spent the whole 160-token budget on thinking, so it produced no answer text.
+
 ## API load test (k6)
 
 Command: `scripts/bench.sh k6` (Windows: `scripts/bench.ps1 k6`): the `grafana/k6:2.4.0` image runs `scripts/bench/k6-api.js` against the production build (`next start` on port 3101) signed in as a demo user, then `python scripts/bench/k6_report.py` writes `reports/perf/k6-api.json`. Commit `559e791` (Next.js 15.5.31, zod 4), clean tree, 2026-12-24 08:27 UTC. An earlier run the same morning, taken while two Docker image builds were running, was discarded: its search p50 was 1,654 ms against 913 ms here. The reranker and the chat model run on the GPU, the embedder on the CPU, as in the application. Search runs 60 s with 5 concurrent users; chat runs 90 s each at 1, 2 and 4 concurrent users, full answers (not streamed).
