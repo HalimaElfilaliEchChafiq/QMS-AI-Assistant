@@ -26,6 +26,8 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Dependency advisories (docs/SECURITY.md)
+        run: pnpm audit --prod
       - name: Format (Prettier, each package)
         run: pnpm run format
       - name: Typecheck
