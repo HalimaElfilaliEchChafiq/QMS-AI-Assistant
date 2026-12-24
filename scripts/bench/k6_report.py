@@ -51,9 +51,7 @@ def main() -> int:
         "tool": "k6 2.4.0 (grafana/k6 image)",
         "scenarios": scenarios(summary),
     }
-    target.write_text(
-        json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n"
-    )
+    target.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     sys.stdout.write(json.dumps(report["scenarios"], indent=2) + "\n")
     return 0
 

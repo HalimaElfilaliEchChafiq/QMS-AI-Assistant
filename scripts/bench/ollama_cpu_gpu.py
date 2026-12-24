@@ -57,12 +57,12 @@ QUESTIONS = [
 
 def post(path: str, body: dict) -> urllib.request.addinfourl:
     """POST JSON to Ollama and return the open response."""
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 - fixed local or pinned release URL
         OLLAMA + path,
         data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"},
     )
-    return urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_S)
+    return urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_S)  # noqa: S310 - fixed local or pinned release URL
 
 
 def options(mode: str) -> dict:
@@ -125,8 +125,7 @@ def answer(mode: str, question: str) -> dict:
         "messages": [
             {
                 "role": "system",
-                "content": "Answer only from the passages and cite them as [S1] or [S2].\n"
-                + CONTEXT,
+                "content": "Answer only from the passages and cite them as [S1] or [S2].\n" + CONTEXT,
             },
             {"role": "user", "content": question},
         ],
@@ -184,9 +183,7 @@ def main() -> int:
     """Run both workloads in both modes and write the report."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument(
-        "--rounds", type=int, default=2, help="passes over the question set per mode"
-    )
+    parser.add_argument("--rounds", type=int, default=2, help="passes over the question set per mode")
     args = parser.parse_args()
     chunks = corpus_chunks()
     report: dict = {
@@ -203,12 +200,8 @@ def main() -> int:
         sys.stdout.write(f"Answering on the {mode.upper()}...\n")
         report["answers"][mode] = answer_latency(mode, args.rounds)
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(
-        json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n"
-    )
-    sys.stdout.write(
-        json.dumps({k: report[k] for k in ("embedding", "answers")}, indent=2) + "\n"
-    )
+    args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
+    sys.stdout.write(json.dumps({k: report[k] for k in ("embedding", "answers")}, indent=2) + "\n")
     return 0
 
 

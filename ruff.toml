@@ -1,0 +1,21 @@
+# Repository scripts (scripts/). services/reranker has its own configuration
+# in its pyproject.toml.
+line-length = 120
+target-version = "py312"
+extend-exclude = ["services", "node_modules", ".worktrees"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S", "N", "PL"]
+ignore = [
+  "PLR0913", # CLI helpers take many explicit arguments
+  "PLR2004", # thresholds are named where they matter; small literals in reports are fine
+  "PLR0915", # orchestration functions read top to bottom
+  "PLR0912",
+  "S603",    # subprocess with fixed argument lists, never a shell string from input
+  "S607",    # tools (ffmpeg, nvidia-smi, uv, pnpm) resolved from PATH on purpose
+]
+
+[lint.per-file-ignores]
+"scripts/tests/**" = ["S101"]
+# The card templates are HTML and CSS strings; breaking them hurts readability.
+"scripts/record_demo.py" = ["E501"]
