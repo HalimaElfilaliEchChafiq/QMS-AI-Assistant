@@ -1,10 +1,10 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --subset ci --reranker http://127.0.0.1:8090",
-    "commit": "796965d",
+    "commit": "1fd4b2b",
     "dirty": false,
     "diffHash": null,
-    "date": "2026-12-24T02:34:43.919Z",
+    "date": "2026-12-24T13:33:29.521Z",
     "node": "v24.17.0",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "memoryGb": 32,
@@ -25,22 +25,22 @@
       "abstentionAccuracy": 0.8823529411764706,
       "answerRate": 0.8947368421052632,
       "refusalRate": 0.8666666666666667,
-      "citationPrecisionPassage": 0.5757575757575758,
-      "citationPrecisionDocument": 0.803030303030303,
+      "citationPrecisionPassage": 0.6129032258064516,
+      "citationPrecisionDocument": 0.8225806451612904,
       "citationCoverage": 1,
       "groundedHitRate": 0.8947368421052632,
       "groundedHitRateGivenEvidence": 0.8947368421052632,
       "invalidCitations": 0,
-      "supportedSentenceRate": 0.9142857142857143,
-      "uncitedSentenceRate": 0.02097902097902098,
+      "supportedSentenceRate": 0.9172932330827067,
+      "uncitedSentenceRate": 0.014814814814814815,
       "latencyMs": {
-        "retrievalP50": 395.5743000000075,
-        "timeToFirstTokenP50": 562.0918000000238,
-        "timeToFirstTokenP95": 4295.589500000002,
-        "firstTokenP50": 997.0102999999945,
-        "firstTokenP95": 4882.391699999993,
-        "totalP50": 1819.2623999999923,
-        "totalP95": 5270.00959999999
+        "retrievalP50": 483.5277999999962,
+        "timeToFirstTokenP50": 584.9948000000004,
+        "timeToFirstTokenP95": 1136.6867999999959,
+        "firstTokenP50": 1072.4575999999943,
+        "firstTokenP95": 2020.4165999999968,
+        "totalP50": 1917.1507999999885,
+        "totalP95": 2824.3715000000084
       }
     },
     "records": [
@@ -61,10 +61,10 @@
           "supported": 1,
           "uncited": 0
         },
-        "retrievalMs": 268.40490000000136,
-        "timeToFirstTokenMs": 13740.4127,
-        "firstTokenMs": 14008.817600000002,
-        "totalMs": 14243.039600000004,
+        "retrievalMs": 1472.2316000000064,
+        "timeToFirstTokenMs": 14677.388900000005,
+        "firstTokenMs": 16149.620500000012,
+        "totalMs": 16377.197,
         "outputTokens": 31,
         "answer": "A gauge R&R study utilises three appraisers, ten parts covering the process range, and three trials per part and appraiser [S1]."
       },
@@ -85,10 +85,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 2799.492299999998,
+        "retrievalMs": 3434.758799999996,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 2799.492299999998,
-        "totalMs": 2799.6641999999993,
+        "firstTokenMs": 3434.758799999996,
+        "totalMs": 3435.0391999999993,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -109,12 +109,12 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 452.26800000000367,
-        "timeToFirstTokenMs": 508.90780000000814,
-        "firstTokenMs": 961.1758000000118,
-        "totalMs": 1697.4324000000051,
-        "outputTokens": 103,
-        "answer": "The initial calibration interval for hand-held instruments such as micrometers and callipers is 12 months [S1].\n\n*   The initial interval for hand-held instruments like micrometers and callipers is set at 12 months [S1].\n*   The calibration interval may be shortened by half following an out-of-tolerance result [S1].\n*   An interval may be extended by up to 50 percent after three consecutive in-tolerance results [S1]."
+        "retrievalMs": 464.5743000000002,
+        "timeToFirstTokenMs": 573.4988000000012,
+        "firstTokenMs": 1038.0731000000014,
+        "totalMs": 1909.9513000000006,
+        "outputTokens": 105,
+        "answer": "The initial calibration interval for hand-held instruments such as micrometers and callipers is 12 months [S1].\n\n*   The initial interval for hand-held instruments like micrometers and callipers is set at 12 months [S1].\n*   The calibration interval may be shortened by half following an out-of-tolerance result [S1].\n*   The interval may be extended by up to 50 percent if three consecutive in-tolerance results are achieved [S1]."
       },
       {
         "id": "Q013",
@@ -126,19 +126,19 @@
         "evidenceInContext": true,
         "cited": 2,
         "citedPassageHits": 1,
-        "citedDocumentHits": 2,
+        "citedDocumentHits": 1,
         "invalidCitations": 0,
         "support": {
           "cited": 4,
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 281.5311999999976,
-        "timeToFirstTokenMs": 498.9112000000023,
-        "firstTokenMs": 780.4423999999999,
-        "totalMs": 1713.7066999999952,
-        "outputTokens": 130,
-        "answer": "When an instrument is found out of tolerance, the metrology engineer must open a nonconformity report within one working day [S1].\n* The quality engineer is responsible for assessing all product that was accepted using that instrument since its last successful calibration [S1].\n* If the shipped product may be affected, the customer must be notified within 24 hours, and suspect stock must be quarantined according to PR-QA-12 [S1].\n* The procedure PR-QA-08 mandates reacting when equipment is found out of tolerance to maintain the specified accuracy of every gauge and instrument that accepts product [S3]."
+        "retrievalMs": 598.7742999999973,
+        "timeToFirstTokenMs": 576.325199999992,
+        "firstTokenMs": 1175.0994999999893,
+        "totalMs": 2121.3041999999987,
+        "outputTokens": 132,
+        "answer": "When an instrument is found out of tolerance, the metrology engineer must open a nonconformity report within one working day [S1].\n* The quality engineer is required to assess all product that was accepted using that instrument since its last successful calibration [S1].\n* If the shipped product might be affected, the customer must be notified within 24 hours, and suspect stock must be quarantined according to PR-QA-12 [S1].\n* The supplier shall maintain a documented process for calibration records that covers every gauge used for product acceptance, including the evaluation of product when a gauge is found out of specification [S5]."
       },
       {
         "id": "Q017",
@@ -157,12 +157,12 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 276.56359999999404,
-        "timeToFirstTokenMs": 470.97660000000906,
-        "firstTokenMs": 747.5402000000031,
-        "totalMs": 1596.1682999999903,
-        "outputTokens": 109,
-        "answer": "The material review board must review quarantined product within 48 hours to decide on a disposition [S1].\n\n*   The material review board comprises a quality engineer, production supervisor, and process engineer [S1].\n*   The four possible dispositions the board can decide upon are use as is, rework, scrap, or return to supplier [S1].\n*   If a nonconforming or suspect part is found, the operator must stop the operation and place the part in the red box at the workstation [S6]."
+        "retrievalMs": 456.1027000000031,
+        "timeToFirstTokenMs": 551.6768000000011,
+        "firstTokenMs": 1007.7795000000042,
+        "totalMs": 1871.9622999999992,
+        "outputTokens": 100,
+        "answer": "The material review board must review quarantined product within 48 hours to decide on a disposition [S1].\n\n*   The material review board comprises a quality engineer, production supervisor, and process engineer [S1].\n*   The possible dispositions determined are use as is, rework, scrap, or return to supplier [S1].\n*   Operators must stop the operation and place nonconforming or suspect parts in the red box at the workstation when they are found [S6]."
       },
       {
         "id": "Q021",
@@ -172,7 +172,7 @@
         "gatePassed": true,
         "abstained": false,
         "evidenceInContext": true,
-        "cited": 4,
+        "cited": 2,
         "citedPassageHits": 2,
         "citedDocumentHits": 2,
         "invalidCitations": 0,
@@ -181,12 +181,12 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 278.83060000000114,
-        "timeToFirstTokenMs": 481.81080000000657,
-        "firstTokenMs": 760.6414000000077,
-        "totalMs": 1617.8965999999928,
-        "outputTokens": 111,
-        "answer": "The customer must be informed within 24 hours if nonconforming product may have been shipped [S1].\n* If an instrument is found out of tolerance, the customer is notified within 24 hours if shipped product may be affected [S2].\n* Containment actions, including sorting at the customer site, must be in place within 24 hours of the complaint [S3].\n* If a nonconforming delivery is detected from a supplier, the supplier must confirm containment within 24 hours [S5]."
+        "retrievalMs": 519.5703999999969,
+        "timeToFirstTokenMs": 553.0112000000081,
+        "firstTokenMs": 1072.581600000005,
+        "totalMs": 1893.0565999999963,
+        "outputTokens": 104,
+        "answer": "If nonconforming product may have been shipped, the customer must be informed within 24 hours [S1].\n* The quality manager is responsible for informing the customer if nonconforming product may have been shipped [S1].\n* Containment must be organised at the customer site and in transit when suspect product has been shipped [S1].\n* If an instrument is found out of tolerance and shipped product may be affected, the customer must be notified within 24 hours [S2]."
       },
       {
         "id": "Q025",
@@ -202,15 +202,15 @@
         "invalidCitations": 0,
         "support": {
           "cited": 5,
-          "supported": 4,
+          "supported": 5,
           "uncited": 0
         },
-        "retrievalMs": 232.59560000000056,
-        "timeToFirstTokenMs": 529.4184999999998,
-        "firstTokenMs": 762.0141000000003,
-        "totalMs": 1806.4542000000074,
-        "outputTokens": 132,
-        "answer": "Permanent corrective actions are proven effective by verifying their effectiveness on at least three production lots or one month of production, whichever period is longer [S1].\n\n*   The verification of effectiveness for permanent corrective actions must be conducted over a minimum of three production lots or one month of production, whichever duration is longer [S1].\n*   When a nonconformity occurs, the organisation must review the effectiveness of the implemented action [S2].\n*   The documented problem-solving process requires verification of effectiveness as part of its scope [S3].\n*   Plant objectives include the closure of corrective actions within 30 days [S9]."
+        "retrievalMs": 450.29150000000664,
+        "timeToFirstTokenMs": 550.3867000000027,
+        "firstTokenMs": 1000.6782000000094,
+        "totalMs": 2247.0283000000054,
+        "outputTokens": 138,
+        "answer": "Permanent corrective actions are proven effective by verifying their effectiveness on at least three production lots or one month of production, whichever duration is longer [S1].\n\n*   The verification of effectiveness for permanent corrective actions must be conducted on a minimum of three production lots or for a period of one month of production, whichever is longer [S1].\n*   When a nonconformity occurs, the organisation must review the effectiveness of the corrective action implemented [S2].\n*   A documented problem-solving process requires the verification of effectiveness as part of its defined approaches [S3].\n*   Plant objectives include the closure of corrective actions within 30 days [S9]."
       },
       {
         "id": "Q029",
@@ -220,7 +220,7 @@
         "gatePassed": true,
         "abstained": false,
         "evidenceInContext": true,
-        "cited": 2,
+        "cited": 3,
         "citedPassageHits": 1,
         "citedDocumentHits": 2,
         "invalidCitations": 0,
@@ -229,12 +229,12 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 227.08319999999367,
-        "timeToFirstTokenMs": 476.24580000000424,
-        "firstTokenMs": 703.3289999999979,
-        "totalMs": 1464.7737000000052,
-        "outputTokens": 105,
-        "answer": "Each manufacturing process must be audited on every shift over the three-year cycle, including shift handover [S2].\n\n*   The audit checks to ensure that the process FMEA, control plan, and work instructions are being applied [S2].\n*   The quality manager prepares a three-year audit programme and an annual plan in December [S1].\n*   The frequency of audits is increased for processes that experience customer complaints, internal nonconformities exceeding the target, or major changes [S1]."
+        "retrievalMs": 402.32760000000417,
+        "timeToFirstTokenMs": 545.0506000000023,
+        "firstTokenMs": 947.3782000000065,
+        "totalMs": 1705.9021000000066,
+        "outputTokens": 108,
+        "answer": "Each manufacturing process shall be audited on every shift over the three-year cycle, including shift handover [S2].\n\n*   The audit conducted on each manufacturing process must check that the process FMEA, control plan, and work instructions are applied [S2].\n*   The internal audit programme covers manufacturing processes every year according to procedure PR-QA-15 [S3].\n*   The frequency of audits is increased for processes experiencing customer complaints, internal nonconformities exceeding target, or major changes [S1]."
       },
       {
         "id": "Q033",
@@ -253,10 +253,10 @@
           "supported": 1,
           "uncited": 0
         },
-        "retrievalMs": 240.6463999999978,
-        "timeToFirstTokenMs": 473.92029999999795,
-        "firstTokenMs": 714.5666999999958,
-        "totalMs": 867.7428999999975,
+        "retrievalMs": 411.1676000000007,
+        "timeToFirstTokenMs": 517.1457000000082,
+        "firstTokenMs": 928.3133000000089,
+        "totalMs": 1085.8638000000064,
         "outputTokens": 18,
         "answer": "The audit report shall be issued within five working days of the audit [S1]."
       },
@@ -277,10 +277,10 @@
           "supported": 1,
           "uncited": 0
         },
-        "retrievalMs": 243.5868000000046,
-        "timeToFirstTokenMs": 497.53910000000906,
-        "firstTokenMs": 741.1259000000136,
-        "totalMs": 944.3122000000003,
+        "retrievalMs": 496.30689999999595,
+        "timeToFirstTokenMs": 588.1573999999964,
+        "firstTokenMs": 1084.4642999999924,
+        "totalMs": 1341.8269,
         "outputTokens": 22,
         "answer": "A high action priority requiring no action must have a documented justification approved by the plant manager [S1]."
       },
@@ -301,10 +301,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 248.90069999999832,
+        "retrievalMs": 547.0654000000068,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 248.90069999999832,
-        "totalMs": 248.94580000000133,
+        "firstTokenMs": 547.0654000000068,
+        "totalMs": 547.1224000000075,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -316,7 +316,7 @@
         "gatePassed": true,
         "abstained": false,
         "evidenceInContext": true,
-        "cited": 2,
+        "cited": 3,
         "citedPassageHits": 1,
         "citedDocumentHits": 2,
         "invalidCitations": 0,
@@ -325,12 +325,12 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 395.5743000000075,
-        "timeToFirstTokenMs": 582.0026999999973,
-        "firstTokenMs": 977.5770000000048,
-        "totalMs": 1989.4579999999987,
-        "outputTokens": 115,
-        "answer": "Escalation level 2 means that the supplier must implement controlled shipping at the supplier's expense [S1].\n\n*   This level is applied if a supplier shows no improvement after three months following the initial entry into escalation level 1 [S1].\n*   Suppliers with escalation level 2 are subject to an annual audit by the supplier quality engineer, alongside suppliers with special characteristics [S2].\n*   The process for escalation is initiated when a supplier misses its targets for three consecutive months, leading to escalation level 1 [S1]."
+        "retrievalMs": 569.3588000000018,
+        "timeToFirstTokenMs": 666.2216999999946,
+        "firstTokenMs": 1235.5804999999964,
+        "totalMs": 2336.8090999999986,
+        "outputTokens": 125,
+        "answer": "Escalation level 2 means that the supplier must implement controlled shipping at the supplier's expense [S1].\n\n*   Level 2 is applied if there is no improvement after a supplier misses its targets for three consecutive months, following the initial escalation to level 1 [S1].\n*   Suppliers at escalation level 2 are subject to annual audits by the supplier quality engineer, alongside suppliers with special characteristics [S2].\n*   Suppliers must be certified to ISO 9001 and should be working towards IATF 16949 certification [S3]."
       },
       {
         "id": "Q045",
@@ -349,10 +349,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 281.10460000000603,
+        "retrievalMs": 543.1336999999912,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 281.10460000000603,
-        "totalMs": 281.13430000000517,
+        "firstTokenMs": 543.1336999999912,
+        "totalMs": 543.1972999999998,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -364,21 +364,21 @@
         "gatePassed": true,
         "abstained": false,
         "evidenceInContext": true,
-        "cited": 3,
+        "cited": 1,
         "citedPassageHits": 1,
-        "citedDocumentHits": 3,
+        "citedDocumentHits": 1,
         "invalidCitations": 0,
         "support": {
           "cited": 5,
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 299.21699999998964,
-        "timeToFirstTokenMs": 552.4986999999965,
-        "firstTokenMs": 851.7156999999861,
-        "totalMs": 1819.2623999999923,
-        "outputTokens": 112,
-        "answer": "A new operator is considered qualified after meeting specific performance and procedural requirements [S1].\n\n*   Qualification necessitates three consecutive shifts without any quality defects [S1].\n*   The operator must successfully complete a check of the work instruction conducted by the team leader [S1].\n*   Before commencing work alone, an operator who has not worked on a specific operation for six months must undergo requalification [S2].\n*   The skills matrix details the qualification levels for each person and operation, including 'fully qualified' [S4]."
+        "retrievalMs": 513.1021999999939,
+        "timeToFirstTokenMs": 559.3554000000004,
+        "firstTokenMs": 1072.4575999999943,
+        "totalMs": 2119.2982000000047,
+        "outputTokens": 118,
+        "answer": "A new operator is considered qualified after meeting specific performance and procedural requirements [S1].\n\n*   Qualification necessitates three consecutive shifts without recording any quality defects [S1].\n*   The operator must successfully complete a check of the work instruction conducted by the team leader [S1].\n*   Prior to this, the new operator must receive induction training covering safety, the quality policy, and nonconforming product handling [S1].\n*   The process requires initial on-the-job training at each workstation, which must be conducted by a qualified trainer [S1]."
       },
       {
         "id": "Q053",
@@ -397,12 +397,12 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 288.44250000000466,
-        "timeToFirstTokenMs": 485.9347999999882,
-        "firstTokenMs": 774.3772999999928,
-        "totalMs": 1507.8041000000085,
-        "outputTokens": 95,
-        "answer": "New revisions of customer engineering standards must be reviewed within ten working days of receipt [S1].\n\n*   The resulting changes from the review must be implemented by the date the customer requires [S1].\n*   Customer-specific requirements are maintained in a customer requirements matrix, which is reviewed whenever a customer issues a new revision [S2].\n*   Interested parties, which include customers, are defined as part of the organisation's context [S2]."
+        "retrievalMs": 439.77270000000135,
+        "timeToFirstTokenMs": 543.7966000000015,
+        "firstTokenMs": 983.5693000000028,
+        "totalMs": 1768.476800000004,
+        "outputTokens": 93,
+        "answer": "New revisions of customer engineering standards must be reviewed within ten working days of receipt [S1].\n\n*   The resulting changes from the review must be implemented by the date the customer requires [S1].\n*   Customer-specific requirements are documented in the customer requirements matrix, which is reviewed whenever a customer issues a new revision [S2].\n*   Interested parties, which include customers, are defined within the organisation's context [S2]."
       },
       {
         "id": "Q057",
@@ -417,16 +417,16 @@
         "citedDocumentHits": 2,
         "invalidCitations": 0,
         "support": {
-          "cited": 5,
+          "cited": 4,
           "supported": 3,
           "uncited": 0
         },
-        "retrievalMs": 305.59590000000026,
-        "timeToFirstTokenMs": 493.8830999999918,
-        "firstTokenMs": 799.4789999999921,
-        "totalMs": 1798.4046999999991,
-        "outputTokens": 147,
-        "answer": "The diameter tolerance for the main bore of housing HSG-100 after finish boring on machining centre MC-07 is 42.000 mm with a tolerance of +0.025 / 0.000 mm [S2].\n\n*   The specified diameter is 42.000 mm [S2].\n*   The associated cylindricality requirement is 0.010 mm [S2].\n*   Tool wear compensation is initiated when the mean of five consecutive parts reaches 42.018 mm [S3].\n*   Compensation for tool wear is limited to 0.004 mm per adjustment [S3]."
+        "retrievalMs": 616.8053999999975,
+        "timeToFirstTokenMs": 590.3431000000128,
+        "firstTokenMs": 1207.1485000000102,
+        "totalMs": 2308.1296,
+        "outputTokens": 129,
+        "answer": "The diameter tolerance for the main bore of housing HSG-100 after finish boring on machining centre MC-07 is 42.000 mm with a tolerance of +0.025 / 0.000 mm [S2].\n\n*   The required cylindricity for this bore is 0.010 mm [S2].\n*   Tool wear compensation is initiated when the mean of five consecutive parts reaches 42.018 mm [S3].\n*   Compensation adjustments are limited to 0.004 mm per adjustment [S3]."
       },
       {
         "id": "Q061",
@@ -436,21 +436,21 @@
         "gatePassed": true,
         "abstained": false,
         "evidenceInContext": true,
-        "cited": 2,
+        "cited": 1,
         "citedPassageHits": 1,
         "citedDocumentHits": 1,
         "invalidCitations": 0,
         "support": {
-          "cited": 5,
-          "supported": 4,
+          "cited": 4,
+          "supported": 3,
           "uncited": 0
         },
-        "retrievalMs": 406.2418999999936,
-        "timeToFirstTokenMs": 583.1919000000053,
-        "firstTokenMs": 989.4337999999989,
-        "totalMs": 2041.6474999999919,
-        "outputTokens": 131,
-        "answer": "The leak tester is verified at the start of every shift using specific masters and recording the results [S1].\n\n*   The leak tester LT-02 is verified using the reject master (calibrated leak of 2.5 cm3/min) and the good master [S1].\n*   Both verification results must be recorded [S1].\n*   If the reject master does not show a rejection, all parts produced since the last successful verification must be re-tested [S1].\n*   The leak test LT-02 is classified as key equipment because its failure can affect a special characteristic [S9]."
+        "retrievalMs": 533.2514999999985,
+        "timeToFirstTokenMs": 584.9948000000004,
+        "firstTokenMs": 1118.2462999999989,
+        "totalMs": 1903.9568,
+        "outputTokens": 104,
+        "answer": "The leak tester is verified at the start of every shift using specific masters and recording the results [S1].\n*   The leak tester LT-02 is verified using the reject master (calibrated leak of 2.5 cm3/min) and the good master [S1].\n*   Both verification results must be recorded [S1].\n*   If the reject master fails to show a rejection, all parts produced since the last successful verification must be re-tested [S1]."
       },
       {
         "id": "Q061",
@@ -460,21 +460,21 @@
         "gatePassed": true,
         "abstained": false,
         "evidenceInContext": false,
-        "cited": 2,
+        "cited": 3,
         "citedPassageHits": 0,
         "citedDocumentHits": 0,
         "invalidCitations": 0,
         "support": {
           "cited": 4,
-          "supported": 2,
-          "uncited": 1
+          "supported": 4,
+          "uncited": 0
         },
-        "retrievalMs": 391.03009999998903,
-        "timeToFirstTokenMs": 541.6635999999999,
-        "firstTokenMs": 932.6936999999889,
-        "totalMs": 1796.5604999999923,
-        "outputTokens": 111,
-        "answer": "The leak tester is checked at the start of each shift by performing a torque verification on the assembly line.\n* The operator must tighten one screw on the torque test joint and record the reading from the transducer [S1].\n* The recorded reading must fall within the range of 24 to 26 Nm [S1].\n* If the reading is outside this range, the operator must cease the station operation and notify maintenance [S1].\n* The calibration interval for leak testers is specified as 6 months [S6]."
+        "retrievalMs": 409.9436999999889,
+        "timeToFirstTokenMs": 548.8251000000018,
+        "firstTokenMs": 958.7687999999907,
+        "totalMs": 1884.1556999999884,
+        "outputTokens": 112,
+        "answer": "The leak tester is checked at the start of each shift by having the first part measured and approved by the team leader [S2].\n*   The first part after every tool change and every shift start must be measured and approved by the team leader (first-piece approval) [S2].\n*   This requirement for first-piece approval is also mandated at every shift start, after a tool change, and after any process adjustment [S3].\n*   The calibration interval for leak testers is specified as 6 months [S6]."
       },
       {
         "id": "Q065",
@@ -493,12 +493,12 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 342.5619000000006,
-        "timeToFirstTokenMs": 530.6100999999908,
-        "firstTokenMs": 873.1719999999914,
-        "totalMs": 1522.971900000004,
-        "outputTokens": 87,
-        "answer": "Management review is held twice a year, specifically in March and September [S1].\n\n*   The management team reviews internal and external issues once a year during the strategy workshop in January [S2].\n*   The plant manager chairs the monthly quality review and is responsible for the quality objectives [S4].\n*   The review inputs include performance trends, changes in context, and the adequacy of resources [S6]."
+        "retrievalMs": 353.86930000000575,
+        "timeToFirstTokenMs": 539.4844000000012,
+        "firstTokenMs": 893.3537000000069,
+        "totalMs": 1582.7520000000077,
+        "outputTokens": 91,
+        "answer": "Management review is held twice a year, specifically in March and September [S1].\n*   The management team reviews internal and external issues once a year during the strategy workshop in January [S2].\n*   The plant manager chairs the monthly quality review and owns the quality objectives [S4].\n*   The review inputs include the status of earlier actions, changes in context, performance trends, and the adequacy of resources [S6]."
       },
       {
         "id": "Q069",
@@ -517,12 +517,12 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 462.2804999999935,
-        "timeToFirstTokenMs": 630.5106999999989,
-        "firstTokenMs": 1092.7911999999924,
-        "totalMs": 1952.2232999999978,
-        "outputTokens": 102,
-        "answer": "The machining audit identified a minor nonconformity regarding an overdue gauge [S1].\n* An air gauge, AG-0412, was found in use on the night shift with a calibration due date of 30 May 2026 [S1].\n* The gauge was subsequently found to be within tolerance when calibrated on 17 June [S1].\n* The requirement cited for this finding is PR-QA-08 section 4 [S1]."
+        "retrievalMs": 476.08520000000135,
+        "timeToFirstTokenMs": 677.8173999999999,
+        "firstTokenMs": 1153.9026000000013,
+        "totalMs": 2089.4228000000003,
+        "outputTokens": 107,
+        "answer": "The machining audit identified a minor nonconformity regarding an overdue gauge [S1].\n* An air gauge, AG-0412, was in use on the night shift with a calibration due date of 30 May 2026 [S1].\n* The gauge was subsequently found to be within tolerance when calibrated on 17 June, resulting in no affected product [S1].\n* The requirement referenced for this finding is PR-QA-08 section 4 [S1]."
       },
       {
         "id": "Q069",
@@ -541,10 +541,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 279.83000000000175,
+        "retrievalMs": 407.670100000003,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 279.83000000000175,
-        "totalMs": 279.8735000000015,
+        "firstTokenMs": 407.670100000003,
+        "totalMs": 407.7100000000064,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -556,21 +556,21 @@
         "gatePassed": true,
         "abstained": false,
         "evidenceInContext": true,
-        "cited": 2,
+        "cited": 1,
         "citedPassageHits": 1,
         "citedDocumentHits": 1,
         "invalidCitations": 0,
         "support": {
           "cited": 4,
-          "supported": 3,
+          "supported": 2,
           "uncited": 0
         },
-        "retrievalMs": 252.4305000000022,
-        "timeToFirstTokenMs": 528.2397999999957,
-        "firstTokenMs": 780.670299999998,
-        "totalMs": 1656.484300000011,
-        "outputTokens": 96,
-        "answer": "Finished goods older than six months must be re-inspected before shipment [S1].\n\n*   Finished goods are stored according to the first-in first-out principle, based on production date [S1].\n*   The re-inspection requirement applies to stock that has exceeded a six-month age [S1].\n*   Operators who have not worked on an operation for six months are required to undergo requalification before working independently [S2]."
+        "retrievalMs": 404.4753999999957,
+        "timeToFirstTokenMs": 566.8898999999947,
+        "firstTokenMs": 971.3652999999904,
+        "totalMs": 1917.1507999999885,
+        "outputTokens": 109,
+        "answer": "Finished goods older than six months must be re-inspected before shipment [S1].\n\n*   Finished goods are stored according to the production date and are shipped using a first-in first-out methodology [S1].\n*   The re-inspection requirement applies specifically to stock that has exceeded a six-month age [S1].\n*   This procedure is detailed in PR-LOG-03 Packaging, Labelling and Dispatch, clause 4 First-in first-out, version 3 [S1]."
       },
       {
         "id": "Q077",
@@ -589,12 +589,12 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 483.7196999999869,
-        "timeToFirstTokenMs": 663.5771999999997,
-        "firstTokenMs": 1147.2968999999866,
-        "totalMs": 2148.06259999999,
-        "outputTokens": 145,
-        "answer": "Thirty-seven additional leaking parts were found during the containment activities for complaint CC-2026-017 [S1].\n\n*   Within 24 hours, 6,240 housings were sorted at Atlas, in transit and at Eastfield with a 100 percent leak re-test at 1.5 bar [S1].\n*   The clean-point date established for the affected parts is lot 2026-31-A [S1].\n*   Containment actions require sorting stock at the plant, in transit, and at the customer, along with establishing a clean-point date for the first certified shipment [S12]."
+        "retrievalMs": 707.5892000000022,
+        "timeToFirstTokenMs": 663.0198999999993,
+        "firstTokenMs": 1370.6091000000015,
+        "totalMs": 2461.1110000000044,
+        "outputTokens": 142,
+        "answer": "Thirty-seven additional leaking parts were found during the containment of CC-2026-017 [S1].\n\n*   Within 24 hours, 6,240 housings were sorted at Atlas, in transit and at Eastfield with a 100 percent leak re-test at 1.5 bar [S1].\n*   The clean-point date for the affected parts is lot 2026-31-A [S1].\n*   Containment actions require sorting stock at the plant, in transit, and at the customer, along with establishing a clean-point date for the first certified shipment [S12]."
       },
       {
         "id": "Q077",
@@ -613,10 +613,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 320.4195000000036,
+        "retrievalMs": 453.3228999999992,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 320.4195000000036,
-        "totalMs": 320.46609999999055,
+        "firstTokenMs": 453.3228999999992,
+        "totalMs": 453.37450000000536,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -628,7 +628,7 @@
         "gatePassed": true,
         "abstained": false,
         "evidenceInContext": true,
-        "cited": 3,
+        "cited": 2,
         "citedPassageHits": 1,
         "citedDocumentHits": 1,
         "invalidCitations": 0,
@@ -637,12 +637,12 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 355.64740000000165,
-        "timeToFirstTokenMs": 596.2067999999999,
-        "firstTokenMs": 951.8542000000016,
-        "totalMs": 1830.3961000000127,
-        "outputTokens": 105,
-        "answer": "The year-to-date customer reject rate at the September review was 21 PPM against a target of 15 PPM [S1].\n\n*   This figure was driven by the complaint CC-2026-017 [S1].\n*   The plant objective for the customer reject rate in 2026 was set below 15 PPM [S2].\n*   Management review takes place in September, which is when this performance data was assessed [S4]."
+        "retrievalMs": 543.1928000000044,
+        "timeToFirstTokenMs": 627.8834000000061,
+        "firstTokenMs": 1171.0762000000104,
+        "totalMs": 1900.91320000001,
+        "outputTokens": 95,
+        "answer": "The year-to-date customer reject rate at the September review was 21 PPM [S1].\n\n*   This rate was against a target of 15 PPM [S1].\n*   The increase in this rate was attributed to complaint CC-2026-017 [S1].\n*   The plant objective for the customer reject rate in 2026 was set below 15 PPM [S2]."
       },
       {
         "id": "Q081",
@@ -661,10 +661,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 314.80160000000615,
+        "retrievalMs": 364.48379999998724,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 314.80160000000615,
-        "totalMs": 314.8484000000026,
+        "firstTokenMs": 364.48379999998724,
+        "totalMs": 364.54939999998896,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -685,10 +685,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 388.6958000000013,
+        "retrievalMs": 535.0286999999953,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 388.6958000000013,
-        "totalMs": 388.74929999999586,
+        "firstTokenMs": 535.0286999999953,
+        "totalMs": 535.097299999994,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -709,10 +709,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 368.93679999999586,
+        "retrievalMs": 447.92369999999937,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 368.93679999999586,
-        "totalMs": 368.97359999999753,
+        "firstTokenMs": 447.92369999999937,
+        "totalMs": 447.9655000000057,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -733,10 +733,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 346.91609999998764,
+        "retrievalMs": 391.9944000000105,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 346.91609999998764,
-        "totalMs": 346.95359999999346,
+        "firstTokenMs": 391.9944000000105,
+        "totalMs": 392.03770000000077,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -757,10 +757,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 394.36260000000766,
+        "retrievalMs": 453.52150000000256,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 394.36260000000766,
-        "totalMs": 394.4134000000049,
+        "firstTokenMs": 453.52150000000256,
+        "totalMs": 453.5651999999973,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -781,10 +781,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 594.2435000000114,
+        "retrievalMs": 369.65750000000116,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 594.2435000000114,
-        "totalMs": 594.286500000002,
+        "firstTokenMs": 369.65750000000116,
+        "totalMs": 369.70419999999285,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -805,10 +805,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 428.52330000000075,
+        "retrievalMs": 414.59279999999853,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 428.52330000000075,
-        "totalMs": 428.5616000000009,
+        "firstTokenMs": 414.59279999999853,
+        "totalMs": 414.6334000000061,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -829,10 +829,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 400.63829999999143,
+        "retrievalMs": 444.16419999999925,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 400.63829999999143,
-        "totalMs": 400.67369999999937,
+        "firstTokenMs": 444.16419999999925,
+        "totalMs": 444.204899999997,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -853,10 +853,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 380.81059999999707,
+        "retrievalMs": 571.1751999999979,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 380.81059999999707,
-        "totalMs": 380.84590000000026,
+        "firstTokenMs": 571.1751999999979,
+        "totalMs": 571.2206000000006,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -877,10 +877,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 315.2500999999902,
+        "retrievalMs": 434.60050000000047,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 315.2500999999902,
-        "totalMs": 315.28770000000077,
+        "firstTokenMs": 434.60050000000047,
+        "totalMs": 434.6457999999984,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -901,10 +901,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 317.837400000004,
+        "retrievalMs": 454.02240000000165,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 317.837400000004,
-        "totalMs": 317.88439999999537,
+        "firstTokenMs": 454.02240000000165,
+        "totalMs": 454.0720999999903,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -925,10 +925,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 388.26020000000426,
+        "retrievalMs": 647.6090000000113,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 388.26020000000426,
-        "totalMs": 388.2954000000027,
+        "firstTokenMs": 647.6090000000113,
+        "totalMs": 647.6669000000111,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -949,10 +949,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 414.89180000001215,
+        "retrievalMs": 552.0181999999913,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 414.89180000001215,
-        "totalMs": 414.9279999999999,
+        "firstTokenMs": 552.0181999999913,
+        "totalMs": 552.0846999999922,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -973,10 +973,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 379.66990000000806,
+        "retrievalMs": 513.5146999999997,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 379.66990000000806,
-        "totalMs": 379.70679999999993,
+        "firstTokenMs": 513.5146999999997,
+        "totalMs": 513.5657000000065,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -997,10 +997,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 342.3087999999989,
+        "retrievalMs": 415.57970000000205,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 342.3087999999989,
-        "totalMs": 342.34999999999127,
+        "firstTokenMs": 415.57970000000205,
+        "totalMs": 415.6249000000098,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -1021,12 +1021,12 @@
           "supported": 5,
           "uncited": 0
         },
-        "retrievalMs": 349.85250000000815,
-        "timeToFirstTokenMs": 503.821299999996,
-        "firstTokenMs": 853.6738000000041,
-        "totalMs": 1599.445000000007,
-        "outputTokens": 115,
-        "answer": "The supplier must confirm containment within 24 hours after Atlas Components issues a supplier complaint regarding a nonconforming delivery [S2].\n\n*   Atlas Components issues a supplier complaint when a nonconforming delivery is detected [S2].\n*   The supplier is required to confirm containment within 24 hours [S2].\n*   The supplier must also provide the root cause and corrective actions within 10 working days [S2].\n*   Sorting and handling costs associated with the nonconforming delivery are charged to the supplier [S2]."
+        "retrievalMs": 432.68850000000384,
+        "timeToFirstTokenMs": 551.4442999999883,
+        "firstTokenMs": 984.1327999999921,
+        "totalMs": 1766.53820000001,
+        "outputTokens": 112,
+        "answer": "The supplier must confirm containment within 24 hours when a nonconforming delivery is detected [S2].\n\n*   Atlas Components issues a supplier complaint when a nonconforming delivery is detected [S2].\n*   The supplier is required to send the root cause and corrective actions within 10 working days [S2].\n*   The supplier must close the 8D within 30 days [S2].\n*   Sorting and handling costs associated with the nonconforming delivery are charged to the supplier [S2]."
       },
       {
         "id": "Q105",
@@ -1045,12 +1045,12 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 960.6021000000037,
-        "timeToFirstTokenMs": 1496.1313000000082,
-        "firstTokenMs": 2456.733400000012,
-        "totalMs": 3376.4397000000026,
-        "outputTokens": 133,
-        "answer": "The target availability for key equipment is set at 92 percent [S1].\n\n*   Maintenance performance is measured using overall equipment effectiveness, mean time between failures, and mean time to repair, which are reviewed during the monthly plant meeting [S1].\n*   Key equipment is defined as machinery whose failure prevents customer deliveries or impacts a special characteristic, including machining centres MC-04 and MC-07, the leak tester LT-02, and the washing machine [S5].\n*   The maintenance system is required to set maintenance objectives, such as availability and mean time between failures, and review these objectives regularly [S7]."
+        "retrievalMs": 418.65810000000056,
+        "timeToFirstTokenMs": 550.877999999997,
+        "firstTokenMs": 969.5360999999975,
+        "totalMs": 1921.4057999999932,
+        "outputTokens": 130,
+        "answer": "The target availability for key equipment is 92 percent [S1].\n\n*   Maintenance performance is measured using overall equipment effectiveness, mean time between failures, and mean time to repair, which are reviewed during the monthly plant meeting [S1].\n*   Key equipment is defined as equipment whose failure halts customer deliveries or impacts a special characteristic, including machining centres MC-04 and MC-07, the leak tester LT-02, and the washing machine [S5].\n*   The maintenance system is required to set maintenance objectives, such as availability and mean time between failures, and review these regularly [S7]."
       },
       {
         "id": "Q109",
@@ -1069,10 +1069,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 381.04920000000857,
+        "retrievalMs": 480.6661999999924,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 381.04920000000857,
-        "totalMs": 381.3081999999995,
+        "firstTokenMs": 480.6661999999924,
+        "totalMs": 480.83589999999094,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -1093,12 +1093,12 @@
           "supported": 1,
           "uncited": 0
         },
-        "retrievalMs": 497.0237999999954,
-        "timeToFirstTokenMs": 499.98649999999907,
-        "firstTokenMs": 997.0102999999945,
-        "totalMs": 1426.3469999999943,
-        "outputTokens": 53,
-        "answer": "The initial process capability ($\\text{Ppk}$) must be at least 1.67 for every special characteristic, based on a minimum of 100 parts from a significant production run of at least 300 consecutive parts [S1]."
+        "retrievalMs": 518.1294000000053,
+        "timeToFirstTokenMs": 508.7661999999982,
+        "firstTokenMs": 1026.8956000000035,
+        "totalMs": 1415.707500000004,
+        "outputTokens": 52,
+        "answer": "The initial process capability ($\\text{Ppk}$) must be at least 1.67 for every special characteristic, based on a significant production run of at least 300 consecutive parts using at least 100 parts [S1]."
       },
       {
         "id": "Q117",
@@ -1108,21 +1108,21 @@
         "gatePassed": true,
         "abstained": false,
         "evidenceInContext": true,
-        "cited": 2,
+        "cited": 1,
         "citedPassageHits": 1,
-        "citedDocumentHits": 2,
+        "citedDocumentHits": 1,
         "invalidCitations": 0,
         "support": {
-          "cited": 5,
-          "supported": 4,
+          "cited": 4,
+          "supported": 2,
           "uncited": 0
         },
-        "retrievalMs": 463.96080000000075,
-        "timeToFirstTokenMs": 585.6924999999901,
-        "firstTokenMs": 1049.6532999999908,
-        "totalMs": 2118.06210000001,
-        "outputTokens": 131,
-        "answer": "The procedure requires identifying two separate root causes when an 8D is opened, specifically for occurrence and escape [S1].\n\n*   Root causes must be identified within 10 working days, separately for occurrence (why the defect was made) and escape (why it was not detected) [S1].\n*   The tools utilised for identifying these root causes are the Ishikawa diagram and the 5-Why analysis [S1].\n*   Each identified root cause must be verified either by reproducing the defect or by utilising data [S1].\n*   An 8D process is initiated for every customer complaint [S3]."
+        "retrievalMs": 474.7823000000062,
+        "timeToFirstTokenMs": 583.2296999999962,
+        "firstTokenMs": 1058.0120000000024,
+        "totalMs": 2017.6399999999994,
+        "outputTokens": 116,
+        "answer": "The organisation seeks two separate root causes when a defect occurs to determine both why the defect was made and why it was not detected [S1].\n\n*   Root causes must be identified within 10 working days, separately for occurrence (why the defect was made) and escape (why it was not detected) [S1].\n*   The tools utilised for identifying these root causes are the Ishikawa diagram and the 5-Why analysis [S1].\n*   Each identified root cause requires verification through either reproducing the defect or by utilising data [S1]."
       },
       {
         "id": "Q121",
@@ -1141,10 +1141,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 478.78289999999106,
+        "retrievalMs": 357.90810000000056,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 478.78289999999106,
-        "totalMs": 478.82739999999467,
+        "firstTokenMs": 357.90810000000056,
+        "totalMs": 357.9542000000074,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -1165,12 +1165,12 @@
           "supported": 5,
           "uncited": 0
         },
-        "retrievalMs": 549.3000999999931,
-        "timeToFirstTokenMs": 547.0853999999963,
-        "firstTokenMs": 1096.3854999999894,
-        "totalMs": 2529.245200000005,
-        "outputTokens": 199,
-        "answer": "The required capability for special characteristics at launch is a Process Capability Index ($\\text{Cpk}$) of at least 1.67, and the initial PPAP study requires a Process Performance Index ($\\text{Ppk}$) of at least 1.67 for every special characteristic [S1][S2].\n\n*   The Process Capability Index ($\\text{Cpk}$) for safety and regulatory characteristics must be at least 1.67 at launch [S1].\n*   The initial process capability ($\\text{Ppk}$) must be at least 1.67 for every special characteristic [S2].\n*   The initial process studies must be based on at least 100 parts from a significant production run of at least 300 consecutive parts [S2].\n*   The control plan must list the product and process characteristics, the specification, the measurement method, the sample size and frequency, and the reaction plan [S3]."
+        "retrievalMs": 483.5277999999962,
+        "timeToFirstTokenMs": 537.7644,
+        "firstTokenMs": 1021.2921999999962,
+        "totalMs": 2558.4547999999922,
+        "outputTokens": 215,
+        "answer": "The required capability for special characteristics at launch is a Process Capability Index ($\\text{Cpk}$) of at least 1.67, and the initial Production Part Approval Process ($\\text{PPAP}$) study requires a Process Capability Index ($\\text{Ppk}$) of at least 1.67 for every special characteristic [S1][S2].\n\n*   The Process Capability Index ($\\text{Cpk}$) for safety and regulatory characteristics must be at least 1.67 at launch [S1].\n*   The initial process capability ($\\text{Ppk}$) must be at least 1.67 for every special characteristic [S2].\n*   The initial process study must be based on a significant production run comprising at least 300 consecutive parts, using a minimum of 100 parts [S2].\n*   The Control Plan, which is derived from the Process FMEA, must list the product and process characteristics, specification, measurement method, sample size, frequency, and reaction plan [S3]."
       },
       {
         "id": "Q129",
@@ -1180,21 +1180,21 @@
         "gatePassed": true,
         "abstained": false,
         "evidenceInContext": true,
-        "cited": 3,
+        "cited": 4,
         "citedPassageHits": 2,
-        "citedDocumentHits": 3,
+        "citedDocumentHits": 4,
         "invalidCitations": 0,
         "support": {
           "cited": 4,
-          "supported": 3,
+          "supported": 4,
           "uncited": 1
         },
-        "retrievalMs": 475.0701999999874,
-        "timeToFirstTokenMs": 560.3665000000037,
-        "firstTokenMs": 1035.436699999991,
-        "totalMs": 2276.9795000000013,
-        "outputTokens": 143,
-        "answer": "Outgoing container labels must include specific details, while supplier-sent container labels must adhere to certain requirements regarding content and mixed parts.\n\n*   Every container dispatched must bear the customer label, which must contain the part number, quantity, lot, date, and the deviation number if a deviation is applicable [S2].\n*   For containers received from suppliers, each container must be labelled with the part number, quantity, lot number, production date, and supplier code [S1].\n*   Containers received from suppliers are not acceptable if they contain mixed parts [S1].\n*   The purpose of labelling is to ensure every shipment is correctly identified and to protect the product until delivery [S5]."
+        "retrievalMs": 411.72320000000764,
+        "timeToFirstTokenMs": 545.7379999999976,
+        "firstTokenMs": 957.4612000000052,
+        "totalMs": 2336.402000000002,
+        "outputTokens": 165,
+        "answer": "Outgoing container labels must include specific details, and supplier-provided containers must adhere to certain labelling requirements.\n\n*   Every container shipped must carry the customer label, which must contain the part number, quantity, lot, date, and the deviation number if a deviation is applicable [S2].\n*   Each container sent by a supplier must be labelled with the part number, quantity, lot number, production date, and supplier code [S1].\n*   For outgoing shipments, parts must be packed in customer-approved returnable containers that include dividers, and the packaging instruction must specify the quantity per layer, the number of layers, and the corrosion protection [S3].\n*   The purpose of packaging and labelling is to ensure every shipment is correctly identified and to protect the product until delivery [S5]."
       },
       {
         "id": "Q133",
@@ -1213,10 +1213,10 @@
           "supported": 2,
           "uncited": 0
         },
-        "retrievalMs": 586.802199999991,
-        "timeToFirstTokenMs": 4295.589500000002,
-        "firstTokenMs": 4882.391699999993,
-        "totalMs": 5270.00959999999,
+        "retrievalMs": 485.2421999999933,
+        "timeToFirstTokenMs": 643.3819999999978,
+        "firstTokenMs": 1128.624199999991,
+        "totalMs": 1714.2457999999897,
         "outputTokens": 73,
         "answer": "The leak tester passed the leaking housings because the acceptance limit in the tester software was edited without approval, and the reject master had drifted [S1]. The leak tester LT-02 must be verified at the start of every shift using the reject master (calibrated leak of 2.5 cm3/min) and the good master [S2]."
       },
@@ -1237,10 +1237,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 1742.1005999999907,
+        "retrievalMs": 638.7586999999912,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 1742.1005999999907,
-        "totalMs": 1742.1591999999946,
+        "firstTokenMs": 638.7586999999912,
+        "totalMs": 638.8271999999997,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -1261,10 +1261,10 @@
           "supported": 5,
           "uncited": 0
         },
-        "retrievalMs": 818.5026999999973,
-        "timeToFirstTokenMs": 630.494399999996,
-        "firstTokenMs": 1448.9970999999932,
-        "totalMs": 2532.231899999999,
+        "retrievalMs": 683.7301000000007,
+        "timeToFirstTokenMs": 628.8944999999949,
+        "firstTokenMs": 1312.6245999999956,
+        "totalMs": 2516.5708999999915,
         "outputTokens": 139,
         "answer": "Measuring equipment must be suited to the type of check being made and maintained to remain fit for purpose [S1].\n\n*   Evidence demonstrating the fitness of the measuring equipment must be retained as records [S1].\n*   Where traceable results are required, equipment must be calibrated or verified at specified intervals against standards traceable to national or international standards [S2].\n*   The equipment's status must be identified, and it must be protected from adjustments that could invalidate the result [S2].\n*   Statistical studies must demonstrate the variation of every type of inspection, measurement, and test equipment system listed in the control plan, utilising methods accepted by the customer [S3]."
       },
@@ -1285,10 +1285,10 @@
           "supported": 1,
           "uncited": 0
         },
-        "retrievalMs": 589.6022000000085,
-        "timeToFirstTokenMs": 802.107400000008,
-        "firstTokenMs": 1391.7096000000165,
-        "totalMs": 1596.961500000005,
+        "retrievalMs": 637.8279000000039,
+        "timeToFirstTokenMs": 721.1459999999934,
+        "firstTokenMs": 1358.9738999999972,
+        "totalMs": 1572.9266000000061,
         "outputTokens": 32,
         "answer": "The criteria for evaluating, selecting, monitoring, and re-evaluating external providers are set according to their ability to supply what is required [S1]."
       },
@@ -1305,16 +1305,16 @@
         "citedDocumentHits": 1,
         "invalidCitations": 0,
         "support": {
-          "cited": 5,
-          "supported": 4,
+          "cited": 4,
+          "supported": 2,
           "uncited": 0
         },
-        "retrievalMs": 576.4404000000068,
-        "timeToFirstTokenMs": 580.9948999999906,
-        "firstTokenMs": 1157.4352999999974,
-        "totalMs": 2298.3947000000044,
-        "outputTokens": 155,
-        "answer": "Before rework is decided, a risk analysis such as an FMEA must be conducted [S1].\n\n*   A risk analysis, such as an FMEA, is required before the decision to rework is made [S1].\n*   If the customer requests rework, their approval must be obtained prior to commencing the rework process [S1].\n*   A documented rework confirmation, which includes re-inspection, must be maintained with traceability [S1].\n*   This requirement is detailed under RQ-001 Requirements Reference, ISO 9001 and IATF 16949 Clauses, clause 8.7.1.4 Control of reworked product (IATF 16949) [S1]."
+        "retrievalMs": 883.729800000001,
+        "timeToFirstTokenMs": 1136.6867999999959,
+        "firstTokenMs": 2020.4165999999968,
+        "totalMs": 2824.3715000000084,
+        "outputTokens": 94,
+        "answer": "Before rework is decided, a risk analysis such as an FMEA must be conducted [S1].\n\n*   A risk analysis, such as an FMEA, is required before a decision regarding rework is made [S1].\n*   If the customer requests rework, their approval must be obtained prior to commencing the rework process [S1].\n*   A documented rework confirmation, which includes re-inspection, must be maintained with traceability [S1]."
       },
       {
         "id": "Q149",
@@ -1324,21 +1324,21 @@
         "gatePassed": true,
         "abstained": false,
         "evidenceInContext": true,
-        "cited": 1,
+        "cited": 2,
         "citedPassageHits": 1,
-        "citedDocumentHits": 1,
+        "citedDocumentHits": 2,
         "invalidCitations": 0,
         "support": {
           "cited": 4,
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 293.71380000001227,
-        "timeToFirstTokenMs": 501.66930000000866,
-        "firstTokenMs": 795.3831000000209,
-        "totalMs": 1705.095199999996,
-        "outputTokens": 97,
-        "answer": "Error-proofing devices must be tested for failure or simulated failure, with a reaction plan established for when a test fails [S1].\n* The supplier documents how it determines the use of error-proofing [S1].\n* The methods for error-proofing are detailed within the process risk analysis [S1].\n* The requirement for error-proofing is referenced under IATF 16949 clause 10.2.4 [S1]."
+        "retrievalMs": 632.5587999999989,
+        "timeToFirstTokenMs": 596.4709000000003,
+        "firstTokenMs": 1229.0296999999991,
+        "totalMs": 1954.3755000000092,
+        "outputTokens": 89,
+        "answer": "Error-proofing devices must be tested for failure or simulated failure, with a reaction plan established for when a test fails [S1].\n* The supplier documents how it decides to utilise error-proofing [S1].\n* The methods for error-proofing are detailed within the process risk analysis [S1].\n* The supplier must prepare documented plans to maintain supply when key equipment fails, which relates to risk management [S4]."
       },
       {
         "id": "Q153",
@@ -1357,10 +1357,10 @@
           "supported": 1,
           "uncited": 0
         },
-        "retrievalMs": 656.140699999989,
-        "timeToFirstTokenMs": 1178.8763999999792,
-        "firstTokenMs": 1835.0170999999682,
-        "totalMs": 2053.6973,
+        "retrievalMs": 554.7289999999921,
+        "timeToFirstTokenMs": 686.5344999999797,
+        "firstTokenMs": 1241.2634999999718,
+        "totalMs": 1462.0626999999804,
         "outputTokens": 27,
         "answer": "The clean-point date for the housing leak complaint is lot 2026-31-A [S1]."
       },
@@ -1381,10 +1381,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 463.47359999999753,
+        "retrievalMs": 589.3631999999925,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 463.47359999999753,
-        "totalMs": 463.52330000000075,
+        "firstTokenMs": 589.3631999999925,
+        "totalMs": 589.4145999999892,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -1401,16 +1401,16 @@
         "citedDocumentHits": 1,
         "invalidCitations": 0,
         "support": {
-          "cited": 4,
-          "supported": 4,
+          "cited": 1,
+          "supported": 1,
           "uncited": 0
         },
-        "retrievalMs": 551.5505999999878,
-        "timeToFirstTokenMs": 734.7026999999944,
-        "firstTokenMs": 1286.2532999999821,
-        "totalMs": 2103.6596000000136,
-        "outputTokens": 117,
-        "answer": "The code name of the Northwind Motors e-axle housing programme is KESTREL [S1].\n\n*   The board approved a capital budget of 1.2 million euros for a second leak-test line in 2027 [S1].\n*   The plant will bid for the Northwind Motors e-axle housing programme code-named KESTREL with a target piece price of 31.40 euros [S1].\n*   Headcount in machining will be reduced by four positions through retirements [S1]."
+        "retrievalMs": 709.9128000000201,
+        "timeToFirstTokenMs": 776.5412000000069,
+        "firstTokenMs": 1486.454000000027,
+        "totalMs": 1709.9386999999988,
+        "outputTokens": 23,
+        "answer": "The code name for the Northwind Motors e-axle housing programme is KESTREL [S1]."
       },
       {
         "id": "Q157",
@@ -1429,10 +1429,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 545.9543999999878,
+        "retrievalMs": 521.2784000000102,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 545.9543999999878,
-        "totalMs": 546.0663999999815,
+        "firstTokenMs": 521.2784000000102,
+        "totalMs": 521.3759000000136,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -1453,12 +1453,12 @@
           "supported": 3,
           "uncited": 0
         },
-        "retrievalMs": 569.1950999999826,
-        "timeToFirstTokenMs": 640.4781999999832,
-        "firstTokenMs": 1209.6732999999658,
-        "totalMs": 1776.39929999999,
-        "outputTokens": 65,
-        "answer": "Boring and milling inserts are offered at a 4 percent discount compared to the 2025 list price [S1].\n\n*   The discount applies to boring and milling inserts under a consignment stock agreement [S1].\n*   Payment for these inserts is structured to occur at consumption [S1]."
+        "retrievalMs": 612.3429000000178,
+        "timeToFirstTokenMs": 665.2823000000208,
+        "firstTokenMs": 1277.6252000000386,
+        "totalMs": 1923.4965000000084,
+        "outputTokens": 64,
+        "answer": "Boring and milling inserts are available at a 4 percent discount compared to the 2025 list price [S1].\n* The discount applies to boring and milling inserts when under a consignment stock agreement [S1].\n* Payment for these inserts is structured to occur at consumption [S1]."
       },
       {
         "id": "Q161",
@@ -1477,10 +1477,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 593.6656000000075,
+        "retrievalMs": 483.9174000000057,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 593.6656000000075,
-        "totalMs": 593.7021999999997,
+        "firstTokenMs": 483.9174000000057,
+        "totalMs": 483.9582999999984,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -1498,15 +1498,15 @@
         "invalidCitations": 0,
         "support": {
           "cited": 4,
-          "supported": 3,
+          "supported": 2,
           "uncited": 0
         },
-        "retrievalMs": 442.1664999999921,
-        "timeToFirstTokenMs": 604.6971999999951,
-        "firstTokenMs": 1046.8636999999871,
-        "totalMs": 2023.6535999999905,
-        "outputTokens": 118,
-        "answer": "The June machining audit raised an opportunity for improvement concerning the lack of time stamping on the SPC chart used in the reaction plan [S1].\n* The reaction plan in WI-MCH-014 directs the operator to quarantine parts \"since the last good measurement\" [S1].\n* The SPC chart used does not display the time associated with each measurement, which impedes the accurate determination of the quantity of quarantined parts [S1].\n* This finding was documented as an Opportunity for Improvement (OFI-1) in the Internal Audit Report [S1]."
+        "retrievalMs": 445.72789999999804,
+        "timeToFirstTokenMs": 612.4342999999935,
+        "firstTokenMs": 1058.1621999999916,
+        "totalMs": 2088.8236000000034,
+        "outputTokens": 120,
+        "answer": "The June machining audit raised an opportunity for improvement regarding the lack of time stamping on the SPC chart when parts are quarantined [S1].\n\n*   The reaction plan in WI-MCH-014 directs the operator to quarantine parts \"since the last good measurement\" [S1].\n*   The SPC chart used does not display the time associated with each measurement, which impedes the accurate determination of the quantity of quarantined parts [S1].\n*   This finding was documented as an Opportunity for Improvement (OFI-1) within the Internal Audit Report [S1]."
       },
       {
         "id": "Q165",
@@ -1525,10 +1525,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 468.8383000000031,
+        "retrievalMs": 391.57990000001155,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 468.8383000000031,
-        "totalMs": 468.8735999999917,
+        "firstTokenMs": 391.57990000001155,
+        "totalMs": 391.6390000000247,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -1549,10 +1549,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 529.7666000000027,
-        "timeToFirstTokenMs": 562.0918000000238,
-        "firstTokenMs": 1091.8584000000264,
-        "totalMs": 1253.8818999999785,
+        "retrievalMs": 517.2417000000132,
+        "timeToFirstTokenMs": 574.3336000000127,
+        "firstTokenMs": 1091.575300000026,
+        "totalMs": 1277.340600000025,
         "outputTokens": 29,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -1564,7 +1564,7 @@
         "gatePassed": true,
         "abstained": false,
         "evidenceInContext": false,
-        "cited": 4,
+        "cited": 3,
         "citedPassageHits": 0,
         "citedDocumentHits": 0,
         "invalidCitations": 0,
@@ -1573,12 +1573,12 @@
           "supported": 4,
           "uncited": 1
         },
-        "retrievalMs": 479.7245000000112,
-        "timeToFirstTokenMs": 654.3460000000196,
-        "firstTokenMs": 1134.0705000000307,
-        "totalMs": 2217.148600000015,
-        "outputTokens": 126,
-        "answer": "The calibration interval for the torque transducer at station 3.4 is not explicitly stated in the provided documents.\n\n*   The torque transducer is used in the context of the torque test joint check at the start of each shift [S2].\n*   General initial calibration intervals for hand-held instruments are 12 months, while air gauges and leak testers are 6 months [S4].\n*   The calibration register requires an entry detailing the calibration interval for every instrument [S7].\n*   The supplier must maintain a documented process for calibration records covering every gauge used for product acceptance [S6]."
+        "retrievalMs": 439.98439999998664,
+        "timeToFirstTokenMs": 601.331600000005,
+        "firstTokenMs": 1041.3159999999916,
+        "totalMs": 2217.7108000000007,
+        "outputTokens": 150,
+        "answer": "The specific calibration interval for the torque transducer at station 3.4 is not explicitly stated in the provided documents.\n\n*   PR-QA-08 specifies initial calibration intervals for certain equipment, stating that hand-held instruments have an initial interval of 12 months [S4].\n*   PR-QA-08 also indicates that an interval may be shortened by half following an out-of-tolerance result [S4].\n*   RQ-001 requires the supplier to maintain a documented process for calibration records covering every gauge used for product acceptance [S6].\n*   PR-QA-08 mandates that every instrument must have an entry in the calibration register detailing its calibration interval [S7]."
       },
       {
         "id": "Q170",
@@ -1597,10 +1597,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 659.5487999999896,
+        "retrievalMs": 495.1987000000081,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 659.5487999999896,
-        "totalMs": 659.6199999999953,
+        "firstTokenMs": 495.1987000000081,
+        "totalMs": 495.2985000000044,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -1612,7 +1612,7 @@
         "gatePassed": true,
         "abstained": false,
         "evidenceInContext": false,
-        "cited": 2,
+        "cited": 1,
         "citedPassageHits": 0,
         "citedDocumentHits": 0,
         "invalidCitations": 0,
@@ -1621,12 +1621,12 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 583.4910000000091,
-        "timeToFirstTokenMs": 644.9489999999932,
-        "firstTokenMs": 1228.4400000000023,
-        "totalMs": 2361.0035999999964,
-        "outputTokens": 105,
-        "answer": "The PPM target for production suppliers is 50 PPM, while the document specifies targets for other indicators for suppliers [S1].\n*   The scorecard used for supplier rating includes three indicators: quality in PPM delivered, on-time delivery, and premium freight caused by the supplier [S1].\n*   The specific PPM target set for production suppliers is 50 PPM [S1].\n*   Supplier performance monitoring requires measuring delivered product quality, on-time delivery, and premium freight [S8]."
+        "retrievalMs": 461.6502999999793,
+        "timeToFirstTokenMs": 602.4670999999798,
+        "firstTokenMs": 1064.1173999999592,
+        "totalMs": 1888.4193999999843,
+        "outputTokens": 100,
+        "answer": "The PPM target for production suppliers is 50 PPM, while the delivery target for suppliers is 98 percent [S1].\n*   Suppliers are rated monthly using a scorecard that includes quality in PPM delivered, on-time delivery, and premium freight caused by the supplier [S1].\n*   The specific PPM target established for production suppliers is 50 PPM [S1].\n*   The required delivery target for suppliers is 98 percent [S1]."
       },
       {
         "id": "Q172",
@@ -1645,10 +1645,10 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 680.0965000000142,
-        "timeToFirstTokenMs": 660.3785999999964,
-        "firstTokenMs": 1340.4751000000106,
-        "totalMs": 2377.906500000012,
+        "retrievalMs": 409.5486000000092,
+        "timeToFirstTokenMs": 597.7981999999902,
+        "firstTokenMs": 1007.3467999999993,
+        "totalMs": 1971.8083000000042,
         "outputTokens": 122,
         "answer": "Finished parts are audited at a defined frequency before dispatch to check dimensions, function, packaging and labelling against customer requirements [S7].\n* The default frequency for this product audit is one part per part number per week [S7].\n* The specific control plan for the aluminium housing HSG-100 indicates that the final inspection and packing step involves 100 percent inspection for visual defects [S9].\n* The leak rate, which is a critical characteristic for HSG-100, is checked on every part during the leak test LT-02 [S9]."
       },
@@ -1669,10 +1669,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 650.3085999999894,
+        "retrievalMs": 493.7537000000011,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 650.3085999999894,
-        "totalMs": 650.37049999999,
+        "firstTokenMs": 493.7537000000011,
+        "totalMs": 493.7924000000057,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       }
@@ -1684,8 +1684,8 @@
         "firstPassValidRate": 1,
         "validAfterRepairRate": 1,
         "repairRequests": 0,
-        "latencyMsP50": 2490.5046999999904,
-        "latencyMsP95": 3558.2680999999866
+        "latencyMsP50": 2381.2363999999943,
+        "latencyMsP95": 3287.5102999999945
       },
       "records": [
         {
@@ -1697,7 +1697,7 @@
           "invalidAfterRepair": 0,
           "repairRequested": false,
           "firstAnswerParsed": true,
-          "latencyMs": 3102.878700000001
+          "latencyMs": 2813.2244000000064
         },
         {
           "id": "P02",
@@ -1708,7 +1708,7 @@
           "invalidAfterRepair": 0,
           "repairRequested": false,
           "firstAnswerParsed": true,
-          "latencyMs": 3558.2680999999866
+          "latencyMs": 3287.5102999999945
         },
         {
           "id": "P03",
@@ -1719,7 +1719,7 @@
           "invalidAfterRepair": 0,
           "repairRequested": false,
           "firstAnswerParsed": true,
-          "latencyMs": 1587.7649999999849
+          "latencyMs": 1646.0430000000051
         },
         {
           "id": "P04",
@@ -1730,7 +1730,7 @@
           "invalidAfterRepair": 0,
           "repairRequested": false,
           "firstAnswerParsed": true,
-          "latencyMs": 2864.447899999999
+          "latencyMs": 2655.3130000000237
         },
         {
           "id": "P05",
@@ -1741,7 +1741,7 @@
           "invalidAfterRepair": 0,
           "repairRequested": false,
           "firstAnswerParsed": true,
-          "latencyMs": 2490.5046999999904
+          "latencyMs": 2381.2363999999943
         },
         {
           "id": "P06",
@@ -1752,7 +1752,7 @@
           "invalidAfterRepair": 0,
           "repairRequested": false,
           "firstAnswerParsed": true,
-          "latencyMs": 1566.390699999989
+          "latencyMs": 1562.1688999999897
         }
       ]
     }
