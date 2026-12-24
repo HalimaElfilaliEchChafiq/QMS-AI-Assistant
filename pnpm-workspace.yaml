@@ -28,6 +28,9 @@ overrides:
   # Lint and format tooling only.
   nanoid@5: 5.1.16
   minimatch@3: 3.1.5
+  # Not the same major: GHSA-c859-jr93-m5j4 affects minimatch 7.4.0 to 11.0.7 and
+  # has no 9.x fix. The two dev tools on 9.x (typescript-estree, glob 10) use
+  # only the named `minimatch` export, which 11 keeps; typecheck and lint pass.
   minimatch@9: 11.0.22
   brace-expansion@1: 1.1.22
   brace-expansion@2: 2.1.8
