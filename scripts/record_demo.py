@@ -253,7 +253,7 @@ def stage_warm() -> None:
     )
     post_json(
         f"{RERANK_URL}/rerank",
-        {"query": "warm up", "passages": ["one passage", "another passage"]},
+        {"query": "warm up", "documents": ["one passage", "another passage"]},
     )
 
 
