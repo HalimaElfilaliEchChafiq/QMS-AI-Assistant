@@ -14,7 +14,7 @@ The original project was a MakerKit starter with a RAG chat, free-form PFMEA and
 | Privilege escalation through one's own account row | possible (reproduced) | blocked; 139 pgTAP assertions pass |
 | Secrets readable by non-admin users | cloud API key readable by every user | none: the key lives only in a server environment variable |
 | Criticality leakage | not measured | 0 restricted rows in 16,061 adversarial calls |
-| Tests | 18 unit tests (chunking) | 1,169: 1,030 unit, 139 pgTAP; line coverage 92 to 99 %, branch coverage 88 to 96 % on llm, ingestion, quality and eval |
+| Tests | 18 unit tests (chunking) | 1,182: 1,043 unit, 139 pgTAP; line coverage 92 to 99 %, branch coverage 88 to 96 % on llm, ingestion, quality and eval |
 | Mutation score on the core algorithms | not measured | 72.97 to 95.30 % per file, threshold 70 % (`reports/mutation/summary.md`) |
 | Retrieval recall@5 / MRR@10 | 0.882 / 0.721 | 0.987 [0.967, 1.000] / 0.904 [0.868, 0.937] with the reranker |
 | Citation precision (document / passage) | not measured | 0.823 / 0.613 on the CI subset (target 0.9 not reached) |
