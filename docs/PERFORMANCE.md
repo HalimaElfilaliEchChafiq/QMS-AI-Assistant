@@ -53,16 +53,16 @@ These numbers time the model alone (Ollama API), without retrieval. In the appli
 
 ## API load test (k6)
 
-Command: `scripts/bench.sh k6` (Windows: `scripts/bench.ps1 k6`): the `grafana/k6:2.4.0` image runs `scripts/bench/k6-api.js` against the production build (`next start` on port 3101) signed in as a demo user, then `python scripts/bench/k6_report.py` writes `reports/perf/k6-api.json`. Commit `3df3162`, clean tree, 2026-12-24 04:01 UTC. The reranker and the chat model run on the GPU, the embedder on the CPU, as in the application. Search runs 60 s with 5 concurrent users; chat runs 90 s each at 1, 2 and 4 concurrent users, full answers (not streamed).
+Command: `scripts/bench.sh k6` (Windows: `scripts/bench.ps1 k6`): the `grafana/k6:2.4.0` image runs `scripts/bench/k6-api.js` against the production build (`next start` on port 3101) signed in as a demo user, then `python scripts/bench/k6_report.py` writes `reports/perf/k6-api.json`. Commit `559e791` (Next.js 15.5.31, zod 4), clean tree, 2026-12-24 08:27 UTC. An earlier run the same morning, taken while two Docker image builds were running, was discarded: its search p50 was 1,654 ms against 913 ms here. The reranker and the chat model run on the GPU, the embedder on the CPU, as in the application. Search runs 60 s with 5 concurrent users; chat runs 90 s each at 1, 2 and 4 concurrent users, full answers (not streamed).
 
 | Scenario | Concurrent users | Requests | Failed | p50 ms | p95 ms | p99 ms |
 |---|---:|---:|---:|---:|---:|---:|
-| POST /api/search (hybrid search and reranker) | 5 | 266 | 0 % | 902 | 2,142 | 3,030 |
-| POST /api/chat (search, abstention, answer) | 1 | 29 | 0 % | 2,751 | 4,326 | 12,883 |
-| POST /api/chat | 2 | 38 | 0 % | 5,441 | 6,559 | 6,785 |
-| POST /api/chat | 4 | 41 | 0 % | 11,042 | 12,792 | 13,071 |
+| POST /api/search (hybrid search and reranker) | 5 | 247 | 0 % | 913 | 2,173 | 2,436 |
+| POST /api/chat (search, abstention, answer) | 1 | 35 | 0 % | 2,852 | 3,682 | 3,735 |
+| POST /api/chat | 2 | 39 | 0 % | 5,346 | 6,647 | 6,810 |
+| POST /api/chat | 4 | 40 | 0 % | 10,775 | 13,377 | 13,669 |
 
-The local model answers one request at a time, so chat latency grows with the number of users waiting: with four users at once, a full answer takes about 11 s at the median, against 2.8 s for one user. The streamed chat in the browser shows the first words much earlier (first token p95 1.1 s in the answer evaluation, `reports/model_selection.md`). A team larger than a few concurrent users needs a GPU server or a hosted model (the provider switch, ADR 0002).
+The local model answers one request at a time, so chat latency grows with the number of users waiting: with four users at once, a full answer takes about 11 s at the median, against 2.9 s for one user. The streamed chat in the browser shows the first words much earlier (first token p95 1.1 s in the answer evaluation, `reports/model_selection.md`). A team larger than a few concurrent users needs a GPU server or a hosted model (the provider switch, ADR 0002).
 
 
 ## Docker images
