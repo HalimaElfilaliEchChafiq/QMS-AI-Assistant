@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -31,23 +32,47 @@ VITEST_PACKAGES = [
 ]
 
 
-def run(command: str) -> subprocess.CompletedProcess[str]:
-    """Run a shell command from the repository root and capture its output."""
-    return subprocess.run(  # noqa: S602 - fixed commands built from constants
-        command, cwd=ROOT, shell=True, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
+def run(*command: str) -> subprocess.CompletedProcess[str]:
+    """Run a command from the repository root, without a shell, and capture its output."""
+    # which() finds the pnpm.cmd and npx.cmd shims on Windows.
+    executable = shutil.which(command[0])
+    if executable is None:
+        sys.exit(f"Command not found: {command[0]}")
+    return subprocess.run(
+        [executable, *command[1:]],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
     )
 
 
 def vitest(key: str, name: str, coverage: bool, config: str | None, scratch: Path) -> dict[str, object]:
     """Run one package's Vitest suite; return counts and, for core packages, coverage."""
     out = scratch / f"{key}.json"
-    command = f"pnpm -s --filter {name} exec vitest run --reporter=json --outputFile={out.as_posix()}"
+    command = [
+        "pnpm",
+        "-s",
+        "--filter",
+        name,
+        "exec",
+        "vitest",
+        "run",
+        "--reporter=json",
+        f"--outputFile={out.as_posix()}",
+    ]
     if config:
-        command += f" --config {config}"
+        command += ["--config", config]
     cov_dir = ROOT / "reports" / "coverage" / key
     if coverage:
-        command += f" --coverage --coverage.reporter=json-summary --coverage.reportsDirectory={cov_dir.as_posix()}"
-    result = run(command)
+        command += [
+            "--coverage",
+            "--coverage.reporter=json-summary",
+            f"--coverage.reportsDirectory={cov_dir.as_posix()}",
+        ]
+    result = run(*command)
     if not out.exists():
         sys.exit(f"{name}: Vitest wrote no report (exit {result.returncode}):\n{result.stderr[-2000:]}")
     data = json.loads(out.read_text(encoding="utf-8"))
@@ -64,7 +89,7 @@ def vitest(key: str, name: str, coverage: bool, config: str | None, scratch: Pat
 
 def node_scripts() -> dict[str, object]:
     """Count the node:test tests of the repository scripts."""
-    result = run("pnpm -s test:scripts")
+    result = run("pnpm", "-s", "test:scripts")
     # TAP output reads "# tests 3"; Node 24 here prints the spec form, "\u2139 tests 3".
     tests = re.search(r"^(?:#|\u2139) tests (\d+)", result.stdout, re.MULTILINE)
     passed = re.search(r"^(?:#|\u2139) pass (\d+)", result.stdout, re.MULTILINE)
@@ -79,7 +104,7 @@ def node_scripts() -> dict[str, object]:
 
 def pgtap() -> dict[str, object]:
     """Run the pgTAP suite on the local stack and count its assertions."""
-    result = run("npx supabase test db")
+    result = run("npx", "supabase", "test", "db")
     text = result.stdout + result.stderr
     match = re.search(r"Files=(\d+), Tests=(\d+)", text)
     if not match:

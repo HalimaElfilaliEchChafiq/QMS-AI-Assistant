@@ -206,7 +206,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # The smoke test needs the embedder only; the 6.6 GB chat model is skipped.
-      PULL_LLM: "false"
+      PULL_LLM: 'false'
     steps:
       - uses: actions/checkout@v4
       - name: Lint the Dockerfiles (hadolint)
@@ -252,3 +252,18 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  semgrep:
+    name: Static security scan (semgrep)
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep:1.190.0
+    steps:
+      - uses: actions/checkout@v4
+      # Registry rule packs; --metrics=off sends nothing about the code. Exits non-zero on any finding.
+      - run: >-
+          semgrep scan --metrics=off --error
+          --config p/typescript --config p/react --config p/nextjs --config p/python
+          --config p/dockerfile --config p/secrets --config p/sql-injection
+          --exclude node_modules --exclude reports --exclude docs

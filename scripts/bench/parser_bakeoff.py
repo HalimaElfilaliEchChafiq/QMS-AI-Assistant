@@ -141,8 +141,9 @@ def make_inputs(chrome: str) -> list[dict]:
             "utf8",
         )
         pdf = pdf_dir / f"{stem}.pdf"
+        # Argument list without a shell; the Chrome path is the operator's own setting.
         subprocess.run(
-            [
+            [  # nosemgrep
                 chrome,
                 "--headless=new",
                 "--disable-gpu",
@@ -203,8 +204,9 @@ def run_warm(name: str, docs: list[dict]) -> tuple[dict[str, str], float]:
     cmd = ["uv", "run", "--no-project", "--python", "3.12", *with_args, "python", "-I", str(helper), str(out_dir)]
     cmd += [d["pdf"] for d in docs]
     log = WORK / "out" / f"{name}.log"
+    # Argument list without a shell, built from constants and the operator's files.
     res = subprocess.run(
-        cmd,
+        cmd,  # nosemgrep
         check=False,
         capture_output=True,
         text=True,

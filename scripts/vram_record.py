@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 import threading
@@ -54,6 +55,10 @@ def main() -> None:
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if not command:
         sys.exit("Give the command to run after --")
+    # No shell: arguments keep their spaces. which() finds pnpm.cmd and the like on Windows.
+    executable = shutil.which(command[0])
+    if executable is None:
+        sys.exit(f"Command not found: {command[0]}")
 
     context = provenance()
     before_used, total = gpu_memory()
@@ -69,7 +74,8 @@ def main() -> None:
     sampler = threading.Thread(target=sample, daemon=True)
     start = time.perf_counter()
     sampler.start()
-    result = subprocess.run(" ".join(command), cwd=ROOT, shell=True, check=False)  # noqa: S602 - command given by the operator
+    # The operator's own command, run without a shell.
+    result = subprocess.run([executable, *command[1:]], cwd=ROOT, check=False)  # nosemgrep
     stop.set()
     sampler.join()
     seconds = time.perf_counter() - start
