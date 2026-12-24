@@ -20,13 +20,14 @@ from provenance import provenance
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "reports" / "tests.json"
 
-# (key, pnpm filter, measure coverage): coverage targets apply to the core packages.
+# (key, pnpm filter, measure coverage, Vitest config): coverage targets apply to the core packages.
+# The eval package's coverage includes the integration tests of its runners, which need the eval database.
 VITEST_PACKAGES = [
-    ("llm", "@kit/llm", True),
-    ("ingestion", "@kit/ingestion", True),
-    ("quality", "@kit/quality", True),
-    ("eval", "@kit/eval", True),
-    ("web", "web", False),
+    ("llm", "@kit/llm", True, None),
+    ("ingestion", "@kit/ingestion", True, None),
+    ("quality", "@kit/quality", True, None),
+    ("eval", "@kit/eval", True, "vitest.int.config.ts"),
+    ("web", "web", False, None),
 ]
 
 
@@ -37,10 +38,12 @@ def run(command: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def vitest(key: str, name: str, coverage: bool, scratch: Path) -> dict[str, object]:
+def vitest(key: str, name: str, coverage: bool, config: str | None, scratch: Path) -> dict[str, object]:
     """Run one package's Vitest suite; return counts and, for core packages, coverage."""
     out = scratch / f"{key}.json"
     command = f"pnpm -s --filter {name} exec vitest run --reporter=json --outputFile={out.as_posix()}"
+    if config:
+        command += f" --config {config}"
     cov_dir = ROOT / "reports" / "coverage" / key
     if coverage:
         command += f" --coverage --coverage.reporter=json-summary --coverage.reportsDirectory={cov_dir.as_posix()}"
@@ -94,12 +97,12 @@ def main() -> None:
     """Run all suites and write the report."""
     context = provenance()
     with tempfile.TemporaryDirectory() as tmp:
-        suites = {key: vitest(key, name, cov, Path(tmp)) for key, name, cov in VITEST_PACKAGES}
+        suites = {key: vitest(key, name, cov, config, Path(tmp)) for key, name, cov, config in VITEST_PACKAGES}
     suites["scripts"] = node_scripts()
     suites["pgtap"] = pgtap()
     total = sum(int(s["tests"]) for s in suites.values())
     failed = sum(int(s["failed"]) for s in suites.values())
-    unit = sum(int(suites[key]["tests"]) for key, _, _ in VITEST_PACKAGES) + int(suites["scripts"]["tests"])
+    unit = sum(int(suites[key]["tests"]) for key, _, _, _ in VITEST_PACKAGES) + int(suites["scripts"]["tests"])
     REPORT.write_text(
         json.dumps(
             {"context": context, "suites": suites, "unitTests": unit, "totalTests": total, "failed": failed}, indent=2
