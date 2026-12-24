@@ -169,6 +169,8 @@ PDF uploads are read with pdf-parse unless the optional layout-aware parser runs
 
 ## Reproduce the results
 
+One command runs the tests, the evaluations, the benchmarks and the `docs/RESULTS.md` generator in order, in about 35 minutes: `scripts/reproduce.ps1` on Windows or `scripts/reproduce.sh` on macOS and Linux. Add `full` to also re-run every model bake-off, which takes several hours. The table lists each step on its own.
+
 | What | Command | Time on this laptop |
 |---|---|---|
 | Unit, database and script tests with coverage | `python scripts/test_summary.py` | about 3 minutes |
