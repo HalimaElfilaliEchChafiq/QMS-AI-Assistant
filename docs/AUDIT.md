@@ -295,6 +295,22 @@ Independent review of `15a4acd..4cfd710` (private notes untracked, report-validi
 | 7 | Low | The demo output folder was not documented | README row names it |
 | 8 | Low | `typescript` imported at run time but declared as a dev dependency with a range | Pinned runtime dependency |
 
+### Final review: findings and resolution
+
+Independent review of `47bba38..5ade5a4` (answer re-runs, demo output outside the repository, repository-relative provenance, local paths removed from reports, Babel overrides for Stryker). Score 8/10, no high findings, 9 findings; all fixed except where noted.
+
+| # | Severity | Finding | Resolution |
+|---|---|---|---|
+| 1 | Medium | The unit-test label counted unittest tests that the saved `reports/tests.json` predates | Test summary re-run at the release commit |
+| 2 | Medium | A mutation report written by Stryker holds the local root until `mutation_summary.py` runs; nothing stopped committing it | `scripts/check_local_paths.py` in pre-commit and CI fails on any tracked file naming a local `Users` folder |
+| 3 | Low | `portable_command` missed `--option=path`, the root itself, quoting and POSIX case | All four handled; tests added |
+| 4 | Low | `strip_root` also rewrote a sibling folder (`<root>2`) | Root matched only before a separator, a quote or the end; tested |
+| 5 | Low | The Windows path test was skipped on the Linux runner | Tests take the OS style as a parameter and run everywhere |
+| 6 | Low | A cleanup failure in `record_demo.py` replaced the recording's own error | Cleanup errors are reported and the original error propagates |
+| 7 | Low | Two saved commands were cleaned of local paths by hand after the run | Recorded in the decisions below |
+| 8 | Low | The README gave the demo output folder for Windows only | Both folders named |
+| 9 | Low | An unnamed 600 ms pause in the demo script | Named constant |
+
 ## README walkthrough
 
 Run on 2026-12-24 on the author's laptop (Windows 11, Windows PowerShell 5.1, Docker Desktop 4.82.0), each path in its own fresh clone in a temporary folder, following the README commands as written. GitHub does not have this branch yet (nothing is pushed), so `git clone` used the local repository at the same branch instead of the GitHub URL; every other command was copied from the README.
@@ -327,6 +343,8 @@ One line per significant choice, and each requirement built in a reduced but hon
 - llama.cpp against Ollama: measured once on the chat model (ADR 0018); Ollama stays by the rule written before the run. A first run with thinking on is discarded and said so in `docs/PERFORMANCE.md`.
 - Docker Desktop's VM on this laptop has 15.8 GB, and the containers of another project hold about 7.9 GB of it, which this project must not stop. With the full stack and a browser also running, the VM swapped and some browser tests timed out at sign-in. Results from those runs are reported as they were, and the stack's memory use is listed in `docs/PERFORMANCE.md`; on a machine without other containers this does not occur.
 - Commit `87a2773` (a VRAM fix in the CPU against GPU script) also contains the Dev Container change to docker-in-docker and `uv python install`, swept in by `git commit -a`. History is not rewritten; this line records it.
+- The saved commands in `reports/vram/recording.json` and `reports/speech/bakeoff.json` were cleaned of local folder paths by hand after their runs (`aefe541`); only paths changed, not arguments or results. Later runs write repository-relative commands themselves (`scripts/provenance.py`).
+- Stryker's instrumenter needs Babel 8, while every copy of Next is pinned to Babel 7; a scoped override gives the instrumenter its own version (`5ade5a4`), so all four packages are mutated at one commit.
 - Container base images moved from Debian 12 to Debian 13 (`node:24.24.0-trixie-slim`, `python:3.12.16-slim-trixie`): every HIGH and CRITICAL finding in the reranker image was in Debian 12 system packages.
 
 ## Open issues
