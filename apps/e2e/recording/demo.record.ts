@@ -191,7 +191,13 @@ scene('pfmea', async (page, timeline) => {
   timeline.mark('edited');
   await page.waitForTimeout(READ_MS * 1.5);
 
+  // Export takes saved data only, so save the edit first.
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  await pointAt(page, save);
+  await save.click();
   const exportButton = page.getByRole('button', { name: 'Export to Excel' });
+  await expect(exportButton).toBeEnabled({ timeout: 15_000 });
+  await page.waitForTimeout(600);
   await pointAt(page, exportButton);
   const download = page.waitForEvent('download');
   await exportButton.click();

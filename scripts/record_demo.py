@@ -904,7 +904,7 @@ def write_script(timed: list[Timed], cues: list[tuple[float, float, str]]) -> No
         "architecture": "Architecture: browser, Next.js API, Supabase Postgres, local models, built up box by box",
         "cockpit": "Quality cockpit; pointer on audit coverage, then open actions",
         "chat": "Chat: the question is typed, the answer streams with citations, the pointer opens a citation card",
-        "pfmea": "New PFMEA for a four-step process; generation sped up with a label; occurrence of row 1 raised to 9, AP updates; Excel export",
+        "pfmea": "New PFMEA for a four-step process; generation sped up with a label; occurrence of row 1 raised to 9, AP updates; saved; Excel export",
         "audit": "Audit programme: calendar, auditors, clause coverage",
         "proof": "Proof card: before and after metrics with how each was measured",
         "end": "End card: key metrics, repository URL, author",
