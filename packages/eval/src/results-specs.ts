@@ -475,7 +475,15 @@ const ACCESS_MIGRATIONS =
   /search_chunks|document_chunks|embedding_models|on public\.documents\b|public\.accounts\b/i;
 
 const EVAL_DATA = ['packages/eval/gold/', 'packages/eval/corpus/'];
-const RERANKER = ['services/reranker/'];
+/**
+ * The reranker as the evaluations run it: its code and locked dependencies.
+ * Its Dockerfile and README only package or describe it for the Docker stack.
+ */
+export const RERANKER = [
+  'services/reranker/src/',
+  'services/reranker/pyproject.toml',
+  'services/reranker/uv.lock',
+];
 const cli = (name: string) => `packages/eval/src/cli/${name}.ts`;
 
 /**

@@ -164,6 +164,22 @@ describe('RESULT_SPECS', () => {
       expect(s.path.length).toBeGreaterThan(0);
     }
   });
+
+  it('ties retrieval numbers to the reranker code, not to its packaging', async () => {
+    const { dependencyFor } = await import('../results-specs');
+    const { invalidatingChanges } = await import('../validity');
+    const dependency = dependencyFor('reports/eval/retrieval-final.json');
+    expect(dependency).toBeDefined();
+    const changed = [
+      'services/reranker/Dockerfile',
+      'services/reranker/README.md',
+      'services/reranker/src/reranker/app.py',
+      'services/reranker/uv.lock',
+    ];
+    expect(
+      invalidatingChanges(changed, dependency!, new Set(), () => undefined),
+    ).toEqual(['services/reranker/src/reranker/app.py', 'services/reranker/uv.lock']);
+  });
 });
 
 describe('renderResults validity columns', () => {
