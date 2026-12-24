@@ -1,0 +1,73 @@
+{
+  "context": {
+    "command": "python scripts/mutation_summary.py",
+    "commit": "7be9af4",
+    "dirty": false,
+    "date": "2026-12-24T03:08:22+00:00",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
+  },
+  "threshold": 70.0,
+  "files": [
+    {
+      "package": "quality",
+      "file": "src/action-priority.ts",
+      "score": 82.76,
+      "killed": 119,
+      "timeout": 1,
+      "survived": 25,
+      "noCoverage": 0,
+      "compileErrors": 50
+    },
+    {
+      "package": "ingestion",
+      "file": "src/chunking.ts",
+      "score": 78.21,
+      "killed": 139,
+      "timeout": 1,
+      "survived": 37,
+      "noCoverage": 2,
+      "compileErrors": 0
+    },
+    {
+      "package": "ingestion",
+      "file": "src/clause-chunking.ts",
+      "score": 90.05,
+      "killed": 180,
+      "timeout": 1,
+      "survived": 19,
+      "noCoverage": 1,
+      "compileErrors": 0
+    },
+    {
+      "package": "ingestion",
+      "file": "src/hybrid-search.ts",
+      "score": 95.3,
+      "killed": 142,
+      "timeout": 0,
+      "survived": 7,
+      "noCoverage": 0,
+      "compileErrors": 0
+    },
+    {
+      "package": "llm",
+      "file": "src/abstention.ts",
+      "score": 90.36,
+      "killed": 75,
+      "timeout": 0,
+      "survived": 8,
+      "noCoverage": 0,
+      "compileErrors": 9
+    },
+    {
+      "package": "eval",
+      "file": "src/logistic.ts",
+      "score": 72.97,
+      "killed": 157,
+      "timeout": 5,
+      "survived": 60,
+      "noCoverage": 0,
+      "compileErrors": 0
+    }
+  ],
+  "failing": 0
+}
