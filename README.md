@@ -185,7 +185,7 @@ One command re-runs the tests, the retrieval, abstention and leakage evaluations
 | Parser bake-off | `python scripts/bench/parser_bakeoff.py --chrome path_to_chrome --out reports/parser/bakeoff.json` (each parser's setup is in the script's docstring) | about 30 minutes on the CPU, most of it PaddleOCR-VL (277 s per page), plus model downloads |
 | Load test and CPU against GPU | `scripts/bench.ps1` or `scripts/bench.sh` | about 15 minutes |
 | Every number in docs/RESULTS.md | `pnpm --filter @kit/eval results` | seconds (reads the reports) |
-| Demo video (written outside the repository) | `python scripts/record_demo.py` | about 10 minutes |
+| Demo video, written to `%LOCALAPPDATA%\qualitypilot\demo\final` (or `DEMO_FINAL`) | `python scripts/record_demo.py` | about 10 minutes |
 
 The evaluations run against a separate local database (`pnpm eval:db start`, port 55321), so they never touch the demo data.
 

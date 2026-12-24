@@ -922,7 +922,7 @@ def write_script(timed: list[Timed], cues: list[tuple[float, float, str]]) -> No
 
 
 def stage_verify() -> None:
-    """Check the deliverable against Part D and extract one frame every 5 s for inspection."""
+    """Check the video against its requirements and extract one frame every 5 s for inspection."""
     final = DOCS / "demo.mp4"
     probe = json.loads(
         subprocess.run(

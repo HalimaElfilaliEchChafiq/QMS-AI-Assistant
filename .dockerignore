@@ -25,3 +25,11 @@ reports
 docs
 supabase/.temp
 supabase/.branches
+
+# Local assistant setup and working notes
+CLAUDE.md
+AGENTS.md
+.claude/
+skills-lock.json
+docs/COMPLIANCE.md
+docs/PLAN.md
