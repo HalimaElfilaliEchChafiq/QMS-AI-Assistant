@@ -80,7 +80,7 @@ Sizes are unpacked sizes as `docker image ls` shows them with the containerd ima
 
 ## GPU profile in Docker
 
-Command: `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --wait`, then `scripts/smoke.sh` and the Playwright suite against `http://localhost:3100`. Commit of the stack files: the one that adds this section. Docker Desktop 4 (WSL 2), RTX 5060 Laptop GPU, 2026-12-24.
+Command: `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --wait`, then `scripts/smoke.sh` and the Playwright suite against `http://localhost:3100`. Stack files at commit `b0cfc79`. Docker Desktop 4.82.0 (WSL 2), RTX 5060 Laptop GPU, 2026-12-24.
 
 - The reranker container runs on CUDA: PyTorch 2.11.0+cu128 sees the RTX 5060 (Blackwell) and serves `BAAI/bge-reranker-v2-m3` in fp16, peak 1,094 MB of GPU memory (`/health`).
 - Ollama in the container runs the chat model on the GPU (`ollama ps`: `qualitypilot/gemma4-e4b-text`, 100% GPU) and the embedder on the CPU, as configured (`EMBEDDING_DEVICE=cpu`). GPU memory in use went from 4,135 MiB to 7,391 MiB once the chat model loaded.
