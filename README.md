@@ -149,9 +149,10 @@ Prerequisites: a recent NVIDIA driver; on Windows, Docker Desktop with the WSL 2
 
 Prerequisites: Node.js 24 (see `.nvmrc`), pnpm 10, Docker Desktop (for the local Supabase stack), [Ollama](https://ollama.com/download), Python 3.12 and [uv](https://docs.astral.sh/uv/) for the reranker and the parser.
 
-Windows (PowerShell):
+Windows (Windows PowerShell 5.1 or PowerShell 7). Windows blocks scripts by default; this first line allows them in the current window only:
 
 ```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ./scripts/setup.ps1     # installs packages, starts Supabase, writes apps/web/.env.local, pulls the models, seeds the demo
 ./scripts/dev.ps1       # web app on http://localhost:3100; with an NVIDIA GPU, also the reranker on port 8090
 ```
@@ -196,6 +197,7 @@ The evaluations run against a separate local database (`pnpm eval:db start`, por
 - **The model download stops or is slow**: run `docker compose up` again; downloads resume. `docker compose logs models` shows the progress.
 - **Out of memory, containers restarting**: give Docker Desktop at least 12 GB in Settings, Resources, and close other heavy programs.
 - **Antivirus blocks the model files**: allow Docker's data folder, or the `ollama-models` volume, in the antivirus settings.
+- **"Running scripts is disabled on this system"** (Windows, native path): run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in the same PowerShell window, then the script again.
 - **Answers are slow without a GPU**: expected on CPU; use the GPU option, or point `LLM_PROVIDER` at an OpenAI-compatible endpoint in `.env`.
 
 ## Testing and quality
