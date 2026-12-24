@@ -45,13 +45,13 @@ function PageWithSidebar(props: PageProps) {
       >
         {MobileNavigation}
 
-        <div
+        <main
           className={
             'bg-background relative flex min-h-0 flex-1 flex-col overflow-y-auto px-4 lg:px-0'
           }
         >
           {Children}
-        </div>
+        </main>
       </div>
     </div>
   );
@@ -101,7 +101,7 @@ function PageWithHeader(props: PageProps) {
           {MobileNavigation}
         </div>
 
-        <div className={'container flex flex-1 flex-col'}>{Children}</div>
+        <main className={'container flex flex-1 flex-col'}>{Children}</main>
       </div>
     </div>
   );

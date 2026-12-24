@@ -5,11 +5,11 @@ export function AuthLayoutShell({
   Logo?: React.ComponentType;
 }>) {
   return (
-    <div
+    <main
       className={
         'flex h-screen flex-col items-center justify-center' +
         ' bg-background lg:bg-muted/30 gap-y-10 lg:gap-y-8' +
-        ' animate-in fade-in slide-in-from-top-16 zoom-in-95 duration-1000'
+        ' animate-in fade-in duration-200 motion-reduce:animate-none'
       }
     >
       {Logo ? <Logo /> : null}
@@ -19,6 +19,6 @@ export function AuthLayoutShell({
       >
         {children}
       </div>
-    </div>
+    </main>
   );
 }
