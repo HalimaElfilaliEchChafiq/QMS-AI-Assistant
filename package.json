@@ -40,6 +40,7 @@
   "prettier": "@kit/prettier-config",
   "packageManager": "pnpm@10.18.2",
   "devDependencies": {
+    "@babel/core": "7.29.21",
     "@manypkg/cli": "^0.25.1",
     "@stryker-mutator/core": "10.2.0",
     "@stryker-mutator/vitest-runner": "10.2.0",

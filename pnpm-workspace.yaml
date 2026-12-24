@@ -8,6 +8,9 @@ overrides:
   # One Babel for every copy of Next: packages without Babel would otherwise get
   # Babel 8 as an auto-installed peer, and two Next copies with clashing types.
   '@babel/core': 7.29.21
+  # Stryker's instrumenter is built for Babel 8; Babel 7 here breaks it on
+  # some files (packages/ingestion/src/hybrid-search.ts).
+  '@stryker-mutator/instrumenter>@babel/core': 8.0.10
   # Patch releases that fix advisories trivy reports in the web image (Next
   # 15.5.31 pins postcss 8.4.31).
   postcss: 8.5.35
