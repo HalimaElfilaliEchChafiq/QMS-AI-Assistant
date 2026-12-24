@@ -51,3 +51,16 @@ Command: `scripts/bench.sh cpu-gpu` (Windows: `scripts/bench.ps1 cpu-gpu`), whic
 
 These numbers time the model alone (Ollama API), without retrieval. In the application the embedder runs on the CPU by choice: a query is one short text, and keeping it off the GPU leaves about 1.5 GB of VRAM free (`reports/model_selection.md`, GPU memory), while the reranker and the chat model stay on the GPU. Re-indexing the demo corpus on the CPU takes about 30 s (`ingestSeconds` in `reports/eval/retrieval-final.json`).
 
+## API load test (k6)
+
+Command: `scripts/bench.sh k6` (Windows: `scripts/bench.ps1 k6`): the `grafana/k6:2.4.0` image runs `scripts/bench/k6-api.js` against the production build (`next start` on port 3101) signed in as a demo user, then `python scripts/bench/k6_report.py` writes `reports/perf/k6-api.json`. Commit `3df3162`, clean tree, 2026-12-24 04:01 UTC. The reranker and the chat model run on the GPU, the embedder on the CPU, as in the application. Search runs 60 s with 5 concurrent users; chat runs 90 s each at 1, 2 and 4 concurrent users, full answers (not streamed).
+
+| Scenario | Concurrent users | Requests | Failed | p50 ms | p95 ms | p99 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| POST /api/search (hybrid search and reranker) | 5 | 266 | 0 % | 902 | 2,142 | 3,030 |
+| POST /api/chat (search, abstention, answer) | 1 | 29 | 0 % | 2,751 | 4,326 | 12,883 |
+| POST /api/chat | 2 | 38 | 0 % | 5,441 | 6,559 | 6,785 |
+| POST /api/chat | 4 | 41 | 0 % | 11,042 | 12,792 | 13,071 |
+
+The local model answers one request at a time, so chat latency grows with the number of users waiting: with four users at once, a full answer takes about 11 s at the median, against 2.8 s for one user. The streamed chat in the browser shows the first words much earlier (first token p95 1.1 s in the answer evaluation, `reports/model_selection.md`). A team larger than a few concurrent users needs a GPU server or a hosted model (the provider switch, ADR 0002).
+
