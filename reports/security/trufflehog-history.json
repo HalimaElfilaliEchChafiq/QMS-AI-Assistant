@@ -1,0 +1,16 @@
+{
+  "tool": "trufflehog 3.90.0 (docker trufflesecurity/trufflehog:3.90.0)",
+  "command": "trufflehog git file:///repo --json --no-update",
+  "scope": "all refs of the local repository",
+  "date": "2026-12-23",
+  "findings": [
+    {
+      "commit": "1ac657c56b5a16b3394bd84a3ebe1dc166726bc4",
+      "file": "packages/llm/src/__tests__/url-allowlist.test.ts",
+      "line": 22,
+      "detector": "URI",
+      "verified": false,
+      "redacted": "http://user:********@localhost:11434"
+    }
+  ]
+}
