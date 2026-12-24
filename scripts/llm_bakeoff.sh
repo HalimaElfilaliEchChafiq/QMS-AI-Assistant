@@ -9,6 +9,8 @@
 # reranker service dependencies (services/reranker).
 #   scripts/llm_bakeoff.sh                 (all candidates)
 #   scripts/llm_bakeoff.sh qwen3.5-4b      (one candidate)
+#   LLM_SUBSET=ci scripts/llm_bakeoff.sh   (CI subset: every fourth question
+#     plus every unanswerable one; keeps one candidate under 45 minutes)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PORT="${RERANK_PORT:-8090}"
@@ -54,9 +56,11 @@ for entry in "${CANDIDATES[@]}"; do
   IFS='|' read -r slug model <<< "$entry"
   if [ "$#" -gt 0 ] && [[ ! " $* " =~ " $slug " ]]; then continue; fi
   think_args=()
+  subset_args=()
+  if [ -n "${LLM_SUBSET:-}" ]; then subset_args=(--subset "$LLM_SUBSET"); fi
   if ollama show "$model" 2> /dev/null | grep -qw thinking; then think_args=(--think off); fi
   echo "== $slug ($model${think_args:+, thinking off})"
-  if ! pnpm --filter @kit/eval eval:answers --label "$slug" --model "$model" "${think_args[@]}" \
+  if ! pnpm --filter @kit/eval eval:answers --label "$slug" --model "$model" "${think_args[@]}" "${subset_args[@]}" \
     --reranker "http://127.0.0.1:$PORT" > "$ROOT/reports/llm/$slug.log" 2>&1; then
     echo "evaluation failed; see reports/llm/$slug.log" >&2
     tail -20 "$ROOT/reports/llm/$slug.log" >&2
