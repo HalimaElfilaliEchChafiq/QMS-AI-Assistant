@@ -267,26 +267,30 @@ def stage_record() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     started = datetime.now(UTC).isoformat()
     env = {**os.environ, "DEMO_OUT": str(OUT), "RECORD_BASE_URL": BASE_URL}
-    run(
-        [
-            sys.executable,
-            str(ROOT / "scripts" / "vram_record.py"),
-            "--out",
-            str(ROOT / "reports" / "vram" / "recording.json"),
-            "--",
-            pnpm(),
-            "--filter",
-            "web-e2e",
-            "exec",
-            "playwright",
-            "test",
-            "-c",
-            "recording",
-            "demo.record.ts",
-        ],
-        env=env,
-    )
-    remove_recorded_records(started)
+    try:
+        run(
+            [
+                sys.executable,
+                str(ROOT / "scripts" / "vram_record.py"),
+                "--out",
+                str(ROOT / "reports" / "vram" / "recording.json"),
+                "--",
+                pnpm(),
+                "--filter",
+                "web-e2e",
+                "exec",
+                "playwright",
+                "test",
+                "-c",
+                "recording",
+                "demo.record.ts",
+            ],
+            env=env,
+        )
+    finally:
+        # A failed attempt must not leave its PFMEA or conversation in the
+        # seed, or the next recording shows them.
+        remove_recorded_records(started)
 
 
 def remove_recorded_records(since: str) -> None:
