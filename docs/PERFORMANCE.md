@@ -36,7 +36,7 @@ Historical baseline (run `baseline`, 52 paragraph chunks, Ollama `nomic-embed-te
 | BM25 only             |     16 |     32 |
 | ts_rank_cd (legacy)   |     15 |     24 |
 
-Answer latency with the selected model (`qualitypilot/gemma4-e4b-text`) on the full gold set, idle machine: time to first token p95 1.12 s (retrieval plus model, as the user waits), full answer p95 2.28 s (`reports/eval/answers-gemma4-e4b-text.json`, commit `d6c3b5d`, listed in `docs/RESULTS.md`). An earlier run that overlapped CPU-heavy test runs measured 1.56 s, because the embedder runs on the CPU: benchmarks must run on an otherwise idle machine. Reranker latency per candidate count: `reports/model_selection.md`. Embedding throughput per model on the GPU: `reports/embeddings.md`.
+Answer latency with the selected model (`qualitypilot/gemma4-e4b-text`), CI subset of the gold set (68 question and user pairs), commit `796965d`: time to first token p95 1,099 ms (retrieval plus model, as the user waits) and full answer p95 2,218 ms (`reports/eval/answers-vram-after.json`, listed in `docs/RESULTS.md`). The same subset on the same commit, run while other benchmarks loaded the CPU, measured 4,882 ms and 5,270 ms (`reports/eval/answers-gemma4-e4b-text.json`): the embedder runs on the CPU, so the first token waits for it when the CPU is busy. An earlier full-gold-set run (commit `d6c3b5d`, 1.12 s first token p95) is no longer on disk: its report was replaced by the CI-subset re-run, so it is not quoted. Reranker latency per candidate count: `reports/model_selection.md`. Embedding throughput per model on the GPU: `reports/embeddings.md`.
 
 ## CPU against GPU (main workload)
 

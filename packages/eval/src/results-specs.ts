@@ -44,6 +44,10 @@ const RETRIEVAL_BASELINE = 'reports/eval/retrieval-baseline.json';
 const RETRIEVAL_FINAL = 'reports/eval/retrieval-final.json';
 const BAKEOFF = 'reports/eval/embeddings-bakeoff.json';
 const ANSWERS_FINAL = 'reports/eval/answers-gemma4-e4b-text.json';
+/** Section title for ANSWERS_FINAL; a test checks it against the report's `subset`. */
+export const ANSWERS_SECTION =
+  'Grounded answers (gemma4-e4b-text, CI subset: 68 question and user pairs)';
+
 const VRAM_BEFORE = 'reports/eval/answers-vram-before.json';
 const VRAM_AFTER = 'reports/eval/answers-vram-after.json';
 
@@ -189,7 +193,7 @@ export const RESULT_SPECS: ResultSpec[] = [
     },
   ]),
 
-  // Grounded answers with the application's model, full gold set.
+  // Grounded answers with the application's model (CI-subset re-run at 796965d).
   ...[
     ['Abstention accuracy', 'abstentionAccuracy'],
     ['Answer rate on answerable questions', 'answerRate'],
@@ -199,7 +203,7 @@ export const RESULT_SPECS: ResultSpec[] = [
     ['Supported sentence rate', 'supportedSentenceRate'],
   ].map(
     ([metric, key]): ResultSpec => ({
-      section: 'Grounded answers (gemma4-e4b-text, full gold set)',
+      section: ANSWERS_SECTION,
       metric: metric!,
       source: ANSWERS_FINAL,
       path: ['run', 'summary', key!],
@@ -207,35 +211,35 @@ export const RESULT_SPECS: ResultSpec[] = [
     }),
   ),
   {
-    section: 'Grounded answers (gemma4-e4b-text, full gold set)',
+    section: ANSWERS_SECTION,
     metric: 'Time to first token p95 (retrieval + model, as the user waits)',
     source: ANSWERS_FINAL,
     path: ['run', 'summary', 'latencyMs', 'firstTokenP95'],
     format: 'ms',
   },
   {
-    section: 'Grounded answers (gemma4-e4b-text, full gold set)',
+    section: ANSWERS_SECTION,
     metric: 'Model time to first token p95 (after retrieval)',
     source: ANSWERS_FINAL,
     path: ['run', 'summary', 'latencyMs', 'timeToFirstTokenP95'],
     format: 'ms',
   },
   {
-    section: 'Grounded answers (gemma4-e4b-text, full gold set)',
+    section: ANSWERS_SECTION,
     metric: 'Full answer p95',
     source: ANSWERS_FINAL,
     path: ['run', 'summary', 'latencyMs', 'totalP95'],
     format: 'ms',
   },
   {
-    section: 'Grounded answers (gemma4-e4b-text, full gold set)',
+    section: ANSWERS_SECTION,
     metric: 'PFMEA rows schema-valid on first generation',
     source: ANSWERS_FINAL,
     path: ['run', 'pfmea', 'summary', 'firstPassValidRate'],
     format: 'ratio',
   },
   {
-    section: 'Grounded answers (gemma4-e4b-text, full gold set)',
+    section: ANSWERS_SECTION,
     metric: 'PFMEA rows valid after repair',
     source: ANSWERS_FINAL,
     path: ['run', 'pfmea', 'summary', 'validAfterRepairRate'],
