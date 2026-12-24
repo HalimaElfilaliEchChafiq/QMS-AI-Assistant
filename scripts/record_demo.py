@@ -289,8 +289,12 @@ def stage_record() -> None:
         )
     finally:
         # A failed attempt must not leave its PFMEA or conversation in the
-        # seed, or the next recording shows them.
-        remove_recorded_records(started)
+        # seed, or the next recording shows them. A cleanup failure is
+        # reported but must not hide the recording's own error.
+        try:
+            remove_recorded_records(started)
+        except (OSError, SystemExit) as error:
+            print(f"Could not remove the recorded records: {error}", file=sys.stderr)
 
 
 def remove_recorded_records(since: str) -> None:

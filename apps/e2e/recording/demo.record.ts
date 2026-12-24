@@ -20,6 +20,8 @@ const OUT = process.env.DEMO_OUT ?? resolve(__dirname, '../test-results/demo');
 const TYPE_MS = 42;
 /** Pause on a result so a viewer can read it. */
 const READ_MS = 1800;
+// Lets the viewer see the save confirm before the cursor moves on.
+const SAVED_PAUSE_MS = 600;
 const MODEL_TIMEOUT_MS = 4 * 60_000;
 
 test.describe.configure({ mode: 'serial' });
@@ -197,7 +199,7 @@ scene('pfmea', async (page, timeline) => {
   await save.click();
   const exportButton = page.getByRole('button', { name: 'Export to Excel' });
   await expect(exportButton).toBeEnabled({ timeout: 15_000 });
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(SAVED_PAUSE_MS);
   await pointAt(page, exportButton);
   const download = page.waitForEvent('download');
   await exportButton.click();
