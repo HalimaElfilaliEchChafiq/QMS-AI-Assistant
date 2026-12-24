@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * End-to-end journeys and role scenarios (CLAUDE.md A.3.7). The app must be
+ * End-to-end journeys and role scenarios. The app must be
  * running with the demo seed and the local models:
  *   pnpm --filter @kit/eval seed:demo
  *   E2E_BASE_URL=http://localhost:3101 pnpm --filter web-e2e test

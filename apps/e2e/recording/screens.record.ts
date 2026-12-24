@@ -5,7 +5,7 @@ import { signIn } from './sign-in';
 
 /**
  * Captures the key screens at 1920x1080 into docs/screenshots for the design
- * review (CLAUDE.md C.3). Needs the demo seed and a production build, which
+ * review. Needs the demo seed and a production build, which
  * logs no dev-only hydration warnings (docs/AUDIT.md, open issues):
  *   NEXT_DIST_DIR=.next-prod pnpm --filter web exec next build
  *   NEXT_DIST_DIR=.next-prod pnpm --filter web exec next start -p 3101
@@ -80,7 +80,7 @@ test('capture key screens', async ({ page }) => {
   await page.goto('/home');
   await shot(page, 'cockpit');
 
-  // The storyboard question (CLAUDE.md A.4) comes last, so it is the newest
+  // The storyboard question comes last, so it is the newest
   // conversation; it is typed rather than picked from the suggestions, which
   // change with the corpus.
   for (const question of [...HISTORY_QUESTIONS, CHAT_QUESTION]) {
@@ -161,7 +161,9 @@ test('capture key screens', async ({ page }) => {
   await page.goto('/home/admin/insights');
   await settle(page);
   await page.getByRole('button', { name: 'Draft insights' }).click();
-  await expect(page.getByRole('status').filter({ hasText: /Drafted by the model/ })).toBeVisible({
+  await expect(
+    page.getByRole('status').filter({ hasText: /Drafted by the model/ }),
+  ).toBeVisible({
     timeout: DRAFT_TIMEOUT_MS,
   });
   await shot(page, 'admin-insights');

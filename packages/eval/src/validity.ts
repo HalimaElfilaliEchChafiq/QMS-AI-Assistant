@@ -1,8 +1,7 @@
 /**
  * Is a saved report still valid at the current commit? A report is valid when
  * none of the files it depends on changed between the commit that produced it
- * and the current tree (CLAUDE.md B.1.6 and the "do not re-run proven work"
- * rule). The files are the transitive imports of the command's entry point
+ * and the current tree. The files are the transitive imports of the command's entry point
  * (TypeScript and JSON, across the workspace packages), plus extra paths
  * (data folders, Python scripts, services) and the database migrations that
  * define what the command reads.

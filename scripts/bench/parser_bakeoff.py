@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["markdown==3.10"]
 # ///
-"""Document-parser bake-off (CLAUDE.md A.2b, B.9).
+"""Document-parser bake-off.
 
 Renders four documents of the demo corpus style to PDF with headless
 Chromium (two with tables: the control plan and a PFMEA worksheet; two with

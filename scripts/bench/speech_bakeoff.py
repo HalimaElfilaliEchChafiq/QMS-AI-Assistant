@@ -9,7 +9,7 @@
 #   "huggingface-hub>=0.30",
 # ]
 # ///
-"""Speech-recognition bake-off for voice questions (CLAUDE.md A.2b, B.9).
+"""Speech-recognition bake-off for voice questions.
 
 There are no recordings of real shop-floor questions, so the test set is
 synthetic and says so: gold-set questions spoken by Kokoro-82M in four voices
@@ -131,7 +131,7 @@ def build_set(work: Path, kokoro_dir: Path) -> list[dict]:
     return items
 
 
-#: Model repositories and the commits measured (B.9.2: pinned revisions).
+#: Model repositories and the commits measured (pinned revisions).
 WHISPER_TURBO = ("mobiuslabsgmbh/faster-whisper-large-v3-turbo", "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf")
 WHISPER_SMALL = ("Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120")
 PARAKEET = ("istupakov/parakeet-tdt-0.6b-v3-onnx", "14bad591109f9512ad41f964d38c55b3c5d4a67e")

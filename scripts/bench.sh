@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Benchmarks for docs/PERFORMANCE.md (CLAUDE.md B.4 Q4). Needs the local
+# Benchmarks for docs/PERFORMANCE.md. Needs the local
 # Supabase stack, the production web server on APP_URL and Ollama.
 #   scripts/bench.sh            # k6 load test, then CPU against GPU
 #   scripts/bench.sh k6         # k6 load test only

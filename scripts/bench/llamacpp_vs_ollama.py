@@ -1,4 +1,4 @@
-"""llama.cpp's llama-server against Ollama for the chat model on the GPU (CLAUDE.md B.9.4).
+"""llama.cpp's llama-server against Ollama for the chat model on the GPU.
 
 Both servers load the same GGUF file: the gemma4:e4b model blob from the Ollama
 store, which Ollama serves as qualitypilot/gemma4-e4b-text. Both answer the

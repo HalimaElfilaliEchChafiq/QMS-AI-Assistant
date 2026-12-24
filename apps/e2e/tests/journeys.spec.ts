@@ -6,7 +6,7 @@ import { computeActionPriority } from '@kit/quality/action-priority';
 import { E2E_PREFIX, USERS, expect, signIn, test } from './fixtures';
 
 /**
- * The main user journeys of CLAUDE.md A.3.7, in order, as the admin of the
+ * The main user journeys, in order, as the admin of the
  * demo seed: upload a procedure, ask a clause question about it, generate a
  * PFMEA for a four-step process, export it to Excel, check a procedure
  * against a requirement. They need the local models (Ollama with the
@@ -118,7 +118,10 @@ test(
     // Every generated row has an Action Priority computed by code: the AP
     // filter counts add up to the row count.
     const count = async (name: RegExp) => {
-      const label = await page.getByRole('button', { name }).first().innerText();
+      const label = await page
+        .getByRole('button', { name })
+        .first()
+        .innerText();
       return Number(/(\d+)\s*$/.exec(label.trim())?.[1] ?? Number.NaN);
     };
     const all = await count(/^All \d+$/);
@@ -153,7 +156,11 @@ test(
     const [s, o, d, ap] = ['S', 'O', 'D', 'AP'].map((h) => header.indexOf(h));
     for (const row of body)
       expect(row[ap!]).toBe(
-        computeActionPriority(Number(row[s!]), Number(row[o!]), Number(row[d!])),
+        computeActionPriority(
+          Number(row[s!]),
+          Number(row[o!]),
+          Number(row[d!]),
+        ),
       );
   },
 );

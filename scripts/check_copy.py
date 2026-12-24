@@ -1,4 +1,4 @@
-"""Fail on banned marketing words and placeholder text (CLAUDE.md Part C.5).
+"""Fail on banned marketing words and placeholder text.
 
 Checks tracked documentation and UI source files. Usage: python scripts/check_copy.py
 """
@@ -40,7 +40,7 @@ def main() -> int:
                     f"{name}:{n}: '{match.group(0)}' in: {line.strip()[:120]}\n".encode("utf-8", "replace")
                 )
     if failures:
-        print(f"{failures} banned word(s) or placeholder(s) found (CLAUDE.md Part C.1).")
+        print(f"{failures} banned word(s) or placeholder(s) found.")
         return 1
     print("No banned copy found.")
     return 0

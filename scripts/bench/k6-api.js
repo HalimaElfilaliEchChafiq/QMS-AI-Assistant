@@ -1,4 +1,4 @@
-// Load test of the two API routes a user waits on (CLAUDE.md B.4 Q4):
+// Load test of the two API routes a user waits on:
 // POST /api/search (hybrid search + reranker) and POST /api/chat (search,
 // abstention, local model; full answer, not streamed). Run through
 // scripts/bench.sh or scripts/bench.ps1, which start the grafana/k6 image.

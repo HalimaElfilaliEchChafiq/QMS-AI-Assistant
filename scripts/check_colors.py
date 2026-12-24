@@ -1,4 +1,4 @@
-"""Fail when a colour is hard-coded outside the design tokens (CLAUDE.md C.2, C.5).
+"""Fail when a colour is hard-coded outside the design tokens.
 
 Checked in every git-tracked .ts, .tsx, .css and .scss file under apps/ and
 packages/:

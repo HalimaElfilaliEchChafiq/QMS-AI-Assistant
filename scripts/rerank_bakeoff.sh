@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reranker bake-off (CLAUDE.md B.9): for each candidate, start the reranker
+# Reranker bake-off: for each candidate, start the reranker
 # service, run the retrieval evaluation in `rerank` mode, measure latency for
 # 30 candidates (production) and 50 (the selection rule), record peak GPU
 # memory, stop the service. Results: reports/eval/retrieval-rerank-*.json,

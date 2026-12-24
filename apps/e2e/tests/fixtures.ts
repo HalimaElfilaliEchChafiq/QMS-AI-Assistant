@@ -39,7 +39,7 @@ export async function signIn(page: Page, email: string) {
 
 /**
  * Every test fails on a browser console error or an uncaught page error
- * (CLAUDE.md B.4 Q3: no console errors or unhandled rejections). Tests that
+ * (no console errors or unhandled rejections are allowed). Tests that
  * expect a failed request pass `allowedConsoleErrors`.
  */
 export const test = base.extend<{

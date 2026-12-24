@@ -1,5 +1,5 @@
 /**
- * Embedding bake-off (CLAUDE.md B.9): dense retrieval quality, throughput and
+ * Embedding bake-off: dense retrieval quality, throughput and
  * latency of each candidate embedding model on the same clause chunks and
  * gold questions as the database evaluation.
  *
@@ -224,7 +224,7 @@ export function summarizeByCategory(
   return result;
 }
 
-/** Licences that allow a public portfolio project (CLAUDE.md B.9.2). */
+/** Licences that allow a public portfolio project. */
 export const PERMISSIVE_LICENCES = new Set(['Apache-2.0', 'MIT']);
 
 /**

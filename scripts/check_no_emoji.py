@@ -1,4 +1,4 @@
-"""Fail when a file tracked by git contains emoji (CLAUDE.md Part C.5).
+"""Fail when a file tracked by git contains emoji.
 
 Usage: python scripts/check_no_emoji.py [--commit-msg FILE]
 Without arguments every tracked text file is checked. Binary files are skipped.
@@ -72,7 +72,7 @@ def main(argv: list[str]) -> int:
             failures += 1
             sys.stdout.buffer.write(f"{name}:{line_no}: {line[:120]}\n".encode("utf-8", "replace"))
     if failures:
-        print(f"{failures} line(s) contain emoji. Remove them (CLAUDE.md Part C.1).")
+        print(f"{failures} line(s) contain emoji. Remove them.")
         return 1
     print("No emoji found.")
     return 0

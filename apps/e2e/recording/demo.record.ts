@@ -16,7 +16,7 @@ import { signIn } from './sign-in';
  */
 
 const OUT = process.env.DEMO_OUT ?? resolve(__dirname, '../test-results/demo');
-/** Human-paced typing (CLAUDE.md D.2: 35 to 50 ms per character). */
+/** Human-paced typing. */
 const TYPE_MS = 42;
 /** Pause on a result so a viewer can read it. */
 const READ_MS = 1800;

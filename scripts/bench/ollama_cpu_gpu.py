@@ -1,4 +1,4 @@
-"""CPU against GPU for the two local model workloads (CLAUDE.md A.1d and B.6).
+"""CPU against GPU for the two local model workloads.
 
 1. Embedding throughput: the demo corpus split into paragraph chunks, embedded
    with bge-m3 in batches, as ingestion does. Reported in chunks per second.

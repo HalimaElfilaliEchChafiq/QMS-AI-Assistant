@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local LLM bake-off (CLAUDE.md B.9): for each candidate Ollama model, answer
+# Local LLM bake-off: for each candidate Ollama model, answer
 # the gold questions through the chat path (hybrid search, bge reranker,
 # calibrated abstention, grounded prompt, streamed answer) and run the PFMEA
 # generation benchmark. Thinking is turned off for models that have a

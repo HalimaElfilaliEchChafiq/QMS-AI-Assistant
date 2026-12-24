@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import { signIn } from './sign-in';
 
 /**
- * Lighthouse scores (CLAUDE.md C.2.10) of the key screens on the running
+ * Lighthouse scores of the key screens on the running
  * production build with the demo seed, signed in as the demo admin. Lighthouse
  * attaches to the signed-in browser over the DevTools port and keeps its
  * cookies (--disable-storage-reset). Desktop preset: the app is a desktop tool.

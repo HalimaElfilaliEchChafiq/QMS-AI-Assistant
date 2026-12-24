@@ -3,7 +3,7 @@
 Playwright's JSON reporter writes reports/e2e/results.json with absolute local
 paths and terminal colour codes; that file stays untracked. This script keeps
 what a reader needs: counts, each test's outcome and retries, and the first
-line of each error, with provenance (rule B.1.6).
+line of each error, with provenance.
 
     python scripts/e2e_summary.py [--github]
 

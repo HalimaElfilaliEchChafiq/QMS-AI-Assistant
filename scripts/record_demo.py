@@ -1,4 +1,4 @@
-"""Record and assemble the demo video (CLAUDE.md Part D) in one command.
+"""Record and assemble the demo video in one command.
 
     python scripts/record_demo.py                 # every stage
     python scripts/record_demo.py --stage assemble  # one stage: models, warm, record,

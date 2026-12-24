@@ -38,11 +38,11 @@ jobs:
         run: pnpm run lint
       - name: Unit tests
         run: pnpm run test
-      - name: No emoji (CLAUDE.md C.5)
+      - name: No emoji
         run: python3 scripts/check_no_emoji.py
-      - name: No banned copy (CLAUDE.md C.5)
+      - name: No banned copy
         run: python3 scripts/check_copy.py
-      - name: No hard-coded colours outside the tokens (CLAUDE.md C.5)
+      - name: No hard-coded colours outside the tokens
         run: python3 scripts/check_colors.py
       - name: Python scripts (ruff)
         run: |

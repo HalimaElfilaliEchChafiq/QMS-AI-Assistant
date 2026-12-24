@@ -45,7 +45,7 @@ repos:
         types_or: [ts, tsx]
         pass_filenames: false
       - id: no-emoji
-        name: no emoji in tracked files (CLAUDE.md C.5)
+        name: no emoji in tracked files
         entry: python scripts/check_no_emoji.py
         language: system
         pass_filenames: false
