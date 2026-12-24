@@ -130,7 +130,12 @@ def llama_latency(server: Path, gguf: Path, rounds: int) -> dict:
         runs = [llama_answer(q) for _ in range(rounds) for q in QUESTIONS]
     finally:
         process.terminate()
-        process.wait(timeout=60)
+        try:
+            process.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            # Never leave llama-server holding the GPU memory.
+            process.kill()
+            process.wait()
     ttft = [r["ttft_ms"] for r in runs]
     total = [r["total_ms"] for r in runs]
     tps = [r["tokens_per_s"] for r in runs if r["tokens_per_s"]]
@@ -147,12 +152,18 @@ def llama_latency(server: Path, gguf: Path, rounds: int) -> dict:
 
 
 def verdict(llama: dict, ollama: dict) -> dict:
-    """Apply the rule written before the run."""
+    """Apply the rule written before the run; undetermined when a measure is missing or unfair."""
+    rule = (
+        f"llama.cpp replaces Ollama only if more than {MIN_GAIN:.0%} better on both first-token p95 "
+        "and median tokens per second"
+    )
+    if llama.get("anyReasoningTokens") or not llama["tokens_per_s_median"] or not ollama["tokens_per_s_median"]:
+        # Thinking tokens or a missing speed would compare different things.
+        return {"rule": rule, "winner": "undetermined"}
     ttft_gain = 1 - llama["ttft_ms"]["p95"] / ollama["ttft_ms"]["p95"]
     tps_gain = llama["tokens_per_s_median"] / ollama["tokens_per_s_median"] - 1
     return {
-        "rule": f"llama.cpp replaces Ollama only if more than {MIN_GAIN:.0%} better on both first-token p95 "
-        "and median tokens per second",
+        "rule": rule,
         "ttftP95Gain": round(ttft_gain, 3),
         "tokensPerSecondGain": round(tps_gain, 3),
         "winner": "llama.cpp" if ttft_gain > MIN_GAIN and tps_gain > MIN_GAIN else "Ollama",

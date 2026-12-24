@@ -74,6 +74,11 @@ def options(mode: str) -> dict:
     return {"options": {"num_gpu": 0}} if mode == "cpu" else {}
 
 
+def is_model(entry: dict, model: str) -> bool:
+    """Whether an /api/ps entry is the model, by its name or model key."""
+    return any(entry.get(key, "").startswith(model) for key in ("name", "model"))
+
+
 def placement(model: str, mode: str) -> int:
     """Ollama's VRAM bytes for the model (/api/ps); fails if the mode is not where it should be.
 
@@ -81,7 +86,7 @@ def placement(model: str, mode: str) -> int:
     nvidia-smi shows it adding about 3.4 GiB, so the size itself comes from gpu_used_mib().
     """
     match = next(
-        (m for m in loaded_models() if any(m.get(key, "").startswith(model) for key in ("name", "model"))),
+        (m for m in loaded_models() if is_model(m, model)),
         None,
     )
     if match is None:
@@ -104,7 +109,7 @@ def unload(model: str) -> None:
     """Unload a model and wait until Ollama has released it, so the next mode starts clean."""
     post("/api/generate", {"model": model, "keep_alive": 0}).read()
     deadline = time.monotonic() + UNLOAD_TIMEOUT_S
-    while any(m.get("name", "").startswith(model) for m in loaded_models()):
+    while any(is_model(m, model) for m in loaded_models()):
         if time.monotonic() > deadline:
             raise RuntimeError(f"{model} is still loaded {UNLOAD_TIMEOUT_S} s after the unload request")
         time.sleep(UNLOAD_POLL_S)
