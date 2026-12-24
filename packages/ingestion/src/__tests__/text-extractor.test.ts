@@ -100,3 +100,72 @@ describe('detectLanguage', () => {
     expect(detectLanguage('12345 67890')).toBe('unknown');
   });
 });
+
+describe('extractTextFromBuffer with the parser service', () => {
+  const ok = (markdown: unknown, status = 200) =>
+    vi.fn(
+      async () =>
+        new Response(JSON.stringify({ markdown }), {
+          status,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    );
+
+  it('posts the PDF bytes to /parse and returns the trimmed markdown', async () => {
+    const fetchImpl = ok('\n| 10 | Casting receiving |\n');
+    const result = await extractTextFromBuffer(Buffer.from('%PDF'), 'cp.pdf', {
+      parserUrl: 'http://parser:8091/',
+      fetchImpl,
+    });
+    expect(result).toEqual({
+      text: '| 10 | Casting receiving |',
+      format: 'pdf',
+    });
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe('http://parser:8091/parse');
+    expect(init.method).toBe('POST');
+    expect(init.headers).toEqual({ 'Content-Type': 'application/pdf' });
+    expect(Buffer.from(init.body as Uint8Array).toString()).toBe('%PDF');
+  });
+
+  it('falls back to pdf-parse and reports why when the service fails', async () => {
+    for (const fetchImpl of [
+      ok('x', 503),
+      ok(null),
+      vi.fn(async () => {
+        throw new Error('connect ECONNREFUSED');
+      }),
+    ]) {
+      const reasons: string[] = [];
+      const result = await extractTextFromBuffer(Buffer.alloc(4), 'a.pdf', {
+        parserUrl: 'http://parser:8091',
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+        onFallback: (r) => reasons.push(r),
+      });
+      expect(result).toEqual({ text: 'pdf text of 4 bytes', format: 'pdf' });
+      expect(reasons).toHaveLength(1);
+    }
+  });
+
+  it('uses pdf-parse without calling any service when no URL is set', async () => {
+    const fetchImpl = ok('unused');
+    const result = await extractTextFromBuffer(Buffer.alloc(2), 'a.pdf', {
+      parserUrl: '',
+      fetchImpl,
+    });
+    expect(result.text).toBe('pdf text of 2 bytes');
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('never sends non-PDF files to the service', async () => {
+    const fetchImpl = ok('unused');
+    await extractTextFromBuffer(Buffer.from('x'), 'a.docx', {
+      parserUrl: 'http://parser:8091',
+      fetchImpl,
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});

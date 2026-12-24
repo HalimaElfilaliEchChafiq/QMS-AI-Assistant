@@ -119,6 +119,27 @@ Decision: **qualitypilot/gemma4-e4b-text** (ADR 0012).
 
 These three runs come from one commit without uncommitted changes. The Gemma report file was later replaced by the final run of the selected model with the current prompts (commit `d6c3b5d`, idle machine): abstention accuracy 0.877, citation precision 0.571 per passage and 0.765 per document, supported sentences 0.940, first token p95 1,122 ms, full answer p95 2,283 ms. The bake-off version is kept in git: `git show b505ff4:reports/eval/answers-gemma4-e4b-text.json`. The cross-commit provenance limit of the v1 runs no longer applies.
 
+## Document parser
+
+Command: `python scripts/bench/parser_bakeoff.py --chrome <chromium> --out reports/parser/bakeoff.json` (`reports/parser/bakeoff.json`, commit `a517ceb`, clean tree, 2026-12-24, CPU only: Intel Core i7-13620H).
+
+Four documents of the demo corpus rendered to PDF by Chromium: the housing control plan, the quality manual, the internal audit procedure and a synthetic PFMEA worksheet (`scripts/bench/fixtures/`), 6 pages with 16 table rows and 44 clause headings. A table row counts as intact when every cell of the row appears, in order, on one line of the parser's output.
+
+Rule, written before the run: highest share of table rows intact (shares rounded to the nearest 0.05), ties broken by clause headings found, then by seconds per page; at most 10 s per page on the CPU; code and weights under a permissive licence.
+
+| Parser | Rows intact | Table cells found | Clause headings | Word recall | Seconds per page | Licence | Eligible |
+|---|---|---|---|---|---|---|---|
+| pdf-parse 1.1.4 (current) | 0 / 16 | 0.072 | 44 / 44 | 0.959 | 0.12 | MIT | yes |
+| Docling 2.159.2 | 14 / 16 (0.875) | 0.842 | 44 / 44 | 0.997 | 1.80 (models loaded once) | MIT code; models CDLA-Permissive-2.0 and Apache-2.0 | yes |
+| MinerU 4.4.6 (basic tier) | 16 / 16 | 0.947 | 44 / 44 | 0.997 | 3.00 | Apache-2.0 with additional terms; the ONNX model bundle states no licence | no (licence) |
+| PaddleOCR-VL 1.8 | 16 / 16 | 0.947 | 44 / 44 | 1.000 | 276.75 | Apache-2.0 | no (over 10 s per page) |
+
+Winner: **Docling**, the best eligible parser. MinerU and PaddleOCR-VL kept every row, but MinerU's model bundle carries no licence and PaddleOCR-VL needs over four minutes per page on this CPU. pdf-parse finds every heading and almost every word but breaks every table row into loose cells, which is why the control-plan and PFMEA tables were unusable for retrieval.
+
+Docling's first measurement, through its command line, loaded the models for every document and took 11.17 to 11.39 s per page; the figures above load them once per process, as the service does (`docs/AUDIT.md`, decisions). Sample: 6 pages, so the rows-intact shares are coarse (one row is 0.0625); the gap between pdf-parse and the three layout-aware parsers is not.
+
+Integration: `services/parser` (ADR 0016), optional through `PARSER_URL`, with pdf-parse as the fallback. The retrieval results in this file and in `docs/RESULTS.md` were measured on the Markdown sources of the corpus, not on PDFs, so they do not depend on the parser.
+
 ## GPU memory with every model loaded
 
 Command: `python scripts/vram_stack.py --llm <model> --embed-device <gpu|cpu> --out reports/vram/stack-<before|after>.json`. The script loads the models one at a time and reads `nvidia-smi` memory.used after each step. Total GPU memory is 8,151 MiB. Both runs: commit `7668c6b`, clean tree, 2026-12-24 02:51 UTC, with the production server, two browsers and the desktop running.

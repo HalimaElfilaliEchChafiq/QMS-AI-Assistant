@@ -124,7 +124,12 @@ export async function POST(request: NextRequest) {
     // Extract first: an unreadable file is rejected before anything is stored.
     let text: string;
     try {
-      text = (await extractTextFromBuffer(buffer, file.name)).text;
+      text = (
+        await extractTextFromBuffer(buffer, file.name, {
+          onFallback: (reason) =>
+            logger.warn({ reason }, 'Parser service failed; used pdf-parse'),
+        })
+      ).text;
     } catch {
       return NextResponse.json(
         { error: UNREADABLE_FILE_MESSAGE },
