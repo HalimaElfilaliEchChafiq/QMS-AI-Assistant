@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import html
+import itertools
 import json
 import os
 import re
@@ -35,6 +36,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+import architecture_diagram as diagram
 from provenance import provenance
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -62,6 +64,12 @@ INTER_FILES = {
     "Inter-Regular.ttf": "40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82",
     "Inter-Medium.ttf": "97ad806f526e41546d46365bb3a393145f75b7b1568913db74549ad8b8dba872",
     "Inter-SemiBold.ttf": "78a843fade9d4612a5567302fb595b56976eb5fcebf4fea5a5912d638bafcde3",
+}
+MONO_RELEASE = "https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip"
+#: Monospace labels of the architecture diagram (SIL Open Font License), with their SHA-256.
+MONO_FILES = {
+    "JetBrainsMono-Regular.ttf": "a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f",
+    "JetBrainsMono-Medium.ttf": "31c92d01a8a08528b718a43addf0ad3df0af2ca4b7b3290a452f70f358e14d3d",
 }
 
 FPS = 30
@@ -109,13 +117,8 @@ STORYBOARD = [
     ),
     Scene(
         "architecture",
-        [
-            "Everything runs on one laptop.",
-            "A Next.js app reads from Postgres, where hybrid search combines vectors and BM25.",
-            "Row-level security decides which documents each user can retrieve.",
-            "Gemma 4 answers on the local GPU, with a BGE-M3 embedder and a cross-encoder reranker.",
-        ],
-        cards=["arch-1", "arch-2", "arch-3", "arch-4"],
+        [sentence for _, _, sentence in diagram.STEPS],
+        cards=[f"arch-{step}" for step in range(1, len(diagram.STEPS) + 1)],
     ),
     Scene(
         "cockpit",
@@ -210,7 +213,7 @@ def sha256(path: Path) -> str:
 
 
 def stage_models() -> None:
-    """Download the narration model and the caption font once, outside the repository."""
+    """Download the narration model and the fonts once, outside the repository."""
     KOKORO.mkdir(parents=True, exist_ok=True)
     for name, expected in KOKORO_FILES.items():
         target = KOKORO / name
@@ -219,18 +222,29 @@ def stage_models() -> None:
             urllib.request.urlretrieve(f"{KOKORO_RELEASE}/{name}", target)  # noqa: S310 - fixed local or pinned release URL
         if sha256(target) != expected:
             sys.exit(f"{target} does not match its pinned SHA-256; delete it and run again.")
-    FONTS.mkdir(parents=True, exist_ok=True)
-    if not all((FONTS / f).exists() for f in INTER_FILES):
-        archive = FONTS / "inter.zip"
-        urllib.request.urlretrieve(INTER_RELEASE, archive)
+    stage_fonts()
+
+
+def _fetch_fonts(release: str, files: dict[str, str], folder: str, licence: tuple[str, str]) -> None:
+    """Extract the pinned font files of one release archive into FONTS and check their SHA-256."""
+    if not all((FONTS / f).exists() for f in files):
+        archive = FONTS / "fonts.zip"
+        urllib.request.urlretrieve(release, archive)  # noqa: S310 - pinned release URL
         with zipfile.ZipFile(archive) as zf:
-            for name in INTER_FILES:
-                (FONTS / name).write_bytes(zf.read(f"extras/ttf/{name}"))
-            (FONTS / "LICENSE.txt").write_bytes(zf.read("LICENSE.txt"))
+            for name in files:
+                (FONTS / name).write_bytes(zf.read(f"{folder}/{name}"))
+            (FONTS / licence[1]).write_bytes(zf.read(licence[0]))
         archive.unlink()
-    for name, expected in INTER_FILES.items():
+    for name, expected in files.items():
         if sha256(FONTS / name) != expected:
             sys.exit(f"{FONTS / name} does not match its pinned SHA-256; delete it and run again.")
+
+
+def stage_fonts() -> None:
+    """Download Inter (text) and JetBrains Mono (diagram labels) once, outside the repository."""
+    FONTS.mkdir(parents=True, exist_ok=True)
+    _fetch_fonts(INTER_RELEASE, INTER_FILES, "extras/ttf", ("LICENSE.txt", "LICENSE.txt"))
+    _fetch_fonts(MONO_RELEASE, MONO_FILES, "fonts/ttf", ("OFL.txt", "JetBrainsMono-OFL.txt"))
 
 
 # --- stage: warm -----------------------------------------------------------
@@ -358,145 +372,205 @@ def metrics() -> dict[str, str]:
     }
 
 
-CARD_CSS = """
-@font-face { font-family: Inter; font-weight: 400; src: url('{fonts}/Inter-Regular.ttf'); }
-@font-face { font-family: Inter; font-weight: 500; src: url('{fonts}/Inter-Medium.ttf'); }
-@font-face { font-family: Inter; font-weight: 600; src: url('{fonts}/Inter-SemiBold.ttf'); }
-* { box-sizing: border-box; margin: 0; }
-html, body { width: 100%; height: 100%; }
-body { font-family: Inter, sans-serif; background: var(--qp-n25); color: var(--qp-text);
-  display: flex; flex-direction: column; justify-content: center; padding: 0 160px; }
-td, .end-metrics strong { font-variant-numeric: tabular-nums; }
-.mark { display: flex; align-items: center; gap: 20px; font-size: 44px; font-weight: 600; letter-spacing: -0.01em; }
-.mark svg { width: 64px; height: 64px; }
-h1 { font-size: 72px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; max-width: 1400px; }
-.lede { margin-top: 32px; font-size: 34px; line-height: 1.4; color: var(--qp-text-muted); max-width: 1300px; }
-.small { margin-top: 64px; font-size: 22px; color: var(--qp-text-muted); }
-.eyebrow { font-size: 22px; font-weight: 500; color: var(--qp-text-muted); text-transform: uppercase;
-  letter-spacing: 0.08em; margin-bottom: 28px; }
-table { border-collapse: collapse; margin-top: 40px; font-size: 28px; width: 1500px; }
-th { text-align: left; font-weight: 500; color: var(--qp-text-muted); font-size: 20px;
-  text-transform: uppercase; letter-spacing: 0.06em; padding: 0 0 14px; border-bottom: 1px solid var(--qp-border-strong); }
-td { padding: 20px 0; border-bottom: 1px solid var(--qp-border); vertical-align: top; }
-td.num { font-weight: 600; white-space: nowrap; padding-right: 40px; }
-td.before { color: var(--qp-text-muted); white-space: nowrap; padding-right: 40px; }
-td.how { color: var(--qp-text-muted); font-size: 22px; padding-top: 24px; }
-.arch { display: grid; grid-template-columns: repeat(4, 1fr); gap: 48px; margin-top: 56px; align-items: stretch; }
-.box { border: 1px solid var(--qp-border-strong); border-radius: 10px; background: var(--qp-surface);
-  padding: 28px 30px; min-height: 300px; position: relative; }
-.box h2 { font-size: 28px; font-weight: 600; margin-bottom: 14px; }
-.box p { font-size: 22px; line-height: 1.5; color: var(--qp-text-muted); }
-.box.hidden { visibility: hidden; }
-.box.current { border-color: var(--qp-accent); box-shadow: 0 0 0 2px var(--qp-accent-subtle); }
-.box:not(:last-child)::after { content: ''; position: absolute; right: -40px; top: 50%; width: 32px;
-  border-top: 2px solid var(--qp-border-strong); }
-.box.hidden::after, .box:has(+ .hidden)::after { display: none; }
-.end-metrics { display: flex; gap: 80px; margin-top: 64px; }
-.end-metrics div { font-size: 22px; color: var(--qp-text-muted); }
-.end-metrics strong { display: block; font-size: 48px; font-weight: 600; color: var(--qp-text); margin-bottom: 6px; }
-"""
-
+#: Product mark (the app's logo): a blue tile with a magnifier-like Q.
 LOGO = (
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="var(--qp-accent)"/>'
-    '<circle cx="12" cy="12" r="6" fill="none" stroke-width="2" stroke="var(--qp-on-accent)"/>'
-    '<path d="M12 12 L17.5 17.5" stroke-width="2" stroke-linecap="round" stroke="var(--qp-on-accent)"/></svg>'
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1D6FE0"/>'
+    '<circle cx="12" cy="12" r="6" fill="none" stroke-width="2" stroke="#FFFFFF"/>'
+    '<path d="M12 12 L17.5 17.5" stroke-width="2" stroke-linecap="round" stroke="#FFFFFF"/></svg>'
 )
 
-ARCH_BOXES = [
-    (
-        "Browser",
-        "Quality cockpit, chat, PFMEA grid, audit planner. Next.js 15 and React 19.",
-    ),
-    (
-        "Next.js API",
-        "Auth and role checks, hybrid search, calibrated abstention, schema-validated generation.",
-    ),
-    (
-        "Supabase Postgres",
-        "pgvector HNSW and BM25 fused by reciprocal rank. Row-level security by document criticality.",
-    ),
-    (
-        "Local models",
-        "Gemma 4 E4B through Ollama, BGE-M3 embeddings, bge-reranker-v2-m3 cross-encoder.",
-    ),
+#: The stack shown as a logo strip on the title, end and thumbnail cards.
+STACK = [
+    ("brand:nextdotjs", "Next.js"),
+    ("brand:react", "React"),
+    ("brand:supabase", "Supabase"),
+    ("brand:postgresql", "PostgreSQL"),
+    ("brand:ollama", "Ollama"),
+    ("brand:huggingface", "Hugging Face"),
+    ("brand:fastapi", "FastAPI"),
+    ("brand:pytorch", "PyTorch"),
+    ("brand:typescript", "TypeScript"),
+    ("brand:tailwindcss", "Tailwind"),
+    ("brand:zod", "Zod"),
+    ("brand:docker", "Docker"),
 ]
 
+CARD_CSS = f"""
+.card {{ position: relative; width: 1920px; height: 1080px; padding: 0 150px 150px; display: flex;
+  flex-direction: column; justify-content: center; align-items: flex-start; background-color: {diagram.PAPER};
+  background-image: linear-gradient({diagram.GRID} 1px, transparent 1px), linear-gradient(90deg, {diagram.GRID} 1px, transparent 1px);
+  background-size: 40px 40px; font-family: Inter, sans-serif; color: {diagram.INK}; overflow: hidden; }}
+.card td, .card .num {{ font-variant-numeric: tabular-nums; }}
+.mark {{ display: flex; align-items: center; gap: 20px; font-size: 46px; font-weight: 600; letter-spacing: -0.01em; }}
+.mark svg {{ width: 68px; height: 68px; }}
+.eyebrow {{ display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 500; color: {diagram.BLUE};
+  background: rgba(29,111,224,0.08); border: 1px solid rgba(29,111,224,0.25); border-radius: 999px; padding: 8px 20px; }}
+h1 {{ font-size: 88px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.06; max-width: 1450px; margin-top: 30px; }}
+h1 em {{ font-style: normal; color: {diagram.BLUE}; }}
+.lede {{ margin-top: 30px; font-size: 36px; line-height: 1.45; color: {diagram.MUTED}; max-width: 1300px; }}
+.strip {{ display: flex; flex-wrap: wrap; gap: 20px; margin-top: 70px; max-width: 1620px; }}
+.chip {{ display: flex; align-items: center; gap: 12px; background: #FFFFFF; border: 1px solid #D4D4D8; border-radius: 14px;
+  padding: 14px 22px 14px 16px; font-size: 27px; font-weight: 500; box-shadow: 0 1px 2px rgba(24,24,27,0.06); }}
+.chip svg {{ width: 36px; height: 36px; }}
+.panels {{ display: grid; grid-template-columns: 1fr 1fr; gap: 44px; margin-top: 60px; width: 100%; }}
+.panel {{ background: #FFFFFF; border: 1px solid #D4D4D8; border-radius: 20px; overflow: hidden;
+  box-shadow: 0 1px 2px rgba(24,24,27,0.06), 0 8px 24px rgba(24,24,27,0.05); }}
+.panel h2 {{ font-size: 32px; font-weight: 600; padding: 26px 36px; display: flex; gap: 12px; align-items: center; }}
+.panel.before h2 {{ background: #FEF2F2; color: #B91C1C; }}
+.panel.after h2 {{ background: #EFF6FF; color: {diagram.BLUE}; }}
+.panel ul {{ list-style: none; padding: 12px 36px 26px; margin: 0; }}
+.panel li {{ display: flex; gap: 16px; align-items: flex-start; font-size: 33px; line-height: 1.35; padding: 22px 0;
+  border-bottom: 1px solid #F1F1F3; }}
+.panel li:last-child {{ border-bottom: 0; }}
+.panel li svg, .panel h2 svg {{ width: 36px; height: 36px; flex: none; margin-top: 3px; }}
+.metrics {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 50px; width: 100%; }}
+.metric {{ background: #FFFFFF; border: 1px solid #D4D4D8; border-radius: 20px; padding: 30px 36px 28px; border-top-width: 7px;
+  box-shadow: 0 1px 2px rgba(24,24,27,0.06), 0 8px 24px rgba(24,24,27,0.04); }}
+.metric .what {{ font-size: 27px; font-weight: 600; }}
+.metric .num {{ font-size: 80px; font-weight: 600; letter-spacing: -0.02em; margin-top: 12px; line-height: 1; }}
+.metric .was {{ margin-top: 14px; font-size: 24px; color: {diagram.MUTED}; }}
+.metric .was s {{ color: #A1A1AA; }}
+.metric .how {{ margin-top: 14px; font-family: 'JetBrains Mono', monospace; font-size: 18px; color: {diagram.MUTED}; line-height: 1.45; }}
+.foot {{ margin-top: 30px; font-family: 'JetBrains Mono', monospace; font-size: 21px; color: {diagram.MUTED}; }}
+.ap {{ display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 10px;
+  font-size: 24px; font-weight: 600; margin-right: 10px; }}
+.ap.h {{ background: #FEE2E2; color: #B91C1C; }} .ap.m {{ background: #FEF3C7; color: #B45309; }} .ap.l {{ background: #DCFCE7; color: #15803D; }}
+.repo {{ font-family: 'JetBrains Mono', monospace; font-size: 34px; margin-top: 60px; }}
+.author {{ font-size: 30px; color: {diagram.MUTED}; margin-top: 12px; }}
+"""
 
-def card_page(body: str) -> str:
-    """A full card document using the product's tokens and typeface."""
-    tokens = (ROOT / "apps" / "web" / "styles" / "tokens.css").as_uri()
-    css = CARD_CSS.replace("{fonts}", FONTS.as_uri())
+
+def _chip(spec: str, name: str) -> str:
+    return f"<div class='chip'>{diagram.icon_svg(spec)}{html.escape(name)}</div>"
+
+
+def _li(icon: str, colour: str, text: str) -> str:
+    return f"<li>{diagram.icon_svg(icon, colour)}<span>{html.escape(text)}</span></li>"
+
+
+def _tile(colour: str, what: str, value: str, before: str, how: str) -> str:
     return (
-        f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="{tokens}">'
-        f"<style>{css}</style></head><body>{body}</body></html>"
+        f"<div class='metric' style='border-top-color:{colour}'><div class='what'>{html.escape(what)}</div>"
+        f"<div class='num' style='color:{colour}'>{html.escape(value)}</div>"
+        f"<div class='was'>before: <s>{html.escape(before)}</s></div><div class='how'>{html.escape(how)}</div></div>"
     )
 
 
 def card_bodies(m: dict[str, str]) -> dict[str, str]:
     """HTML body of every card, keyed by card name."""
-    e = html.escape
+    strip = "".join(_chip(spec, name) for spec, name in STACK)
+    red, green = "#DC2626", "#16A34A"
     bodies = {
         "title": (
-            f'<div class="mark">{LOGO}QualityPilot</div>'
-            "<h1 style='margin-top:56px'>Cited answers from your QMS documents, and PFMEAs with Action Priority computed by code.</h1>"
-            "<p class='small'>Next.js, Supabase Postgres with pgvector, Ollama with Gemma 4 E4B, BGE-M3, bge-reranker-v2-m3</p>"
+            f"<div class='card'><div class='mark'>{LOGO}QualityPilot</div>"
+            "<h1 style='margin-top:60px'>Cited answers from your QMS documents, and PFMEAs with "
+            "<em>Action Priority computed by code</em>.</h1>"
+            "<p class='lede'>A quality-engineering copilot for ISO 9001 and IATF 16949 plants, running on one laptop.</p>"
+            f"<div class='strip'>{strip}</div></div>"
         ),
         "problem": (
-            "<p class='eyebrow'>The problem</p>"
-            "<h1>Quality engineers spend days on PFMEAs and audit preparation.</h1>"
-            "<p class='lede'>Generic chatbots answer confidently and invent clause numbers.</p>"
+            "<div class='card'><span class='eyebrow'>the problem</span>"
+            "<h1>Days of work per PFMEA, and chatbots that invent clauses.</h1>"
+            "<div class='panels'>"
+            f"<div class='panel before'><h2>{diagram.icon_svg('lucide:clock', '#B91C1C')}Today</h2><ul>"
+            + _li("lucide:circle-x", red, "A PFMEA takes days of workshop time")
+            + _li("lucide:circle-x", red, "Audit programmes live in spreadsheets")
+            + _li("lucide:circle-x", red, "Generic chatbots answer with invented clause numbers")
+            + f"</ul></div><div class='panel after'><h2>{diagram.icon_svg('lucide:shield-check', diagram.BLUE)}"
+            "With QualityPilot</h2><ul>"
+            + _li("lucide:circle-check", green, "PFMEA rows drafted, validated, Action Priority by code")
+            + _li("lucide:circle-check", green, "Audit programme with clause coverage and independence")
+            + _li("lucide:circle-check", green, "Answers cite the clause and passage, or say they cannot")
+            + "</ul></div></div></div>"
         ),
         "proof": (
-            "<p class='eyebrow'>Measured, not claimed</p>"
-            "<table><tr><th>Metric</th><th>Before</th><th>After</th><th>How it was measured</th></tr>"
-            f"<tr><td>Retrieval recall at 5</td><td class='before'>{m['recall_before']}</td><td class='num'>{m['recall_after']}</td>"
-            f"<td class='how'>{m['questions']} gold questions; original search vs hybrid search with reranker</td></tr>"
-            f"<tr><td>Abstention decision accuracy</td><td class='before'>{m['abstention_before']}</td><td class='num'>{m['abstention_after']}</td>"
-            "<td class='how'>answer or abstain, calibrated threshold vs always answering</td></tr>"
-            f"<tr><td>Criticality leaks</td><td class='before'>not measured</td><td class='num'>{m['leaked_rows']} rows</td>"
-            f"<td class='how'>{m['leak_calls']} adversarial calls against every search path</td></tr>"
-            f"<tr><td>Privilege escalation</td><td class='before'>possible</td><td class='num'>blocked</td>"
-            f"<td class='how'>{m['pgtap']} database tests (pgTAP)</td></tr>"
-            "<tr><td>Action Priority</td><td class='before'>written by the model</td><td class='num'>computed by code</td>"
-            "<td class='how'>all 1,000 S, O, D combinations tested</td></tr></table>"
-            f"<p class='small'>{e(m['unit_tests'])} unit tests. Sources: reports/ in the repository.</p>"
+            "<div class='card'><span class='eyebrow'>measured, not claimed</span>"
+            "<h1 style='font-size:68px'>Before and after, from saved reports</h1><div class='metrics'>"
+            + _tile(
+                diagram.BLUE,
+                "Retrieval recall at 5",
+                m["recall_after"],
+                m["recall_before"],
+                f"{m['questions']} gold questions, hybrid search + reranker",
+            )
+            + _tile(
+                diagram.TEAL,
+                "Abstention accuracy",
+                m["abstention_after"],
+                m["abstention_before"],
+                "calibrated answer-or-abstain decision",
+            )
+            + _tile(
+                diagram.GREEN,
+                "Restricted rows leaked",
+                m["leaked_rows"],
+                "not measured",
+                f"{m['leak_calls']} adversarial search calls",
+            )
+            + _tile(
+                diagram.ORANGE,
+                "Privilege escalation",
+                "blocked",
+                "possible",
+                f"{m['pgtap']} pgTAP database tests",
+            )
+            + _tile(
+                "#7C3AED",
+                "Action Priority",
+                "1,000/1,000",
+                "written by the model",
+                "every S, O, D combination tested",
+            )
+            + _tile(
+                diagram.INK,
+                "Unit tests",
+                m["unit_tests"],
+                "18",
+                "Vitest, node:test, unittest; 0 failing",
+            )
+            + "</div><p class='foot'>sources: reports/ in the repository, each with its commit and command</p></div>"
         ),
         "end": (
-            f'<div class="mark">{LOGO}QualityPilot</div>'
-            "<div class='end-metrics'>"
-            f"<div><strong>{m['recall_after']}</strong>recall at 5</div>"
-            f"<div><strong>{m['leaked_rows']}</strong>leaked rows in {m['leak_calls']} attacks</div>"
-            "<div><strong>1,000 / 1,000</strong>Action Priority cases</div></div>"
-            f"<p class='small' style='font-size:30px;color:var(--qp-text)'>{REPO_URL}</p>"
-            f"<p class='small' style='margin-top:16px;font-size:26px'>{AUTHOR}</p>"
+            f"<div class='card'><div class='mark' style='font-size:64px'>{LOGO}QualityPilot</div>"
+            "<p class='lede' style='font-size:34px;color:#18181B'>Grounded answers, validated deliverables.</p>"
+            "<div class='metrics' style='grid-template-columns:repeat(3, 540px)'>"
+            + _tile(diagram.BLUE, "Recall at 5", m["recall_after"], m["recall_before"], "gold set, with reranker")
+            + _tile(diagram.GREEN, "Leaked rows", m["leaked_rows"], "not measured", f"{m['leak_calls']} attacks")
+            + _tile("#7C3AED", "Action Priority", "1,000/1,000", "by the model", "all combinations tested")
+            + f"</div><p class='repo'>{REPO_URL}</p><p class='author'>{AUTHOR}</p></div>"
         ),
         "thumbnail": (
-            f'<div class="mark" style="font-size:32px">{LOGO}QualityPilot</div>'
-            "<h1 style='font-size:54px;margin-top:36px'>A quality-engineering copilot with cited answers and validated PFMEAs</h1>"
+            f"<div class='card' style='padding-bottom:0'><div class='mark'>{LOGO}QualityPilot</div>"
+            "<h1 style='font-size:92px;max-width:1550px'>Cited QMS answers and PFMEAs with "
+            "<em>Action Priority by code</em></h1>"
+            "<div style='margin-top:56px;display:flex;align-items:center'>"
+            "<span class='ap h'>H</span><span class='ap m'>M</span><span class='ap l'>L</span>"
+            f"<div class='strip' style='margin:0 0 0 30px'>{''.join(_chip(s, n) for s, n in STACK[:6])}</div></div></div>"
         ),
     }
-    for step in range(1, 5):
-        boxes = "".join(
-            f"<div class='box{' current' if i == step - 1 else ''}{' hidden' if i >= step else ''}'>"
-            f"<h2>{e(title)}</h2><p>{e(text)}</p></div>"
-            for i, (title, text) in enumerate(ARCH_BOXES)
-        )
-        bodies[f"arch-{step}"] = (
-            "<p class='eyebrow'>Architecture</p><h1 style='font-size:56px'>Everything runs on one laptop</h1>"
-            f"<div class='arch'>{boxes}</div>"
-        )
+    for step in range(1, len(diagram.STEPS) + 1):
+        bodies[f"arch-{step}"] = diagram.diagram_body(step)
     return bodies
+
+
+def card_page(name: str, body: str) -> str:
+    """A full card document: fonts, diagram and card styles; the thumbnail is the 1920x1080 card scaled to 1280x720."""
+    extra = CARD_CSS
+    if name.startswith("arch-"):
+        # Scaled and anchored at the top so the burned-in captions never cover the bottom row.
+        extra += "body { background: #FAFAF9; } .diagram { transform: scale(0.86); transform-origin: 50% 0; }"
+    if name == "thumbnail":
+        extra += "html, body { width: 1280px; height: 720px; } .card { zoom: 0.6667; }"
+    return diagram.page(body, FONTS, extra)
 
 
 def stage_cards() -> None:
     """Write the card pages and render them to PNG with Playwright."""
     cards = OUT / "cards"
     cards.mkdir(parents=True, exist_ok=True)
+    stage_fonts()
     for name, body in card_bodies(metrics()).items():
-        page = card_page(body)
-        if name == "thumbnail":
-            page = page.replace("padding: 0 160px", "padding: 0 96px")
-        (cards / f"{name}.html").write_text(page, encoding="utf-8")
+        (cards / f"{name}.html").write_text(card_page(name, body), encoding="utf-8")
     env = {**os.environ, "DEMO_OUT": str(OUT)}
     run(
         [
@@ -605,6 +679,20 @@ def schedule() -> list[Timed]:
     return timed
 
 
+def card_lengths(t: Timed) -> list[float]:
+    """On-screen time of each card of a card scene.
+
+    With one card per sentence, each card changes as its sentence starts (the
+    first from the scene start, the last to the scene end); otherwise the scene
+    is shared equally.
+    """
+    count = len(t.scene.cards)
+    if count > 1 and count == len(t.sentence_starts):
+        cuts = [0.0, *t.sentence_starts[1:], t.duration]
+        return [round(b - a, 3) for a, b in itertools.pairwise(cuts)]
+    return [round(t.duration / count, 3)] * count
+
+
 def encode_scene(t: Timed, work: Path) -> Path:
     """One scene as a silent 1080p30 clip."""
     out = work / f"scene-{t.scene.name}.mp4"
@@ -623,14 +711,13 @@ def encode_scene(t: Timed, work: Path) -> Path:
     ]
     if not t.scene.live:
         cards = t.scene.cards
-        each = t.duration / len(cards)
         inputs: list[str] = []
-        for card in cards:
+        for card, length in zip(cards, card_lengths(t), strict=True):
             inputs += [
                 "-loop",
                 "1",
                 "-t",
-                f"{each:.3f}",
+                f"{length:.3f}",
                 "-i",
                 str(OUT / "cards" / f"{card}.png"),
             ]
