@@ -74,6 +74,8 @@ const untracked = git('ls-files', '--others', '--exclude-standard');
 const changedSince = new Map<string, string[]>();
 const staleness = new Map<string, string[]>();
 const unmapped: string[] = [];
+// File contents at a report's commit, shared by reports of the same commit.
+const blobs = new Map<string, string | undefined>();
 for (const source of new Set(rows.map((r) => r.spec.source))) {
   const dependency = dependencyFor(source);
   if (!dependency) {
@@ -88,15 +90,21 @@ for (const source of new Set(rows.map((r) => r.spec.source))) {
     ]);
   const closure = importClosure(dependency.entries, packages, readRepoFile);
   const readAtCommit: FileReader = (repoPath) => {
-    try {
-      return execFileSync('git', ['show', `${commit}:${repoPath}`], {
-        cwd: REPO_ROOT,
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      });
-    } catch {
-      return undefined;
+    const key = `${commit}:${repoPath}`;
+    if (!blobs.has(key)) {
+      let text: string | undefined;
+      try {
+        text = execFileSync('git', ['show', key], {
+          cwd: REPO_ROOT,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'ignore'],
+        });
+      } catch {
+        text = undefined;
+      }
+      blobs.set(key, text);
     }
+    return blobs.get(key);
   };
   staleness.set(
     source,

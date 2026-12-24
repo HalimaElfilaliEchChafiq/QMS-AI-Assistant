@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type Dependency,
   type FileReader,
+  PROVENANCE_ONLY,
   importClosure,
   importSpecifiers,
   invalidatingChanges,
@@ -227,6 +228,20 @@ describe('sameCode', () => {
     ).toBe(false);
   });
 
+  it('treats a file that does not parse as changed', () => {
+    expect(sameCode('a.ts', 'const a = 1;', 'const a = 1; )))')).toBe(false);
+    expect(sameCode('a.ts', 'const a = (;', 'const a = (; // x')).toBe(false);
+  });
+
+  it('counts a directive change and ignores line endings', () => {
+    expect(sameCode('a.tsx', "'use client';\nexport {};", 'export {};')).toBe(
+      false,
+    );
+    expect(
+      sameCode('a.ts', 'const t = `a\nb`;\n', 'const t = `a\r\nb`;\r\n'),
+    ).toBe(true);
+  });
+
   it('requires other files to be identical', () => {
     expect(sameCode('scripts/bench.py', '# a\nx = 1', '# b\nx = 1')).toBe(
       false,
@@ -266,6 +281,21 @@ describe('invalidatingChanges with the previous contents', () => {
     ).toEqual(['packages/b.ts']);
   });
 
+  it('compares previous contents only for files the report depends on', () => {
+    const asked: string[] = [];
+    invalidatingChanges(
+      ['packages/a.ts', 'docs/x.md'],
+      dependency,
+      new Set(),
+      (p) => now[p],
+      (p) => {
+        asked.push(p);
+        return then[p];
+      },
+    );
+    expect(asked).toEqual(['packages/a.ts']);
+  });
+
   it('keeps every changed script when no previous contents are given', () => {
     expect(
       invalidatingChanges(
@@ -275,5 +305,17 @@ describe('invalidatingChanges with the previous contents', () => {
         (p) => now[p],
       ),
     ).toEqual(['packages/a.ts', 'packages/b.ts']);
+  });
+});
+
+describe('PROVENANCE_ONLY', () => {
+  it('lists modules that export no measuring code', async () => {
+    const runContext = await import('../run-context');
+    expect(Object.keys(runContext).sort()).toEqual([
+      'IGNORED_PATHSPECS',
+      'runContext',
+      'workingTreeFingerprint',
+    ]);
+    expect(PROVENANCE_ONLY).toEqual(['packages/eval/src/run-context.ts']);
   });
 });

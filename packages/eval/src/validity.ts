@@ -31,9 +31,11 @@ export type FileReader = (repoPath: string) => string | undefined;
 const MIGRATIONS_DIR = 'supabase/migrations/';
 
 /**
- * Files that only record provenance (command, commit, date, hardware) for a
- * report. They cannot change a measured value, so editing them leaves saved
- * reports valid.
+ * Files that only record provenance (command, commit, date, hardware and the
+ * clean-tree fingerprint) for a report. They compute no measured value, and a
+ * saved report already holds the provenance recorded when it ran, so a later
+ * edit to them cannot change that report. Their own correctness is covered by
+ * their unit tests, not by this check.
  */
 export const PROVENANCE_ONLY: readonly string[] = [
   'packages/eval/src/run-context.ts',
@@ -43,8 +45,12 @@ const SCRIPT_FILE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 
 const PRINTER = ts.createPrinter({ removeComments: true });
 
-/** A script reprinted from its syntax tree: no comments, uniform layout. */
-function printedCode(path: string, source: string): string {
+/**
+ * A script reprinted from its syntax tree: no comments, uniform layout.
+ * Undefined when the source does not parse: error recovery drops tokens,
+ * so two different broken files could print the same.
+ */
+function printedCode(path: string, source: string): string | undefined {
   const kind = /x$/.test(path)
     ? ts.ScriptKind.TSX
     : /\.[cm]?js$/.test(path)
@@ -52,11 +58,15 @@ function printedCode(path: string, source: string): string {
       : ts.ScriptKind.TS;
   const file = ts.createSourceFile(
     path,
-    source,
+    source.replace(/\r\n/g, '\n'),
     ts.ScriptTarget.Latest,
     false,
     kind,
   );
+  const { parseDiagnostics } = file as unknown as {
+    parseDiagnostics?: readonly ts.Diagnostic[];
+  };
+  if (!parseDiagnostics || parseDiagnostics.length > 0) return undefined;
   return PRINTER.printFile(file);
 }
 
@@ -73,7 +83,10 @@ export function sameCode(
   if (before === undefined || after === undefined) return before === after;
   if (before === after) return true;
   if (!SCRIPT_FILE.test(path)) return false;
-  return printedCode(path, before) === printedCode(path, after);
+  const printedBefore = printedCode(path, before);
+  return (
+    printedBefore !== undefined && printedBefore === printedCode(path, after)
+  );
 }
 
 const IMPORT_PATTERN =
@@ -178,15 +191,13 @@ export function invalidatingChanges(
     const file = normalise(raw);
     if (!dependency.includeTests && isTestFile(file)) return false;
     if (PROVENANCE_ONLY.includes(file)) return false;
-    if (readBefore && sameCode(file, readBefore(file), read(file)))
-      return false;
-    if (closure.has(file)) return true;
     if (
+      closure.has(file) ||
       dependency.extra.some((p) =>
         p.endsWith('/') ? file.startsWith(p) : file === normalise(p),
       )
     )
-      return true;
+      return !(readBefore && sameCode(file, readBefore(file), read(file)));
     if (dependency.migrations && file.startsWith(MIGRATIONS_DIR)) {
       const text = read(file);
       return text === undefined || dependency.migrations.test(text);

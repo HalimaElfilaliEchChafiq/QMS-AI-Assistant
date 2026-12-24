@@ -285,6 +285,9 @@ importers:
       '@supabase/supabase-js':
         specifier: 2.75.0
         version: 2.75.0
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -307,9 +310,6 @@ importers:
       tsx:
         specifier: 4.23.16
         version: 4.23.16
-      typescript:
-        specifier: ^5.9.3
-        version: 5.9.3
       vitest:
         specifier: ^3.2.4
         version: 3.2.6(@types/debug@4.1.13)(@types/node@24.7.1)(jiti@2.6.1)(lightningcss@1.30.1)(msw@2.15.0(@types/node@24.7.1)(typescript@5.9.3))(tsx@4.23.16)
