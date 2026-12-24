@@ -1,6 +1,6 @@
 # Performance
 
-Hardware for every number below unless stated otherwise: Intel Core i7-13620H (10 cores, 16 threads), 32 GB DDR5, NVIDIA GeForce RTX 5060 Laptop GPU (8 GB, driver 621.47), Windows 11 Home, Docker Desktop (WSL2), local Supabase (PostgreSQL 17, pgvector 0.8.2). Power mode: AC power; the GIGABYTE performance-mode setting was not recorded for these runs.
+Hardware for every number below unless stated otherwise: Intel Core i7-13620H (10 cores, 16 threads), 32 GB DDR5, NVIDIA GeForce RTX 5060 Laptop GPU (8 GB, driver 621.47), Windows 11 Home, Docker Desktop (WSL2), local Supabase (PostgreSQL 17, pgvector 0.8.2). Power: on AC (Windows `Win32_Battery.BatteryStatus = 2`, read on 2026-12-24), Windows power plan Balanced, power-mode overlay Balanced (`ActiveOverlayAcPowerScheme` = all zeros). GIGABYTE Control Center was running; its own performance mode cannot be read from software, so it is not recorded. The runs before 2026-12-24 did not record the power state.
 
 ## Lexical search: BM25 in SQL
 
@@ -37,3 +37,17 @@ Historical baseline (run `baseline`, 52 paragraph chunks, Ollama `nomic-embed-te
 | ts_rank_cd (legacy) | 15 | 24 |
 
 Answer latency with the selected model (`qualitypilot/gemma4-e4b-text`) on the full gold set, idle machine: time to first token p95 1.12 s (retrieval plus model, as the user waits), full answer p95 2.28 s (`reports/eval/answers-gemma4-e4b-text.json`, commit `d6c3b5d`, listed in `docs/RESULTS.md`). An earlier run that overlapped CPU-heavy test runs measured 1.56 s, because the embedder runs on the CPU: benchmarks must run on an otherwise idle machine. Reranker latency per candidate count: `reports/model_selection.md`. Embedding throughput per model on the GPU: `reports/embeddings.md`. Not yet measured: CPU against GPU embedding throughput.
+
+## CPU against GPU (main workload)
+
+Command: `scripts/bench.sh cpu-gpu` (Windows: `scripts/bench.ps1 cpu-gpu`), which runs `python scripts/bench/ollama_cpu_gpu.py --out reports/perf/cpu-gpu.json`. Commit `95a421b`, clean tree, 2026-12-24 03:45 UTC. Ollama 0.40.21; CPU runs pass `num_gpu: 0`, GPU runs let Ollama offload every layer; each mode is warmed up first.
+
+| Workload | CPU (i7-13620H) | GPU (RTX 5060 Laptop) | Speed-up |
+|---|---:|---:|---:|
+| Embedding, bge-m3, 167 paragraph chunks in batches of 16 | 6.7 chunks/s (24.75 s) | 47.1 chunks/s (3.55 s) | 7.0x |
+| Answer, `qualitypilot/gemma4-e4b-text`, 10 short grounded prompts: first token p50 / p95 | 1,323 / 2,286 ms | 109 / 200 ms | 12x / 11x |
+| Same answers: full answer p50 / p95 | 2,619 / 4,933 ms | 316 / 489 ms | 8.3x / 10x |
+| Same answers: generated tokens per second (median) | 25.2 | 153.6 | 6.1x |
+
+These numbers time the model alone (Ollama API), without retrieval. In the application the embedder runs on the CPU by choice: a query is one short text, and keeping it off the GPU leaves about 1.5 GB of VRAM free (`reports/model_selection.md`, GPU memory), while the reranker and the chat model stay on the GPU. Re-indexing the demo corpus on the CPU takes about 30 s (`ingestSeconds` in `reports/eval/retrieval-final.json`).
+

@@ -15,8 +15,10 @@ PY=python3
 
 if [[ "$what" == "all" || "$what" == "k6" ]]; then
   eval "$(npx supabase status -o env | grep -E '^(ANON_KEY|SERVICE_ROLE_KEY)=')"
-  docker run --rm --add-host=host.docker.internal:host-gateway \
-    -v "$PWD/scripts/bench:/scripts:ro" -v "$PWD/reports/perf:/out" \
+  # Git Bash on Windows: a Windows path for the mounts, and no rewriting of the container paths.
+  here=$(pwd -W 2> /dev/null || pwd)
+  MSYS_NO_PATHCONV=1 docker run --rm --add-host=host.docker.internal:host-gateway \
+    -v "$here/scripts/bench:/scripts:ro" -v "$here/reports/perf:/out" \
     -e APP_URL="${APP_URL:-http://host.docker.internal:3101}" \
     -e SUPABASE_URL="http://host.docker.internal:54321" \
     -e SUPABASE_ANON_KEY="$ANON_KEY" -e SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
