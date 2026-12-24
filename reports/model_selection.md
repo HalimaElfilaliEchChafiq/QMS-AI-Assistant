@@ -78,17 +78,17 @@ Decision: **BGE-M3**, unchanged from gold set v1 (ADR 0013).
 
 Rule, written before the runs: choose Qwen3.5-9B unless it fails the latency budget. The budget is time to first token p95 at most 1.5 s, and full answer p95 at most 6 s. If the 9B fails, choose the candidate with the best answer quality within the budget. Quality is read from grounded hits, supported sentences, citation precision, abstention accuracy and PFMEA schema validity.
 
-### Current re-run (commit `796965d`, CI subset)
+### Current re-run (commit `1fd4b2b`, CI subset)
 
-The full-set runs below predate prompt and retrieval changes, so they were re-run at commit `796965d` with a clean tree on 2026-12-24 (`LLM_SUBSET=ci bash scripts/llm_bakeoff.sh`). It ran on the CI subset: 58 questions and 68 answers, plus 6 PFMEA scenarios. The full set would have taken several hours with Qwen3.5-9B, which is over the 45-minute cap (`docs/AUDIT.md`, "Decisions and scope"). During the runs the desktop and two browsers held about 2 GB of GPU memory, with 98 to 100 % GPU utilisation, so these latencies rank the models but are higher than on an idle machine.
+The full-set runs below predate prompt and retrieval changes, so the three candidates were re-run with a clean tree on 2026-12-24 at commit `1fd4b2b`, after the zod 4 upgrade, with the commands listed in `reports/answers.md`. The runs used the CI subset: 58 questions and 68 answers, plus 6 PFMEA scenarios. The full set would have taken several hours with Qwen3.5-9B, which is over the 45-minute cap (`docs/AUDIT.md`, "Decisions and scope"). During the runs the desktop, a browser and the production web server were running, and the embedder runs on the CPU, so these latencies rank the models but are higher than on an idle machine.
 
 | Model | Abstention accuracy | Grounded hits | Supported sentences | Citation precision (passage / document) | Uncited sentences | PFMEA valid first / after repair | First token p50 / p95 ms | Total p50 / p95 ms | PFMEA p95 ms |
 |---|---|---|---|---|---|---|---|---|---|
-| qwen3.5:9b | 0.897 [0.82, 0.96] | 0.895 [0.79, 0.98] | 0.839 [0.75, 0.91] | 0.404 / 0.681 | 0.113 | 1.000 / 1.000 | 16,377 / 21,055 | 30,686 / 45,474 | 44,445 |
-| **qualitypilot/gemma4-e4b-text** | 0.882 [0.80, 0.96] | 0.895 [0.79, 0.98] | 0.914 [0.86, 0.96] | 0.576 / 0.803 | 0.021 | 1.000 / 1.000 | 997 / 4,882 | 1,819 / 5,270 | 3,558 |
-| qwen3.5:4b | 0.868 [0.78, 0.94] | 0.895 [0.79, 0.98] | 0.806 [0.73, 0.88] | 0.437 / 0.701 | 0.238 | 1.000 / 1.000 | 1,211 / 4,301 | 3,651 / 7,290 | 7,186 |
+| qwen3.5:9b | 0.897 [0.82, 0.96] | 0.895 [0.79, 0.98] | 0.821 [0.75, 0.89] | 0.404 / 0.670 | 0.157 | 1.000 / 1.000 | 10,975 / 13,814 | 20,963 / 31,015 | 32,847 |
+| **qualitypilot/gemma4-e4b-text** | 0.882 [0.80, 0.96] | 0.895 [0.79, 0.98] | 0.917 [0.86, 0.97] | 0.613 / 0.823 | 0.015 | 1.000 / 1.000 | 1,072 / 2,020 | 1,917 / 2,824 | 3,288 |
+| qwen3.5:4b | 0.868 [0.78, 0.94] | 0.895 [0.79, 0.98] | 0.791 [0.71, 0.87] | 0.409 / 0.624 | 0.233 | 1.000 / 1.000 | 1,268 / 2,152 | 3,552 / 5,867 | 7,640 |
 
-The re-run confirms the decision. Qwen3.5-9B fails the latency budget by a wide margin. Gemma 4 E4B has the highest supported-sentence rate and citation precision and the lowest uncited-sentence rate. The three abstention and grounded-hit intervals overlap: on these metrics the subset does not separate the models. Under this contention Gemma's first-token p95 (4.9 s) is over the 1.5 s budget. Run again on the same subset about ten minutes later, as the last run of the batch (`vram-after` in `reports/answers.md`, same commit), it measured 1,099 ms first token p95 and 2,218 ms total p95, within the budget: that run is the latency quoted in the README.
+The re-run confirms the decision. Qwen3.5-9B fails the latency budget by a wide margin. Gemma 4 E4B has the highest supported-sentence rate and citation precision, the lowest uncited-sentence rate and the lowest latency. The abstention and grounded-hit intervals overlap: on these metrics the subset does not separate the models. On this run no candidate met the 1.5 s first-token budget: Gemma's first-token p95 was 2,020 ms, of which the model's own time to first token was 1,137 ms and retrieval (embedding on the CPU, search and reranking) the rest; its full answer p95 of 2,824 ms is within the 6 s budget.
 
 ### Earlier full-set runs (commit `c757a6f`, history)
 
@@ -174,7 +174,7 @@ Command: `python scripts/vram_stack.py --llm <model> --embed-device <gpu|cpu> --
 
 The "reranker only" step includes what the desktop and the browsers use, which varies between runs (the previous measurement at `87bc207` had 1,821 MiB free after the change).
 
-Answer latency before and after the change, same subset and commit (`796965d`, 68 answers, `reports/answers.md`, runs `vram-before` and `vram-after`): first token p95 1,082 ms before and 1,099 ms after, full answer p95 2,297 ms and 2,218 ms. Moving the embedder to the CPU freed about 1.5 GB; the p95 values moved by +17 ms (first token) and -79 ms (full answer).
+Answer latency before and after the change, same subset and commit (`1fd4b2b`, 68 answers, `reports/answers.md`, runs `vram-before` and `vram-after`): first token p95 1,516 ms before and 1,896 ms after, full answer p95 2,453 ms and 2,654 ms. Moving the embedder to the CPU freed about 1.5 GB and cost latency: the p95 values rose by 380 ms (first token) and 201 ms (full answer). Each figure is a single p95 over 68 answers on a machine that was not idle, so the size of the cost is uncertain; its direction is expected, since every question is now embedded on the CPU.
 
 Peak during a recording (`python scripts/vram_record.py --out reports/vram/recording.json -- pnpm --filter web-e2e exec playwright test -c recording chat-session`, commit `87bc207`, clean tree). The script samples `nvidia-smi` every 250 ms while the Playwright recording of a full chat session runs in Microsoft Edge with every model loaded. Results: 6,349 MiB used before the run, a peak of 6,561 MiB, and at least 1,590 MiB free throughout. The target of at least 1.5 GB of headroom is met, both at rest and during a recording.
 

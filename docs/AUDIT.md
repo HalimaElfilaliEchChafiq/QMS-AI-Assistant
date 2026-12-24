@@ -313,10 +313,10 @@ One line per significant choice, and each requirement built in a reduced but hon
 - Insights depend on the local model following the citation format; the validator and the verification pass drop what they cannot confirm, so a run can return no theme. Measured on the demo seed: two themes on each of three runs of the 06f3313 code (two direct runs, one in the app).
 - Upgrade path: migration 20261222001100 cannot backfill an action whose cited PFMEA row was deleted before the upgrade, and fails. No such database exists; before upgrading one, point those actions at an existing row or clear their PFMEA link.
 - Phase 3 remainder: per-document text-search configuration (the corpus is English only), and measuring the streamed answer path end to end in the browser.
+- First-token latency: 2,020 ms p95 for the selected model on the CI subset at `1fd4b2b`, over the 1.5 s budget; the model's own share is 1,137 ms and the rest is retrieval with the embedder on the CPU. Moving the embedder back to the GPU would use up the 1.5 GB of free GPU memory kept as headroom.
 - Reranker latency: bge-reranker-v2-m3 needs 271 ms p50 for 50 candidates, against the 150 ms budget (ONNX Runtime or TensorRT, fewer candidates and the GPU performance mode not yet tried).
 - When the client disconnects during a streamed answer, the question is stored without an answer.
 - Leakage through server routes that read with the service-role client (exports, saved PFMEA reports, chat history, audit plans) is not covered by `reports/leakage.md`; each route checks ownership in code and has unit tests, but no adversarial run.
-- The LLM bake-off runs come from four commits; a same-commit re-run would make the quality columns comparable (the decision rests on latency).
 - Citations give the document, clause number and clause title but no page number: the demo corpus is plain text without pages. A PDF corpus would need page offsets stored per chunk at ingestion.
 - The PFMEA grid save is last-write-wins: two people editing the same report at once overwrite each other (no version check).
 - The re-index worker runs inside the admin API request started from Model settings ("Switch and re-index", "Resume re-index"); a corpus of thousands of documents would need a background job.

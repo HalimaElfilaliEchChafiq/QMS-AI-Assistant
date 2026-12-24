@@ -19,6 +19,7 @@ Every number comes from a script in this repository; [docs/RESULTS.md](docs/RESU
 | Criticality leakage | not measured | 0 rows in 16,061 attack calls | adversarial queries by low and medium clearance users against every search path |
 | Privilege escalation through one's own account row | possible (reproduced) | blocked | 139 pgTAP database tests |
 | Cloud API key readable by any user | yes (reproduced) | no | key only in a server environment variable; pgTAP |
+| Answer latency p95, first token / full answer | not measured | 2.0 s / 2.8 s (budget 1.5 s / 6 s) | 68 questions with Gemma 4 E4B on the RTX 5060 laptop, retrieval included, other programs running |
 | Action Priority | written by the language model | computed by code | exhaustive test of all 1,000 severity, occurrence and detection combinations |
 | CI | red (lint failed in 3 packages) | lint, types, unit, database, eval subset, e2e roles, smoke | [.github/workflows/workflow.yml](.github/workflows/workflow.yml) |
 
@@ -235,6 +236,7 @@ reports             machine-generated evaluation, benchmark and test reports
 - The speech-recognition comparison uses synthetic speech with added machine noise, not recordings from a plant floor.
 - A rare React hydration warning appears in production builds (AUDIT N12); the e2e suite retries once and reports it.
 - The corpus and the full-text search configuration are English only.
+- The first token arrives within 2.0 s at p95, over the 1.5 s target: the embedder runs on the CPU to leave GPU memory for the model ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)).
 
 ## Credits and license
 
