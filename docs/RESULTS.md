@@ -129,7 +129,7 @@ Accuracy counts a met or partial verdict as correct for a requirement the proced
 |---|---|---|---|---|---|---|---|
 | Free VRAM, all models loaded, before (multimodal LLM, GPU embeddings) | 558 MiB | `reports/vram/stack-before.json` | `7668c6b` | 2026-12-24 | yes | yes | `python scripts/vram_stack.py --llm gemma4:e4b --embed-device gpu --out reports/vram/stack-before.json` |
 | Free VRAM, all models loaded, after (text-only LLM, CPU embeddings) | 2,097 MiB | `reports/vram/stack-after.json` | `7668c6b` | 2026-12-24 | yes | yes | `python scripts/vram_stack.py --llm qualitypilot/gemma4-e4b-text --embed-device cpu --out reports/vram/stack-after.json` |
-| Peak VRAM used while recording the demo | 6,222 MiB | `reports/vram/recording.json` | `5102021` | 2026-12-24 | yes | yes | `python scripts/vram_record.py --out reports/vram/recording.json -- pnpm --filter web-e2e exec playwright test -c recording demo.record.ts` |
+| Peak VRAM used while recording the demo | 7,739 MiB | `reports/vram/recording.json` | `60b96c5` | 2026-12-24 | yes | yes | `python scripts/vram_record.py --out reports/vram/recording.json -- pnpm --filter web-e2e exec playwright test -c recording demo.record.ts` |
 | Time to first token p95 (retrieval + model), CI subset, before | 1,516 ms | `reports/eval/answers-vram-before.json` | `1fd4b2b` | 2026-12-24 | yes | yes | `pnpm --filter @kit/eval eval:answers --label vram-before --model gemma4:e4b --think off --subset ci --reranker http://127.0.0.1:8090 --no-pfmea` |
 | Time to first token p95 (retrieval + model), CI subset, after | 1,896 ms | `reports/eval/answers-vram-after.json` | `1fd4b2b` | 2026-12-24 | yes | yes | `pnpm --filter @kit/eval eval:answers --label vram-after --model qualitypilot/gemma4-e4b-text --think off --subset ci --reranker http://127.0.0.1:8090 --no-pfmea` |
 | Full answer p95, CI subset, before | 2,453 ms | `reports/eval/answers-vram-before.json` | `1fd4b2b` | 2026-12-24 | yes | yes | `pnpm --filter @kit/eval eval:answers --label vram-before --model gemma4:e4b --think off --subset ci --reranker http://127.0.0.1:8090 --no-pfmea` |
@@ -141,14 +141,14 @@ Accuracy counts a met or partial verdict as correct for a requirement the proced
 
 | Metric | Value | Report | Commit | Date | Clean | Valid now | Command |
 |---|---|---|---|---|---|---|---|
-| Unit tests (Vitest, node:test and unittest) | 1,043 | `reports/tests.json` | `74ce6ed` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
-| pgTAP assertions | 139 | `reports/tests.json` | `74ce6ed` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
-| Failed tests | 0 | `reports/tests.json` | `74ce6ed` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
-| llm line coverage | 92.5 % | `reports/tests.json` | `74ce6ed` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
-| llm branch coverage | 90.3 % | `reports/tests.json` | `74ce6ed` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
-| ingestion line coverage | 98.5 % | `reports/tests.json` | `74ce6ed` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
-| ingestion branch coverage | 94.0 % | `reports/tests.json` | `74ce6ed` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
-| quality line coverage | 99.4 % | `reports/tests.json` | `74ce6ed` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
-| quality branch coverage | 96.0 % | `reports/tests.json` | `74ce6ed` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
-| eval line coverage | 92.3 % | `reports/tests.json` | `74ce6ed` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
-| eval branch coverage | 88.4 % | `reports/tests.json` | `74ce6ed` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| Unit tests (Vitest, node:test and unittest) | 1,044 | `reports/tests.json` | `8613fe1` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| pgTAP assertions | 139 | `reports/tests.json` | `8613fe1` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| Failed tests | 0 | `reports/tests.json` | `8613fe1` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| llm line coverage | 92.5 % | `reports/tests.json` | `8613fe1` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| llm branch coverage | 90.3 % | `reports/tests.json` | `8613fe1` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| ingestion line coverage | 98.5 % | `reports/tests.json` | `8613fe1` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| ingestion branch coverage | 94.0 % | `reports/tests.json` | `8613fe1` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| quality line coverage | 99.4 % | `reports/tests.json` | `8613fe1` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| quality branch coverage | 96.0 % | `reports/tests.json` | `8613fe1` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| eval line coverage | 92.3 % | `reports/tests.json` | `8613fe1` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
+| eval branch coverage | 88.4 % | `reports/tests.json` | `8613fe1` | 2026-12-24 | yes | yes | `python scripts/test_summary.py` |
