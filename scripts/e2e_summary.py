@@ -27,9 +27,7 @@ SUMMARY = ROOT / "reports" / "e2e" / "summary.json"
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 # Local file paths, which can name the user: Windows drives, macOS homes and CI
 # runner folders. App URLs ("localhost:3101/home/verify") are kept.
-ABSOLUTE_PATH = re.compile(
-    r"(?<![\w])[A-Za-z]:[\\/][^\s\"']*|(?<![\w:/])/(?:Users|home/runner)/[^\s\"']*"
-)
+ABSOLUTE_PATH = re.compile(r"(?<![\w])[A-Za-z]:[\\/][^\s\"']*|(?<![\w:/])/(?:Users|home/runner)/[^\s\"']*")
 ERROR_CHARS = 300
 
 
@@ -38,9 +36,7 @@ def first_error_line(result: dict) -> str | None:
     message = (result.get("error") or {}).get("message")
     if not message:
         return None
-    lines = [
-        line.strip() for line in ANSI.sub("", message).splitlines() if line.strip()
-    ]
+    lines = [line.strip() for line in ANSI.sub("", message).splitlines() if line.strip()]
     # The console guard puts the useful line after the assertion header.
     useful = next(
         (line for line in lines if "pageerror" in line or "console at" in line),
@@ -62,9 +58,7 @@ def walk(suite: dict, file: str | None = None):
 def summarise(results: dict) -> dict:
     """Counts and per-test outcomes of a Playwright JSON report."""
     tests = []
-    for file, title, test in (
-        t for suite in results.get("suites", []) for t in walk(suite)
-    ):
+    for file, title, test in (t for suite in results.get("suites", []) for t in walk(suite)):
         attempts = test.get("results", [])
         tests.append(
             {
@@ -77,10 +71,7 @@ def summarise(results: dict) -> dict:
         )
     stats = results.get("stats", {})
     return {
-        "stats": {
-            key: stats.get(key)
-            for key in ("expected", "unexpected", "flaky", "skipped", "duration")
-        },
+        "stats": {key: stats.get(key) for key in ("expected", "unexpected", "flaky", "skipped", "duration")},
         "startTime": stats.get("startTime"),
         "tests": tests,
     }
@@ -89,33 +80,26 @@ def summarise(results: dict) -> dict:
 def main() -> int:
     """Write the summary; return non-zero only when the results file is missing."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument(
-        "--github", action="store_true", help="print workflow warnings for flaky tests"
-    )
+    parser.add_argument("--github", action="store_true", help="print workflow warnings for flaky tests")
     args = parser.parse_args()
     if not RESULTS.exists():
-        sys.stderr.write(
-            f"No Playwright results at {RESULTS.relative_to(ROOT).as_posix()}; run the e2e suite first.\n"
-        )
+        sys.stderr.write(f"No Playwright results at {RESULTS.relative_to(ROOT).as_posix()}; run the e2e suite first.\n")
         return 1
     summary = {
         "context": provenance(),
         **summarise(json.loads(RESULTS.read_text(encoding="utf-8"))),
     }
-    SUMMARY.write_text(
-        json.dumps(summary, indent=2) + "\n", encoding="utf-8", newline="\n"
-    )
+    SUMMARY.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8", newline="\n")
     stats = summary["stats"]
     sys.stdout.write(
-        f"{stats['expected']} passed, {stats['unexpected']} failed, {stats['flaky']} flaky, {stats['skipped']} skipped\n"
+        f"{stats['expected']} passed, {stats['unexpected']} failed, "
+        f"{stats['flaky']} flaky, {stats['skipped']} skipped\n"
     )
     if args.github:
         for test in summary["tests"]:
             if test["status"] == "flaky":
                 reason = test["errors"][0] if test["errors"] else "failed once"
-                sys.stdout.write(
-                    f"::warning title=Flaky e2e test::{test['title']}: {reason}\n"
-                )
+                sys.stdout.write(f"::warning title=Flaky e2e test::{test['title']}: {reason}\n")
     return 0
 
 

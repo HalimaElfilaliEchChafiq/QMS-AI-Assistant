@@ -1,0 +1,24 @@
+{
+  "$schema": "../../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": [
+    "@stryker-mutator/vitest-runner"
+  ],
+  "mutate": [
+    "src/action-priority.ts"
+  ],
+  "reporters": [
+    "clear-text",
+    "json",
+    "progress"
+  ],
+  "jsonReporter": {
+    "fileName": "../../reports/mutation/quality.json"
+  },
+  "thresholds": {
+    "high": 85,
+    "low": 70,
+    "break": 70
+  },
+  "concurrency": 3
+}

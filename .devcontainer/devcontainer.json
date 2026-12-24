@@ -1,0 +1,26 @@
+{
+  "name": "QualityPilot",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:24-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
+    "ghcr.io/devcontainers/features/python:1": { "version": "3.12" },
+    "ghcr.io/va-h/devcontainers-features/uv:1": {}
+  },
+  "forwardPorts": [3000, 54321],
+  "portsAttributes": {
+    "3000": { "label": "QualityPilot (dev server)" },
+    "54321": { "label": "Supabase API" }
+  },
+  "postCreateCommand": "corepack enable && pnpm install --frozen-lockfile && cp -n .env.example apps/web/.env.local || true",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "bradlc.vscode-tailwindcss",
+        "charliermarsh.ruff",
+        "ms-playwright.playwright"
+      ]
+    }
+  }
+}

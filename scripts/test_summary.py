@@ -32,7 +32,9 @@ VITEST_PACKAGES = [
 
 def run(command: str) -> subprocess.CompletedProcess[str]:
     """Run a shell command from the repository root and capture its output."""
-    return subprocess.run(command, cwd=ROOT, shell=True, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)  # noqa: S602 - fixed commands built from constants
+    return subprocess.run(  # noqa: S602 - fixed commands built from constants
+        command, cwd=ROOT, shell=True, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
+    )
 
 
 def vitest(key: str, name: str, coverage: bool, scratch: Path) -> dict[str, object]:
@@ -46,7 +48,11 @@ def vitest(key: str, name: str, coverage: bool, scratch: Path) -> dict[str, obje
     if not out.exists():
         sys.exit(f"{name}: Vitest wrote no report (exit {result.returncode}):\n{result.stderr[-2000:]}")
     data = json.loads(out.read_text(encoding="utf-8"))
-    entry: dict[str, object] = {"tests": data["numTotalTests"], "passed": data["numPassedTests"], "failed": data["numFailedTests"]}
+    entry: dict[str, object] = {
+        "tests": data["numTotalTests"],
+        "passed": data["numPassedTests"],
+        "failed": data["numFailedTests"],
+    }
     if coverage:
         total = json.loads((cov_dir / "coverage-summary.json").read_text(encoding="utf-8"))["total"]
         entry["coverage"] = {"lines": total["lines"]["pct"], "branches": total["branches"]["pct"]}
@@ -61,7 +67,11 @@ def node_scripts() -> dict[str, object]:
     passed = re.search(r"^(?:#|\u2139) pass (\d+)", result.stdout, re.MULTILINE)
     if not tests or not passed:
         sys.exit(f"Script tests printed no summary:\n{result.stdout[-2000:]}{result.stderr[-2000:]}")
-    return {"tests": int(tests.group(1)), "passed": int(passed.group(1)), "failed": int(tests.group(1)) - int(passed.group(1))}
+    return {
+        "tests": int(tests.group(1)),
+        "passed": int(passed.group(1)),
+        "failed": int(tests.group(1)) - int(passed.group(1)),
+    }
 
 
 def pgtap() -> dict[str, object]:
@@ -72,7 +82,12 @@ def pgtap() -> dict[str, object]:
     if not match:
         sys.exit(f"pgTAP printed no summary:\n{text[-2000:]}")
     tests = int(match.group(2))
-    return {"files": int(match.group(1)), "tests": tests, "passed": tests if "Result: PASS" in text else 0, "failed": 0 if "Result: PASS" in text else tests}
+    return {
+        "files": int(match.group(1)),
+        "tests": tests,
+        "passed": tests if "Result: PASS" in text else 0,
+        "failed": 0 if "Result: PASS" in text else tests,
+    }
 
 
 def main() -> None:
@@ -85,7 +100,13 @@ def main() -> None:
     total = sum(int(s["tests"]) for s in suites.values())
     failed = sum(int(s["failed"]) for s in suites.values())
     unit = sum(int(suites[key]["tests"]) for key, _, _ in VITEST_PACKAGES) + int(suites["scripts"]["tests"])
-    REPORT.write_text(json.dumps({"context": context, "suites": suites, "unitTests": unit, "totalTests": total, "failed": failed}, indent=2) + "\n", encoding="utf-8")
+    REPORT.write_text(
+        json.dumps(
+            {"context": context, "suites": suites, "unitTests": unit, "totalTests": total, "failed": failed}, indent=2
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     print(json.dumps({"unitTests": unit, "totalTests": total, "failed": failed}))
     if failed:
         sys.exit(1)

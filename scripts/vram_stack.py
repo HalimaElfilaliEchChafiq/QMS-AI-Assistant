@@ -44,7 +44,7 @@ def gpu_memory() -> tuple[int, int]:
 
 
 def post(path: str, body: dict) -> dict:
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 - fixed local or pinned release URL
         f"{OLLAMA}{path}", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}
     )
     with urllib.request.urlopen(request, timeout=600) as response:  # noqa: S310 - fixed local URL
@@ -104,7 +104,9 @@ def main() -> None:
     used, _ = gpu_memory()
     steps.append({"step": f"+ {args.embedder} called again", "used_mib": used})
     with urllib.request.urlopen(f"{OLLAMA}/api/ps", timeout=30) as response:  # noqa: S310 - fixed local URL
-        loaded = [{"name": m["name"], "context": m.get("context_length")} for m in json.loads(response.read())["models"]]
+        loaded = [
+            {"name": m["name"], "context": m.get("context_length")} for m in json.loads(response.read())["models"]
+        ]
     names = {m["name"].removesuffix(":latest") for m in loaded}
 
     result = {

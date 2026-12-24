@@ -34,7 +34,7 @@ def gpu_memory_mb() -> int | None:
     """Return the GPU memory in use (MiB), or None without nvidia-smi."""
     try:
         out = subprocess.run(
-            ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],  # noqa: S607 - tool on PATH
+            ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
             capture_output=True,
             text=True,
             check=True,

@@ -29,7 +29,7 @@ OLLAMA_URL = "http://127.0.0.1:11434"
 def gpu_memory() -> tuple[int, int]:
     """Used and total MiB from nvidia-smi."""
     out = subprocess.run(
-        ["nvidia-smi", "--query-gpu=memory.used,memory.total", "--format=csv,noheader,nounits"],  # noqa: S607 - fixed tool on PATH
+        ["nvidia-smi", "--query-gpu=memory.used,memory.total", "--format=csv,noheader,nounits"],
         check=True,
         capture_output=True,
         text=True,
@@ -92,7 +92,9 @@ def main() -> None:
     out = ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({k: report[k] for k in ("exit_code", "seconds", "used_before_mib", "peak_used_mib", "min_free_mib")}))
+    print(
+        json.dumps({k: report[k] for k in ("exit_code", "seconds", "used_before_mib", "peak_used_mib", "min_free_mib")})
+    )
     sys.exit(result.returncode)
 
 

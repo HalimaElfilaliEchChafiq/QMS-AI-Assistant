@@ -22,6 +22,10 @@ export default defineConfig({
     ...(process.env.RECORD_CHANNEL
       ? { channel: process.env.RECORD_CHANNEL }
       : {}),
+    // E2E_BROWSER_PATH: another Chromium build, as in ../playwright.config.ts.
+    ...(process.env.E2E_BROWSER_PATH
+      ? { launchOptions: { executablePath: process.env.E2E_BROWSER_PATH } }
+      : {}),
     video: { mode: 'on', size: { width: 1920, height: 1080 } },
   },
 });

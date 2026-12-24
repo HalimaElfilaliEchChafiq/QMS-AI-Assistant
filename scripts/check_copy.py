@@ -36,7 +36,9 @@ def main() -> int:
             match = BANNED.search(line)
             if match:
                 failures += 1
-                sys.stdout.buffer.write(f"{name}:{n}: '{match.group(0)}' in: {line.strip()[:120]}\n".encode("utf-8", "replace"))
+                sys.stdout.buffer.write(
+                    f"{name}:{n}: '{match.group(0)}' in: {line.strip()[:120]}\n".encode("utf-8", "replace")
+                )
     if failures:
         print(f"{failures} banned word(s) or placeholder(s) found (CLAUDE.md Part C.1).")
         return 1

@@ -41,6 +41,8 @@
   "packageManager": "pnpm@10.18.2",
   "devDependencies": {
     "@manypkg/cli": "^0.25.1",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "@supabase/supabase-js": "2.75.0",
     "@turbo/gen": "^2.5.8",
     "@types/pdf-parse": "^1.1.5",

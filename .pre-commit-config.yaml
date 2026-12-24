@@ -26,6 +26,14 @@ repos:
     hooks:
       - id: gitleaks
 
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        files: ^scripts/
+      - id: ruff-format
+        files: ^scripts/
+
   - repo: local
     hooks:
       # Per package, exactly as CI runs it: the Tailwind class-order plugin

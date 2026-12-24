@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TOKEN_FILE = "apps/web/styles/tokens.css"
+TOKEN_FILE = "apps/web/styles/tokens.css"  # noqa: S105 - a file name, not a password
 EXTENSIONS = (".ts", ".tsx", ".css", ".scss")
 SCOPES = ("apps/", "packages/")
 
