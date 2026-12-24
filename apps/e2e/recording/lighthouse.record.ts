@@ -1,4 +1,4 @@
-import { chromium, test } from '@playwright/test';
+import { chromium, expect, test } from '@playwright/test';
 import { execFile } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -84,12 +84,13 @@ test('lighthouse scores of the key screens', async ({ baseURL }) => {
         { maxBuffer: 64 * 1024 * 1024 },
       );
       const result = JSON.parse(readFileSync(out, 'utf8')) as LighthouseResult;
+      // A lost session would measure the sign-in redirect instead.
+      expect(new URL(result.finalDisplayedUrl).pathname).toBe(path);
       const score = (key: string) =>
         Math.round((result.categories[key]?.score ?? 0) * 100);
       rows.push({
         name,
         path,
-        // Proves the signed-in pages were measured, not the sign-in redirect.
         finalPath: new URL(result.finalDisplayedUrl).pathname,
         performance: score('performance'),
         accessibility: score('accessibility'),
