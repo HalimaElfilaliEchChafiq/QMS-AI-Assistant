@@ -138,6 +138,7 @@ services:
       PGUSER: postgres
       PGPASSWORD: postgres
       PGDATABASE: postgres
+      STACK_OLLAMA_URL: http://ollama:11434
     entrypoint: ["sh", "/docker/migrate.sh"]
     volumes:
       - ./docker/db/migrate.sh:/docker/migrate.sh:ro
@@ -153,6 +154,9 @@ services:
       storage: { condition: service_healthy }
     environment:
       GATEWAY_PORT: 54341
+      # The one browser origin allowed by CORS: the web app's address, the same
+      # value the web image is built with (NEXT_PUBLIC_SITE_URL below).
+      APP_ORIGIN: http://localhost:3100
     volumes:
       - ./docker/gateway/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
     ports:

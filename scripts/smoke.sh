@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Smoke test of a running Docker stack (docker compose up): the one-shot jobs
 # succeeded, the web app answers, a demo user can sign in, and row-level
-# security gives a low-clearance user fewer documents than an admin.
+# security gives a low-clearance user fewer documents than an admin. It also
+# checks CORS as a browser sees it: the web app's origin may call the Supabase
+# APIs, any other origin may not (a script alone would not notice a missing header).
 # Usage: scripts/smoke.sh [timeout seconds, default 1200]
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -24,6 +26,21 @@ until curl -sf -o /dev/null "$WEB/auth/sign-in"; do
   sleep 5
 done
 echo "OK web: $WEB/auth/sign-in answers"
+
+# Preflight of the browser's sign-in call; prints the allowed origin, if any.
+allowed_origin() {
+  curl -s -o /dev/null -D - -X OPTIONS "$API/auth/v1/token?grant_type=password" -H "Origin: $1" \
+    -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: apikey, content-type' |
+    tr -d '\r' | sed -n 's/^[Aa]ccess-[Cc]ontrol-[Aa]llow-[Oo]rigin: //p'
+}
+if [ "$(allowed_origin "$WEB")" != "$WEB" ]; then echo "FAIL: the gateway does not allow CORS from $WEB"; exit 1; fi
+if [ -n "$(allowed_origin https://example.org)" ]; then echo "FAIL: the gateway allows CORS from another origin"; exit 1; fi
+echo "OK CORS: $WEB allowed, other origins refused"
+
+# The chat reads its Ollama URL from llm_config; inside the stack it must be the service.
+llm_url=$(docker compose exec -T db psql -U postgres -At -c "select local_url from public.llm_config where id = 1" | tr -d '\r')
+if [ "$llm_url" != "http://ollama:11434" ]; then echo "FAIL: llm_config.local_url is '$llm_url', not the ollama service"; exit 1; fi
+echo "OK chat model URL: $llm_url"
 
 token() {
   curl -sf "$API/auth/v1/token?grant_type=password" -H "apikey: $ANON" -H 'Content-Type: application/json' \

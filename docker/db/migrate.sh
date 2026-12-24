@@ -30,6 +30,15 @@ for file in /migrations/*.sql; do
   psql -v ON_ERROR_STOP=1 -q -c "insert into supabase_migrations.schema_migrations (version, name) values ('$version', '${name#*_}')"
   applied=$((applied + 1))
 done
+# The stored local LLM URL takes precedence over the environment, and its
+# default (127.0.0.1) is the web container itself inside this stack. Point the
+# untouched default at the Ollama service; a URL an admin chose is kept.
+if [ -n "${STACK_OLLAMA_URL:-}" ]; then
+  psql -v ON_ERROR_STOP=1 -q -v url="$STACK_OLLAMA_URL" <<'SQL'
+update public.llm_config set local_url = :'url'
+ where id = 1 and local_url = 'http://127.0.0.1:11434';
+SQL
+fi
 # PostgREST caches the schema; ask it to reload after a change.
 [ "$applied" -gt 0 ] && psql -q -c "notify pgrst, 'reload schema'"
 echo "Migrations up to date ($applied applied)."

@@ -70,9 +70,25 @@ The local model answers one request at a time, so chat latency grows with the nu
 
 Measured on this laptop on 2026-12-24 with Docker Desktop (WSL 2), `docker compose build` and `docker image ls`.
 
-| Image                                                    |    Size | Base                                     |
-| -------------------------------------------------------- | ------: | ---------------------------------------- |
-| `qualitypilot-web` (Next.js standalone server)           |  352 MB | distroless `nodejs24-debian13`, non-root |
-| `qualitypilot-seed` (one-shot demo seed, full workspace) | 2.53 GB | `node:24.17.0-bookworm-slim`             |
+| Image                                                    |    Size | Base                                                        |
+| -------------------------------------------------------- | ------: | ----------------------------------------------------------- |
+| `qualitypilot-web` (Next.js standalone server)           |  352 MB | distroless `nodejs24-debian13`, non-root                    |
+| `qualitypilot-seed` (one-shot demo seed, full workspace) | 4.70 GB | `node:24.17.0-bookworm-slim`                                |
+| `qualitypilot-reranker` (GPU profile only)               | 11.9 GB | `python:3.12.12-slim-bookworm`, non-root, PyTorch CUDA 12.8 |
 
-The web image was 456 MB on the Debian slim runtime before the distroless switch. Build times for both images together: 16 min 35 s for the first build (dependency and base-image downloads on a slow connection, about 0.5 MB/s), 18 min 1 s after the Next.js upgrade invalidated the dependency layer, and 2 min 49 s for a rebuild with the dependency layer cached. Starting the stack from built images and seeded volumes takes 41 s to the end of `docker compose up -d` (`scripts/smoke.sh` then passes).
+Sizes are unpacked sizes as `docker image ls` shows them with the containerd image store; the compressed web image is 86 MB. The web image was 456 MB on the Debian slim runtime before the distroless switch. The seed image was 2.53 GB until it switched to `pnpm fetch` from the lockfile and an offline install (review fix in `e006a9a`), which brings in every package of the lockfile; it runs once and is not needed afterwards. The reranker image is almost entirely the CUDA build of PyTorch; its first build took 136 min on this connection, nearly all of it downloading the CUDA wheels. Build times for both images together: 16 min 35 s for the first build (dependency and base-image downloads on a slow connection, about 0.5 MB/s), 18 min 1 s after the Next.js upgrade invalidated the dependency layer, and 2 min 49 s for a rebuild with the dependency layer cached. Starting the stack from built images and seeded volumes takes 41 s to the end of `docker compose up -d` (`scripts/smoke.sh` then passes).
+
+## GPU profile in Docker
+
+Command: `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --wait`, then `scripts/smoke.sh` and the Playwright suite against `http://localhost:3100`. Commit of the stack files: the one that adds this section. Docker Desktop 4 (WSL 2), RTX 5060 Laptop GPU, 2026-12-24.
+
+- The reranker container runs on CUDA: PyTorch 2.11.0+cu128 sees the RTX 5060 (Blackwell) and serves `BAAI/bge-reranker-v2-m3` in fp16, peak 1,094 MB of GPU memory (`/health`).
+- Ollama in the container runs the chat model on the GPU (`ollama ps`: `qualitypilot/gemma4-e4b-text`, 100% GPU) and the embedder on the CPU, as configured (`EMBEDDING_DEVICE=cpu`). GPU memory in use went from 4,135 MiB to 7,391 MiB once the chat model loaded.
+- `scripts/smoke.sh` passes, including the CORS and chat-URL checks.
+- The four journeys pass (upload, cited answer, PFMEA with Excel export, document check); the PFMEA journey needed a retry. Of the role scenarios, 8 of 10 passed in the run; the other two timed out while loading the sign-in page, with no assertion failing.
+
+The retries and timeouts come from this machine, not from the stack: the Docker VM has 15.8 GB, another project's containers held 7.9 GB of it, and its 4 GB of swap was full. In that state PostgREST hit statement timeouts, the container DNS failed once (`could not translate host name "db"`), and one request failed with "JWT issued at future" after the VM clock moved. The QualityPilot stack itself used 4.5 GB. The same 12 tests pass 12 of 12 against the native production build on the same code (`559e791`).
+
+Two defects were found and fixed by this check; neither was visible to the HTTP-only smoke test before: the gateway sent no CORS headers, so a browser could not sign in, and the stored local LLM URL (`llm_config.local_url`, default `http://127.0.0.1:11434`) pointed the chat at the web container itself. The smoke test now checks both.
+
+The speed of the GPU against the CPU is measured on the host with the same Ollama version, in "CPU against GPU" above.
