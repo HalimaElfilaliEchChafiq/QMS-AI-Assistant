@@ -78,6 +78,20 @@ Decision: **BGE-M3**, unchanged from gold set v1 (ADR 0013).
 
 Rule (A.2b), written before the runs: choose Qwen3.5-9B unless it fails the latency budget. The budget is time to first token p95 at most 1.5 s, and full answer p95 at most 6 s. If the 9B fails, choose the candidate with the best answer quality within the budget. Quality is read from grounded hits, supported sentences, citation precision, abstention accuracy and PFMEA schema validity.
 
+### Current re-run (commit `796965d`, CI subset)
+
+The full-set runs below predate prompt and retrieval changes, so they were re-run at commit `796965d` with a clean tree on 2026-12-24 (`LLM_SUBSET=ci bash scripts/llm_bakeoff.sh`). It ran on the CI subset: 58 questions and 68 answers, plus 6 PFMEA scenarios. The full set would have taken several hours with Qwen3.5-9B, which is over the 45-minute cap (`docs/AUDIT.md`, "Decisions and scope"). During the runs the desktop and two browsers held about 2 GB of GPU memory, with 98 to 100 % GPU utilisation, so these latencies rank the models but are higher than on an idle machine.
+
+| Model | Abstention accuracy | Grounded hits | Supported sentences | Citation precision (passage / document) | Uncited sentences | PFMEA valid first / after repair | First token p50 / p95 ms | Total p50 / p95 ms | PFMEA p95 ms |
+|---|---|---|---|---|---|---|---|---|---|
+| qwen3.5:9b | 0.897 [0.82, 0.96] | 0.895 [0.79, 0.98] | 0.839 [0.75, 0.91] | 0.404 / 0.681 | 0.113 | 1.000 / 1.000 | 16,377 / 21,055 | 30,686 / 45,474 | 44,445 |
+| **qualitypilot/gemma4-e4b-text** | 0.882 [0.80, 0.96] | 0.895 [0.79, 0.98] | 0.914 [0.86, 0.96] | 0.576 / 0.803 | 0.021 | 1.000 / 1.000 | 997 / 4,882 | 1,819 / 5,270 | 3,558 |
+| qwen3.5:4b | 0.868 [0.78, 0.94] | 0.895 [0.79, 0.98] | 0.806 [0.73, 0.88] | 0.437 / 0.701 | 0.238 | 1.000 / 1.000 | 1,211 / 4,301 | 3,651 / 7,290 | 7,186 |
+
+The re-run confirms the decision. Qwen3.5-9B fails the latency budget by a wide margin. Gemma 4 E4B has the highest supported-sentence rate and citation precision and the lowest uncited-sentence rate. The three abstention and grounded-hit intervals overlap: on these metrics the subset does not separate the models. Under this contention Gemma's first-token p95 (4.9 s) is over the 1.5 s budget; on an idle machine it measured 1.12 s on the full set (`reports/eval/answers-gemma4-e4b-text.json` at `d6c3b5d`, superseded in place by this run, kept in git history). The budget figure quoted in the README is the idle-machine one, with this caveat.
+
+### Earlier full-set runs (commit `c757a6f`, history)
+
 How it was measured:
 - Command: `bash scripts/llm_bakeoff.sh`, which runs `pnpm --filter @kit/eval eval:answers --label <label> --model <model> --think off --reranker http://127.0.0.1:8090` for each candidate.
 - All three runs used commit `c757a6f`, 2026-12-22, between 11:58 and 12:15 UTC.

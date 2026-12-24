@@ -37,12 +37,6 @@ Limitations: the corpus is small (21 documents; 52 paragraph chunks or 169 claus
 | ci-subset (ci) | bm25 | 38 | 0.711 [0.55, 0.84] | 0.868 [0.76, 0.97] | 0.921 [0.82, 1.00] | 0.947 [0.87, 1.00] | 0.797 [0.69, 0.90] | 0.834 [0.74, 0.92] | 1.000 [1.00, 1.00] | 15 / 22 | 0 / 58 |
 | ci-subset (ci) | tsrank | 38 | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 17 / 31 | 0 / 58 |
 | ci-subset (ci) | legacy | 38 | 0.737 [0.58, 0.87] | 0.947 [0.87, 1.00] | 0.974 [0.92, 1.00] | 0.974 [0.92, 1.00] | 0.849 [0.75, 0.92] | 0.881 [0.80, 0.94] | 1.000 [1.00, 1.00] | 101 / 143 | 0 / 58 |
-| rerank-mxbai-rerank-large-v2 | rerank | 153 | 0.843 [0.78, 0.90] | 0.948 [0.91, 0.98] | 0.980 [0.95, 1.00] | 1.000 [1.00, 1.00] | 0.901 [0.86, 0.94] | 0.925 [0.90, 0.95] | 0.987 [0.97, 1.00] | 970 / 1366 | 0 / 173 |
-| rerank-mxbai-rerank-large-v2 | hybrid | 153 | 0.771 [0.71, 0.84] | 0.895 [0.85, 0.94] | 0.941 [0.90, 0.97] | 0.980 [0.95, 1.00] | 0.843 [0.80, 0.89] | 0.876 [0.84, 0.91] | 0.967 [0.93, 0.99] | 105 / 157 | 0 / 173 |
-| rerank-mxbai-rerank-large-v2 | dense | 153 | 0.778 [0.71, 0.84] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.868 [0.83, 0.91] | 0.898 [0.87, 0.93] | 0.993 [0.98, 1.00] | 78 / 107 | 0 / 173 |
-| rerank-mxbai-rerank-large-v2 | bm25 | 153 | 0.699 [0.63, 0.77] | 0.824 [0.76, 0.88] | 0.869 [0.82, 0.92] | 0.902 [0.86, 0.95] | 0.770 [0.71, 0.82] | 0.802 [0.75, 0.85] | 0.941 [0.90, 0.97] | 16 / 26 | 0 / 173 |
-| rerank-mxbai-rerank-large-v2 | tsrank | 153 | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 16 / 30 | 0 / 173 |
-| rerank-mxbai-rerank-large-v2 | legacy | 153 | 0.810 [0.75, 0.87] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.886 [0.85, 0.92] | 0.911 [0.88, 0.94] | 0.993 [0.98, 1.00] | 92 / 150 | 0 / 173 |
 | final | rerank | 153 | 0.843 [0.78, 0.90] | 0.948 [0.91, 0.98] | 0.987 [0.97, 1.00] | 0.993 [0.98, 1.00] | 0.904 [0.87, 0.94] | 0.927 [0.90, 0.95] | 0.987 [0.97, 1.00] | 376 / 528 | 0 / 173 |
 | final | hybrid | 153 | 0.771 [0.71, 0.84] | 0.902 [0.86, 0.95] | 0.935 [0.90, 0.97] | 0.980 [0.95, 1.00] | 0.843 [0.80, 0.89] | 0.877 [0.84, 0.91] | 0.961 [0.93, 0.99] | 108 / 141 | 0 / 173 |
 | final | dense | 153 | 0.778 [0.71, 0.84] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.867 [0.83, 0.91] | 0.897 [0.86, 0.93] | 0.993 [0.98, 1.00] | 80 / 111 | 0 / 173 |
@@ -66,6 +60,12 @@ Limitations: the corpus is small (21 documents; 52 paragraph chunks or 169 claus
 | rerank-qwen3-reranker-0.6b | bm25 | 153 | 0.699 [0.63, 0.77] | 0.824 [0.76, 0.88] | 0.869 [0.82, 0.92] | 0.902 [0.86, 0.95] | 0.770 [0.71, 0.82] | 0.802 [0.75, 0.85] | 0.941 [0.90, 0.97] | 16 / 26 | 0 / 173 |
 | rerank-qwen3-reranker-0.6b | tsrank | 153 | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 15 / 22 | 0 / 173 |
 | rerank-qwen3-reranker-0.6b | legacy | 153 | 0.810 [0.75, 0.87] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.884 [0.85, 0.92] | 0.910 [0.88, 0.94] | 0.993 [0.98, 1.00] | 89 / 146 | 0 / 173 |
+| rerank-mxbai-rerank-large-v2 | rerank | 153 | 0.843 [0.78, 0.90] | 0.948 [0.91, 0.98] | 0.980 [0.95, 1.00] | 1.000 [1.00, 1.00] | 0.901 [0.86, 0.94] | 0.925 [0.90, 0.95] | 0.987 [0.97, 1.00] | 984 / 1367 | 0 / 173 |
+| rerank-mxbai-rerank-large-v2 | hybrid | 153 | 0.778 [0.71, 0.84] | 0.902 [0.86, 0.95] | 0.935 [0.90, 0.97] | 0.980 [0.95, 1.00] | 0.847 [0.80, 0.89] | 0.879 [0.84, 0.92] | 0.961 [0.93, 0.99] | 121 / 193 | 0 / 173 |
+| rerank-mxbai-rerank-large-v2 | dense | 153 | 0.778 [0.71, 0.84] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.867 [0.83, 0.91] | 0.897 [0.86, 0.93] | 0.993 [0.98, 1.00] | 92 / 258 | 0 / 173 |
+| rerank-mxbai-rerank-large-v2 | bm25 | 153 | 0.699 [0.63, 0.77] | 0.824 [0.76, 0.88] | 0.869 [0.82, 0.92] | 0.902 [0.86, 0.95] | 0.770 [0.71, 0.82] | 0.802 [0.75, 0.85] | 0.941 [0.90, 0.97] | 15 / 23 | 0 / 173 |
+| rerank-mxbai-rerank-large-v2 | tsrank | 153 | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 16 / 26 | 0 / 173 |
+| rerank-mxbai-rerank-large-v2 | legacy | 153 | 0.810 [0.75, 0.87] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.884 [0.85, 0.92] | 0.910 [0.88, 0.94] | 0.993 [0.98, 1.00] | 91 / 159 | 0 / 173 |
 
 ## Runs
 
@@ -195,50 +195,6 @@ Clause chunker, BGE-M3 embedder (ollama/bge-m3, 1,024-d), cross-encoder BAAI/bge
 | legacy | paraphrase (7) | 1.000 [1.00, 1.00] | 0.679 [0.46, 0.89] |
 | legacy | multi-doc (3) | 1.000 [1.00, 1.00] | 0.500 [0.50, 0.50] |
 | legacy | near-duplicate (4) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
-
-### rerank-mxbai-rerank-large-v2
-
-Cross-encoder mixedbread-ai/mxbai-rerank-large-v2 (revision ca7e1ee484c3, device auto) over the top 30 hybrid candidates; clause chunker, prefixed nomic embedder.
-
-- Command: `pnpm --filter @kit/eval eval:retrieval --label rerank-mxbai-rerank-large-v2 --chunker clause --reranker http://127.0.0.1:8090 --note Cross-encoder mixedbread-ai/mxbai-rerank-large-v2 (revision ca7e1ee484c3, device auto) over the top 30 hybrid candidates; clause chunker, prefixed nomic embedder.`
-- Commit: `c757a6f`; date 2026-12-22T11:47:50.177Z
-- Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
-- Subset: full; chunker `clause`; embedding model `ollama/bge-m3`; reranker `mixedbread-ai/mxbai-rerank-large-v2`
-- Corpus: 22 documents, 199 chunks, ingested in 30.1 s
-- Questions scored: 153; unanswerable: 20; evidence split across chunks (unreachable): none
-
-| Mode | Subset | Recall@5 | MRR@10 |
-|---|---|---|---|
-| rerank | answerable (132) | 0.977 [0.95, 1.00] | 0.895 [0.85, 0.93] |
-| rerank | restricted (21) | 1.000 [1.00, 1.00] | 0.940 [0.86, 1.00] |
-| rerank | paraphrase (27) | 1.000 [1.00, 1.00] | 0.899 [0.80, 0.98] |
-| rerank | multi-doc (12) | 0.833 [0.58, 1.00] | 0.340 [0.26, 0.42] |
-| rerank | near-duplicate (18) | 1.000 [1.00, 1.00] | 0.972 [0.92, 1.00] |
-| hybrid | answerable (132) | 0.939 [0.89, 0.98] | 0.844 [0.79, 0.89] |
-| hybrid | restricted (21) | 0.952 [0.86, 1.00] | 0.837 [0.69, 0.95] |
-| hybrid | paraphrase (27) | 0.815 [0.67, 0.93] | 0.644 [0.49, 0.79] |
-| hybrid | multi-doc (12) | 0.750 [0.50, 1.00] | 0.340 [0.22, 0.45] |
-| hybrid | near-duplicate (18) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
-| dense | answerable (132) | 0.970 [0.94, 0.99] | 0.873 [0.83, 0.92] |
-| dense | restricted (21) | 1.000 [1.00, 1.00] | 0.837 [0.72, 0.94] |
-| dense | paraphrase (27) | 1.000 [1.00, 1.00] | 0.793 [0.69, 0.90] |
-| dense | multi-doc (12) | 0.750 [0.50, 1.00] | 0.361 [0.25, 0.46] |
-| dense | near-duplicate (18) | 1.000 [1.00, 1.00] | 0.972 [0.92, 1.00] |
-| bm25 | answerable (132) | 0.856 [0.80, 0.92] | 0.765 [0.70, 0.83] |
-| bm25 | restricted (21) | 0.952 [0.86, 1.00] | 0.798 [0.65, 0.93] |
-| bm25 | paraphrase (27) | 0.630 [0.44, 0.81] | 0.472 [0.31, 0.64] |
-| bm25 | multi-doc (12) | 0.583 [0.33, 0.83] | 0.248 [0.14, 0.36] |
-| bm25 | near-duplicate (18) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
-| tsrank | answerable (132) | 0.205 [0.14, 0.27] | 0.205 [0.14, 0.27] |
-| tsrank | restricted (21) | 0.429 [0.24, 0.67] | 0.429 [0.24, 0.67] |
-| tsrank | paraphrase (27) | 0.000 [0.00, 0.00] | 0.000 [0.00, 0.00] |
-| tsrank | multi-doc (12) | 0.000 [0.00, 0.00] | 0.000 [0.00, 0.00] |
-| tsrank | near-duplicate (18) | 0.278 [0.11, 0.50] | 0.278 [0.11, 0.50] |
-| legacy | answerable (132) | 0.970 [0.94, 0.99] | 0.884 [0.84, 0.93] |
-| legacy | restricted (21) | 1.000 [1.00, 1.00] | 0.893 [0.79, 0.98] |
-| legacy | paraphrase (27) | 1.000 [1.00, 1.00] | 0.793 [0.69, 0.90] |
-| legacy | multi-doc (12) | 0.750 [0.50, 1.00] | 0.361 [0.25, 0.46] |
-| legacy | near-duplicate (18) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
 
 ### final
 
@@ -384,6 +340,50 @@ Cross-encoder Qwen/Qwen3-Reranker-0.6B (revision e61197ed4502, device auto) over
 | rerank | restricted (21) | 1.000 [1.00, 1.00] | 0.909 [0.81, 1.00] |
 | rerank | paraphrase (27) | 1.000 [1.00, 1.00] | 0.877 [0.78, 0.96] |
 | rerank | multi-doc (12) | 0.833 [0.58, 1.00] | 0.415 [0.33, 0.49] |
+| rerank | near-duplicate (18) | 1.000 [1.00, 1.00] | 0.972 [0.92, 1.00] |
+| hybrid | answerable (132) | 0.932 [0.89, 0.97] | 0.848 [0.80, 0.90] |
+| hybrid | restricted (21) | 0.952 [0.86, 1.00] | 0.837 [0.69, 0.95] |
+| hybrid | paraphrase (27) | 0.778 [0.63, 0.93] | 0.645 [0.49, 0.79] |
+| hybrid | multi-doc (12) | 0.750 [0.50, 1.00] | 0.340 [0.22, 0.45] |
+| hybrid | near-duplicate (18) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
+| dense | answerable (132) | 0.970 [0.94, 0.99] | 0.872 [0.83, 0.91] |
+| dense | restricted (21) | 1.000 [1.00, 1.00] | 0.837 [0.72, 0.94] |
+| dense | paraphrase (27) | 1.000 [1.00, 1.00] | 0.787 [0.68, 0.90] |
+| dense | multi-doc (12) | 0.750 [0.50, 1.00] | 0.361 [0.25, 0.46] |
+| dense | near-duplicate (18) | 1.000 [1.00, 1.00] | 0.972 [0.92, 1.00] |
+| bm25 | answerable (132) | 0.856 [0.80, 0.92] | 0.765 [0.70, 0.83] |
+| bm25 | restricted (21) | 0.952 [0.86, 1.00] | 0.798 [0.65, 0.93] |
+| bm25 | paraphrase (27) | 0.630 [0.44, 0.81] | 0.472 [0.31, 0.64] |
+| bm25 | multi-doc (12) | 0.583 [0.33, 0.83] | 0.248 [0.14, 0.36] |
+| bm25 | near-duplicate (18) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
+| tsrank | answerable (132) | 0.205 [0.14, 0.27] | 0.205 [0.14, 0.27] |
+| tsrank | restricted (21) | 0.429 [0.24, 0.67] | 0.429 [0.24, 0.67] |
+| tsrank | paraphrase (27) | 0.000 [0.00, 0.00] | 0.000 [0.00, 0.00] |
+| tsrank | multi-doc (12) | 0.000 [0.00, 0.00] | 0.000 [0.00, 0.00] |
+| tsrank | near-duplicate (18) | 0.278 [0.11, 0.50] | 0.278 [0.11, 0.50] |
+| legacy | answerable (132) | 0.970 [0.94, 0.99] | 0.883 [0.84, 0.93] |
+| legacy | restricted (21) | 1.000 [1.00, 1.00] | 0.893 [0.79, 0.98] |
+| legacy | paraphrase (27) | 1.000 [1.00, 1.00] | 0.787 [0.68, 0.90] |
+| legacy | multi-doc (12) | 0.750 [0.50, 1.00] | 0.361 [0.25, 0.46] |
+| legacy | near-duplicate (18) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
+
+### rerank-mxbai-rerank-large-v2
+
+Cross-encoder mixedbread-ai/mxbai-rerank-large-v2 (revision ca7e1ee484c3, device auto) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model).
+
+- Command: `pnpm --filter @kit/eval eval:retrieval --label rerank-mxbai-rerank-large-v2 --chunker clause --reranker http://127.0.0.1:8090 --note Cross-encoder mixedbread-ai/mxbai-rerank-large-v2 (revision ca7e1ee484c3, device auto) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model).`
+- Commit: `796965d`; date 2026-12-24T01:59:41.168Z
+- Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
+- Subset: full; chunker `clause`; embedding model `ollama/bge-m3`; reranker `mixedbread-ai/mxbai-rerank-large-v2`
+- Corpus: 22 documents, 199 chunks, ingested in 31.2 s
+- Questions scored: 153; unanswerable: 20; evidence split across chunks (unreachable): none
+
+| Mode | Subset | Recall@5 | MRR@10 |
+|---|---|---|---|
+| rerank | answerable (132) | 0.977 [0.95, 1.00] | 0.895 [0.85, 0.93] |
+| rerank | restricted (21) | 1.000 [1.00, 1.00] | 0.940 [0.86, 1.00] |
+| rerank | paraphrase (27) | 1.000 [1.00, 1.00] | 0.899 [0.80, 0.98] |
+| rerank | multi-doc (12) | 0.833 [0.58, 1.00] | 0.340 [0.26, 0.42] |
 | rerank | near-duplicate (18) | 1.000 [1.00, 1.00] | 0.972 [0.92, 1.00] |
 | hybrid | answerable (132) | 0.932 [0.89, 0.97] | 0.848 [0.80, 0.90] |
 | hybrid | restricted (21) | 0.952 [0.86, 1.00] | 0.837 [0.69, 0.95] |

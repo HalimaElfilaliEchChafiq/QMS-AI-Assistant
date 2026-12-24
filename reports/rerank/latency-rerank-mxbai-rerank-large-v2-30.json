@@ -7,21 +7,21 @@
   "passage_chars": "clause-chunk mix (p50 251, p90 380, max 1466)",
   "requests": 30,
   "server_ms": {
-    "p50": 1045.1,
-    "p95": 1219.3,
-    "mean": 1069.6
+    "p50": 1013.4,
+    "p95": 1146.1,
+    "mean": 1034.2
   },
   "round_trip_ms": {
-    "p50": 1055.5,
-    "p95": 1223.1
+    "p50": 1026.9,
+    "p95": 1158.5
   },
   "peak_gpu_memory_mb": 3223.8,
-  "date": "2026-12-22T11:56:49+0000",
+  "date": "2026-12-24T02:08:55+0000",
   "context": {
-    "command": "python C:/Users/Halima/Projets/QMS-AI-Assistant/scripts/rerank_latency.py --url http://127.0.0.1:8090 --passages 30 --out C:/Users/Halima/Projets/QMS-AI-Assistant/reports/rerank/latency-rerank-mxbai-rerank-large-v2-30.json",
-    "commit": "c757a6f",
+    "command": "python C:/Users/Halima/Projets/QMS-AI-Assistant/.worktrees/ui/scripts/rerank_latency.py --url http://127.0.0.1:8090 --passages 30 --out C:/Users/Halima/Projets/QMS-AI-Assistant/.worktrees/ui/reports/rerank/latency-rerank-mxbai-rerank-large-v2-30.json",
+    "commit": "796965d",
     "dirty": false,
-    "date": "2026-12-22T11:56:49+00:00",
+    "date": "2026-12-24T02:08:55+00:00",
     "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"
   }
 }
