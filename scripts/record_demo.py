@@ -67,6 +67,8 @@ INTER_FILES = {
 FPS = 30
 #: A model wait is shown for this long, sped up, with a label giving the real time.
 WAIT_SHOWN_S = 3.0
+# Smallest speed-up worth labelling; shorter waits play in real time.
+MIN_SPEEDUP = 1.25
 #: Silence before the first sentence of a scene and between sentences.
 LEAD_S = 0.5
 GAP_S = 0.35
@@ -565,7 +567,9 @@ def live_length(name: str) -> tuple[float, tuple[float, float] | None]:
     m = marks(name)
     length = m["end"] - m["ready"]
     wait = None
-    if "wait-start" in m and "wait-end" in m:
+    # The wait is compressed only when it is clearly longer than the time
+    # shown; a shorter wait plays in real time and is not returned.
+    if "wait-start" in m and "wait-end" in m and m["wait-end"] - m["wait-start"] > WAIT_SHOWN_S * MIN_SPEEDUP:
         wait = (m["wait-start"], m["wait-end"])
         length -= (wait[1] - wait[0]) - WAIT_SHOWN_S
     return length, wait
@@ -639,10 +643,12 @@ def encode_scene(t: Timed, work: Path) -> Path:
     source = str(OUT / f"{t.scene.name}.webm")
     ready, end = m["ready"], m["end"]
     label = ""
+    # The label states the real duration and speed-up. No colon in the text:
+    # ffmpeg would read it as an option separator.
     if t.wait:
         w0, w1 = t.wait
         factor = (w1 - w0) / WAIT_SHOWN_S
-        label = f"Local model generating rows: {w1 - w0:.0f} s, shown at {factor:.0f}x speed"
+        label = f"Local model generating rows, {w1 - w0:.0f} s shown {factor:.1f}x faster"
         chain = (
             f"[0:v]trim={ready}:{w0},setpts=PTS-STARTPTS[a];"
             f"[0:v]trim={w0}:{w1},setpts=(PTS-STARTPTS)/{factor:.4f},"
@@ -904,7 +910,7 @@ def write_script(timed: list[Timed], cues: list[tuple[float, float, str]]) -> No
         "architecture": "Architecture: browser, Next.js API, Supabase Postgres, local models, built up box by box",
         "cockpit": "Quality cockpit; pointer on audit coverage, then open actions",
         "chat": "Chat: the question is typed, the answer streams with citations, the pointer opens a citation card",
-        "pfmea": "New PFMEA for a four-step process; generation sped up with a label; occurrence of row 1 raised to 9, AP updates; saved; Excel export",
+        "pfmea": "New PFMEA for a four-step process; a long generation is sped up with a label giving the real time; occurrence of row 1 raised to 9, AP updates; saved; Excel export",
         "audit": "Audit programme: calendar, auditors, clause coverage",
         "proof": "Proof card: before and after metrics with how each was measured",
         "end": "End card: key metrics, repository URL, author",
