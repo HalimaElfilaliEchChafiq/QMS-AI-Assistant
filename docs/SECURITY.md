@@ -83,15 +83,17 @@ After the fixes: `pnpm audit --prod` reports no known vulnerabilities; typecheck
 
 ## Container scan
 
-trivy 0.69.1, HIGH and CRITICAL findings (`reports/security/trivy.json`, 2026-12-24):
+trivy 0.69.1, HIGH and CRITICAL findings (`reports/security/trivy.json`). Three scans on 2026-12-24: before the fixes, after the Next.js upgrade and the distroless web runtime (06:27 UTC), and after moving every build and runtime base to Debian 13 (10:31 UTC).
 
-| Image                                        | Before (Next.js 15.5.9, Debian 12 slim runtime) | After (Next.js 15.5.31, distroless Debian 13 runtime) |
-| -------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------- |
-| `qualitypilot-web` (the served app)          | 8 critical, 96 high                             | 0 critical, 1 high                                    |
-| `qualitypilot-seed` (one-shot demo seed job) | 27 critical, 414 high                           | 21 critical, 377 high                                 |
+| Image                                        | Before (Next.js 15.5.9, Debian 12 bases) | Next.js 15.5.31, distroless web runtime | Debian 13 bases (current) |
+| -------------------------------------------- | ---------------------------------------- | --------------------------------------- | ------------------------- |
+| `qualitypilot-web` (the served app)          | 8 critical, 96 high                      | 0 critical, 1 high                      | 0 critical, 1 high        |
+| `qualitypilot-reranker` (GPU stack only)     | 9 critical, 139 high                     | not rebuilt                             | 0 critical, 53 high       |
+| `qualitypilot-seed` (one-shot demo seed job) | 27 critical, 414 high                    | 21 critical, 377 high                   | 15 critical, 336 high     |
 
-- The web image's remaining finding is CVE-2026-146838 in `libc6` 2.41-12+deb13u6, with no fixed version published on the scan date. Rebuilding the image picks up the fix once Debian releases it.
-- The seed image keeps the whole workspace with its development tools (Vite, esbuild, the Supabase CLI, test runners) on the Debian 12 build base, because the seed runs the TypeScript sources with `tsx`. It runs once against the local database, publishes no port, and exits; nothing in it is served. The findings are in that tooling and the build base, not in code the app runs. Accepted for a local demo job; a production deployment would seed with a migration or an admin import instead.
+- No finding in the web or reranker image has a fixed version: the web image's one finding is CVE-2026-146838 in `libc6` 2.41-12+deb13u6, and the reranker's 53 are Debian 13 system packages (util-linux libraries, `libc6`, `dpkg`, `ncurses` and others) with no fix released on the scan date. None is in a Python package. Rebuilding picks up the fixes once Debian releases them.
+- The reranker's 148 findings on Debian 12 were all in system packages, 59 of them with a fix; moving the base to `python:3.12.16-slim-trixie` removed every critical finding.
+- The seed image keeps the whole workspace with its development tools, because the seed runs the TypeScript sources with `tsx`. Its findings are in that tooling: 52 high in Debian packages, 11 critical and 112 high in Node packages (the npm bundled with Node, pnpm, Vite, the Vitest worker pool, handlebars, tar), and 4 critical and 172 high in two Go binaries (the Supabase CLI and esbuild). It runs once against the local database, publishes no port, and exits; nothing in it is served. Accepted for a local demo job; a production deployment would seed with a migration or an admin import instead. `pnpm audit --prod` reports 0 advisories for the packages the app runs.
 - The Next.js advisories (CVE-2026-75604, GHSA-2xp9-vwfh-vxw4, GHSA-2464-fhr4-w9xw) affected the app itself, in and out of Docker, and are fixed by the upgrade (`89ca250`), as are the bundled postcss, nanoid, source-map-js and sharp findings (`d9f2104`).
 
 ## History audit (CLAUDE.md G.3)

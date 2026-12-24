@@ -295,6 +295,11 @@ One line per choice made without asking (final instruction, rule 1), and each re
 - Docker stack ports are published on 127.0.0.1 only, and the web app listens on 3100 inside the container too, so the start log shows the address a visitor opens.
 - Container scan (trivy 0.69.1): Next.js 15.5.9 had three critical advisories. Upgraded to 15.5.31 (`89ca250`); the web runtime moved to a distroless Node 24 image.
 - Parser bake-off on four documents rendered to PDF by Chromium (two with tables, 16 table rows; two with 44 numbered clause headings), not a large scanned corpus: the demo corpus is plain text, and the question for this project is whether tables and clause headings survive extraction.
+- Speech recognition: the bake-off used synthetic speech (Kokoro voices with machine noise at 10 dB SNR), because no recorded shop-floor audio exists and the user provides none (rule 2). The recommended model, Parakeet, is not shipped in the stack: voice input stays optional (ADR 0017).
+- llama.cpp against Ollama: measured once on the chat model (ADR 0018); Ollama stays by the rule written before the run. A first run with thinking on is discarded and said so in `docs/PERFORMANCE.md`.
+- Docker Desktop's VM on this laptop has 15.8 GB, and the containers of another project hold about 7.9 GB of it, which this mission must not stop. With the full stack and a browser also running, the VM swapped and some browser tests timed out at sign-in. Results from those runs are reported as they were, and the stack's memory use is listed in `docs/PERFORMANCE.md`; on a machine without other containers this does not occur.
+- Commit `87a2773` (a VRAM fix in the CPU against GPU script) also contains the Dev Container change to docker-in-docker and `uv python install`, swept in by `git commit -a`. History is not rewritten (forbidden); this line records it.
+- Container base images moved from Debian 12 to Debian 13 (`node:24.24.0-trixie-slim`, `python:3.12.16-slim-trixie`): every HIGH and CRITICAL finding in the reranker image was in Debian 12 system packages.
 
 ## Open issues
 

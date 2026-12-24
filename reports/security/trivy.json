@@ -4,7 +4,12 @@
     "date": "2026-12-24T06:27:41+00:00",
     "before": "images built from 05bc936 (Next.js 15.5.9, node:24.17.0-bookworm-slim runtime)",
     "after": "images built from d9f2104 (Next.js 15.5.31 with patched postcss, nanoid, source-map-js and sharp; distroless nodejs24-debian13 runtime)",
-    "note": "Counts are findings (one package can carry several advisories). The scanner downloads its vulnerability database at run time, so a later scan can report more."
+    "note": "Counts are findings (one package can carry several advisories). The scanner downloads its vulnerability database at run time, so a later scan can report more.",
+    "secondRun": {
+      "command": "docker run aquasec/trivy:0.69.1 image --timeout 30m --scanners vuln --severity HIGH,CRITICAL --format json <image>",
+      "date": "2026-12-24T10:31:30+00:00",
+      "images": "built 2026-12-24 10:22 UTC from 5906520 (application and Dockerfiles unchanged since, apart from the base images) with the Debian 13 bases of this commit: node:24.24.0-trixie-slim for the build and seed stages, python:3.12.16-slim-trixie for the reranker"
+    }
   },
   "images": {
     "qualitypilot-web": {
@@ -25,7 +30,16 @@
           "id": "CVE-2026-146838",
           "class": "os-pkgs"
         }
-      ]
+      ],
+      "debian13": {
+        "critical": 0,
+        "high": 1,
+        "fixable": {
+          "critical": 0,
+          "high": 0
+        },
+        "os": "debian 13.8"
+      }
     },
     "qualitypilot-seed": {
       "before": {
@@ -35,7 +49,463 @@
       "after": {
         "critical": 21,
         "high": 377
+      },
+      "debian13": {
+        "critical": 15,
+        "high": 336,
+        "fixable": {
+          "critical": 15,
+          "high": 275
+        },
+        "os": "debian 13.8",
+        "byClass": {
+          "os": "52 high",
+          "node packages": "11 critical, 112 high (npm bundled with Node, pnpm, vite, vitest pool, handlebars, tar)",
+          "go binaries": "4 critical, 172 high (Supabase CLI and esbuild binaries)"
+        }
       }
+    },
+    "qualitypilot-reranker": {
+      "debian13": {
+        "critical": 0,
+        "high": 53,
+        "fixable": {
+          "critical": 0,
+          "high": 0
+        },
+        "os": "debian 13.8"
+      },
+      "before": {
+        "critical": 9,
+        "high": 139,
+        "note": "python:3.12.12-slim-bookworm base; every finding in Debian 12 packages, 59 with a fix"
+      },
+      "remaining": [
+        {
+          "severity": "HIGH",
+          "package": "bsdutils",
+          "installed": "1:2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-76642",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "bsdutils",
+          "installed": "1:2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78408",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "bsdutils",
+          "installed": "1:2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78409",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "bsdutils",
+          "installed": "1:2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78410",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "dpkg",
+          "installed": "1.22.22",
+          "fixed": null,
+          "id": "CVE-2026-91094",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libacl1",
+          "installed": "2.3.2-2+b1",
+          "fixed": null,
+          "id": "CVE-2026-54369",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libblkid1",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-76642",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libblkid1",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78408",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libblkid1",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78409",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libblkid1",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78410",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libc-bin",
+          "installed": "2.41-12+deb13u6",
+          "fixed": null,
+          "id": "CVE-2026-146838",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libc6",
+          "installed": "2.41-12+deb13u6",
+          "fixed": null,
+          "id": "CVE-2026-146838",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "liblastlog2-2",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-76642",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "liblastlog2-2",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78408",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "liblastlog2-2",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78409",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "liblastlog2-2",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78410",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libmount1",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-76642",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libmount1",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78408",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libmount1",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78409",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libmount1",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78410",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libncursesw6",
+          "installed": "6.5+20250216-2",
+          "fixed": null,
+          "id": "CVE-2025-69720",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libsmartcols1",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-76642",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libsmartcols1",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78408",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libsmartcols1",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78409",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libsmartcols1",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78410",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libsqlite3-0",
+          "installed": "3.46.1-7+deb13u2",
+          "fixed": null,
+          "id": "CVE-2026-119373",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libsqlite3-0",
+          "installed": "3.46.1-7+deb13u2",
+          "fixed": null,
+          "id": "CVE-2026-119374",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libsqlite3-0",
+          "installed": "3.46.1-7+deb13u2",
+          "fixed": null,
+          "id": "CVE-2026-119379",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libsqlite3-0",
+          "installed": "3.46.1-7+deb13u2",
+          "fixed": null,
+          "id": "CVE-2026-119586",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libsqlite3-0",
+          "installed": "3.46.1-7+deb13u2",
+          "fixed": null,
+          "id": "CVE-2026-154739",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libsqlite3-0",
+          "installed": "3.46.1-7+deb13u2",
+          "fixed": null,
+          "id": "CVE-2026-154740",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libsystemd0",
+          "installed": "257.13-1~deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-16742",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libtinfo6",
+          "installed": "6.5+20250216-2",
+          "fixed": null,
+          "id": "CVE-2025-69720",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libudev1",
+          "installed": "257.13-1~deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-16742",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libuuid1",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-76642",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libuuid1",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78408",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libuuid1",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78409",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "libuuid1",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78410",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "login",
+          "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-76642",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "login",
+          "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78408",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "login",
+          "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78409",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "login",
+          "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78410",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "mount",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-76642",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "mount",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78408",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "mount",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78409",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "mount",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78410",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "ncurses-base",
+          "installed": "6.5+20250216-2",
+          "fixed": null,
+          "id": "CVE-2025-69720",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "ncurses-bin",
+          "installed": "6.5+20250216-2",
+          "fixed": null,
+          "id": "CVE-2025-69720",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "perl-base",
+          "installed": "5.40.1-6+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-9538",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "util-linux",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-76642",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "util-linux",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78408",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "util-linux",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78409",
+          "class": "os-pkgs"
+        },
+        {
+          "severity": "HIGH",
+          "package": "util-linux",
+          "installed": "2.41.5-0+deb13u1",
+          "fixed": null,
+          "id": "CVE-2026-78410",
+          "class": "os-pkgs"
+        }
+      ]
     }
   }
 }

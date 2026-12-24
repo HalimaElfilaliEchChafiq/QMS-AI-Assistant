@@ -6,7 +6,7 @@
 # The `tools` stage keeps the workspace and its dependencies for one-shot jobs
 # (the demo seed) and is never served.
 
-ARG NODE_IMAGE=node:24.17.0-bookworm-slim
+ARG NODE_IMAGE=node:24.24.0-trixie-slim
 # Same Node 24 line; digest pinned on 2026-12-24.
 ARG RUNTIME_IMAGE=gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe
 

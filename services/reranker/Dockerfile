@@ -4,7 +4,7 @@
 # runs as an unprivileged user. Model weights are downloaded on first start
 # into the HF_HOME volume, never into the image.
 
-ARG PYTHON_IMAGE=python:3.12.12-slim-bookworm
+ARG PYTHON_IMAGE=python:3.12.16-slim-trixie
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.9.18
 
 FROM ${UV_IMAGE} AS uv
