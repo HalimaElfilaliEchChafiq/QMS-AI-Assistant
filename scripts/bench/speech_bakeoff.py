@@ -42,6 +42,7 @@ from pathlib import Path
 
 import numpy as np
 import onnx_asr
+import soundfile as sf
 from faster_whisper import WhisperModel
 from huggingface_hub import snapshot_download
 from kokoro_onnx import Kokoro
@@ -141,7 +142,12 @@ def whisper(repo: str, revision: str):
     model = WhisperModel(snapshot_download(repo, revision=revision), device="cpu", compute_type="int8")
 
     def transcribe(path: Path) -> str:
-        segments, _ = model.transcribe(str(path), beam_size=5, language="en", vad_filter=False)
+        # Decoded here, not by faster-whisper: its file path goes through PyAV, and
+        # faster-whisper 1.2.1 passes an argument PyAV 19 no longer accepts.
+        audio, rate = sf.read(str(path), dtype="float32")
+        if rate != RATE:
+            raise ValueError(f"{path} is {rate} Hz; faster-whisper expects {RATE} Hz")
+        segments, _ = model.transcribe(audio, beam_size=5, language="en", vad_filter=False)
         return " ".join(s.text.strip() for s in segments)
 
     return transcribe
