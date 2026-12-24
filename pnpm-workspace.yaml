@@ -40,6 +40,13 @@ overrides:
   picomatch@4: 4.0.7
   '@humanfs/node': 0.16.8
 
+# @hookform/resolvers imports zod (zod/v4/core) without declaring it, so it
+# only resolved through pnpm's hoisting. Declare the peer so the link is explicit.
+packageExtensions:
+  '@hookform/resolvers':
+    peerDependencies:
+      zod: '*'
+
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'
   - esbuild
