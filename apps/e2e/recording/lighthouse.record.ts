@@ -106,6 +106,13 @@ test('lighthouse scores of the key screens', async ({ baseURL }) => {
     REPORT,
     `${JSON.stringify(
       {
+        commit: (
+          await run('git', ['rev-parse', '--short', 'HEAD'])
+        ).stdout.trim(),
+        dirty:
+          (
+            await run('git', ['status', '--porcelain', '--untracked-files=no'])
+          ).stdout.trim() !== '',
         tool: LIGHTHOUSE,
         preset: 'desktop',
         baseURL,
