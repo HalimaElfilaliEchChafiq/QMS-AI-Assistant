@@ -46,13 +46,9 @@ Action Priority follows the AIAG-VDA 2019 logic, reconstructed from public sourc
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  U[Quality engineer<br/>browser] --> W[Next.js 15 app<br/>API routes, auth, validation]
-  W --> G[Supabase<br/>Postgres 17, pgvector, BM25 in SQL,<br/>row-level security, auth, storage]
-  W --> O[Ollama<br/>Gemma 4 E4B, BGE-M3]
-  W --> R[Reranker service<br/>bge-reranker-v2-m3]
-```
+![QualityPilot architecture: the Next.js web app built on the MakerKit starter, Supabase with PostgreSQL and row-level security, domain packages, Ollama and the reranker on the local GPU, optional PDF parser, SharePoint and cloud model, plus tests, evaluation, Docker and CI](docs/architecture.png)
+
+Blue arrows are the request path, grey arrows data, dashed arrows optional or test-only paths. The diagram is drawn from data by `python scripts/architecture_diagram.py`.
 
 C4 context and container diagrams, the answer and PFMEA flows: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Key decisions:
 [access control and secrets](docs/adr/0001-access-control-and-secrets.md),
@@ -242,6 +238,6 @@ reports             machine-generated evaluation, benchmark and test reports
 
 Built on MakerKit's open-source Next.js Supabase Lite starter (MIT).
 
-Models: Gemma 4 E4B (Apache-2.0), BGE-M3 (MIT), bge-reranker-v2-m3 (Apache-2.0), Kokoro-82M for the demo narration (Apache-2.0); versions and revisions in [docs/MODELS.md](docs/MODELS.md). Typeface: Inter (SIL Open Font License). The demo company, its documents and its people are fictional; ISO 9001 and IATF 16949 requirements are summarised in the author's own words and referenced by clause number only.
+Models: Gemma 4 E4B (Apache-2.0), BGE-M3 (MIT), bge-reranker-v2-m3 (Apache-2.0), Kokoro-82M for the demo narration (Apache-2.0); versions and revisions in [docs/MODELS.md](docs/MODELS.md). Typefaces: Inter and JetBrains Mono (SIL Open Font License). Diagram and video logos: Simple Icons (CC0-1.0) and Lucide (ISC); the brands belong to their owners. The demo company, its documents and its people are fictional; ISO 9001 and IATF 16949 requirements are summarised in the author's own words and referenced by clause number only.
 
 MIT. See [LICENSE](LICENSE), which keeps MakerKit's copyright notice next to the author's, Halima Elfilali Ech-Chafiq.

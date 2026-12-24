@@ -17,7 +17,9 @@
     "@playwright/test": "^1.56.0",
     "@supabase/supabase-js": "2.75.0",
     "@types/node": "^24.7.1",
+    "lucide-static": "1.96.0",
     "node-html-parser": "^7.0.1",
-    "read-excel-file": "9.3.31"
+    "read-excel-file": "9.3.31",
+    "simple-icons": "16.41.0"
   }
 }
