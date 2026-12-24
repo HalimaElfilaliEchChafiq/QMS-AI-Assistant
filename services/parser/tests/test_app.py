@@ -54,6 +54,27 @@ def test_rejects_oversized_bodies(client: TestClient, converter: FakeConverter) 
     assert converter.calls == 0
 
 
+def test_rejects_a_declared_oversized_body_before_reading_it(client: TestClient, converter: FakeConverter) -> None:
+    def body() -> Iterator[bytes]:
+        yield b"%PDF-1.7"
+        raise AssertionError("the body was read")
+
+    response = client.post("/parse", content=body(), headers={"Content-Length": "999999"})
+    assert response.status_code == 413
+    assert converter.calls == 0
+
+
+def test_rejects_a_streamed_body_once_it_passes_the_limit(client: TestClient, converter: FakeConverter) -> None:
+    def body() -> Iterator[bytes]:
+        yield b"%PDF-"
+        for _ in range(10):
+            yield b"x" * 1024
+
+    response = client.post("/parse", content=body())
+    assert response.status_code == 413
+    assert converter.calls == 0
+
+
 def test_damaged_pdf_is_a_422_not_a_crash(client: TestClient) -> None:
     response = client.post("/parse", content=b"%PDF-1.7 BROKEN")
     assert response.status_code == 422

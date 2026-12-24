@@ -62,7 +62,8 @@ services:
       GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:postgres@db:5432/postgres
       GOTRUE_SITE_URL: http://localhost:3100
       GOTRUE_URI_ALLOW_LIST: http://localhost:3100/**
-      GOTRUE_DISABLE_SIGNUP: "false"
+      # Accounts are created by the seed through the admin API; nobody signs up.
+      GOTRUE_DISABLE_SIGNUP: "true"
       GOTRUE_JWT_ADMIN_ROLES: service_role
       GOTRUE_JWT_AUD: authenticated
       GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
@@ -195,7 +196,7 @@ services:
 
   seed:
     # One-shot: demo users, the Atlas Components corpus (embedded with bge-m3)
-    # and the quality workspace. Re-running it replaces the demo data only.
+    # and the quality workspace, on the first start only.
     build:
       context: .
       dockerfile: apps/web/Dockerfile
@@ -207,7 +208,9 @@ services:
       models: { condition: service_completed_successfully }
     environment:
       <<: *app-connection
-    command: ["pnpm", "--filter", "@kit/eval", "seed:demo"]
+    # --if-empty: later starts keep the demo data and its edits. To reset it:
+    #   docker compose run --rm seed pnpm --filter @kit/eval seed:demo
+    command: ["pnpm", "--filter", "@kit/eval", "seed:demo", "--if-empty"]
     restart: "no"
 
   web:

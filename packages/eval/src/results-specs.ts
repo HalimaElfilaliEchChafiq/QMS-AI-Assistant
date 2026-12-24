@@ -575,6 +575,5 @@ const DEPENDENCY_RULES: Array<{ pattern: RegExp; dependency: Dependency }> = [
 ];
 
 export function dependencyFor(source: string): Dependency | undefined {
-  return DEPENDENCY_RULES.find((rule) => rule.pattern.test(source))
-    ?.dependency;
+  return DEPENDENCY_RULES.find((rule) => rule.pattern.test(source))?.dependency;
 }

@@ -7,6 +7,7 @@ ignoring generated reports, local CLI state and the agent brief.
 
 from __future__ import annotations
 
+import os
 import platform
 import subprocess
 import sys
@@ -24,8 +25,70 @@ def _git(*args: str) -> str | None:
         return None
 
 
+def _gpus() -> list[str]:
+    """NVIDIA GPUs as "name, driver, memory" from nvidia-smi; empty without one."""
+    try:
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=name,driver_version,memory.total", "--format=csv,noheader"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return []
+    return [line.strip() for line in out.splitlines() if line.strip()]
+
+
+def _ram_gb() -> float | None:
+    """Physical memory in GB, from the OS (Windows, Linux, macOS)."""
+    if sys.platform == "win32":
+        import ctypes  # noqa: PLC0415
+
+        class _MemoryStatus(ctypes.Structure):
+            _fields_ = [
+                ("length", ctypes.c_ulong),
+                ("load", ctypes.c_ulong),
+                ("total_phys", ctypes.c_ulonglong),
+                ("avail_phys", ctypes.c_ulonglong),
+                ("total_page", ctypes.c_ulonglong),
+                ("avail_page", ctypes.c_ulonglong),
+                ("total_virtual", ctypes.c_ulonglong),
+                ("avail_virtual", ctypes.c_ulonglong),
+                ("avail_extended", ctypes.c_ulonglong),
+            ]
+
+        status = _MemoryStatus()
+        status.length = ctypes.sizeof(status)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return None
+        total = status.total_phys
+    else:
+        try:
+            total = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+        except (ValueError, OSError, AttributeError):
+            return None
+    return round(total / 1024**3, 1)
+
+
+def _cpu_name() -> str:
+    """The processor's marketing name where the OS gives it, else platform.processor()."""
+    if sys.platform == "win32":
+        import winreg  # noqa: PLC0415
+
+        try:
+            key = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0")
+            return str(winreg.QueryValueEx(key, "ProcessorNameString")[0]).strip()
+        except OSError:
+            pass
+    elif Path("/proc/cpuinfo").exists():
+        for line in Path("/proc/cpuinfo").read_text(encoding="utf-8").splitlines():
+            if line.startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    return platform.processor() or platform.machine()
+
+
 def provenance() -> dict:
-    """Command, commit, dirty flag, date and host of this run."""
+    """Command, commit, dirty flag, date and hardware of this run."""
     commit = (_git("rev-parse", "--short", "HEAD") or "unknown").strip()
     modified = _git("diff", "HEAD", "--name-only", "--", *IGNORED_PATHSPECS)
     untracked = _git("ls-files", "--others", "--exclude-standard", "--", *IGNORED_PATHSPECS)
@@ -35,5 +98,10 @@ def provenance() -> dict:
         "commit": commit,
         "dirty": dirty,
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
-        "cpu": platform.processor() or platform.machine(),
+        "cpu": _cpu_name(),
+        "cpuCount": os.cpu_count(),
+        "ramGb": _ram_gb(),
+        "gpus": _gpus(),
+        "os": platform.platform(),
+        "python": platform.python_version(),
     }

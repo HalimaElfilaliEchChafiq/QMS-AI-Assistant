@@ -13,12 +13,12 @@ import {
   ingestDocumentText,
   safeIngestionMessage,
 } from '@kit/ingestion/pipeline';
-import { extractTextFromBuffer } from '@kit/ingestion/text-extractor';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 
 import { recordAudit } from '~/lib/audit-trail';
 import { DOCUMENTS_BUCKET } from '~/lib/server/documents';
+import { extractDocumentText } from '~/lib/server/extract-text';
 import {
   AdminAuthError,
   verifyAdminForApi,
@@ -73,7 +73,7 @@ export async function POST(
         { status: 500 },
       );
     }
-    const { text } = await extractTextFromBuffer(
+    const { text } = await extractDocumentText(
       Buffer.from(await file.arrayBuffer()),
       doc.file_path,
     );

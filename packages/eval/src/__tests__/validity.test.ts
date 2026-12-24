@@ -155,12 +155,7 @@ describe('invalidatingChanges', () => {
       changed,
     );
     expect(
-      invalidatingChanges(
-        changed,
-        { entries: [], extra: [] },
-        closure,
-        read,
-      ),
+      invalidatingChanges(changed, { entries: [], extra: [] }, closure, read),
     ).toEqual([]);
   });
 
@@ -169,9 +164,7 @@ describe('invalidatingChanges', () => {
       'services/reranker/__tests__/app.test.ts',
       'services/reranker/x.spec.ts',
     ];
-    expect(invalidatingChanges(changed, dependency, closure, read)).toEqual(
-      [],
-    );
+    expect(invalidatingChanges(changed, dependency, closure, read)).toEqual([]);
     expect(
       invalidatingChanges(
         changed,

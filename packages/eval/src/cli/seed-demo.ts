@@ -1,5 +1,5 @@
 /**
- * pnpm --filter @kit/eval seed:demo [--remove]
+ * pnpm --filter @kit/eval seed:demo [--remove | --if-empty]
  *
  * Seeds a LOCAL database with the demo of the fictional supplier Atlas
  * Components: the demo corpus (stored in the documents bucket and ingested
@@ -7,7 +7,8 @@
  * user per role and clearance, and the Quality cockpit records (actions, 8D
  * reports, an audit programme, review dates, two weeks of audit trail;
  * demo-workspace.ts). Re-running replaces the previous demo data;
- * --remove deletes it. Evaluations never need that: they run on their own
+ * --remove deletes it; --if-empty seeds only when no demo document exists,
+ * so a restarted Docker stack keeps the user's changes. Evaluations never need that: they run on their own
  * stack (`pnpm eval:db start`), and this command refuses that stack and any
  * database that is not on this machine.
  *
@@ -21,6 +22,7 @@ import {
   DEMO_EMAIL_DOMAIN,
   DEMO_USERS,
   assertLocal,
+  demoDocumentCount,
   removeDemo,
   seedDocuments,
   seedUsers,
@@ -30,13 +32,25 @@ import { findAppConnection, serviceClient } from '../supabase';
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
-    options: { remove: { type: 'boolean', default: false } },
+    options: {
+      remove: { type: 'boolean', default: false },
+      'if-empty': { type: 'boolean', default: false },
+    },
   });
   const log = (m: string) => process.stdout.write(`${m}\n`);
   const conn = findAppConnection();
   assertLocal(conn);
   const admin = serviceClient(conn);
 
+  if (values['if-empty']) {
+    const existing = await demoDocumentCount(admin);
+    if (existing > 0) {
+      log(
+        `Demo data already present (${existing} documents); nothing to do. To reset it, run the seed without --if-empty.`,
+      );
+      return;
+    }
+  }
   await removeDemo(admin, log);
   if (values.remove) return;
 

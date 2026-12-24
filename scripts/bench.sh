@@ -14,7 +14,12 @@ PY=python3
 "$PY" -c '' 2> /dev/null || PY=python
 
 if [[ "$what" == "all" || "$what" == "k6" ]]; then
-  eval "$(npx supabase status -o env | grep -E '^(ANON_KEY|SERVICE_ROLE_KEY)=')"
+  # Read the two keys from the CLI's KEY="value" lines; nothing is evaluated.
+  status=$(npx supabase status -o env)
+  key() { printf '%s\n' "$status" | sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}\r\{0,1\}$/\1/p"; }
+  ANON_KEY=$(key ANON_KEY)
+  SERVICE_ROLE_KEY=$(key SERVICE_ROLE_KEY)
+  [[ -n "$ANON_KEY" && -n "$SERVICE_ROLE_KEY" ]] || { echo "supabase status gave no keys: is the local stack running?" >&2; exit 1; }
   # Git Bash on Windows: a Windows path for the mounts, and no rewriting of the container paths.
   here=$(pwd -W 2> /dev/null || pwd)
   MSYS_NO_PATHCONV=1 docker run --rm --add-host=host.docker.internal:host-gateway \

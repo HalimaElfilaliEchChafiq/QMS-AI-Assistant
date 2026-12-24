@@ -26,13 +26,11 @@ import {
   type StoredSharePointDocument,
   syncSharePoint,
 } from '@kit/ingestion/sharepoint-sync';
-import {
-  detectLanguage,
-  extractTextFromBuffer,
-} from '@kit/ingestion/text-extractor';
+import { detectLanguage } from '@kit/ingestion/text-extractor';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 
+import { extractDocumentText } from '~/lib/server/extract-text';
 import { adminOrResponse } from '~/lib/server/verify-admin-api';
 
 const STORAGE_BUCKET = 'qms_documents';
@@ -123,7 +121,7 @@ export async function POST() {
     const result = await syncSharePoint({
       policy,
       detectLanguage,
-      extract: extractTextFromBuffer,
+      extract: extractDocumentText,
       store: databaseStore(),
       source: {
         list: () => listDriveItems(config),

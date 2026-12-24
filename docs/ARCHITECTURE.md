@@ -35,6 +35,7 @@ C4Container
     Container(storage, "File storage", "Supabase Storage", "Uploaded procedures")
     Container(ollama, "Model server", "Ollama", "Gemma 4 E4B (text) for answers and drafts, BGE-M3 for embeddings")
     Container(rerank, "Reranker", "FastAPI, PyTorch", "bge-reranker-v2-m3 cross-encoder (GPU)")
+    Container(parser, "PDF parser (optional)", "FastAPI, Docling", "PDF to Markdown with table rows kept; pdf-parse is the fallback")
   }
   Rel(user, web, "Uses", "HTTPS")
   Rel(web, pkgs, "Calls", "in process")
@@ -44,9 +45,10 @@ C4Container
   Rel(rest, db, "SQL as the user's role")
   Rel(pkgs, ollama, "Chat, structured output, embeddings", "HTTP")
   Rel(pkgs, rerank, "Scores the top 30 candidates", "HTTP")
+  Rel(pkgs, parser, "Converts uploaded PDFs when PARSER_URL is set", "HTTP")
 ```
 
-In development the Supabase CLI runs Auth, PostgREST, Storage and Postgres. In Docker (`docker-compose.yml`) the same images run behind an nginx gateway ([ADR 0015](adr/0015-docker-stack.md)).
+In development the Supabase CLI runs Auth, PostgREST, Storage and Postgres. In Docker (`docker-compose.yml`) the same images run behind an nginx gateway ([ADR 0015](adr/0015-docker-stack.md)); the reranker joins with the GPU override, and the parser runs only natively ([ADR 0016](adr/0016-document-parser-docling.md)).
 
 ## How a question is answered
 
@@ -78,6 +80,7 @@ The model proposes failure chains as JSON validated with Zod, and invalid rows a
 | [0013](adr/0013-embeddings-bge-m3.md) | Embeddings: BGE-M3 |
 | [0014](adr/0014-front-end-tokens-and-screen-captures.md) | Design tokens and screen captures |
 | [0015](adr/0015-docker-stack.md) | One-command Docker stack |
+| [0016](adr/0016-document-parser-docling.md) | Document parser: Docling service, pdf-parse fallback |
 
 ## Repository map
 
@@ -90,6 +93,7 @@ The model proposes failure chains as JSON validated with Zod, and invalid rows a
 | `packages/quality` | Action Priority, PFMEA schema and export, audit programme, requirements catalogue, 8D |
 | `packages/eval` | Gold sets, evaluation commands, demo seed, `docs/RESULTS.md` generator |
 | `services/reranker` | Cross-encoder service (Python) |
+| `services/parser` | Optional PDF parser service (Python, Docling) |
 | `supabase` | Migrations and pgTAP tests |
 | `docker`, `docker-compose*.yml` | Docker stack |
 | `reports` | Machine-generated results, each with its command and commit |

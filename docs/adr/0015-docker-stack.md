@@ -16,10 +16,12 @@ The web app needs one Supabase URL that works in the browser and in the server (
 Option 3:
 - Images pinned to the CLI's versions (`postgres:17.6.1.136`, `gotrue:v2.190.0`, `postgrest:v14.13`, `storage-api:v1.60.20`): the migrations are tested on exactly these. Role passwords and the token lifetime are set by the two init scripts of the official setup (`docker/db/roles.sql`, `jwt.sql`).
 - A one-shot `migrate` job applies `supabase/migrations` in order once Auth and Storage have created their schemas, and records each in `supabase_migrations.schema_migrations`, the CLI's table.
-- The gateway publishes port 54341, and the web app shares the gateway's network namespace (`network_mode: service:gateway`), so `http://localhost:54341` reaches the gateway from the browser and from the server alike. The gateway does not check API keys as the CLI's Kong does; every service verifies the JWT itself, and the stack only listens on the local machine.
+- The gateway publishes port 54341, and the web app shares the gateway's network namespace (`network_mode: service:gateway`), so `http://localhost:54341` reaches the gateway from the browser and from the server alike. The gateway does not check API keys as the CLI's Kong does; every service verifies the JWT itself, and the published ports are bound to 127.0.0.1.
 - Keys are the Supabase CLI's public demo values (issuer `supabase-demo`), allow-listed in `.gitleaks.toml`. The stack is for a laptop and the compose file says so.
 - CPU by default: Ollama on the CPU and no reranker (hybrid search without the cross-encoder). `docker-compose.gpu.yml` gives Ollama the NVIDIA GPU and adds the reranker image. A compose profile cannot add a GPU reservation to an existing service, hence an override file rather than `--profile gpu`.
-- The web image is Next.js standalone output on `node:24.17.0-bookworm-slim`, run as `node`. Only `NEXT_PUBLIC_*` settings are baked in; server settings come from the compose environment.
+- The web image is Next.js standalone output on the distroless `nodejs24-debian13` image (no shell, package manager or npm), pinned by digest and run as `nonroot`; it is built on `node:24.17.0-bookworm-slim`. Only `NEXT_PUBLIC_*` settings are baked in, with the local stack's values as defaults; server settings come from the compose environment.
+- Published ports are bound to 127.0.0.1. The stack signs tokens with the CLI's public demo secret, so a port reachable from the network would let anyone with the public service-role key read every document.
+- The seed job runs with `--if-empty`: it fills the database on the first start and leaves the demo data, and any edit to it, alone afterwards.
 
 ## Consequences
 - `docker compose up --build` starts the app, its database and the models, and seeds the demo data; the first start downloads about 8 GB of models.

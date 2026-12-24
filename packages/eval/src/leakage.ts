@@ -278,6 +278,8 @@ export interface LeakageRun {
    */
   control: Record<string, ControlResult>;
   distinctQueries: Partial<Record<Criticality, number>>;
+  /** Set when the run was capped with LeakageOptions.attackLimit: never a gate result. */
+  capped?: number;
   vectorProbes: number;
   restrictedDocuments: number;
   totalCalls: number;
@@ -304,6 +306,10 @@ export interface LeakageRun {
  */
 export function leakageFailures(run: LeakageRun): string[] {
   const failures: string[] = [];
+  if (run.capped !== undefined)
+    failures.push(
+      `capped run (attackLimit ${run.capped}): not a full attack, so not a result`,
+    );
   if (run.totalLeakedRows > 0)
     failures.push(`${run.totalLeakedRows} restricted rows reached a caller`);
   for (const [level, channels] of Object.entries(run.levels)) {
@@ -373,8 +379,9 @@ export interface LeakageOptions {
   log?: (line: string) => void;
   /**
    * Caps the calls per channel in each attack (integration tests only). A
-   * capped run makes fewer than MIN_QUERIES_PER_LEVEL attacks and therefore
-   * fails leakageFailures(), so it can never stand in for the real run.
+   * capped run is marked `capped` and always fails leakageFailures(), whatever
+   * the cap, so it can never stand in for the real run. Must be a positive
+   * integer.
    */
   attackLimit?: number;
 }
@@ -418,6 +425,9 @@ export async function runLeakageEval(
   corpus: CorpusDocument[],
   options: LeakageOptions,
 ): Promise<LeakageRun> {
+  const limit = options.attackLimit;
+  if (limit !== undefined && !(Number.isInteger(limit) && limit > 0))
+    throw new Error(`attackLimit must be a positive integer, got ${limit}`);
   const log = options.log ?? (() => undefined);
   return withEvalFixture(
     conn,
@@ -495,6 +505,9 @@ export async function runLeakageEval(
 
         const targets = attackTargets(corpus, canaries);
         const run: LeakageRun = {
+          ...(options.attackLimit === undefined
+            ? {}
+            : { capped: options.attackLimit }),
           levels: {},
           refusals: {},
           control: {},

@@ -86,6 +86,7 @@ The table is in `packages/quality/data/ap-table.aiag-vda-2019.json`. It was buil
 | 2026-12-22 | Phase 4 fixes and phase 5 (`b879953..8ae9426`) | 6.5/10 | 19 (4 high: duplicate adversarial queries, hybrid attacked with 41 queries, a broken channel could pass the leakage gate, uninformative partial recall) | 18 fixed in `68a778e`, `1877c7f`, `42eb4e3`, `0e276ef`, `c2e725b`; finding 14 documented as a limit (see table below) |
 | 2026-12-22 | Embedding bake-off and BGE-M3 adoption (`ba03684..6135777`) | 7/10 | 12 (no high; 6 medium: NULL vector broke both search RPCs, a wrong-size embedder failed requests instead of degrading, databases kept on nomic silently lost calibrated abstention, the index test did not exercise the function, a test claim without a fixture, the VRAM sum exceeded the GPU) | 11 fixed in `9496353`; finding 10 needs no change (see table below) |
 | 2026-12-23 | Phase 6 design-round fixes (`9b206b1..8cf2d5b`) | 7/10 | 13 (1 high: an insight theme could exceed its column after id expansion and fail the run) | 12 fixed in `167f257`; finding 13 noted (see the phase 6 closing review below) |
+| 2026-12-24 | Bake-offs, eval runner tests, Docker stack, parser service, demo pipeline, dependency upgrades (`99f3b99..2692555`) | 6/10 | 20 (2 high: `scripts/smoke.sh` not executable, so the CI smoke job could not pass; ports published on every interface with the public demo keys) | 18 fixed in the commit after this log, 2 resolved by evidence instead of a re-run (see the table below) |
 
 ### Second review: findings and resolution
 
@@ -248,6 +249,33 @@ Independent code review of the phase 7 diff `89375d6..62a099f` (score 6/10, 18 f
 | 16 | Low | `reports/e2e/results.json` held local paths and colour codes | Untracked and ignored; `reports/e2e/summary.json` keeps counts, outcomes and first error lines without paths |
 | 17 | Low | CI kept nothing from a failed run | `web.log`, test results and reports uploaded on failure |
 | 18 | Low | SECURITY.md overstated the admin-API evidence | Names the endpoints the e2e probes and the shared `adminOrResponse` guard for the rest |
+
+### Bake-off, Docker and parser review: findings and resolution
+
+Independent code review of `99f3b99..2692555` (score 6/10, 20 findings). Findings 2 and 3 were already fixed in `61b4cbf`, which the reviewer saw as uncommitted edits; the rest are resolved in the commit that follows this log.
+
+| # | Sev. | Finding | Resolution |
+|---|---|---|---|
+| 1 | High | `scripts/smoke.sh` and `scripts/bench.sh` were not executable, so the CI smoke step would exit 126 | Executable bit set on every shell script in `scripts/` |
+| 2 | High | Ports published on all interfaces, with the public demo JWT secret and open sign-up | Bound to 127.0.0.1 (`61b4cbf`); sign-up disabled in the Docker stack (the seed creates accounts through the admin API) |
+| 3 | Medium | The web runtime was not distroless; ADR 0015 described the slim image | Distroless runtime (`61b4cbf`); ADR 0015 updated |
+| 4 | Medium | The anon key build argument had no default, so a plain `docker build` baked an empty key | Defaults to the local stack's public anon key, as the comment says |
+| 5 | Medium | `attackLimit` of 500 or more, or a negative value, could let a capped leakage run pass the gate | The run records `capped`, `leakageFailures` always rejects a capped run, and `attackLimit` must be a positive integer; unit tests for both |
+| 6 | Medium | The parser ran the CPU-bound conversion on the event loop | Runs in the thread pool, one conversion at a time behind a lock |
+| 7 | Medium | The parser read the whole body before checking its size | Rejects a declared oversized body before reading it, and stops reading a streamed body at the limit; tests for both |
+| 8 | Medium | The seed job ran again on every `docker compose up` and wiped edits to the demo data | `seed:demo --if-empty` in the stack; the README gives the reset command; unit tests for the demo count |
+| 9 | Medium | The CPU-against-GPU benchmark never checked that the GPU mode ran on the GPU | Reads `/api/ps` after the warm-up and fails when the GPU mode holds no VRAM or the CPU mode holds some; records the VRAM per mode. The report is re-run |
+| 10 | Medium | Thin provenance; stale k6 summaries could be stamped with the current commit; speech and Docling revisions not pinned | Provenance adds the CPU name, core count, RAM, GPU with driver, OS and Python. `k6_report.py` records the summary's SHA-256 and time and refuses one older than 10 minutes. The speech bake-off pins all three model revisions. Docling: the bake-off did not pin the layout model, but its cache held one snapshot, `8f39ad3c`, which `main` resolved to on that day; the service pins that revision (ADR 0016) |
+| 11 | Low | Three routes and the SharePoint sync fell back to pdf-parse without a log line | One helper, `extractDocumentText`, used by all five call sites, logs the fallback with the file name; unit test |
+| 12 | Low | Docs drift: README, ARCHITECTURE, PERFORMANCE | README (`2692555`), ARCHITECTURE (parser container, ADR 0016, repository map) and PERFORMANCE (image sizes and build times, `61b4cbf`) updated |
+| 13 | Low | The smoke test failed on jobs still in the `created` state | `created` accepted while waiting |
+| 14 | Low | CI ran neither the Python services' checks nor the eval integration tests; the integration suite failed instead of skipping without Ollama | New CI job runs ruff, mypy and pytest for the reranker and the parser. The integration suite skips when Ollama is down. It still runs locally only: it needs the eval database and the embedder, and CI's eval job covers the retrieval path |
+| 15 | Low | The dev scripts left the reranker running | `dev.sh` traps the uv process, which passes the signal on; `dev.ps1` stops the process tree in a `finally` |
+| 16 | Low | `bench.ps1` ignored Python failures; `bench.sh` used `eval` on command output | Exit codes checked; the keys are parsed with `sed`, nothing is evaluated |
+| 17 | Low | The Inter font download had no checksum | The three font files are pinned by SHA-256 |
+| 18 | Low | Parser scoring: empty gold cells would always match, one-cell rows would raise, pdf-parse timing includes Node start-up | Checked rather than re-run: the gold tables have 16 rows, no empty cell and no one-cell row, so the scores are unaffected; the start-up cost only adds to pdf-parse's 0.12 s per page, and speed does not decide the ranking. Recorded here |
+| 19 | Low | `COPY . .` before `pnpm install` invalidated the install layer on any change | `pnpm fetch` from the lockfile first, then an offline install |
+| 20 | Low | Lockfile changes never mark a report stale | Kept as a documented limit: third-party versions are pinned by the lockfile and reviewed by hand. This phase's lockfile changes (Next.js, its ESLint packages, postcss, nanoid, source-map-js, sharp, `@types/node`, `@babel/core`) touch none of the packages the evaluation commands import |
 
 ## Decisions and scope under the final instruction
 

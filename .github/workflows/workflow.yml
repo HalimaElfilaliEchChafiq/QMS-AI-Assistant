@@ -174,6 +174,32 @@ jobs:
             reports/e2e/
           retention-days: 7
 
+  python-services:
+    name: Python services (${{ matrix.service }}) - lint, types, tests
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [reranker, parser]
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/${{ matrix.service }}/uv.lock
+      - name: Install the locked dependencies
+        run: uv sync --frozen
+      - name: Lint and format (ruff)
+        run: uv run --frozen ruff check . && uv run --frozen ruff format --check .
+      - name: Types (mypy strict)
+        run: uv run --frozen mypy
+      - name: Tests (models are not downloaded; the real-model tests are opt-in)
+        run: uv run --frozen pytest
+
   docker-smoke:
     name: Docker stack smoke test (CPU, clean runner)
     timeout-minutes: 45

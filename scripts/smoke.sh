@@ -18,7 +18,7 @@ deadline=$((SECONDS + TIMEOUT))
 until curl -sf -o /dev/null "$WEB/auth/sign-in"; do
   for job in migrate models seed; do
     state=$(docker compose ps -a --format '{{.State}} {{.ExitCode}}' "$job" 2>/dev/null || true)
-    case "$state" in exited\ 0 | "" | running*) ;; *) echo "FAIL: $job $state"; docker compose logs "$job" | tail -40; exit 1 ;; esac
+    case "$state" in exited\ 0 | "" | running* | created*) ;; *) echo "FAIL: $job $state"; docker compose logs "$job" | tail -40; exit 1 ;; esac
   done
   if ((SECONDS > deadline)); then echo "FAIL: $WEB did not answer within $TIMEOUT s"; exit 1; fi
   sleep 5

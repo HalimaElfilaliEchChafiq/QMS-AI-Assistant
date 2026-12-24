@@ -14,7 +14,6 @@ import { z } from 'zod';
 import {
   UNREADABLE_FILE_MESSAGE,
   UnsupportedFormatError,
-  extractTextFromBuffer,
 } from '@kit/ingestion/text-extractor';
 import { createLLMProvider } from '@kit/llm/client';
 import {
@@ -30,6 +29,7 @@ import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import { recordAudit } from '~/lib/audit-trail';
 import { documentCode } from '~/lib/document-code';
+import { extractDocumentText } from '~/lib/server/extract-text';
 import { llmUnavailableResponse } from '~/lib/server/llm-errors';
 
 /** One model call per clause (two with repair): keep a request within about a minute locally. */
@@ -158,7 +158,7 @@ export async function POST(request: NextRequest) {
 
   let text: string;
   try {
-    ({ text } = await extractTextFromBuffer(
+    ({ text } = await extractDocumentText(
       Buffer.from(await file.arrayBuffer()),
       file.name,
     ));

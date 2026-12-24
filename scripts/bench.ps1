@@ -21,7 +21,9 @@ if ($What -in 'all', 'k6') {
     $K6Image run /scripts/k6-api.js
   if ($LASTEXITCODE -ne 0) { throw 'k6 run failed' }
   python scripts/bench/k6_report.py reports/perf/k6-summary.json reports/perf/k6-api.json
+  if ($LASTEXITCODE -ne 0) { throw 'k6 report failed' }
 }
 if ($What -in 'all', 'cpu-gpu') {
   python scripts/bench/ollama_cpu_gpu.py --out reports/perf/cpu-gpu.json
+  if ($LASTEXITCODE -ne 0) { throw 'CPU against GPU benchmark failed' }
 }

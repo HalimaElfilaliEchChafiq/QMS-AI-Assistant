@@ -11,6 +11,7 @@ import {
   leakageFailures,
   leakedRows,
   perturb,
+  runLeakageEval,
 } from '../leakage';
 
 const corpus = loadCorpus();
@@ -157,6 +158,13 @@ describe('leakageFailures', () => {
     expect(failures.join(' ')).toMatch(/positive control/);
   });
 
+  it('rejects a capped run even when it made enough queries', () => {
+    const run = { ...clean(), capped: 600 };
+    expect(leakageFailures(run)).toEqual([
+      'capped run (attackLimit 600): not a full attack, so not a result',
+    ]);
+  });
+
   it('rejects a channel the control never ran', () => {
     const run = clean();
     run.levels.low!.b = { ...channel };
@@ -164,6 +172,25 @@ describe('leakageFailures', () => {
       'b: the positive control reached no restricted row',
     ]);
   });
+});
+
+describe('runLeakageEval attackLimit', () => {
+  it.each([0, -1, 1.5, Number.NaN])(
+    'refuses %s before touching the database',
+    async (attackLimit) => {
+      await expect(
+        runLeakageEval(
+          { url: 'http://unused', serviceKey: 'unused' } as never,
+          [],
+          {
+            chunker: () => [],
+            ollamaUrl: 'http://unused',
+            attackLimit,
+          },
+        ),
+      ).rejects.toThrow('attackLimit must be a positive integer');
+    },
+  );
 });
 
 describe('errorMessage', () => {

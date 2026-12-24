@@ -10,13 +10,12 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 
-import {
-  UNREADABLE_FILE_MESSAGE,
-  extractTextFromBuffer,
-} from '@kit/ingestion/text-extractor';
+import { UNREADABLE_FILE_MESSAGE } from '@kit/ingestion/text-extractor';
 import { getDeploymentMode } from '@kit/llm/client';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
+
+import { extractDocumentText } from '~/lib/server/extract-text';
 
 const IMAGE_TYPES: Record<string, string> = {
   '.png': 'image/png',
@@ -87,7 +86,7 @@ export async function POST(request: NextRequest) {
       });
     }
     if (DOCUMENT_EXTENSIONS.has(ext)) {
-      const result = await extractTextFromBuffer(buffer, file.name).catch(
+      const result = await extractDocumentText(buffer, file.name).catch(
         (error: unknown) => {
           logger.warn({ error, file: file.name }, 'Unreadable file');
           throw new ExtractionError(UNREADABLE_FILE_MESSAGE, 422);

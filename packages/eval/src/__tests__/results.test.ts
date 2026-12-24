@@ -178,7 +178,10 @@ describe('RESULT_SPECS', () => {
     ];
     expect(
       invalidatingChanges(changed, dependency!, new Set(), () => undefined),
-    ).toEqual(['services/reranker/src/reranker/app.py', 'services/reranker/uv.lock']);
+    ).toEqual([
+      'services/reranker/src/reranker/app.py',
+      'services/reranker/uv.lock',
+    ]);
   });
 });
 

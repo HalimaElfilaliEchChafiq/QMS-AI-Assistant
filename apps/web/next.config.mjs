@@ -27,7 +27,9 @@ const config = {
     ? {
         output: 'standalone',
         // Trace files from the repository root: the app imports workspace packages.
-        outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)),
+        outputFileTracingRoot: fileURLToPath(
+          new URL('../../', import.meta.url),
+        ),
       }
     : {}),
   /** Enables hot reloading for local packages without a build step */

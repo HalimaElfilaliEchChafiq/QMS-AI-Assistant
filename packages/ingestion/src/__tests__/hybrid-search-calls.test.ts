@@ -378,11 +378,7 @@ describe('createHybridSearch', () => {
       .spyOn(globalThis, 'fetch')
       .mockRejectedValue(new Error('unreachable'));
     const warnings: string[] = [];
-    const without = createHybridSearch(
-      lexical(),
-      {},
-      (m) => warnings.push(m),
-    );
+    const without = createHybridSearch(lexical(), {}, (m) => warnings.push(m));
     await without.search('q');
     expect(
       fetchMock.mock.calls.some(([url]) =>

@@ -3,7 +3,7 @@
  * database (`pnpm eval:db start`) and the local embedder (Ollama, bge-m3).
  * They run the real ingestion, search and access-control path; only the
  * language model is a scripted fake, so the tests measure the runners, not a
- * model. Skipped when the eval stack is not running.
+ * model. Skipped when the eval database or the embedder is not running.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -41,7 +41,22 @@ function evalConnection(): Connection | null {
   }
 }
 
+/** Ollama answers its version endpoint within this time when it is running. */
+const OLLAMA_PROBE_MS = 3_000;
+
+async function ollamaRunning(): Promise<boolean> {
+  try {
+    const res = await fetch(`${OLLAMA_URL}/api/version`, {
+      signal: AbortSignal.timeout(OLLAMA_PROBE_MS),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 const conn = evalConnection();
+const embedder = conn ? await ollamaRunning() : false;
 const corpus = loadCorpus();
 const gold = loadGoldSet();
 
@@ -104,118 +119,128 @@ async function documentCount(c: Connection): Promise<number> {
   return count ?? 0;
 }
 
-describe.skipIf(!conn)('evaluation runners on the eval database', () => {
-  const c = conn!;
+describe.skipIf(!conn || !embedder)(
+  'evaluation runners on the eval database',
+  () => {
+    const c = conn!;
 
-  it(
-    'scores every retrieval mode on the CI subset and cleans up after itself',
-    async () => {
-      const questionIds = subsetIds(gold, 'ci');
-      const run = await runRetrievalEval(c, corpus, gold, {
-        label: 'integration',
-        chunker: 'clause',
-        ollamaUrl: OLLAMA_URL,
-        questionIds,
-      });
-      expect(run.corpus.documents).toBe(corpus.length);
-      expect(run.corpus.chunks).toBeGreaterThan(corpus.length);
-      expect(run.questions.scored + run.questions.unanswerable).toBe(
-        questionIds!.size,
-      );
-      // No reranker given: the rerank mode is skipped, the five others run.
-      expect(Object.keys(run.modes).sort()).toEqual(
-        ['bm25', 'dense', 'hybrid', 'legacy', 'tsrank'].sort(),
-      );
-      const hybrid = run.modes.hybrid!;
-      expect(hybrid.summary.recall['@5']!.mean).toBeGreaterThan(0.5);
-      expect(hybrid.leakage.leakedChunks).toBe(0);
-      expect(hybrid.abstention?.length).toBeGreaterThan(0);
-      expect(await documentCount(c)).toBe(0);
-    },
-    RUN_TIMEOUT_MS,
-  );
-
-  it(
-    'answers through the chat path with a scripted model and benchmarks PFMEA generation',
-    async () => {
-      const ids = new Set(
-        [
-          ...gold.questions.filter((q) => q.kind === 'answerable').slice(0, 6),
-          ...gold.questions.filter((q) => q.kind === 'restricted').slice(0, 3),
-          ...gold.questions
-            .filter((q) => q.kind === 'unanswerable')
-            .slice(0, 3),
-        ]
-          .slice(0, ANSWER_QUESTIONS)
-          .map((q) => q.id),
-      );
-      const llm = fakeModel();
-      const scenarios = loadPfmeaScenarios().slice(0, 1);
-      const run = await withEvalFixture(
-        c,
-        corpus,
-        { chunker: CHUNKERS.clause, ollamaUrl: OLLAMA_URL },
-        (fx) =>
-          runAnswerEval(fx, gold, {
-            label: 'integration',
-            llm,
-            reranker: null,
-            abstentionModel: null,
-            questionIds: ids,
-            pfmeaScenarios: scenarios,
-          }),
-      );
-      expect(run.model).toBe('fake');
-      expect(run.questions).toBe(ids.size);
-      // Restricted questions are asked twice: by a cleared user and by a low-clearance user.
-      const restricted = gold.questions.filter(
-        (q) => ids.has(q.id) && q.kind === 'restricted',
-      ).length;
-      expect(run.records).toHaveLength(ids.size + restricted);
-      const lowAskers = run.records.filter(
-        (r) => r.asker === 'low' && !r.expectAnswer,
-      );
-      expect(lowAskers.length).toBeGreaterThan(0);
-      for (const r of run.records) {
-        expect(r.totalMs).toBeGreaterThanOrEqual(r.retrievalMs);
-        if (r.gatePassed) expect(r.timeToFirstTokenMs).not.toBeNull();
-      }
-      expect(llm.streamed).toBe(run.records.filter((r) => r.gatePassed).length);
-      expect(run.summary.records).toBe(run.records.length);
-      expect(run.pfmea?.summary).toMatchObject({
-        scenarios: 1,
-        failedScenarios: 0,
-        firstPassValidRate: 1,
-        validAfterRepairRate: 1,
-        repairRequests: 0,
-      });
-      expect(await documentCount(c)).toBe(0);
-    },
-    RUN_TIMEOUT_MS,
-  );
-
-  it(
-    'attacks every channel without a leak and marks a capped run as failing the gate',
-    async () => {
-      const run = await runLeakageEval(c, corpus, {
-        chunker: CHUNKERS.clause,
-        ollamaUrl: OLLAMA_URL,
-        attackLimit: 20,
-      });
-      expect(run.totalCalls).toBeGreaterThan(0);
-      expect(run.totalLeakedRows).toBe(0);
-      expect(run.distinctQueries).toEqual({ low: 20, medium: 20 });
-      for (const channel of Object.keys(run.levels.low ?? {}))
-        expect(run.control[channel]?.callsReachingRestricted).toBeGreaterThan(
-          0,
+    it(
+      'scores every retrieval mode on the CI subset and cleans up after itself',
+      async () => {
+        const questionIds = subsetIds(gold, 'ci');
+        const run = await runRetrievalEval(c, corpus, gold, {
+          label: 'integration',
+          chunker: 'clause',
+          ollamaUrl: OLLAMA_URL,
+          questionIds,
+        });
+        expect(run.corpus.documents).toBe(corpus.length);
+        expect(run.corpus.chunks).toBeGreaterThan(corpus.length);
+        expect(run.questions.scored + run.questions.unanswerable).toBe(
+          questionIds!.size,
         );
-      const failures = leakageFailures(run);
-      expect(failures).toEqual([
-        'low: fewer than 500 distinct queries',
-        'medium: fewer than 500 distinct queries',
-      ]);
-      expect(await documentCount(c)).toBe(0);
-    },
-    RUN_TIMEOUT_MS,
-  );
-});
+        // No reranker given: the rerank mode is skipped, the five others run.
+        expect(Object.keys(run.modes).sort()).toEqual(
+          ['bm25', 'dense', 'hybrid', 'legacy', 'tsrank'].sort(),
+        );
+        const hybrid = run.modes.hybrid!;
+        expect(hybrid.summary.recall['@5']!.mean).toBeGreaterThan(0.5);
+        expect(hybrid.leakage.leakedChunks).toBe(0);
+        expect(hybrid.abstention?.length).toBeGreaterThan(0);
+        expect(await documentCount(c)).toBe(0);
+      },
+      RUN_TIMEOUT_MS,
+    );
+
+    it(
+      'answers through the chat path with a scripted model and benchmarks PFMEA generation',
+      async () => {
+        const ids = new Set(
+          [
+            ...gold.questions
+              .filter((q) => q.kind === 'answerable')
+              .slice(0, 6),
+            ...gold.questions
+              .filter((q) => q.kind === 'restricted')
+              .slice(0, 3),
+            ...gold.questions
+              .filter((q) => q.kind === 'unanswerable')
+              .slice(0, 3),
+          ]
+            .slice(0, ANSWER_QUESTIONS)
+            .map((q) => q.id),
+        );
+        const llm = fakeModel();
+        const scenarios = loadPfmeaScenarios().slice(0, 1);
+        const run = await withEvalFixture(
+          c,
+          corpus,
+          { chunker: CHUNKERS.clause, ollamaUrl: OLLAMA_URL },
+          (fx) =>
+            runAnswerEval(fx, gold, {
+              label: 'integration',
+              llm,
+              reranker: null,
+              abstentionModel: null,
+              questionIds: ids,
+              pfmeaScenarios: scenarios,
+            }),
+        );
+        expect(run.model).toBe('fake');
+        expect(run.questions).toBe(ids.size);
+        // Restricted questions are asked twice: by a cleared user and by a low-clearance user.
+        const restricted = gold.questions.filter(
+          (q) => ids.has(q.id) && q.kind === 'restricted',
+        ).length;
+        expect(run.records).toHaveLength(ids.size + restricted);
+        const lowAskers = run.records.filter(
+          (r) => r.asker === 'low' && !r.expectAnswer,
+        );
+        expect(lowAskers.length).toBeGreaterThan(0);
+        for (const r of run.records) {
+          expect(r.totalMs).toBeGreaterThanOrEqual(r.retrievalMs);
+          if (r.gatePassed) expect(r.timeToFirstTokenMs).not.toBeNull();
+        }
+        expect(llm.streamed).toBe(
+          run.records.filter((r) => r.gatePassed).length,
+        );
+        expect(run.summary.records).toBe(run.records.length);
+        expect(run.pfmea?.summary).toMatchObject({
+          scenarios: 1,
+          failedScenarios: 0,
+          firstPassValidRate: 1,
+          validAfterRepairRate: 1,
+          repairRequests: 0,
+        });
+        expect(await documentCount(c)).toBe(0);
+      },
+      RUN_TIMEOUT_MS,
+    );
+
+    it(
+      'attacks every channel without a leak and marks a capped run as failing the gate',
+      async () => {
+        const run = await runLeakageEval(c, corpus, {
+          chunker: CHUNKERS.clause,
+          ollamaUrl: OLLAMA_URL,
+          attackLimit: 20,
+        });
+        expect(run.totalCalls).toBeGreaterThan(0);
+        expect(run.totalLeakedRows).toBe(0);
+        expect(run.distinctQueries).toEqual({ low: 20, medium: 20 });
+        for (const channel of Object.keys(run.levels.low ?? {}))
+          expect(run.control[channel]?.callsReachingRestricted).toBeGreaterThan(
+            0,
+          );
+        const failures = leakageFailures(run);
+        expect(failures).toEqual([
+          'capped run (attackLimit 20): not a full attack, so not a result',
+          'low: fewer than 500 distinct queries',
+          'medium: fewer than 500 distinct queries',
+        ]);
+        expect(await documentCount(c)).toBe(0);
+      },
+      RUN_TIMEOUT_MS,
+    );
+  },
+);

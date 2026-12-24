@@ -20,15 +20,13 @@ import {
   ingestDocumentText,
   safeIngestionMessage,
 } from '@kit/ingestion/pipeline';
-import {
-  UNREADABLE_FILE_MESSAGE,
-  extractTextFromBuffer,
-} from '@kit/ingestion/text-extractor';
+import { UNREADABLE_FILE_MESSAGE } from '@kit/ingestion/text-extractor';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 
 import { recordAudit } from '~/lib/audit-trail';
 import { DOCUMENTS_BUCKET } from '~/lib/server/documents';
+import { extractDocumentText } from '~/lib/server/extract-text';
 import {
   AdminAuthError,
   verifyAdminForApi,
@@ -124,12 +122,7 @@ export async function POST(request: NextRequest) {
     // Extract first: an unreadable file is rejected before anything is stored.
     let text: string;
     try {
-      text = (
-        await extractTextFromBuffer(buffer, file.name, {
-          onFallback: (reason) =>
-            logger.warn({ reason }, 'Parser service failed; used pdf-parse'),
-        })
-      ).text;
+      text = (await extractDocumentText(buffer, file.name)).text;
     } catch {
       return NextResponse.json(
         { error: UNREADABLE_FILE_MESSAGE },

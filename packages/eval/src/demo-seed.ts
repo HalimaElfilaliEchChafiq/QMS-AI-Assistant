@@ -113,6 +113,19 @@ const DEMO_OWNED_RECORDS: ReadonlyArray<readonly [string, string]> = [
 /** Page size when listing auth users. */
 const USERS_PER_PAGE = 200;
 
+/** Number of demo documents already in the database (0 means not seeded). */
+export async function demoDocumentCount(
+  admin: SupabaseClient,
+): Promise<number> {
+  const { count, error } = await admin
+    .from('documents')
+    .select('id', { count: 'exact', head: true })
+    .like('file_path', `${DEMO_PATH_PREFIX}%`);
+  if (error)
+    throw new Error(`Could not count demo documents: ${error.message}`);
+  return count ?? 0;
+}
+
 export async function removeDemo(
   admin: SupabaseClient,
   log: (m: string) => void,

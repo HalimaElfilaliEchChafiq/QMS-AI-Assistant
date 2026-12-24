@@ -55,7 +55,12 @@ KOKORO_FILES = {
     "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
 }
 INTER_RELEASE = "https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip"
-INTER_FILES = ("Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf")
+#: The three weights used, with their SHA-256 (extracted from the v4.1 release).
+INTER_FILES = {
+    "Inter-Regular.ttf": "40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82",
+    "Inter-Medium.ttf": "97ad806f526e41546d46365bb3a393145f75b7b1568913db74549ad8b8dba872",
+    "Inter-SemiBold.ttf": "78a843fade9d4612a5567302fb595b56976eb5fcebf4fea5a5912d638bafcde3",
+}
 
 FPS = 30
 #: A model wait is shown for this long, sped up, with a label giving the real time.
@@ -219,6 +224,9 @@ def stage_models() -> None:
                 (FONTS / name).write_bytes(zf.read(f"extras/ttf/{name}"))
             (FONTS / "LICENSE.txt").write_bytes(zf.read("LICENSE.txt"))
         archive.unlink()
+    for name, expected in INTER_FILES.items():
+        if sha256(FONTS / name) != expected:
+            sys.exit(f"{FONTS / name} does not match its pinned SHA-256; delete it and run again.")
 
 
 # --- stage: warm -----------------------------------------------------------

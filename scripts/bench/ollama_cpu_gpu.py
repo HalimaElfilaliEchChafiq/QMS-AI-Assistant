@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import platform
 import statistics
 import sys
 import time
@@ -70,6 +69,23 @@ def options(mode: str) -> dict:
     return {"options": {"num_gpu": 0}} if mode == "cpu" else {}
 
 
+def placement(model: str, mode: str) -> int:
+    """Bytes of the loaded model in VRAM (Ollama /api/ps); fails if the mode is not where it should be."""
+    with urllib.request.urlopen(OLLAMA + "/api/ps", timeout=REQUEST_TIMEOUT_S) as response:  # noqa: S310 - fixed local URL
+        loaded = json.load(response).get("models", [])
+    match = next(
+        (m for m in loaded if m.get("name", "").startswith(model) or m.get("model", "").startswith(model)), None
+    )
+    if match is None:
+        raise RuntimeError(f"{model} is not loaded after the warm-up")
+    vram = int(match.get("size_vram", 0))
+    if mode == "gpu" and vram == 0:
+        raise RuntimeError(f"{model} runs on the CPU in the GPU mode: no usable GPU, so the comparison is void")
+    if mode == "cpu" and vram > 0:
+        raise RuntimeError(f"{model} holds {vram} bytes of VRAM in the CPU mode")
+    return vram
+
+
 def unload(model: str) -> None:
     """Unload a model so the next mode loads it with its own placement."""
     post("/api/generate", {"model": model, "keep_alive": 0}).read()
@@ -97,6 +113,7 @@ def embed_throughput(mode: str, chunks: list[str]) -> dict:
         "/api/embed",
         {"model": EMBED_MODEL, "input": chunks[:EMBED_BATCH], **options(mode)},
     ).read()
+    vram = placement(EMBED_MODEL, mode)
     start = time.perf_counter()
     for i in range(0, len(chunks), EMBED_BATCH):
         post(
@@ -111,6 +128,7 @@ def embed_throughput(mode: str, chunks: list[str]) -> dict:
     unload(EMBED_MODEL)
     return {
         "chunks": len(chunks),
+        "vramBytes": vram,
         "seconds": round(seconds, 2),
         "chunks_per_s": round(len(chunks) / seconds, 1),
     }
@@ -166,6 +184,7 @@ def answer_latency(mode: str, rounds: int) -> dict:
     """Latency over rounds x questions answers in one mode, after one warm-up answer."""
     unload(CHAT_MODEL)
     answer(mode, QUESTIONS[0])
+    vram = placement(CHAT_MODEL, mode)
     runs = [answer(mode, q) for _ in range(rounds) for q in QUESTIONS]
     unload(CHAT_MODEL)
     ttft = [r["ttft_ms"] for r in runs]
@@ -173,6 +192,7 @@ def answer_latency(mode: str, rounds: int) -> dict:
     tps = [r["tokens_per_s"] for r in runs if r["tokens_per_s"]]
     return {
         "answers": len(runs),
+        "vramBytes": vram,
         "ttft_ms": {"p50": percentile(ttft, 0.5), "p95": percentile(ttft, 0.95)},
         "total_ms": {"p50": percentile(total, 0.5), "p95": percentile(total, 0.95)},
         "tokens_per_s_median": statistics.median(tps) if tps else None,
@@ -188,7 +208,6 @@ def main() -> int:
     chunks = corpus_chunks()
     report: dict = {
         "context": provenance(),
-        "host": {"machine": platform.machine(), "processor": platform.processor()},
         "embed_model": EMBED_MODEL,
         "chat_model": CHAT_MODEL,
         "embedding": {},

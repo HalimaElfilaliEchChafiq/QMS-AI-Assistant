@@ -7,6 +7,7 @@ import {
   DEMO_USERS,
   assertLocal,
   citesDemoRecord,
+  demoDocumentCount,
   demoFilePath,
   removeDemo,
 } from '../demo-seed';
@@ -138,5 +139,42 @@ describe('citesDemoRecord', () => {
     ).toBe(false);
     expect(citesDemoRecord(null)).toBe(false);
     expect(citesDemoRecord([])).toBe(false);
+  });
+});
+
+describe('demoDocumentCount', () => {
+  const client = (result: { count: number | null; error: unknown }) => {
+    const calls: unknown[][] = [];
+    const query = {
+      select: (...args: unknown[]) => {
+        calls.push(['select', ...args]);
+        return query;
+      },
+      like: async (...args: unknown[]) => {
+        calls.push(['like', ...args]);
+        return result;
+      },
+    };
+    return { admin: { from: () => query }, calls };
+  };
+
+  it('counts only documents under the demo path', async () => {
+    const { admin, calls } = client({ count: 22, error: null });
+    expect(await demoDocumentCount(admin as never)).toBe(22);
+    expect(calls[1]?.[1]).toBe('file_path');
+    expect(String(calls[1]?.[2])).toMatch(/%$/);
+  });
+
+  it('reads a missing count as 0 and reports errors', async () => {
+    expect(
+      await demoDocumentCount(
+        client({ count: null, error: null }).admin as never,
+      ),
+    ).toBe(0);
+    await expect(
+      demoDocumentCount(
+        client({ count: null, error: { message: 'denied' } }).admin as never,
+      ),
+    ).rejects.toThrow('Could not count demo documents: denied');
   });
 });

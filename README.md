@@ -133,6 +133,8 @@ docker compose down        # stop, keep the data and the models
 docker compose down -v     # stop and delete the database and the downloaded models
 ```
 
+To put the demo data back as it was without deleting the models, run `docker compose run --rm seed pnpm --filter @kit/eval seed:demo` while the stack is up.
+
 ## Optional: GPU acceleration
 
 With an NVIDIA GPU (8 GB or more), the model runs on the GPU and the cross-encoder reranker is added:

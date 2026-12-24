@@ -5,7 +5,8 @@
 #   "soundfile==0.13.1",
 #   "numpy>=2,<3",
 #   "faster-whisper==1.2.1",
-#   "onnx-asr[hub]==0.13.0",
+#   "onnx-asr[cpu,hub]==0.13.0",
+#   "huggingface-hub>=0.30",
 # ]
 # ///
 """Speech-recognition bake-off for voice questions (CLAUDE.md A.2b, B.9).
@@ -42,6 +43,7 @@ from pathlib import Path
 import numpy as np
 import onnx_asr
 from faster_whisper import WhisperModel
+from huggingface_hub import snapshot_download
 from kokoro_onnx import Kokoro
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -128,9 +130,15 @@ def build_set(work: Path, kokoro_dir: Path) -> list[dict]:
     return items
 
 
-def whisper(size: str):
-    """A faster-whisper transcriber on the CPU (int8)."""
-    model = WhisperModel(size, device="cpu", compute_type="int8")
+#: Model repositories and the commits measured (B.9.2: pinned revisions).
+WHISPER_TURBO = ("mobiuslabsgmbh/faster-whisper-large-v3-turbo", "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf")
+WHISPER_SMALL = ("Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120")
+PARAKEET = ("istupakov/parakeet-tdt-0.6b-v3-onnx", "14bad591109f9512ad41f964d38c55b3c5d4a67e")
+
+
+def whisper(repo: str, revision: str):
+    """A faster-whisper transcriber on the CPU (int8), from a pinned revision."""
+    model = WhisperModel(snapshot_download(repo, revision=revision), device="cpu", compute_type="int8")
 
     def transcribe(path: Path) -> str:
         segments, _ = model.transcribe(str(path), beam_size=5, language="en", vad_filter=False)
@@ -141,22 +149,14 @@ def whisper(size: str):
 
 def parakeet():
     """Parakeet TDT 0.6B v3 (ONNX export) on the CPU."""
-    model = onnx_asr.load_model("nemo-parakeet-tdt-0.6b-v3")
+    model = onnx_asr.load_model("nemo-parakeet-tdt-0.6b-v3", repo_id=PARAKEET[0], revision=PARAKEET[1])
     return lambda path: model.recognize(str(path))
 
 
 CANDIDATES = {
-    "faster-whisper large-v3-turbo (int8)": (
-        lambda: whisper("large-v3-turbo"),
-        "mobiuslabsgmbh/faster-whisper-large-v3-turbo",
-        "MIT",
-    ),
-    "faster-whisper small (int8, current default)": (
-        lambda: whisper("small"),
-        "Systran/faster-whisper-small",
-        "MIT",
-    ),
-    "Parakeet TDT 0.6B v3 (ONNX)": (parakeet, "istupakov/parakeet-tdt-0.6b-v3-onnx", "CC-BY-4.0"),
+    "faster-whisper large-v3-turbo (int8)": (lambda: whisper(*WHISPER_TURBO), WHISPER_TURBO, "MIT"),
+    "faster-whisper small (int8, current default)": (lambda: whisper(*WHISPER_SMALL), WHISPER_SMALL, "MIT"),
+    "Parakeet TDT 0.6B v3 (ONNX)": (parakeet, PARAKEET, "CC-BY-4.0"),
 }
 
 
@@ -190,7 +190,7 @@ def main() -> int:
         transcribe = factory()
         load_s = time.perf_counter() - started
         transcribe(args.work / f"{items[0]['id']}-clean.wav")  # warm-up
-        entry: dict = {"repo": repo, "licence": licence, "loadSeconds": round(load_s, 1)}
+        entry: dict = {"repo": repo[0], "revision": repo[1], "licence": licence, "loadSeconds": round(load_s, 1)}
         for kind in ("clean", "noisy"):
             errors, words, seconds, samples = [], [], 0.0, []
             for item in items:
