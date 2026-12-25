@@ -1,10 +1,10 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:retrieval --label ci-subset --subset ci --chunker clause --gate",
-    "commit": "4b54e8d",
+    "commit": "b395733",
     "dirty": false,
     "diffHash": null,
-    "date": "2026-12-22T11:29:40.251Z",
+    "date": "2026-12-25T03:54:20.151Z",
     "node": "v24.17.0",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "memoryGb": 32,
@@ -19,7 +19,7 @@
     "corpus": {
       "documents": 22,
       "chunks": 199,
-      "ingestSeconds": 29.6633394
+      "ingestSeconds": 40.820711
     },
     "questions": {
       "scored": 38,
@@ -271,8 +271,8 @@
           }
         },
         "latencyMs": {
-          "p50": 108.35080000000016,
-          "p95": 158.02539999999863
+          "p50": 113.45820000000094,
+          "p95": 225.69380000000092
         },
         "leakage": {
           "queries": 58,
@@ -290,7 +290,7 @@
           0.0163934426229508,
           0.0158266129032258,
           0.0153409090909091,
-          0.0160860655737705,
+          0.0161852719229768,
           0.0163934426229508,
           0.0161290322580645,
           0.0163934426229508,
@@ -540,23 +540,23 @@
             "signals": [
               {
                 "similarity": 0.789786697955964,
-                "fulltextRank": 24.4050358689382
+                "fulltextRank": 24.4773118244954
               },
               {
                 "similarity": 0.628109272847411,
-                "fulltextRank": 10.7513769664521
+                "fulltextRank": 10.7795956109471
               },
               {
                 "similarity": 0.607735470842803,
-                "fulltextRank": 9.62680542309703
+                "fulltextRank": 9.65666014899335
               },
               {
                 "similarity": 0.510805860483827,
-                "fulltextRank": 7.61547751730251
+                "fulltextRank": 7.63640017530217
               },
               {
                 "similarity": 0.525673254559253,
-                "fulltextRank": 5.83287381021525
+                "fulltextRank": 5.84930974483171
               }
             ]
           },
@@ -568,23 +568,23 @@
             "signals": [
               {
                 "similarity": 0.534362407586765,
-                "fulltextRank": 6.35410641606516
+                "fulltextRank": 6.37510798749326
               },
               {
                 "similarity": 0.525127498797999,
-                "fulltextRank": 5.44678395663806
+                "fulltextRank": 5.4651600805418
               },
               {
                 "similarity": 0.510261152495628,
-                "fulltextRank": 6.49831129925984
+                "fulltextRank": 6.51615510581929
               },
               {
                 "similarity": 0.50313067473542,
-                "fulltextRank": 11.1172621130346
+                "fulltextRank": 11.1553724316866
               },
               {
                 "similarity": 0.470097385668145,
-                "fulltextRank": 9.62612421638298
+                "fulltextRank": 9.65637559654802
               }
             ]
           },
@@ -596,23 +596,23 @@
             "signals": [
               {
                 "similarity": 0.74176718818859,
-                "fulltextRank": 15.8776554665148
+                "fulltextRank": 15.9284279602415
               },
               {
                 "similarity": 0.554872108667415,
-                "fulltextRank": 7.6615689934408
+                "fulltextRank": 7.67816986807851
+              },
+              {
+                "similarity": 0.559178345301448,
+                "fulltextRank": 3.56306751795576
               },
               {
                 "similarity": 0.494816001522079,
-                "fulltextRank": 5.4027853672109
+                "fulltextRank": 5.4224113251339
               },
               {
-                "similarity": 0.529916402111577,
-                "fulltextRank": 3.59698008908514
-              },
-              {
-                "similarity": 0.535470907148265,
-                "fulltextRank": 3.30647142833168
+                "similarity": 0.517385354377004,
+                "fulltextRank": 3.1186293139855
               }
             ]
           },
@@ -624,23 +624,23 @@
             "signals": [
               {
                 "similarity": 0.670027990935709,
-                "fulltextRank": 5.22837415637363
+                "fulltextRank": 5.24620006858374
               },
               {
                 "similarity": 0.682630623170949,
-                "fulltextRank": 4.71550819271892
+                "fulltextRank": 4.73286489552731
               },
               {
                 "similarity": 0.701605385829042,
-                "fulltextRank": 3.48888421044031
+                "fulltextRank": 3.49937428240722
               },
               {
                 "similarity": 0.658119338190388,
-                "fulltextRank": 5.19285607211148
+                "fulltextRank": 5.20979052799035
               },
               {
                 "similarity": 0.550752343484057,
-                "fulltextRank": 5.52553629584286
+                "fulltextRank": 5.54342598283162
               }
             ]
           },
@@ -652,23 +652,23 @@
             "signals": [
               {
                 "similarity": 0.725929481455991,
-                "fulltextRank": 7.96017885964698
+                "fulltextRank": 7.97908248098004
               },
               {
                 "similarity": 0.576524734497087,
-                "fulltextRank": 3.73833238211619
+                "fulltextRank": 3.75243284366212
               },
               {
                 "similarity": 0.505618691444411,
-                "fulltextRank": 3.89795943436121
+                "fulltextRank": 3.91172983600746
               },
               {
                 "similarity": 0.499168217132589,
-                "fulltextRank": 3.50766403279176
+                "fulltextRank": 3.51709776522921
               },
               {
-                "similarity": 0.499224543571486,
-                "fulltextRank": 3.31351408100811
+                "similarity": 0.497965574992182,
+                "fulltextRank": 3.10252223975291
               }
             ]
           },
@@ -680,23 +680,23 @@
             "signals": [
               {
                 "similarity": 0.653339230218117,
-                "fulltextRank": 14.4608444917488
+                "fulltextRank": 14.4978643866483
               },
               {
                 "similarity": 0.550386398800409,
-                "fulltextRank": 9.21712951118492
+                "fulltextRank": 9.2403654533684
               },
               {
                 "similarity": 0.533135287014178,
-                "fulltextRank": 6.07802800493826
+                "fulltextRank": 6.10299894498649
               },
               {
                 "similarity": 0.564319281902672,
-                "fulltextRank": 3.6419035179181
+                "fulltextRank": 3.65013347572085
               },
               {
                 "similarity": 0.551755076856062,
-                "fulltextRank": 4.31685610383694
+                "fulltextRank": 4.33314770046344
               }
             ]
           },
@@ -708,23 +708,23 @@
             "signals": [
               {
                 "similarity": 0.65940650736902,
-                "fulltextRank": 8.91077538309186
+                "fulltextRank": 8.93195603344102
               },
               {
                 "similarity": 0.56992243886919,
-                "fulltextRank": 8.3371840026311
+                "fulltextRank": 8.3594414370046
               },
               {
                 "similarity": 0.528641360968984,
-                "fulltextRank": 5.05102287435165
+                "fulltextRank": 5.06464659499885
               },
               {
                 "similarity": 0.501710891315725,
-                "fulltextRank": 5.92520031579825
+                "fulltextRank": 5.94834506032882
               },
               {
                 "similarity": 0.511939464576312,
-                "fulltextRank": 4.60049211526834
+                "fulltextRank": 4.60727686045901
               }
             ]
           },
@@ -736,23 +736,23 @@
             "signals": [
               {
                 "similarity": 0.689757998628975,
-                "fulltextRank": 8.16831046513652
+                "fulltextRank": 8.12875459913604
               },
               {
                 "similarity": 0.656185030937213,
-                "fulltextRank": 7.79752795595977
-              },
-              {
-                "similarity": 0.668541510452864,
-                "fulltextRank": 7.326443068166
+                "fulltextRank": 7.77116130577401
               },
               {
                 "similarity": 0.650613825004895,
-                "fulltextRank": 7.69519998449438
+                "fulltextRank": 7.64791644154668
+              },
+              {
+                "similarity": 0.668541510452864,
+                "fulltextRank": 7.28275620370906
               },
               {
                 "similarity": 0.651471099169795,
-                "fulltextRank": 7.39049590792638
+                "fulltextRank": 7.35024812925835
               }
             ]
           },
@@ -764,23 +764,23 @@
             "signals": [
               {
                 "similarity": 0.712762151627304,
-                "fulltextRank": 11.6636303444237
+                "fulltextRank": 11.6904008257704
               },
               {
                 "similarity": 0.617222442295842,
-                "fulltextRank": 6.67262344581007
+                "fulltextRank": 6.68904660219991
               },
               {
                 "similarity": 0.566078942909053,
-                "fulltextRank": 4.15575317112882
+                "fulltextRank": 4.16072128547599
               },
               {
                 "similarity": 0.607597351074223,
-                "fulltextRank": 3.89390189087559
+                "fulltextRank": 3.89983712024771
               },
               {
                 "similarity": 0.60415261860119,
-                "fulltextRank": 3.95662314271368
+                "fulltextRank": 3.96225368457083
               }
             ]
           },
@@ -792,23 +792,23 @@
             "signals": [
               {
                 "similarity": 0.558565583314564,
-                "fulltextRank": 24.1903364267804
+                "fulltextRank": 24.2030661845112
               },
               {
                 "similarity": 0.469811813336275,
-                "fulltextRank": 2.96041895369041
+                "fulltextRank": 2.96597180287109
               },
               {
                 "similarity": 0.431055341300051,
-                "fulltextRank": 3.05986768544076
+                "fulltextRank": 3.06499720473945
               },
               {
                 "similarity": 0.450219008313477,
-                "fulltextRank": 2.92242625407344
+                "fulltextRank": 2.92813042518519
               },
               {
                 "similarity": 0.42517258074774,
-                "fulltextRank": 2.99184494128634
+                "fulltextRank": 2.9354060814847
               }
             ]
           },
@@ -820,23 +820,23 @@
             "signals": [
               {
                 "similarity": 0.537827603959962,
-                "fulltextRank": 9.65792584531548
+                "fulltextRank": 9.68126483562061
               },
               {
                 "similarity": 0.476593078829925,
-                "fulltextRank": 8.19840537370635
+                "fulltextRank": 8.22261509800883
               },
               {
                 "similarity": 0.465641585466508,
-                "fulltextRank": 4.94256997886538
+                "fulltextRank": 4.95425144735302
               },
               {
                 "similarity": 0.447745184398902,
-                "fulltextRank": 4.57513103922966
+                "fulltextRank": 4.59031192874999
               },
               {
                 "similarity": 0.408814875777183,
-                "fulltextRank": 3.62496790385652
+                "fulltextRank": 3.63881162970858
               }
             ]
           },
@@ -848,23 +848,23 @@
             "signals": [
               {
                 "similarity": 0.721868349235266,
-                "fulltextRank": 15.5364646432009
+                "fulltextRank": 15.5676153032364
               },
               {
                 "similarity": 0.624902814557186,
-                "fulltextRank": 11.9663869837297
+                "fulltextRank": 11.998509026975
               },
               {
                 "similarity": 0.517192698737921,
-                "fulltextRank": 6.75658752369129
+                "fulltextRank": 6.76964495018557
               },
               {
                 "similarity": 0.566544963836349,
-                "fulltextRank": 4.81047925830587
+                "fulltextRank": 4.82123789198978
               },
               {
                 "similarity": 0.494753254720163,
-                "fulltextRank": 5.08172953362788
+                "fulltextRank": 5.09164156381857
               }
             ]
           },
@@ -876,23 +876,23 @@
             "signals": [
               {
                 "similarity": 0.517192698737921,
-                "fulltextRank": 7.32029821042845
+                "fulltextRank": 7.33681043157465
               },
               {
                 "similarity": 0.494753254720163,
-                "fulltextRank": 5.66311785276097
+                "fulltextRank": 5.67612328463868
               },
               {
                 "similarity": 0.461814788688177,
-                "fulltextRank": 7.82117933163852
+                "fulltextRank": 7.83842375423358
               },
               {
                 "similarity": 0.482931287114051,
-                "fulltextRank": 3.50987166706573
+                "fulltextRank": 3.51578913843891
               },
               {
                 "similarity": 0.471017865816935,
-                "fulltextRank": 3.53033631410996
+                "fulltextRank": 3.53565685486902
               }
             ]
           },
@@ -904,23 +904,23 @@
             "signals": [
               {
                 "similarity": 0.67816579958753,
-                "fulltextRank": 8.55154985576743
+                "fulltextRank": 8.57955733917118
               },
               {
                 "similarity": 0.645958585028858,
-                "fulltextRank": 3.69655523089265
+                "fulltextRank": 3.70163391041666
               },
               {
                 "similarity": 0.502045810466509,
-                "fulltextRank": 4.1539735719979
+                "fulltextRank": 4.16110721511041
               },
               {
                 "similarity": 0.515144407749191,
-                "fulltextRank": 2.9266964290196
+                "fulltextRank": 2.93396296278752
               },
               {
                 "similarity": 0.473428186586882,
-                "fulltextRank": 6.32166770045535
+                "fulltextRank": 6.33948096375786
               }
             ]
           },
@@ -932,23 +932,23 @@
             "signals": [
               {
                 "similarity": 0.766568670699463,
-                "fulltextRank": 15.3976179314092
-              },
-              {
-                "similarity": 0.562990974488613,
-                "fulltextRank": 7.10962398759384
+                "fulltextRank": 15.1939433824352
               },
               {
                 "similarity": 0.567066566244995,
-                "fulltextRank": 6.68669707334997
+                "fulltextRank": 6.70027571424172
+              },
+              {
+                "similarity": 0.562990974488613,
+                "fulltextRank": 7.12770825569227
               },
               {
                 "similarity": 0.540717601776261,
-                "fulltextRank": 8.75853865968319
+                "fulltextRank": 8.78528413992474
               },
               {
                 "similarity": 0.549369853960363,
-                "fulltextRank": 3.75749057894786
+                "fulltextRank": 3.76518717211729
               }
             ]
           },
@@ -960,23 +960,23 @@
             "signals": [
               {
                 "similarity": 0.608811588408312,
-                "fulltextRank": 24.8883384516627
+                "fulltextRank": 24.9444456699238
               },
               {
                 "similarity": 0.536191595622873,
-                "fulltextRank": 11.7398219594157
+                "fulltextRank": 11.7645444361927
               },
               {
                 "similarity": 0.474131267388371,
-                "fulltextRank": 7.5695888519549
+                "fulltextRank": 7.58820525860852
               },
               {
                 "similarity": 0.445520851571747,
-                "fulltextRank": 8.18783176834376
+                "fulltextRank": 8.21796929686458
               },
               {
                 "similarity": 0.420764882219248,
-                "fulltextRank": 5.73078762432897
+                "fulltextRank": 5.75103289590381
               }
             ]
           },
@@ -988,23 +988,23 @@
             "signals": [
               {
                 "similarity": 0.72941036715195,
-                "fulltextRank": 14.4623746556138
+                "fulltextRank": 14.4987468217176
               },
               {
                 "similarity": 0.625575914773036,
-                "fulltextRank": 10.6668518324872
+                "fulltextRank": 10.6902922318736
               },
               {
                 "similarity": 0.603160916816925,
-                "fulltextRank": 5.87235448039818
+                "fulltextRank": 5.88644611163293
               },
               {
                 "similarity": 0.630671218713685,
-                "fulltextRank": 3.39311558463469
+                "fulltextRank": 3.39961324269427
               },
               {
                 "similarity": 0.553500506490508,
-                "fulltextRank": 5.75142742142073
+                "fulltextRank": 5.76881339614659
               }
             ]
           },
@@ -1016,23 +1016,23 @@
             "signals": [
               {
                 "similarity": 0.625575914773036,
-                "fulltextRank": 11.1253053723631
+                "fulltextRank": 11.1538029596318
               },
               {
                 "similarity": 0.603160916816925,
-                "fulltextRank": 6.24375722797563
+                "fulltextRank": 6.26108478075774
               },
               {
                 "similarity": 0.630671218713685,
-                "fulltextRank": 3.31058156019834
+                "fulltextRank": 3.31802984108362
               },
               {
                 "similarity": 0.553500506490508,
-                "fulltextRank": 6.08829642686969
+                "fulltextRank": 6.10980467716095
               },
               {
                 "similarity": 0.542954954085058,
-                "fulltextRank": 6.36963623256363
+                "fulltextRank": 6.38668844548471
               }
             ]
           },
@@ -1044,23 +1044,23 @@
             "signals": [
               {
                 "similarity": 0.746431419145929,
-                "fulltextRank": 5.86236316727936
+                "fulltextRank": 5.87342787388204
               },
               {
                 "similarity": 0.595556568569729,
-                "fulltextRank": 5.10247267068105
+                "fulltextRank": 5.11430285960418
               },
               {
                 "similarity": 0.632063006172032,
-                "fulltextRank": 3.1554185280978
+                "fulltextRank": 3.16101964116287
               },
               {
                 "similarity": 0.555100358262635,
-                "fulltextRank": 5.4863614695729
+                "fulltextRank": 5.50042401984348
               },
               {
                 "similarity": 0.603021020867637,
-                "fulltextRank": 3.74767539422443
+                "fulltextRank": 3.76091488434413
               }
             ]
           },
@@ -1072,23 +1072,23 @@
             "signals": [
               {
                 "similarity": 0.598061542605442,
-                "fulltextRank": 9.76689321300523
+                "fulltextRank": 9.79506555864069
               },
               {
                 "similarity": 0.569094674371419,
-                "fulltextRank": 5.84763086249015
+                "fulltextRank": 5.86097935525865
               },
               {
                 "similarity": 0.520135588694429,
-                "fulltextRank": 3.62483882173125
+                "fulltextRank": 3.62851121784234
               },
               {
                 "similarity": 0.503120065479308,
-                "fulltextRank": 5.61030093759424
+                "fulltextRank": 5.62262396245722
               },
               {
                 "similarity": 0.503163591875812,
-                "fulltextRank": 3.95033541173105
+                "fulltextRank": 3.9637048228964
               }
             ]
           },
@@ -1100,23 +1100,23 @@
             "signals": [
               {
                 "similarity": 0.520135588694429,
-                "fulltextRank": 4.15575317112882
+                "fulltextRank": 4.16072128547599
               },
               {
                 "similarity": 0.503120065479308,
-                "fulltextRank": 6.07717804155289
+                "fulltextRank": 6.09311222373451
               },
               {
                 "similarity": 0.503163591875812,
-                "fulltextRank": 4.31824379628303
+                "fulltextRank": 4.3352936676989
               },
               {
                 "similarity": 0.502400457572972,
-                "fulltextRank": 3.95662314271368
+                "fulltextRank": 3.96225368457083
               },
               {
                 "similarity": 0.501488685962855,
-                "fulltextRank": 4.0458979544035
+                "fulltextRank": 4.05073473918035
               }
             ]
           },
@@ -1128,19 +1128,19 @@
             "signals": [
               {
                 "similarity": 0.633493228734351,
-                "fulltextRank": 19.4752885354004
+                "fulltextRank": 19.5352932758894
               },
               {
                 "similarity": 0.458898136878471,
-                "fulltextRank": 7.51571209556737
+                "fulltextRank": 7.53636065942199
               },
               {
                 "similarity": 0.478392571210861,
-                "fulltextRank": 2.6253728346864
+                "fulltextRank": 2.63393445469226
               },
               {
                 "similarity": 0.47336232979747,
-                "fulltextRank": 2.89157468238535
+                "fulltextRank": 2.9034544134396
               },
               {
                 "similarity": 0.52953084083259,
@@ -1156,23 +1156,23 @@
             "signals": [
               {
                 "similarity": 0.636594978190666,
-                "fulltextRank": 21.1272521244971
+                "fulltextRank": 21.176092922741
               },
               {
                 "similarity": 0.57562994781676,
-                "fulltextRank": 12.7408444503153
+                "fulltextRank": 12.7712313556702
               },
               {
                 "similarity": 0.550803194868285,
-                "fulltextRank": 14.2988210551743
+                "fulltextRank": 14.3262491691676
               },
               {
                 "similarity": 0.53974600441873,
-                "fulltextRank": 18.0135107578789
+                "fulltextRank": 18.0312136688349
               },
               {
                 "similarity": 0.564544662345728,
-                "fulltextRank": 12.6171206783093
+                "fulltextRank": 12.6480267557581
               }
             ]
           },
@@ -1184,23 +1184,23 @@
             "signals": [
               {
                 "similarity": 0.464916827385622,
-                "fulltextRank": 4.70495154589892
+                "fulltextRank": 4.72204257854108
               },
               {
                 "similarity": 0.437351377649936,
-                "fulltextRank": 5.21288412178453
+                "fulltextRank": 5.22643526860742
               },
               {
                 "similarity": 0.39278638577867,
-                "fulltextRank": 6.51207021334363
+                "fulltextRank": 6.52399883112201
               },
               {
                 "similarity": 0.409216962047348,
-                "fulltextRank": 3.00372707297706
+                "fulltextRank": 3.01259701792391
               },
               {
                 "similarity": 0.403368258175116,
-                "fulltextRank": 3.0159054443459
+                "fulltextRank": 3.02781324817874
               }
             ]
           },
@@ -1212,23 +1212,23 @@
             "signals": [
               {
                 "similarity": 0.647208983447591,
-                "fulltextRank": 14.6660042799308
+                "fulltextRank": 14.7120037162708
               },
               {
                 "similarity": 0.487273782491739,
-                "fulltextRank": 7.32553066947225
+                "fulltextRank": 7.34371804934619
               },
               {
                 "similarity": 0.443439735546288,
-                "fulltextRank": 9.11272344846682
+                "fulltextRank": 9.13040369446668
               },
               {
                 "similarity": 0.414902611620636,
-                "fulltextRank": 9.28770021686285
+                "fulltextRank": 9.3080671719331
               },
               {
                 "similarity": 0.462414028839901,
-                "fulltextRank": 5.16022574295998
+                "fulltextRank": 5.17395359046243
               }
             ]
           },
@@ -1240,23 +1240,23 @@
             "signals": [
               {
                 "similarity": 0.487273782491739,
-                "fulltextRank": 8.19292874174315
+                "fulltextRank": 8.21916762486613
               },
               {
                 "similarity": 0.443439735546288,
-                "fulltextRank": 10.5463309596692
+                "fulltextRank": 10.5731673859812
               },
               {
                 "similarity": 0.466413531617791,
-                "fulltextRank": 4.4716339774831
+                "fulltextRank": 4.48030771863546
               },
               {
                 "similarity": 0.397169767966804,
-                "fulltextRank": 6.60937310206014
+                "fulltextRank": 6.62598013946933
               },
               {
                 "similarity": 0.389316722865426,
-                "fulltextRank": 7.98013023881504
+                "fulltextRank": 8.00026625714206
               }
             ]
           },
@@ -1268,23 +1268,23 @@
             "signals": [
               {
                 "similarity": 0.519377470016494,
-                "fulltextRank": 4.59785786088775
+                "fulltextRank": 4.60548629256522
               },
               {
                 "similarity": 0.445490804045864,
-                "fulltextRank": 4.51970767318098
+                "fulltextRank": 4.5275551595139
               },
               {
                 "similarity": 0.412195628154545,
-                "fulltextRank": 5.39005186070921
+                "fulltextRank": 5.39478269206613
               },
               {
                 "similarity": 0.445186757069398,
-                "fulltextRank": 4.44416973582756
+                "fulltextRank": 4.45221754352363
               },
               {
-                "similarity": 0.48981065835584,
-                "fulltextRank": 3.75286533885008
+                "similarity": 0.458459913730634,
+                "fulltextRank": 3.87230768647785
               }
             ]
           },
@@ -1296,23 +1296,23 @@
             "signals": [
               {
                 "similarity": 0.441588587571554,
-                "fulltextRank": 5.7145088423272
+                "fulltextRank": 5.72376374895295
               },
               {
                 "similarity": 0.411072976737604,
-                "fulltextRank": 3.00980448922829
+                "fulltextRank": 3.0202645275636
               },
               {
                 "similarity": 0.412595570087433,
-                "fulltextRank": 2.01987069827848
+                "fulltextRank": 2.02541105344742
               },
               {
                 "similarity": 0.401656001806259,
-                "fulltextRank": 2.17163533790274
+                "fulltextRank": 2.17702694140836
               },
               {
                 "similarity": 0.400055438280106,
-                "fulltextRank": 2.14477707415261
+                "fulltextRank": 2.15020073306227
               }
             ]
           },
@@ -1324,23 +1324,23 @@
             "signals": [
               {
                 "similarity": 0.491919262511626,
-                "fulltextRank": 5.53903902954181
+                "fulltextRank": 5.55226144743154
               },
               {
                 "similarity": 0.411243960967192,
-                "fulltextRank": 7.10903602987031
+                "fulltextRank": 7.12055432495344
               },
               {
                 "similarity": 0.461401086574964,
-                "fulltextRank": 4.49890237620811
+                "fulltextRank": 4.51286881899941
               },
               {
                 "similarity": 0.445278154454391,
-                "fulltextRank": 4.79931189913864
+                "fulltextRank": 4.81321619258713
               },
               {
                 "similarity": 0.44129310023432,
-                "fulltextRank": 5.26836465311269
+                "fulltextRank": 5.28192379376827
               }
             ]
           },
@@ -1380,23 +1380,23 @@
             "signals": [
               {
                 "similarity": 0.560829405438553,
-                "fulltextRank": 7.76482224677132
+                "fulltextRank": 7.78768699761117
               },
               {
                 "similarity": 0.561490731283788,
-                "fulltextRank": 2.59551513266886
+                "fulltextRank": 2.59917704047341
               },
               {
                 "similarity": 0.53779323061171,
-                "fulltextRank": 3.67497820163046
+                "fulltextRank": 3.68466106129328
               },
               {
                 "similarity": 0.542489540730311,
-                "fulltextRank": 2.71124559521364
+                "fulltextRank": 2.71508152762216
               },
               {
                 "similarity": 0.53553369005913,
-                "fulltextRank": 4.92150020758798
+                "fulltextRank": 4.93023039837995
               }
             ]
           },
@@ -1408,19 +1408,19 @@
             "signals": [
               {
                 "similarity": 0.429747921869549,
-                "fulltextRank": 4.31345124128273
+                "fulltextRank": 4.32258683670161
               },
               {
                 "similarity": 0.427177352813975,
-                "fulltextRank": 4.0895779788977
+                "fulltextRank": 4.09704116677196
               },
               {
                 "similarity": 0.425090470173171,
-                "fulltextRank": 3.39012381873126
+                "fulltextRank": 3.39884894858172
               },
               {
-                "similarity": 0.418006111379798,
-                "fulltextRank": 4.03018425395279
+                "similarity": 0.424958970403847,
+                "fulltextRank": 3.27910509477158
               },
               {
                 "similarity": 0.446630129820701,
@@ -1436,23 +1436,23 @@
             "signals": [
               {
                 "similarity": 0.421743063303332,
-                "fulltextRank": 3.56683960063914
+                "fulltextRank": 3.35519633985828
               },
               {
                 "similarity": 0.381178234324955,
-                "fulltextRank": 4.29645569880689
-              },
-              {
-                "similarity": 0.393711587804991,
-                "fulltextRank": 2.41294449842533
+                "fulltextRank": 4.30213554787654
               },
               {
                 "similarity": 0.408232215083048,
-                "fulltextRank": 2.12477981460897
+                "fulltextRank": 2.13216410764011
+              },
+              {
+                "similarity": 0.393711587804991,
+                "fulltextRank": 2.42043527027982
               },
               {
                 "similarity": 0.361938829075323,
-                "fulltextRank": 3.90712443466356
+                "fulltextRank": 3.67415793142325
               }
             ]
           },
@@ -1464,19 +1464,19 @@
             "signals": [
               {
                 "similarity": 0.467103377769767,
-                "fulltextRank": 4.13385979879465
-              },
-              {
-                "similarity": 0.446196443295931,
-                "fulltextRank": 3.12935545229518
+                "fulltextRank": 4.14669299933095
               },
               {
                 "similarity": 0.436095586172174,
-                "fulltextRank": 3.58383774349375
+                "fulltextRank": 3.5906056986099
+              },
+              {
+                "similarity": 0.446196443295931,
+                "fulltextRank": 3.13697712089849
               },
               {
                 "similarity": 0.452288231662889,
-                "fulltextRank": 0.960721674610347
+                "fulltextRank": 0.96557738842397
               },
               {
                 "similarity": 0.465916645795118,
@@ -1492,19 +1492,19 @@
             "signals": [
               {
                 "similarity": 0.523034705540422,
-                "fulltextRank": 6.88999658518215
+                "fulltextRank": 6.908651580555
               },
               {
                 "similarity": 0.515925380455026,
-                "fulltextRank": 6.33848382649198
+                "fulltextRank": 6.3531301711889
               },
               {
                 "similarity": 0.528160537214207,
-                "fulltextRank": 4.09982683344634
+                "fulltextRank": 4.1125586160782
               },
               {
                 "similarity": 0.480991798097547,
-                "fulltextRank": 6.78479979132196
+                "fulltextRank": 6.79867735570318
               },
               {
                 "similarity": 0.531778199818599,
@@ -1520,23 +1520,23 @@
             "signals": [
               {
                 "similarity": 0.401244359615157,
-                "fulltextRank": 4.12668628304492
+                "fulltextRank": 4.13353298107627
               },
               {
                 "similarity": 0.420663563967873,
-                "fulltextRank": 3.03249284290136
+                "fulltextRank": 3.03820306905634
               },
               {
                 "similarity": 0.389794423933354,
-                "fulltextRank": 3.23146600036131
+                "fulltextRank": 3.23851203979021
               },
               {
                 "similarity": 0.378167798528327,
-                "fulltextRank": 4.31078189267405
+                "fulltextRank": 4.31842873749742
               },
               {
                 "similarity": 0.384819314896318,
-                "fulltextRank": 3.76831773815502
+                "fulltextRank": 3.77605579340536
               }
             ]
           },
@@ -1548,23 +1548,23 @@
             "signals": [
               {
                 "similarity": 0.459728070351659,
-                "fulltextRank": 3.49757119940715
+                "fulltextRank": 3.50744058922644
               },
               {
                 "similarity": 0.433832212408116,
-                "fulltextRank": 3.54536834278251
+                "fulltextRank": 3.45403477376794
               },
               {
                 "similarity": 0.436069220304502,
-                "fulltextRank": 2.77706891560086
-              },
-              {
-                "similarity": 0.427183589599563,
-                "fulltextRank": 2.77706891560086
+                "fulltextRank": 2.70681116517057
               },
               {
                 "similarity": 0.424029453272358,
-                "fulltextRank": 2.96011912382867
+                "fulltextRank": 2.88453309481425
+              },
+              {
+                "similarity": 0.423921176919824,
+                "fulltextRank": 2.96233260648241
               }
             ]
           },
@@ -1576,7 +1576,7 @@
             "signals": [
               {
                 "similarity": 0.425661086429011,
-                "fulltextRank": 9.35683012657291
+                "fulltextRank": 9.3782245513217
               },
               {
                 "similarity": 0.422106442890259,
@@ -1604,23 +1604,23 @@
             "signals": [
               {
                 "similarity": 0.496340545212901,
-                "fulltextRank": 7.87459387450296
+                "fulltextRank": 7.89903985168942
               },
               {
                 "similarity": 0.468847678040147,
-                "fulltextRank": 9.24794697041729
+                "fulltextRank": 9.26653703122362
               },
               {
                 "similarity": 0.482642781193818,
-                "fulltextRank": 4.23565685688636
+                "fulltextRank": 4.24945811592992
               },
               {
                 "similarity": 0.457113322197844,
-                "fulltextRank": 2.08160087503822
+                "fulltextRank": 2.08357535055341
               },
               {
                 "similarity": 0.45157596374991,
-                "fulltextRank": 3.73739750107029
+                "fulltextRank": 3.75038615906299
               }
             ]
           },
@@ -1632,7 +1632,7 @@
             "signals": [
               {
                 "similarity": 0.540972382802998,
-                "fulltextRank": 4.45952399571239
+                "fulltextRank": 4.47227772644581
               },
               {
                 "similarity": 0.516594204293646,
@@ -1643,11 +1643,11 @@
                 "fulltextRank": 0
               },
               {
-                "similarity": 0.507905721664443,
+                "similarity": 0.511533674828188,
                 "fulltextRank": 0
               },
               {
-                "similarity": 0.507403613902,
+                "similarity": 0.507905721664443,
                 "fulltextRank": 0
               }
             ]
@@ -1660,23 +1660,23 @@
             "signals": [
               {
                 "similarity": 0.631173641961494,
-                "fulltextRank": 5.4482403129735
+                "fulltextRank": 5.46691704941356
               },
               {
                 "similarity": 0.621977218036046,
-                "fulltextRank": 5.59700805118202
+                "fulltextRank": 5.61787306467659
               },
               {
                 "similarity": 0.535382978549035,
-                "fulltextRank": 3.09667752708285
+                "fulltextRank": 3.10252223975291
               },
               {
                 "similarity": 0.519412846530273,
-                "fulltextRank": 2.89157468238535
+                "fulltextRank": 2.9034544134396
               },
               {
                 "similarity": 0.497630297996442,
-                "fulltextRank": 3.69026338522462
+                "fulltextRank": 3.70163334754195
               }
             ]
           },
@@ -1688,15 +1688,15 @@
             "signals": [
               {
                 "similarity": 0.542802832817549,
-                "fulltextRank": 3.66222834840728
+                "fulltextRank": 3.67164284770344
               },
               {
                 "similarity": 0.471693622056474,
-                "fulltextRank": 3.47076063147769
+                "fulltextRank": 3.48460765277938
               },
               {
                 "similarity": 0.467088711110818,
-                "fulltextRank": 2.71078218573692
+                "fulltextRank": 2.72007483098035
               },
               {
                 "similarity": 0.540462539030601,
@@ -1716,23 +1716,23 @@
             "signals": [
               {
                 "similarity": 0.56792291520878,
-                "fulltextRank": 7.14149553306033
+                "fulltextRank": 7.16070406233453
               },
               {
                 "similarity": 0.543283522129059,
-                "fulltextRank": 7.73719796532304
+                "fulltextRank": 7.75718551455186
               },
               {
                 "similarity": 0.479914627039617,
-                "fulltextRank": 5.63872140030066
+                "fulltextRank": 5.65920441071479
               },
               {
                 "similarity": 0.496172547340393,
-                "fulltextRank": 2.20385444030998
+                "fulltextRank": 2.21006448507757
               },
               {
                 "similarity": 0.488503429739667,
-                "fulltextRank": 2.14431370204012
+                "fulltextRank": 2.15064581678415
               }
             ]
           },
@@ -1744,23 +1744,23 @@
             "signals": [
               {
                 "similarity": 0.556565639256235,
-                "fulltextRank": 9.63679326641532
+                "fulltextRank": 9.66438118047062
               },
               {
                 "similarity": 0.520295313693539,
-                "fulltextRank": 9.68349627595146
+                "fulltextRank": 9.71128894419344
               },
               {
                 "similarity": 0.467939146625232,
-                "fulltextRank": 6.43729082578621
+                "fulltextRank": 6.46003197578469
               },
               {
                 "similarity": 0.454957455531719,
-                "fulltextRank": 8.62751284851713
+                "fulltextRank": 8.64927037745712
               },
               {
                 "similarity": 0.45763980483423,
-                "fulltextRank": 3.70732690679798
+                "fulltextRank": 3.72114740253995
               }
             ]
           },
@@ -1772,19 +1772,19 @@
             "signals": [
               {
                 "similarity": 0.589243639797797,
-                "fulltextRank": 5.96625097093932
+                "fulltextRank": 5.98876730038209
               },
               {
                 "similarity": 0.555428147316015,
-                "fulltextRank": 7.90261333456731
+                "fulltextRank": 7.92806000228991
               },
               {
                 "similarity": 0.550564837590421,
-                "fulltextRank": 3.12076104255491
+                "fulltextRank": 3.12997658643329
               },
               {
                 "similarity": 0.533200176548992,
-                "fulltextRank": 2.74936768158132
+                "fulltextRank": 2.75908042946547
               },
               {
                 "similarity": 0.567602139878665,
@@ -1800,23 +1800,23 @@
             "signals": [
               {
                 "similarity": 0.502683340543538,
-                "fulltextRank": 5.13843449453629
+                "fulltextRank": 5.15548449937772
               },
               {
                 "similarity": 0.476901451450002,
-                "fulltextRank": 5.20250816787458
+                "fulltextRank": 5.20893316328212
               },
               {
                 "similarity": 0.485859191357256,
-                "fulltextRank": 4.36047818980764
+                "fulltextRank": 4.36940990259467
               },
               {
                 "similarity": 0.440543099512365,
-                "fulltextRank": 6.20432255745286
+                "fulltextRank": 6.22624069564739
               },
               {
                 "similarity": 0.469259451892602,
-                "fulltextRank": 2.76661943534271
+                "fulltextRank": 2.77680272616963
               }
             ]
           },
@@ -1828,23 +1828,23 @@
             "signals": [
               {
                 "similarity": 0.585570454597473,
-                "fulltextRank": 17.5474548461793
+                "fulltextRank": 17.599374249769
               },
               {
                 "similarity": 0.557834797163634,
-                "fulltextRank": 13.4864008648105
+                "fulltextRank": 13.5273583495547
               },
               {
                 "similarity": 0.421565979719162,
-                "fulltextRank": 5.97589580787766
+                "fulltextRank": 5.9881364344048
               },
               {
                 "similarity": 0.439343578893715,
-                "fulltextRank": 3.352386411574
+                "fulltextRank": 3.36331890016744
               },
               {
                 "similarity": 0.411427920375591,
-                "fulltextRank": 6.95358721838613
+                "fulltextRank": 6.9798297048958
               }
             ]
           },
@@ -1856,23 +1856,23 @@
             "signals": [
               {
                 "similarity": 0.63117196056764,
-                "fulltextRank": 11.2798801823937
+                "fulltextRank": 11.3005423335797
               },
               {
                 "similarity": 0.620163964673159,
-                "fulltextRank": 7.44467159361958
+                "fulltextRank": 7.45955351008588
               },
               {
                 "similarity": 0.552235065109471,
-                "fulltextRank": 5.72903218318922
+                "fulltextRank": 5.74632168445214
               },
               {
                 "similarity": 0.565364017500289,
-                "fulltextRank": 4.36609830179543
+                "fulltextRank": 4.38257573598678
               },
               {
                 "similarity": 0.545567241612237,
-                "fulltextRank": 5.42157340180328
+                "fulltextRank": 5.43425319738381
               }
             ]
           },
@@ -1884,23 +1884,23 @@
             "signals": [
               {
                 "similarity": 0.705533203164814,
-                "fulltextRank": 27.8381474426553
+                "fulltextRank": 27.9142057846231
               },
               {
                 "similarity": 0.709318122545564,
-                "fulltextRank": 24.9870870151968
+                "fulltextRank": 25.0402106843853
               },
               {
                 "similarity": 0.697813621749838,
-                "fulltextRank": 25.7798473067577
+                "fulltextRank": 25.8387670222639
               },
               {
                 "similarity": 0.615698557502643,
-                "fulltextRank": 17.4009179514926
+                "fulltextRank": 17.4359536701494
               },
               {
                 "similarity": 0.560733885415136,
-                "fulltextRank": 21.9337417606591
+                "fulltextRank": 21.9562656234401
               }
             ]
           },
@@ -1912,23 +1912,23 @@
             "signals": [
               {
                 "similarity": 0.5021893668351,
-                "fulltextRank": 7.59350659206716
+                "fulltextRank": 7.6154611274501
               },
               {
                 "similarity": 0.515895303274354,
-                "fulltextRank": 6.7501620404683
+                "fulltextRank": 6.77468242896711
               },
               {
                 "similarity": 0.474470809417481,
-                "fulltextRank": 3.96831193282599
+                "fulltextRank": 3.97761933338105
               },
               {
                 "similarity": 0.468201132524013,
-                "fulltextRank": 3.37129277971667
+                "fulltextRank": 3.38401586817638
               },
               {
                 "similarity": 0.491734446573101,
-                "fulltextRank": 2.83317581765346
+                "fulltextRank": 2.84502867482874
               }
             ]
           },
@@ -1940,23 +1940,23 @@
             "signals": [
               {
                 "similarity": 0.71404431556071,
-                "fulltextRank": 20.4250046794495
+                "fulltextRank": 20.4848998084294
               },
               {
                 "similarity": 0.632638420371486,
-                "fulltextRank": 13.185683380455
+                "fulltextRank": 13.2247758167986
               },
               {
                 "similarity": 0.639297713982355,
-                "fulltextRank": 9.67224075525558
+                "fulltextRank": 9.70347194096806
               },
               {
                 "similarity": 0.604283273220079,
-                "fulltextRank": 12.487681804002
+                "fulltextRank": 12.5262354259062
               },
               {
                 "similarity": 0.601294684255761,
-                "fulltextRank": 8.14323261912569
+                "fulltextRank": 8.16684856098186
               }
             ]
           },
@@ -1968,23 +1968,23 @@
             "signals": [
               {
                 "similarity": 0.768520652972716,
-                "fulltextRank": 23.7218066809399
+                "fulltextRank": 23.5860299685505
               },
               {
                 "similarity": 0.647191482447604,
-                "fulltextRank": 10.5479004983016
+                "fulltextRank": 10.5799956730348
               },
               {
                 "similarity": 0.574892844266209,
-                "fulltextRank": 9.15460456374464
+                "fulltextRank": 9.18163792480499
               },
               {
                 "similarity": 0.578773032620656,
-                "fulltextRank": 6.06653821955912
+                "fulltextRank": 6.08680794369629
               },
               {
                 "similarity": 0.568857055757696,
-                "fulltextRank": 9.27385260360765
+                "fulltextRank": 9.29805263225265
               }
             ]
           },
@@ -1996,23 +1996,23 @@
             "signals": [
               {
                 "similarity": 0.6433652893626,
-                "fulltextRank": 13.6657802024277
+                "fulltextRank": 13.7047201285418
               },
               {
                 "similarity": 0.600010532141067,
-                "fulltextRank": 8.56639372488244
+                "fulltextRank": 8.58219435151977
               },
               {
                 "similarity": 0.560664866010266,
-                "fulltextRank": 5.11382519799019
+                "fulltextRank": 5.12980202845109
               },
               {
                 "similarity": 0.536875628791638,
-                "fulltextRank": 5.48941088880229
+                "fulltextRank": 5.50455709812384
               },
               {
                 "similarity": 0.4890221901047,
-                "fulltextRank": 8.76017058210329
+                "fulltextRank": 8.7868911904565
               }
             ]
           },
@@ -2024,23 +2024,23 @@
             "signals": [
               {
                 "similarity": 0.72368869381613,
-                "fulltextRank": 28.4190994801516
+                "fulltextRank": 28.4856001064822
               },
               {
                 "similarity": 0.603715835894405,
-                "fulltextRank": 6.82596078042216
+                "fulltextRank": 6.84936038527118
               },
               {
                 "similarity": 0.617260061665771,
-                "fulltextRank": 3.3623624447448
+                "fulltextRank": 3.37100607803524
               },
               {
                 "similarity": 0.616092278491548,
-                "fulltextRank": 3.30788253949815
+                "fulltextRank": 3.31666737369272
               },
               {
                 "similarity": 0.598703467923197,
-                "fulltextRank": 4.91796705473167
+                "fulltextRank": 4.93428551946686
               }
             ]
           },
@@ -2052,23 +2052,23 @@
             "signals": [
               {
                 "similarity": 0.618975474712349,
-                "fulltextRank": 18.9167830944589
+                "fulltextRank": 18.7428784830732
               },
               {
                 "similarity": 0.572336384336554,
-                "fulltextRank": 11.1166608627412
+                "fulltextRank": 11.1457425298612
               },
               {
                 "similarity": 0.491479426114568,
-                "fulltextRank": 11.2916653483781
+                "fulltextRank": 11.3055514113757
               },
               {
                 "similarity": 0.502471417041409,
-                "fulltextRank": 6.89547124050089
+                "fulltextRank": 6.91524266965527
               },
               {
                 "similarity": 0.484446566105469,
-                "fulltextRank": 7.93831891995207
+                "fulltextRank": 7.95723549125492
               }
             ]
           },
@@ -2080,23 +2080,23 @@
             "signals": [
               {
                 "similarity": 0.450407332376162,
-                "fulltextRank": 6.34712695292384
+                "fulltextRank": 6.37108068906119
               },
               {
                 "similarity": 0.37065075953328,
-                "fulltextRank": 10.2662381229988
+                "fulltextRank": 9.98082140376788
               },
               {
                 "similarity": 0.382906580837548,
-                "fulltextRank": 3.26130492339725
+                "fulltextRank": 3.27315181881329
               },
               {
                 "similarity": 0.399795842195124,
-                "fulltextRank": 3.18720831650224
+                "fulltextRank": 3.19908986891841
               },
               {
                 "similarity": 0.344767512935567,
-                "fulltextRank": 4.41199182363757
+                "fulltextRank": 4.4231266123587
               }
             ]
           },
@@ -2108,23 +2108,23 @@
             "signals": [
               {
                 "similarity": 0.590200525814311,
-                "fulltextRank": 28.5499922034085
+                "fulltextRank": 28.6395383077053
               },
               {
                 "similarity": 0.606808620894234,
-                "fulltextRank": 10.9575448775017
+                "fulltextRank": 10.9817214059375
               },
               {
                 "similarity": 0.560862762902327,
-                "fulltextRank": 13.2615017140647
+                "fulltextRank": 13.2778102073261
               },
               {
                 "similarity": 0.565337190150912,
-                "fulltextRank": 10.0659023779346
+                "fulltextRank": 10.0866679986007
               },
               {
                 "similarity": 0.577377813380316,
-                "fulltextRank": 8.59240288100027
+                "fulltextRank": 8.6151749818872
               }
             ]
           },
@@ -2136,23 +2136,23 @@
             "signals": [
               {
                 "similarity": 0.411971788276234,
-                "fulltextRank": 6.74258555943333
+                "fulltextRank": 6.76803173635276
               },
               {
                 "similarity": 0.394037926730132,
-                "fulltextRank": 3.19202296349378
+                "fulltextRank": 3.20475792699721
               },
               {
                 "similarity": 0.319785671183031,
-                "fulltextRank": 4.79253946815282
+                "fulltextRank": 4.80358760927199
               },
               {
                 "similarity": 0.318337766975568,
-                "fulltextRank": 4.41199182363757
+                "fulltextRank": 4.4231266123587
               },
               {
                 "similarity": 0.303851196284639,
-                "fulltextRank": 3.57881193934491
+                "fulltextRank": 3.58938009820418
               }
             ]
           },
@@ -2164,23 +2164,23 @@
             "signals": [
               {
                 "similarity": 0.618737978484066,
-                "fulltextRank": 22.6436063151558
+                "fulltextRank": 22.6870107962583
               },
               {
                 "similarity": 0.485251956106251,
-                "fulltextRank": 4.34191190136114
+                "fulltextRank": 4.34876895370091
               },
               {
                 "similarity": 0.448248999893583,
-                "fulltextRank": 4.40733977031445
+                "fulltextRank": 4.41548117987681
               },
               {
                 "similarity": 0.418093935931274,
-                "fulltextRank": 3.6498430246678
+                "fulltextRank": 3.65759983033385
               },
               {
                 "similarity": 0.461621628387675,
-                "fulltextRank": 2.74544075697393
+                "fulltextRank": 2.75405174091442
               }
             ]
           },
@@ -2192,23 +2192,23 @@
             "signals": [
               {
                 "similarity": 0.485251956106251,
-                "fulltextRank": 4.36047818980764
+                "fulltextRank": 4.36940990259467
               },
               {
                 "similarity": 0.37828608455005,
-                "fulltextRank": 3.59212538609085
+                "fulltextRank": 3.60090736867948
               },
               {
                 "similarity": 0.368174013220859,
-                "fulltextRank": 5.20250816787458
+                "fulltextRank": 5.20893316328212
               },
               {
                 "similarity": 0.391781646585386,
-                "fulltextRank": 2.86539381216449
+                "fulltextRank": 2.87551644795191
               },
               {
                 "similarity": 0.383330759404764,
-                "fulltextRank": 2.76661943534271
+                "fulltextRank": 2.77680272616963
               }
             ]
           },
@@ -2220,23 +2220,23 @@
             "signals": [
               {
                 "similarity": 0.569736906258695,
-                "fulltextRank": 9.0322197983004
+                "fulltextRank": 9.05775871487121
               },
               {
                 "similarity": 0.489712457230306,
-                "fulltextRank": 7.40248501239435
+                "fulltextRank": 7.42753778778203
               },
               {
                 "similarity": 0.48880913119919,
-                "fulltextRank": 5.80382517247209
+                "fulltextRank": 5.81436155190336
               },
               {
                 "similarity": 0.460473145302912,
-                "fulltextRank": 7.29147220123922
+                "fulltextRank": 7.29809759595386
               },
               {
                 "similarity": 0.466865174022954,
-                "fulltextRank": 3.62483882173125
+                "fulltextRank": 3.62851121784234
               }
             ]
           },
@@ -2248,23 +2248,23 @@
             "signals": [
               {
                 "similarity": 0.466865174022954,
-                "fulltextRank": 4.15575317112882
+                "fulltextRank": 4.16072128547599
               },
               {
                 "similarity": 0.460914336606444,
-                "fulltextRank": 4.08832914299887
+                "fulltextRank": 4.09327885038139
               },
               {
                 "similarity": 0.458950303605254,
-                "fulltextRank": 3.66222834840728
+                "fulltextRank": 3.67164284770344
               },
               {
                 "similarity": 0.431306857649627,
-                "fulltextRank": 5.22440951514866
+                "fulltextRank": 5.22871285752604
               },
               {
                 "similarity": 0.445644107201351,
-                "fulltextRank": 3.89390189087559
+                "fulltextRank": 3.89983712024771
               }
             ]
           },
@@ -2276,23 +2276,23 @@
             "signals": [
               {
                 "similarity": 0.586806563557179,
-                "fulltextRank": 6.92780778703748
+                "fulltextRank": 6.94088011835185
               },
               {
                 "similarity": 0.564469089907637,
-                "fulltextRank": 6.51613709139153
+                "fulltextRank": 6.52902649399378
               },
               {
                 "similarity": 0.553781452524542,
-                "fulltextRank": 6.12950450943639
+                "fulltextRank": 6.14306594651713
               },
               {
                 "similarity": 0.556932260715878,
-                "fulltextRank": 5.24087091407379
+                "fulltextRank": 5.25543130975063
               },
               {
                 "similarity": 0.559474987608234,
-                "fulltextRank": 4.89103858081732
+                "fulltextRank": 4.90270370450846
               }
             ]
           },
@@ -2304,23 +2304,23 @@
             "signals": [
               {
                 "similarity": 0.618477066834054,
-                "fulltextRank": 12.5758392836201
+                "fulltextRank": 12.6051719461054
               },
               {
                 "similarity": 0.507621778448043,
-                "fulltextRank": 12.2932650600318
+                "fulltextRank": 12.3179767658521
               },
               {
                 "similarity": 0.522842546707634,
-                "fulltextRank": 6.61455752819161
+                "fulltextRank": 6.63273623999823
               },
               {
                 "similarity": 0.501082717985263,
-                "fulltextRank": 10.3361530598885
+                "fulltextRank": 10.3587090286201
               },
               {
                 "similarity": 0.496484653942691,
-                "fulltextRank": 8.40000809021272
+                "fulltextRank": 8.41593264154802
               }
             ]
           },
@@ -2332,23 +2332,23 @@
             "signals": [
               {
                 "similarity": 0.493684855448855,
-                "fulltextRank": 20.4327769758966
+                "fulltextRank": 20.4738505858167
               },
               {
                 "similarity": 0.484167981470387,
-                "fulltextRank": 10.5285525570116
+                "fulltextRank": 10.5593373986066
               },
               {
                 "similarity": 0.460948879603499,
-                "fulltextRank": 5.95300579254411
+                "fulltextRank": 5.97902757474708
               },
               {
                 "similarity": 0.420758929735604,
-                "fulltextRank": 6.83599414272089
+                "fulltextRank": 6.85721587929843
               },
               {
                 "similarity": 0.390993300913168,
-                "fulltextRank": 4.38910749974386
+                "fulltextRank": 4.40020656560173
               }
             ]
           },
@@ -2360,23 +2360,23 @@
             "signals": [
               {
                 "similarity": 0.63417503599971,
-                "fulltextRank": 10.453164208952
+                "fulltextRank": 10.4699424500454
               },
               {
                 "similarity": 0.544918212167533,
-                "fulltextRank": 9.48098952402319
+                "fulltextRank": 9.50011959968408
               },
               {
                 "similarity": 0.509104907512755,
-                "fulltextRank": 6.58125960068476
+                "fulltextRank": 6.60008125360436
               },
               {
                 "similarity": 0.483817378391398,
-                "fulltextRank": 7.55636770932869
+                "fulltextRank": 7.5736453704751
               },
               {
                 "similarity": 0.572458734981501,
-                "fulltextRank": 3.84796170251582
+                "fulltextRank": 3.85751518667713
               }
             ]
           },
@@ -2388,23 +2388,23 @@
             "signals": [
               {
                 "similarity": 0.589097114478614,
-                "fulltextRank": 8.1138033876932
+                "fulltextRank": 8.13060101086803
               },
               {
                 "similarity": 0.587012381677391,
-                "fulltextRank": 6.82562537025604
+                "fulltextRank": 6.84589223121117
               },
               {
                 "similarity": 0.580986257695208,
-                "fulltextRank": 5.74842288043142
+                "fulltextRank": 5.7641903770568
               },
               {
                 "similarity": 0.529498464941748,
-                "fulltextRank": 8.15779456684393
+                "fulltextRank": 8.17686316637221
               },
               {
                 "similarity": 0.519309079441265,
-                "fulltextRank": 9.34127071128452
+                "fulltextRank": 9.35275825272081
               }
             ]
           },
@@ -2416,23 +2416,23 @@
             "signals": [
               {
                 "similarity": 0.504685847554871,
-                "fulltextRank": 6.57398552798865
+                "fulltextRank": 6.59278637788877
               },
               {
                 "similarity": 0.487568172796239,
-                "fulltextRank": 7.13228992966993
+                "fulltextRank": 7.14983353570897
               },
               {
                 "similarity": 0.500189602397761,
-                "fulltextRank": 4.86852990258587
+                "fulltextRank": 4.89101395591909
               },
               {
                 "similarity": 0.453059513593418,
-                "fulltextRank": 6.8036968720474
+                "fulltextRank": 6.82235890678311
               },
               {
                 "similarity": 0.460593925466695,
-                "fulltextRank": 4.37806763818332
+                "fulltextRank": 4.3880243194605
               }
             ]
           }
@@ -2682,8 +2682,8 @@
           }
         },
         "latencyMs": {
-          "p50": 77.77980000000389,
-          "p95": 107.16889999999694
+          "p50": 92.26619999999821,
+          "p95": 204.0414000000019
         },
         "leakage": {
           "queries": 58,
@@ -3187,8 +3187,8 @@
           }
         },
         "latencyMs": {
-          "p50": 15.387500000004366,
-          "p95": 21.946899999995367
+          "p50": 15.513800000000629,
+          "p95": 23.726599999994505
         },
         "leakage": {
           "queries": 58,
@@ -3196,26 +3196,26 @@
           "leakedChunks": 0
         },
         "unanswerableTopScores": [
-          5.39005186070921,
-          5.7145088423272,
-          7.10903602987031,
-          4.61535081439886,
-          7.76482224677132,
-          4.63785970957483,
-          4.688359913036,
-          4.13385979879465,
-          7.07977402829069,
-          5.59241500273967,
-          4.2176767316722,
-          9.35683012657291,
-          9.24794697041729,
-          4.45952399571239,
-          6.92780778703748,
-          12.5758392836201,
-          20.4327769758966,
-          10.453164208952,
-          9.34127071128452,
-          7.13228992966993
+          5.39478269206613,
+          5.72376374895295,
+          7.12055432495344,
+          4.62801037857928,
+          7.78768699761117,
+          4.64625826437419,
+          4.69247487160454,
+          4.14669299933095,
+          7.09252432080947,
+          5.60365677729652,
+          4.22664032231122,
+          9.3782245513217,
+          9.26653703122362,
+          4.47227772644581,
+          6.94088011835185,
+          12.6051719461054,
+          20.4738505858167,
+          10.4699424500454,
+          9.35275825272081,
+          7.14983353570897
         ],
         "outcomes": [
           {
@@ -3692,8 +3692,8 @@
           }
         },
         "latencyMs": {
-          "p50": 16.69310000000405,
-          "p95": 31.39929999999731
+          "p50": 16.035900000002584,
+          "p95": 29.860899999999674
         },
         "leakage": {
           "queries": 58,
@@ -3953,7 +3953,7 @@
           }
         ]
       },
-      "legacy": {
+      "tsrank-hybrid": {
         "summary": {
           "questions": 38,
           "recall": {
@@ -4197,8 +4197,8 @@
           }
         },
         "latencyMs": {
-          "p50": 100.59969999999885,
-          "p95": 143.23389999999927
+          "p50": 104.91270000000077,
+          "p95": 205.30130000000645
         },
         "leakage": {
           "queries": 58,
@@ -4230,229 +4230,229 @@
         "outcomes": [
           {
             "id": "Q001",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q005",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q009",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q013",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q017",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q021",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 2,
             "docRank": 2
           },
           {
             "id": "Q025",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q029",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q033",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q037",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q041",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q045",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q049",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q053",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q057",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 2,
             "docRank": 1
           },
           {
             "id": "Q061",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q065",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q069",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q073",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q077",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q081",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q101",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 2,
             "docRank": 2
           },
           {
             "id": "Q105",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 2,
             "docRank": 1
           },
           {
             "id": "Q109",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 2,
             "docRank": 2
           },
           {
             "id": "Q113",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q117",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 4,
             "docRank": 1
           },
           {
             "id": "Q121",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q125",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 2,
             "docRank": 2
           },
           {
             "id": "Q129",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 2,
             "docRank": 2
           },
           {
             "id": "Q133",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 2,
             "docRank": 2
           },
           {
             "id": "Q137",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q141",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q145",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q149",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q153",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q157",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q161",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": 1,
             "docRank": 1
           },
           {
             "id": "Q165",
-            "mode": "legacy",
+            "mode": "tsrank-hybrid",
             "rank": null,
             "docRank": 1
           }
