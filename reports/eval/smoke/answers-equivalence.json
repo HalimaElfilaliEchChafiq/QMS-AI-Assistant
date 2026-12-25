@@ -1,0 +1,48 @@
+{
+  "context": {
+    "command": "python scripts/compare_smoke.py --smoke reports/eval/smoke/answers-smoke.json --saved reports/eval/answers-gemma4-e4b-text.json --out reports/eval/smoke/answers-equivalence.json --repeat reports/eval/smoke/answers-smoke-r2.json --repeat reports/eval/smoke/answers-smoke-r3.json",
+    "commit": "b14f34d",
+    "dirty": true,
+    "date": "2026-12-25T04:43:54+00:00",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cpuCount": 16,
+    "ramGb": 31.6,
+    "gpus": [
+      "NVIDIA GeForce RTX 5060 Laptop GPU, 621.47, 8151 MiB"
+    ],
+    "os": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.9"
+  },
+  "kind": "answers",
+  "smoke": {
+    "file": "reports/eval/smoke/answers-smoke.json",
+    "commit": "db2102a"
+  },
+  "saved": {
+    "file": "reports/eval/answers-gemma4-e4b-text.json",
+    "commit": "1fd4b2b"
+  },
+  "compared": 10,
+  "missing": [],
+  "differences": [
+    {
+      "id": "Q029",
+      "asker": "low",
+      "field": "cited",
+      "smoke": 2,
+      "saved": 3
+    }
+  ],
+  "equivalent": true,
+  "modelNoise": 2,
+  "repeats": [
+    {
+      "file": "reports/eval/smoke/answers-smoke-r2.json",
+      "commit": "db2102a"
+    },
+    {
+      "file": "reports/eval/smoke/answers-smoke-r3.json",
+      "commit": "db2102a"
+    }
+  ]
+}
