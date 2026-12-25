@@ -28,6 +28,7 @@ describe('formatValue', () => {
     expect(formatValue(1234.6, 'ms')).toBe('1,235 ms');
     expect(formatValue(2336, 'mib')).toBe('2,336 MiB');
     expect(formatValue(16061, 'count')).toBe('16,061');
+    expect(formatValue(31.75, 'rate')).toBe('31.8');
     expect(formatValue(85.76, 'percent')).toBe('85.8 %');
     expect(formatValue('bge-m3', 'text')).toBe('bge-m3');
   });

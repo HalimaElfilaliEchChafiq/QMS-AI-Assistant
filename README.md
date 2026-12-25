@@ -25,6 +25,44 @@ Every number comes from a script in this repository; [docs/RESULTS.md](docs/RESU
 
 Targets that were not reached are reported as measured: see [Known limitations](#known-limitations).
 
+### Against baselines
+
+Each design choice is measured against a simpler alternative on the same data and the same laptop.
+
+**Retrieval**, 153 answerable questions of the gold set:
+
+| Search method | recall@5 | MRR@10 |
+|---|---|---|
+| Keyword only (BM25) | 0.869 [0.817, 0.922] | 0.770 |
+| Dense only (BGE-M3) | 0.974 [0.948, 0.993] | 0.867 |
+| Threshold hybrid with `ts_rank_cd` | 0.974 [0.948, 0.993] | 0.884 |
+| Hybrid, BM25 + dense with RRF | 0.935 [0.895, 0.967] | 0.847 |
+| Hybrid + cross-encoder reranker (used) | 0.987 [0.967, 1.000] | 0.904 |
+
+The reranker matched or slightly exceeded every alternative; its interval overlaps those of dense-only and threshold hybrid search, so the gain over them is not statistically significant on this set. Without the reranker, the RRF hybrid is below dense-only search.
+
+**Abstention**, 212 question and user pairs: the calibrated model decides correctly in 0.863 [0.816, 0.906] of cases, against 0.717 [0.651, 0.774] for a fixed similarity rule. The intervals do not overlap.
+
+**Access control**, the same adversarial hybrid searches by a low-clearance user:
+
+| Setting | Hybrid search calls | Calls that returned a restricted chunk |
+|---|---|---|
+| Row-level security switched off (control) | 2,144 | 2,144 (34,745 restricted rows) |
+| Row-level security enforced (used) | 2,144 | 0 |
+
+Across every search path, for low- and medium-clearance users, the enforced run made 16,061 calls and returned no restricted row.
+
+**CPU against GPU** (RTX 5060 laptop, Gemma 4 E4B and BGE-M3 through Ollama):
+
+| Workload | CPU only | GPU |
+|---|---|---|
+| Embedding throughput | 7.0 chunks/s | 31.8 chunks/s |
+| Time to first token p95 | 2,915 ms | 169 ms |
+| Full answer p95 | 5,057 ms | 448 ms |
+| Generation speed, median | 22.0 tokens/s | 153.8 tokens/s |
+
+The CPU and GPU rows time the model alone; the latency in the table above also includes retrieval and reranking.
+
 ## What it does
 
 Quality engineers spend days writing PFMEAs and preparing audits, and generic chatbots answer confidently with clause numbers that do not exist. QualityPilot keeps every answer tied to the plant's documents and leaves the parts that must be exact, such as the Action Priority of a PFMEA row, to deterministic code.

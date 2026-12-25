@@ -14,7 +14,14 @@ export interface Provenance {
   date: string;
 }
 
-export type ValueFormat = 'ratio' | 'ms' | 'mib' | 'count' | 'percent' | 'text';
+export type ValueFormat =
+  | 'ratio'
+  | 'rate'
+  | 'ms'
+  | 'mib'
+  | 'count'
+  | 'percent'
+  | 'text';
 
 export interface ResultSpec {
   section: string;
@@ -99,6 +106,8 @@ export function formatValue(value: unknown, format: ValueFormat): string {
   switch (format) {
     case 'ratio':
       return value.toFixed(3);
+    case 'rate':
+      return value.toFixed(1);
     case 'percent':
       return `${value.toFixed(1)} %`;
     case 'ms':

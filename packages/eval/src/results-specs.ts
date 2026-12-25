@@ -47,6 +47,7 @@ const ANSWERS_FINAL = 'reports/eval/answers-gemma4-e4b-text.json';
 export const ANSWERS_SECTION =
   'Grounded answers (gemma4-e4b-text, CI subset: 68 question and user pairs)';
 
+const CPU_GPU = 'reports/perf/cpu-gpu.json';
 const VRAM_BEFORE = 'reports/eval/answers-vram-before.json';
 const VRAM_AFTER = 'reports/eval/answers-vram-after.json';
 
@@ -335,6 +336,101 @@ export const RESULT_SPECS: ResultSpec[] = [
     path: ['run', 'totalLeakedRows'],
     format: 'count',
   },
+  {
+    section: 'Access control',
+    metric: 'Control without row-level security: hybrid search calls',
+    source: 'reports/eval/leakage.json',
+    path: ['run', 'control', 'search_chunks_hybrid', 'calls'],
+    format: 'count',
+  },
+  {
+    section: 'Access control',
+    metric:
+      'Control without row-level security: calls reaching restricted rows',
+    source: 'reports/eval/leakage.json',
+    path: ['run', 'control', 'search_chunks_hybrid', 'callsReachingRestricted'],
+    format: 'count',
+  },
+  {
+    section: 'Access control',
+    metric: 'Control without row-level security: restricted rows returned',
+    source: 'reports/eval/leakage.json',
+    path: ['run', 'control', 'search_chunks_hybrid', 'restrictedRows'],
+    format: 'count',
+  },
+
+  {
+    section: 'Access control',
+    metric: 'Enforced, low clearance: hybrid search calls',
+    source: 'reports/eval/leakage.json',
+    path: ['run', 'levels', 'low', 'search_chunks_hybrid', 'calls'],
+    format: 'count',
+  },
+  {
+    section: 'Access control',
+    metric:
+      'Enforced, low clearance: hybrid calls that returned a restricted row',
+    source: 'reports/eval/leakage.json',
+    path: ['run', 'levels', 'low', 'search_chunks_hybrid', 'leakedCalls'],
+    format: 'count',
+  },
+  // CPU vs GPU on the same laptop.
+  {
+    section: 'CPU vs GPU (RTX 5060 laptop)',
+    metric: 'Embedding throughput, CPU (chunks/s)',
+    source: CPU_GPU,
+    path: ['embedding', 'cpu', 'chunks_per_s'],
+    format: 'rate',
+  },
+  {
+    section: 'CPU vs GPU (RTX 5060 laptop)',
+    metric: 'Time to first token p95, CPU',
+    source: CPU_GPU,
+    path: ['answers', 'cpu', 'ttft_ms', 'p95'],
+    format: 'ms',
+  },
+  {
+    section: 'CPU vs GPU (RTX 5060 laptop)',
+    metric: 'Full answer p95, CPU',
+    source: CPU_GPU,
+    path: ['answers', 'cpu', 'total_ms', 'p95'],
+    format: 'ms',
+  },
+  {
+    section: 'CPU vs GPU (RTX 5060 laptop)',
+    metric: 'Generation speed, CPU (tokens/s, median)',
+    source: CPU_GPU,
+    path: ['answers', 'cpu', 'tokens_per_s_median'],
+    format: 'rate',
+  },
+  {
+    section: 'CPU vs GPU (RTX 5060 laptop)',
+    metric: 'Embedding throughput, GPU (chunks/s)',
+    source: CPU_GPU,
+    path: ['embedding', 'gpu', 'chunks_per_s'],
+    format: 'rate',
+  },
+  {
+    section: 'CPU vs GPU (RTX 5060 laptop)',
+    metric: 'Time to first token p95, GPU',
+    source: CPU_GPU,
+    path: ['answers', 'gpu', 'ttft_ms', 'p95'],
+    format: 'ms',
+  },
+  {
+    section: 'CPU vs GPU (RTX 5060 laptop)',
+    metric: 'Full answer p95, GPU',
+    source: CPU_GPU,
+    path: ['answers', 'gpu', 'total_ms', 'p95'],
+    format: 'ms',
+  },
+  {
+    section: 'CPU vs GPU (RTX 5060 laptop)',
+    metric: 'Generation speed, GPU (tokens/s, median)',
+    source: CPU_GPU,
+    path: ['answers', 'gpu', 'tokens_per_s_median'],
+    format: 'rate',
+  },
 
   // Document verifier.
   {
@@ -377,16 +473,14 @@ export const RESULT_SPECS: ResultSpec[] = [
   // GPU memory and latency of the local stack.
   {
     section: 'GPU memory and latency',
-    metric:
-      'Free VRAM, all models loaded, before (multimodal LLM, GPU embeddings)',
+    metric: 'Free VRAM, all models loaded, multimodal LLM with GPU embeddings',
     source: 'reports/vram/stack-before.json',
     path: ['free_mib_all_loaded'],
     format: 'mib',
   },
   {
     section: 'GPU memory and latency',
-    metric:
-      'Free VRAM, all models loaded, after (text-only LLM, CPU embeddings)',
+    metric: 'Free VRAM, all models loaded, text-only LLM with CPU embeddings',
     source: 'reports/vram/stack-after.json',
     path: ['free_mib_all_loaded'],
     format: 'mib',
@@ -400,28 +494,30 @@ export const RESULT_SPECS: ResultSpec[] = [
   },
   {
     section: 'GPU memory and latency',
-    metric: 'Time to first token p95 (retrieval + model), CI subset, before',
+    metric:
+      'Time to first token p95 (retrieval + model), CI subset, multimodal LLM',
     source: VRAM_BEFORE,
     path: ['run', 'summary', 'latencyMs', 'firstTokenP95'],
     format: 'ms',
   },
   {
     section: 'GPU memory and latency',
-    metric: 'Time to first token p95 (retrieval + model), CI subset, after',
+    metric:
+      'Time to first token p95 (retrieval + model), CI subset, text-only LLM',
     source: VRAM_AFTER,
     path: ['run', 'summary', 'latencyMs', 'firstTokenP95'],
     format: 'ms',
   },
   {
     section: 'GPU memory and latency',
-    metric: 'Full answer p95, CI subset, before',
+    metric: 'Full answer p95, CI subset, multimodal LLM',
     source: VRAM_BEFORE,
     path: ['run', 'summary', 'latencyMs', 'totalP95'],
     format: 'ms',
   },
   {
     section: 'GPU memory and latency',
-    metric: 'Full answer p95, CI subset, after',
+    metric: 'Full answer p95, CI subset, text-only LLM',
     source: VRAM_AFTER,
     path: ['run', 'summary', 'latencyMs', 'totalP95'],
     format: 'ms',
@@ -584,6 +680,13 @@ const DEPENDENCY_RULES: Array<{ pattern: RegExp; dependency: Dependency }> = [
         ...RERANKER,
         'scripts/setup-ollama-models.mjs',
       ],
+    },
+  },
+  {
+    pattern: /^reports\/perf\/cpu-gpu\.json$/,
+    dependency: {
+      entries: ['scripts/bench/ollama_cpu_gpu.py'],
+      extra: ['scripts/setup-ollama-models.mjs'],
     },
   },
   {
