@@ -603,7 +603,22 @@ const cli = (name: string) => `packages/eval/src/cli/${name}.ts`;
  * their code without changing what they measure. See validityBase and
  * scripts/compare_smoke.py; each evidence file lists the questions compared.
  */
-export const EQUIVALENCE_CHECKS: EquivalenceCheck[] = [];
+export const EQUIVALENCE_CHECKS: EquivalenceCheck[] = [
+  {
+    // Renames and rewording only; the 10-question smoke retrieval run gives
+    // the same ranks as retrieval-final.json for every question and mode.
+    source: /^reports\/eval\/(retrieval|abstention)-.+\.json$/,
+    commit: 'db2102a',
+    evidence: 'reports/eval/smoke/retrieval-equivalence.json',
+  },
+  {
+    // Same check for the answer runs: every deterministic field matches, and
+    // the model fields differ less than two repeats at the same commit do.
+    source: /^reports\/eval\/answers-.+\.json$/,
+    commit: 'db2102a',
+    evidence: 'reports/eval/smoke/answers-equivalence.json',
+  },
+];
 
 /**
  * What each report depends on, by report path. Every source of RESULT_SPECS
