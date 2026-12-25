@@ -112,3 +112,45 @@ export function nestItems(items: readonly ListItem[]): ListEntry[] {
   }
   return entries;
 }
+
+/** LaTeX symbol commands the models use for tolerances and units. */
+const LATEX_SYMBOLS: Record<string, string> = {
+  pm: '\u00b1',
+  times: '\u00d7',
+  le: '\u2264',
+  leq: '\u2264',
+  ge: '\u2265',
+  geq: '\u2265',
+  circ: '\u00b0',
+  mu: '\u00b5',
+};
+const LATEX_TEXT = /\\(?:text|mathrm)\{([^{}]*)\}/g;
+const LATEX_SYMBOL = /\\([a-z]+)/g;
+const LATEX_SPACE = /\\[,;! ]/g;
+/** `$...$` holding at least one LaTeX command; plain prices stay untouched. */
+const INLINE_MATH = /\$([^$\n]*\\[^$\n]*)\$/g;
+
+function latexToPlain(math: string): string {
+  return math
+    .replace(LATEX_TEXT, '$1')
+    .replace(LATEX_SPACE, ' ')
+    .replace(
+      LATEX_SYMBOL,
+      (whole, name: string) => LATEX_SYMBOLS[name] ?? whole,
+    )
+    .replace(/\^\{?\u00b0\}?\s*/g, '\u00b0')
+    .replace(/[{}]/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+/**
+ * Small local models sometimes write measurements as inline LaTeX
+ * (`$42.000 \\text{ mm}$`). The chat has no math renderer, so the markup is
+ * turned into plain text (`42.000 mm`) instead of being shown raw.
+ */
+export function plainMath(text: string): string {
+  return text
+    .replace(INLINE_MATH, (_whole, math: string) => latexToPlain(math))
+    .replace(LATEX_TEXT, '$1');
+}

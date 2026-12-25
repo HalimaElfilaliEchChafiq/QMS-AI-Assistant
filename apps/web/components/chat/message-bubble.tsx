@@ -8,7 +8,7 @@ import { cn } from '@kit/ui/utils';
 
 import { formatTime } from '~/components/quality/format';
 import { StatusPill } from '~/components/quality/pills';
-import { nestItems, parseBlocks } from '~/lib/chat-markdown';
+import { nestItems, parseBlocks, plainMath } from '~/lib/chat-markdown';
 import {
   citedSources,
   cleanAnswer,
@@ -115,6 +115,7 @@ function renderInline(
   sources: Source[],
   key: string,
 ): ReactNode[] {
+  text = plainMath(text);
   const parts: ReactNode[] = [];
   let last = 0;
   let n = 0;
