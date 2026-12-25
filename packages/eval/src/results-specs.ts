@@ -608,14 +608,14 @@ export const EQUIVALENCE_CHECKS: EquivalenceCheck[] = [
     // Renames and rewording only; the 10-question smoke retrieval run gives
     // the same ranks as retrieval-final.json for every question and mode.
     source: /^reports\/eval\/(retrieval|abstention)-.+\.json$/,
-    commit: '9b0e6be',
+    commit: '01460d1',
     evidence: 'reports/eval/smoke/retrieval-equivalence.json',
   },
   {
     // Same check for the answer runs: every deterministic field matches, and
     // the model fields differ less than two repeats at the same commit do.
     source: /^reports\/eval\/answers-.+\.json$/,
-    commit: '9b0e6be',
+    commit: '01460d1',
     evidence: 'reports/eval/smoke/answers-equivalence.json',
   },
 ];

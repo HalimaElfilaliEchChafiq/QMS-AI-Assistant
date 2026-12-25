@@ -40,7 +40,7 @@ Answer latency with the selected model (`qualitypilot/gemma4-e4b-text`), CI subs
 
 ## CPU against GPU (main workload)
 
-Command: `scripts/bench.sh cpu-gpu` (Windows: `scripts/bench.ps1 cpu-gpu`), which runs `python scripts/bench/ollama_cpu_gpu.py --out reports/perf/cpu-gpu.json`. Commit `9b0e6be`, clean tree, 2026-12-25 04:33 UTC. Ollama 0.40.21; CPU runs pass `num_gpu: 0`, GPU runs let Ollama offload every layer; each mode is warmed up first. The script fails unless Ollama reports the model in VRAM in the GPU mode and out of it in the CPU mode; the VRAM column is the `nvidia-smi` difference across the warm-up, because Ollama's own figure is wrong for Gemma 4 (243 MB reported).
+Command: `scripts/bench.sh cpu-gpu` (Windows: `scripts/bench.ps1 cpu-gpu`), which runs `python scripts/bench/ollama_cpu_gpu.py --out reports/perf/cpu-gpu.json`. Commit `1637972`, clean tree, 2026-12-25 04:33 UTC. Ollama 0.40.21; CPU runs pass `num_gpu: 0`, GPU runs let Ollama offload every layer; each mode is warmed up first. The script fails unless Ollama reports the model in VRAM in the GPU mode and out of it in the CPU mode; the VRAM column is the `nvidia-smi` difference across the warm-up, because Ollama's own figure is wrong for Gemma 4 (243 MB reported).
 
 | Workload | CPU (i7-13620H) | GPU (RTX 5060 Laptop) | Speed-up | GPU memory added |
 | --- | ---: | ---: | ---: | ---: |

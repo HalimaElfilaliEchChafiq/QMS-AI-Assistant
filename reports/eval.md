@@ -240,7 +240,7 @@ Final pipeline: clause chunker, BGE-M3, BM25 hybrid, bge-reranker-v2-m3 over the
 Cross-encoder BAAI/bge-reranker-v2-m3 (revision 953dc6f6f85a, device auto) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model).
 
 - Command: `pnpm --filter @kit/eval eval:retrieval --label rerank-bge-reranker-v2-m3 --chunker clause --reranker http://127.0.0.1:8091 --note Cross-encoder BAAI/bge-reranker-v2-m3 (revision 953dc6f6f85a, device auto) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model).`
-- Commit: `a9949ad`; date 2026-12-25T04:47:07.994Z
+- Commit: `627d065`; date 2026-12-25T04:47:07.994Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
 - Subset: full; chunker `clause`; embedding model `ollama/bge-m3`; reranker `BAAI/bge-reranker-v2-m3`
 - Corpus: 22 documents, 199 chunks, ingested in 38.1 s
@@ -284,7 +284,7 @@ Cross-encoder BAAI/bge-reranker-v2-m3 (revision 953dc6f6f85a, device auto) over 
 Cross-encoder Qwen/Qwen3-Reranker-0.6B (revision e61197ed4502, device auto) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model).
 
 - Command: `pnpm --filter @kit/eval eval:retrieval --label rerank-qwen3-reranker-0.6b --chunker clause --reranker http://127.0.0.1:8091 --note Cross-encoder Qwen/Qwen3-Reranker-0.6B (revision e61197ed4502, device auto) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model).`
-- Commit: `a9949ad`; date 2026-12-25T04:54:57.527Z
+- Commit: `627d065`; date 2026-12-25T04:54:57.527Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
 - Subset: full; chunker `clause`; embedding model `ollama/bge-m3`; reranker `Qwen/Qwen3-Reranker-0.6B`
 - Corpus: 22 documents, 199 chunks, ingested in 34.2 s
@@ -328,7 +328,7 @@ Cross-encoder Qwen/Qwen3-Reranker-0.6B (revision e61197ed4502, device auto) over
 Cross-encoder mixedbread-ai/mxbai-rerank-large-v2 (revision ca7e1ee484c3, device auto) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model).
 
 - Command: `pnpm --filter @kit/eval eval:retrieval --label rerank-mxbai-rerank-large-v2 --chunker clause --reranker http://127.0.0.1:8091 --note Cross-encoder mixedbread-ai/mxbai-rerank-large-v2 (revision ca7e1ee484c3, device auto) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model).`
-- Commit: `a9949ad`; date 2026-12-25T05:13:28.558Z
+- Commit: `627d065`; date 2026-12-25T05:13:28.558Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
 - Subset: full; chunker `clause`; embedding model `ollama/bge-m3`; reranker `mixedbread-ai/mxbai-rerank-large-v2`
 - Corpus: 22 documents, 199 chunks, ingested in 34.6 s

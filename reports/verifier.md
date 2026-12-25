@@ -28,7 +28,7 @@ Errors: V24 (10.2.4, PR-ENG-03-process-fmea-control-plan.md: partial, expected m
 ## gemma4-e4b-text
 
 - Command: `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off`
-- Commit: `a9949ad`; date 2026-12-25T05:24:09.464Z
+- Commit: `627d065`; date 2026-12-25T05:24:09.464Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; thinking off
 
 | Expected \ reported | met | partial | missing | needs review |

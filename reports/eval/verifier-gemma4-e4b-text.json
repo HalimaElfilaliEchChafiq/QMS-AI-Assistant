@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off",
-    "commit": "a9949ad",
+    "commit": "627d065",
     "dirty": false,
     "diffHash": null,
     "date": "2026-12-25T05:24:09.464Z",
