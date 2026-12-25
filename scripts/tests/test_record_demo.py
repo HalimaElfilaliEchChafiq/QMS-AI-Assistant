@@ -77,7 +77,7 @@ class StoryboardTest(unittest.TestCase):
 
 def demo_metrics() -> dict[str, str]:
     """Placeholder values for rendering cards in tests."""
-    keys = ("recall_after", "questions", "abstention_after", "leak_calls", "leaked_rows", "pgtap", "unit_tests")
+    keys = ("recall_at_5", "questions", "abstention_accuracy", "leak_calls", "leaked_rows", "pgtap", "unit_tests")
     return dict.fromkeys(keys, "1")
 
 

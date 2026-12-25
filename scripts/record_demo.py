@@ -595,9 +595,9 @@ def metrics() -> dict[str, str]:
     tests = report("tests.json")
     pgtap = tests["suites"]["pgtap"]
     return {
-        "recall_after": f"{final['rerank']['summary']['recall']['@5']['mean']:.3f}",
+        "recall_at_5": f"{final['rerank']['summary']['recall']['@5']['mean']:.3f}",
         "questions": str(final["rerank"]["summary"]["questions"]),
-        "abstention_after": f"{abstention['calibrated']['accuracy']['mean']:.3f}",
+        "abstention_accuracy": f"{abstention['calibrated']['accuracy']['mean']:.3f}",
         "leak_calls": f"{leakage['totalCalls']:,}",
         "leaked_rows": str(leakage["totalLeakedRows"]),
         "pgtap": str(pgtap["passed"]),
@@ -820,13 +820,13 @@ def card_bodies(m: dict[str, str]) -> dict[str, str]:
             + _tile(
                 diagram.BLUE,
                 "Retrieval recall at 5",
-                m["recall_after"],
+                m["recall_at_5"],
                 f"{m['questions']} gold questions, hybrid search + reranker",
             )
             + _tile(
                 diagram.TEAL,
                 "Abstention accuracy",
-                m["abstention_after"],
+                m["abstention_accuracy"],
                 "calibrated answer-or-abstain decision",
             )
             + _tile(
@@ -860,7 +860,7 @@ def card_bodies(m: dict[str, str]) -> dict[str, str]:
             "<h1 style='margin-top:40px'>Thank you for watching.</h1>"
             f"<div class='byline'><span class='bar'></span>Designed and built by <b>{AUTHOR}</b></div>"
             "<div class='metrics' style='grid-template-columns:repeat(3, 540px)'>"
-            + _tile(diagram.BLUE, "Recall at 5", m["recall_after"], "gold set, with reranker")
+            + _tile(diagram.BLUE, "Recall at 5", m["recall_at_5"], "gold set, with reranker")
             + _tile(diagram.GREEN, "Leaked rows", m["leaked_rows"], f"{m['leak_calls']} attacks")
             + _tile("#7C3AED", "Action Priority", "1,000/1,000", "all combinations tested")
             + f"</div><p class='repo'>{REPO_URL}</p></div>"
