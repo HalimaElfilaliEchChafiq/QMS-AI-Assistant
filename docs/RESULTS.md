@@ -163,14 +163,14 @@ Accuracy counts a met or partial verdict as correct for a requirement the proced
 
 | Metric | Value | Report | Commit | Date | Clean | Valid now | Command |
 |---|---|---|---|---|---|---|---|
-| Unit tests (Vitest, node:test and unittest) | 1,080 | `reports/tests.json` | `80befd0` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
-| pgTAP assertions | 139 | `reports/tests.json` | `80befd0` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
-| Failed tests | 0 | `reports/tests.json` | `80befd0` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
-| llm line coverage | 92.5 % | `reports/tests.json` | `80befd0` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
-| llm branch coverage | 90.3 % | `reports/tests.json` | `80befd0` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
-| ingestion line coverage | 98.5 % | `reports/tests.json` | `80befd0` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
-| ingestion branch coverage | 94.0 % | `reports/tests.json` | `80befd0` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
-| quality line coverage | 99.4 % | `reports/tests.json` | `80befd0` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
-| quality branch coverage | 96.0 % | `reports/tests.json` | `80befd0` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
-| eval line coverage | 77.4 % | `reports/tests.json` | `80befd0` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
-| eval branch coverage | 92.7 % | `reports/tests.json` | `80befd0` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
+| Unit tests (Vitest, node:test and unittest) | 1,080 | `reports/tests.json` | `6223a2a` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
+| pgTAP assertions | 139 | `reports/tests.json` | `6223a2a` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
+| Failed tests | 0 | `reports/tests.json` | `6223a2a` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
+| llm line coverage | 92.5 % | `reports/tests.json` | `6223a2a` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
+| llm branch coverage | 90.3 % | `reports/tests.json` | `6223a2a` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
+| ingestion line coverage | 98.5 % | `reports/tests.json` | `6223a2a` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
+| ingestion branch coverage | 94.0 % | `reports/tests.json` | `6223a2a` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
+| quality line coverage | 99.4 % | `reports/tests.json` | `6223a2a` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
+| quality branch coverage | 96.0 % | `reports/tests.json` | `6223a2a` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
+| eval line coverage | 77.4 % | `reports/tests.json` | `6223a2a` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
+| eval branch coverage | 92.7 % | `reports/tests.json` | `6223a2a` | 2026-12-25 | yes | yes | `python scripts/test_summary.py` |
