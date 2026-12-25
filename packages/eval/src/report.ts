@@ -3,9 +3,10 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
-  type Interval,
   RECALL_KS,
   bootstrapMean,
+  fixed,
+  formatInterval,
   ndcgFirstRelevant,
 } from './metrics';
 import { MODES, type RetrievalRun } from './retrieval';
@@ -18,8 +19,7 @@ interface SavedRun {
   run: RetrievalRun;
 }
 
-const fmt = (i: Interval) =>
-  `${i.mean.toFixed(3)} [${i.low.toFixed(2)}, ${i.high.toFixed(2)}]`;
+const fmt = formatInterval;
 
 export function loadSavedRuns(
   dir = join(REPO_ROOT, 'reports', 'eval'),
@@ -56,7 +56,7 @@ export function renderMarkdown(runs: SavedRun[]): string {
       const m = run.modes[mode];
       if (!m) continue;
       lines.push(
-        `| ${run.label}${subset === 'full' ? '' : ` (${subset})`} | ${mode} | ${m.summary.questions} | ${RECALL_KS.map((k) => fmt(m.summary.recall[`@${k}`]!)).join(' | ')} | ${fmt(m.summary.mrr)} | ${fmt(m.summary.ndcg ?? bootstrapMean(m.outcomes.map((o) => ndcgFirstRelevant(o.rank))))} | ${fmt(m.summary.docRecallAt5)} | ${m.latencyMs.p50.toFixed(0)} / ${m.latencyMs.p95.toFixed(0)} | ${m.leakage.leakedQueries} / ${m.leakage.queries} |`,
+        `| ${run.label}${subset === 'full' ? '' : ` (${subset})`} | ${mode} | ${m.summary.questions} | ${RECALL_KS.map((k) => fmt(m.summary.recall[`@${k}`]!)).join(' | ')} | ${fmt(m.summary.mrr)} | ${fmt(m.summary.ndcg ?? bootstrapMean(m.outcomes.map((o) => ndcgFirstRelevant(o.rank))))} | ${fmt(m.summary.docRecallAt5)} | ${fixed(m.latencyMs.p50, 0)} / ${fixed(m.latencyMs.p95, 0)} | ${m.leakage.leakedQueries} / ${m.leakage.queries} |`,
       );
     }
   }
@@ -70,7 +70,7 @@ export function renderMarkdown(runs: SavedRun[]): string {
       `- Commit: \`${context.commit}\`${context.dirty ? ` (with uncommitted changes, diff ${context.diffHash ?? 'not recorded'})` : ''}; date ${context.date}`,
       `- Hardware: ${context.cpu}, ${context.memoryGb} GB RAM, GPU ${context.gpu}; Node ${context.node}${context.embeddingDevice ? `; embeddings on ${context.embeddingDevice}` : ''}`,
       `- Subset: ${subset}; chunker \`${run.chunker}\`; embedding model \`${run.embeddingModel}\`${run.rerankModel ? `; reranker \`${run.rerankModel}\`` : ''}`,
-      `- Corpus: ${run.corpus.documents} documents, ${run.corpus.chunks} chunks, ingested in ${run.corpus.ingestSeconds.toFixed(1)} s`,
+      `- Corpus: ${run.corpus.documents} documents, ${run.corpus.chunks} chunks, ingested in ${fixed(run.corpus.ingestSeconds, 1)} s`,
       `- Questions scored: ${run.questions.scored}; unanswerable: ${run.questions.unanswerable}; evidence split across chunks (unreachable): ${run.questions.unreachable.length ? run.questions.unreachable.join(', ') : 'none'}`,
       '',
     );

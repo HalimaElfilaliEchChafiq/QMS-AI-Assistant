@@ -12,6 +12,8 @@ import {
   BOOTSTRAP_RESAMPLES,
   BOOTSTRAP_SEED,
   type Interval,
+  fixed,
+  formatInterval,
   mulberry32,
 } from './metrics';
 import { type RunContext } from './run-context';
@@ -77,9 +79,8 @@ export function loadAnswerRuns(
     .sort((a, b) => a.context.date.localeCompare(b.context.date));
 }
 
-const fmt = (i: Interval) =>
-  `${i.mean.toFixed(3)} [${i.low.toFixed(2)}, ${i.high.toFixed(2)}]`;
-const ms = (v: number) => (Number.isNaN(v) ? 'n/a' : v.toFixed(0));
+const fmt = formatInterval;
+const ms = (v: number) => fixed(v, 0);
 
 const QUALITY: Array<[string, Metric]> = [
   ['Abstention accuracy', (s) => s.abstentionAccuracy],
@@ -115,7 +116,7 @@ export function renderAnswerMarkdown(runs: SavedAnswerRun[]): string {
     const s = run.summary;
     const p = run.pfmea?.summary;
     lines.push(
-      `| ${run.label}${subset === 'full' ? '' : ` (${subset})`} | \`${run.model}\` | ${QUALITY.map(([, m]) => fmt(bootstrapSummary(run.records, m))).join(' | ')} | ${s.uncitedSentenceRate.toFixed(3)} | ${ms(s.latencyMs.firstTokenP50)} / ${ms(s.latencyMs.firstTokenP95)} | ${ms(s.latencyMs.totalP50)} / ${ms(s.latencyMs.totalP95)} | ${vramMb ?? 'n/a'} | ${p ? `${p.firstPassValidRate.toFixed(3)} / ${p.validAfterRepairRate.toFixed(3)}` : 'not run'} |`,
+      `| ${run.label}${subset === 'full' ? '' : ` (${subset})`} | \`${run.model}\` | ${QUALITY.map(([, m]) => fmt(bootstrapSummary(run.records, m))).join(' | ')} | ${fixed(s.uncitedSentenceRate, 3)} | ${ms(s.latencyMs.firstTokenP50)} / ${ms(s.latencyMs.firstTokenP95)} | ${ms(s.latencyMs.totalP50)} / ${ms(s.latencyMs.totalP95)} | ${vramMb ?? 'n/a'} | ${p ? `${fixed(p.firstPassValidRate, 3)} / ${fixed(p.validAfterRepairRate, 3)}` : 'not run'} |`,
     );
   }
   lines.push('', '## Runs', '');
@@ -128,10 +129,10 @@ export function renderAnswerMarkdown(runs: SavedAnswerRun[]): string {
       `- Commit: \`${context.commit}\`${context.dirty ? ` (with uncommitted changes, diff ${context.diffHash ?? 'not recorded'})` : ''}; date ${context.date}`,
       `- Hardware: ${context.cpu}, ${context.memoryGb} GB RAM, GPU ${context.gpu}; Node ${context.node}${context.embeddingDevice ? `; embeddings on ${context.embeddingDevice}` : ''}`,
       `- Model \`${run.model}\` via ${run.provider}, thinking ${think}; reranker ${run.rerankModel ? `\`${run.rerankModel}\`` : 'none'}; subset ${subset}`,
-      `- ${run.questions} questions, ${run.summary.records} answers; answer rate ${run.summary.answerRate.toFixed(3)}, refusal rate ${run.summary.refusalRate.toFixed(3)}, citation coverage ${run.summary.citationCoverage.toFixed(3)}, invalid citations ${run.summary.invalidCitations}`,
+      `- ${run.questions} questions, ${run.summary.records} answers; answer rate ${fixed(run.summary.answerRate, 3)}, refusal rate ${fixed(run.summary.refusalRate, 3)}, citation coverage ${fixed(run.summary.citationCoverage, 3)}, invalid citations ${run.summary.invalidCitations}`,
       `- Model time to first token p50 / p95: ${ms(run.summary.latencyMs.timeToFirstTokenP50)} / ${ms(run.summary.latencyMs.timeToFirstTokenP95)} ms; retrieval p50 ${ms(run.summary.latencyMs.retrievalP50)} ms`,
       p
-        ? `- PFMEA: ${p.scenarios} scenarios (${p.failedScenarios} failed), first-pass valid ${p.firstPassValidRate.toFixed(3)}, valid after repair ${p.validAfterRepairRate.toFixed(3)}, ${p.repairRequests} repair requests, latency p50 / p95 ${ms(p.latencyMsP50)} / ${ms(p.latencyMsP95)} ms`
+        ? `- PFMEA: ${p.scenarios} scenarios (${p.failedScenarios} failed), first-pass valid ${fixed(p.firstPassValidRate, 3)}, valid after repair ${fixed(p.validAfterRepairRate, 3)}, ${p.repairRequests} repair requests, latency p50 / p95 ${ms(p.latencyMsP50)} / ${ms(p.latencyMsP95)} ms`
         : '- PFMEA: not run',
       '',
     );

@@ -126,6 +126,24 @@ export interface Interval {
   high: number;
 }
 
+/**
+ * A number for a report table. A ratio over zero cases is NaN, which JSON
+ * saves as null, so both print as n/a.
+ */
+export function fixed(
+  value: number | null | undefined,
+  digits: number,
+): string {
+  return value == null || Number.isNaN(value) ? 'n/a' : value.toFixed(digits);
+}
+
+/** An interval for a report table: mean with digits 3, bounds with 2. */
+export function formatInterval(i: Interval): string {
+  return fixed(i.mean, 3) === 'n/a'
+    ? 'n/a'
+    : `${fixed(i.mean, 3)} [${fixed(i.low, 2)}, ${fixed(i.high, 2)}]`;
+}
+
 export const BOOTSTRAP_RESAMPLES = 2000;
 export const BOOTSTRAP_SEED = 20261221;
 

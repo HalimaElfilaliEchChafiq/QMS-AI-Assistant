@@ -7,6 +7,8 @@ import {
   bootstrapMean,
   evidenceCovered,
   firstRelevantRank,
+  fixed,
+  formatInterval,
   hitAtK,
   isRelevantChunk,
   isRelevantDocument,
@@ -255,5 +257,30 @@ describe('pairedDifference', () => {
     expect(pairedDifference(run([1, 1]), run([1]), RECALL_AT_5).questions).toBe(
       1,
     );
+  });
+});
+
+describe('report number formatting', () => {
+  it('prints numbers with the given digits', () => {
+    expect(fixed(0.91234, 3)).toBe('0.912');
+    expect(fixed(1234.6, 0)).toBe('1235');
+  });
+
+  it('prints n/a for a ratio over zero cases, saved by JSON as null', () => {
+    expect(fixed(Number.NaN, 3)).toBe('n/a');
+    expect(fixed(null, 3)).toBe('n/a');
+    expect(fixed(undefined, 3)).toBe('n/a');
+  });
+
+  it('prints an interval, or n/a when its mean is missing', () => {
+    expect(formatInterval({ mean: 0.9871, low: 0.9667, high: 1 })).toBe(
+      '0.987 [0.97, 1.00]',
+    );
+    const empty = JSON.parse('{"mean":null,"low":null,"high":null}') as {
+      mean: number;
+      low: number;
+      high: number;
+    };
+    expect(formatInterval(empty)).toBe('n/a');
   });
 });
