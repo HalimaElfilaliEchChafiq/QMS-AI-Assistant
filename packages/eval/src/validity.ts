@@ -205,3 +205,34 @@ export function invalidatingChanges(
     return false;
   });
 }
+
+/**
+ * A smoke evaluation, run at `commit`, that reproduced the saved numbers of
+ * the reports matching `source` after a change that touched their code
+ * without changing what they measure (a rename, a reworded comment or text).
+ * `evidence` is the comparison report.
+ */
+export interface EquivalenceCheck {
+  source: RegExp;
+  commit: string;
+  evidence: string;
+}
+
+/**
+ * The commit from which a report's dependencies must be unchanged: the last
+ * equivalence check for the report made after the report itself, or else the
+ * report's own commit.
+ */
+export function validityBase(
+  source: string,
+  reportCommit: string,
+  checks: readonly EquivalenceCheck[],
+  isAncestor: (ancestor: string, descendant: string) => boolean,
+): string {
+  let base = reportCommit;
+  for (const check of checks) {
+    if (check.source.test(source) && isAncestor(base, check.commit))
+      base = check.commit;
+  }
+  return base;
+}

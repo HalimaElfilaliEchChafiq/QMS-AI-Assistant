@@ -3,7 +3,7 @@
  * here before quoting a new number anywhere in the README, the docs or the video.
  */
 import { type ResultSpec } from './results';
-import { type Dependency } from './validity';
+import { type Dependency, type EquivalenceCheck } from './validity';
 
 type Path = ResultSpec['path'];
 
@@ -501,6 +501,13 @@ export const RERANKER = [
   'services/reranker/uv.lock',
 ];
 const cli = (name: string) => `packages/eval/src/cli/${name}.ts`;
+
+/**
+ * Smoke evaluations that reproduced saved reports after a change that touched
+ * their code without changing what they measure. See validityBase and
+ * scripts/compare_smoke.py; each evidence file lists the questions compared.
+ */
+export const EQUIVALENCE_CHECKS: EquivalenceCheck[] = [];
 
 /**
  * What each report depends on, by report path. Every source of RESULT_SPECS

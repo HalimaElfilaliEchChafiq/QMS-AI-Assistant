@@ -9,6 +9,7 @@ import {
   invalidatingChanges,
   resolveSpecifier,
   sameCode,
+  validityBase,
 } from '../validity';
 
 const files: Record<string, string> = {
@@ -317,5 +318,45 @@ describe('PROVENANCE_ONLY', () => {
       'workingTreeFingerprint',
     ]);
     expect(PROVENANCE_ONLY).toEqual(['packages/eval/src/run-context.ts']);
+  });
+});
+
+describe('validityBase', () => {
+  // Commits in history order: a, b, c.
+  const order = ['a', 'b', 'c'];
+  const isAncestor = (x: string, y: string) =>
+    order.indexOf(x) <= order.indexOf(y);
+  const check = (commit: string) => ({
+    source: /^reports\/eval\/answers-.+\.json$/,
+    commit,
+    evidence: 'reports/eval/smoke/equivalence.json',
+  });
+
+  it('starts from the report commit without a matching check', () => {
+    expect(
+      validityBase('reports/eval/leakage.json', 'a', [check('c')], isAncestor),
+    ).toBe('a');
+  });
+
+  it('starts from a later equivalence check of the report', () => {
+    expect(
+      validityBase(
+        'reports/eval/answers-x.json',
+        'a',
+        [check('b')],
+        isAncestor,
+      ),
+    ).toBe('b');
+  });
+
+  it('ignores a check older than the report', () => {
+    expect(
+      validityBase(
+        'reports/eval/answers-x.json',
+        'c',
+        [check('b')],
+        isAncestor,
+      ),
+    ).toBe('c');
   });
 });

@@ -12,13 +12,19 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { renderResults, resolveResults } from '../results';
-import { RESULT_SPECS, SECTION_NOTES, dependencyFor } from '../results-specs';
+import {
+  EQUIVALENCE_CHECKS,
+  RESULT_SPECS,
+  SECTION_NOTES,
+  dependencyFor,
+} from '../results-specs';
 import { REPO_ROOT } from '../supabase';
 import {
   type FileReader,
   type WorkspacePackage,
   importClosure,
   invalidatingChanges,
+  validityBase,
 } from '../validity';
 
 const argv = process.argv.slice(2).filter((a, i) => !(i === 0 && a === '--'));
@@ -71,6 +77,17 @@ const git = (...args: string[]): string[] =>
 
 // Files changed since a commit: committed, uncommitted and untracked.
 const untracked = git('ls-files', '--others', '--exclude-standard');
+const isAncestor = (ancestor: string, descendant: string): boolean => {
+  try {
+    execFileSync('git', ['merge-base', '--is-ancestor', ancestor, descendant], {
+      cwd: REPO_ROOT,
+      stdio: 'ignore',
+    });
+    return true;
+  } catch {
+    return false;
+  }
+};
 const changedSince = new Map<string, string[]>();
 const staleness = new Map<string, string[]>();
 const unmapped: string[] = [];
@@ -82,7 +99,12 @@ for (const source of new Set(rows.map((r) => r.spec.source))) {
     unmapped.push(source);
     continue;
   }
-  const commit = rows.find((r) => r.spec.source === source)!.provenance.commit;
+  const commit = validityBase(
+    source,
+    rows.find((r) => r.spec.source === source)!.provenance.commit,
+    EQUIVALENCE_CHECKS,
+    isAncestor,
+  );
   if (!changedSince.has(commit))
     changedSince.set(commit, [
       ...git('diff', '--name-only', commit),

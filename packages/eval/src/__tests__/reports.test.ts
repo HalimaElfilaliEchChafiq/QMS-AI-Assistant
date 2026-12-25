@@ -8,7 +8,7 @@ import { loadGoldSet } from '../gold';
 import { loadSavedRuns, renderMarkdown } from '../report';
 import { MODES } from '../retrieval';
 import { runContext } from '../run-context';
-import { CI_SUBSET_STRIDE, subsetIds } from '../subset';
+import { CI_SUBSET_STRIDE, SMOKE_SUBSET_SIZE, subsetIds } from '../subset';
 
 // Bootstrap intervals over every saved answer run take several seconds when the machine is busy.
 const RENDER_ALL_RUNS_TIMEOUT_MS = 60_000;
@@ -82,7 +82,7 @@ describe('subsetIds', () => {
 
   it('returns undefined for the full set and rejects unknown subsets', () => {
     expect(subsetIds(gold, undefined)).toBeUndefined();
-    expect(() => subsetIds(gold, 'half')).toThrow(/only "ci"/);
+    expect(() => subsetIds(gold, 'half')).toThrow(/only "ci" or "smoke"/);
   });
 
   it('keeps every unanswerable question and every fourth question', () => {
@@ -92,6 +92,13 @@ describe('subsetIds', () => {
         expect(ids.has(q.id)).toBe(true);
       else expect(ids.has(q.id)).toBe(false);
     });
+  });
+
+  it('takes the first questions of the CI subset as the smoke subset', () => {
+    const ci = [...subsetIds(gold, 'ci')!];
+    expect([...subsetIds(gold, 'smoke')!]).toEqual(
+      ci.slice(0, SMOKE_SUBSET_SIZE),
+    );
   });
 });
 
