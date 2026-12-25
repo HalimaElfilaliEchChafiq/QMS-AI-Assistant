@@ -1,0 +1,63 @@
+<!doctype html>
+<!--
+  A fictional calibration certificate from a fictional laboratory, rendered to
+  a PNG by demo.record.ts and attached in the chat scene as a "screenshot".
+  It is deliberately short of two requirements of PR-QA-08: the interval is
+  12 months where air gauges need 6, and it gives no values before and after
+  adjustment.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Calibration certificate PML-26-4471</title>
+    <style>
+      body { margin: 0; background: #e9e7e2; font-family: Georgia, 'Times New Roman', serif; color: #1b1b1b; }
+      .sheet { width: 900px; margin: 24px auto; background: #fff; padding: 44px 56px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18); }
+      header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px double #1b1b1b; padding-bottom: 14px; }
+      .lab { font-size: 26px; font-weight: bold; letter-spacing: 0.5px; }
+      .lab small { display: block; font-size: 13px; font-weight: normal; letter-spacing: 0; margin-top: 4px; }
+      .seal { border: 2px solid #8a1c1c; color: #8a1c1c; border-radius: 50%; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11px; font-weight: bold; transform: rotate(-8deg); }
+      h1 { font-size: 22px; text-align: center; margin: 22px 0 18px; letter-spacing: 2px; }
+      table { width: 100%; border-collapse: collapse; font-size: 15px; }
+      td, th { border: 1px solid #9a9a9a; padding: 7px 10px; text-align: left; }
+      th { background: #f1efea; width: 34%; font-weight: normal; }
+      .results th, .results td { text-align: center; width: auto; }
+      h2 { font-size: 16px; margin: 22px 0 8px; }
+      p { font-size: 14px; line-height: 1.5; margin: 8px 0; }
+      footer { display: flex; justify-content: space-between; margin-top: 30px; font-size: 14px; }
+      .sign { border-top: 1px solid #1b1b1b; padding-top: 6px; width: 260px; }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <header>
+        <div class="lab">
+          Precision Metrology Laboratory
+          <small>Calibration laboratory accredited to ISO/IEC 17025, accreditation CL-1182 (dimensional)</small>
+        </div>
+        <div class="seal">PML<br />CALIBRATED</div>
+      </header>
+      <h1>CALIBRATION CERTIFICATE</h1>
+      <table>
+        <tr><th>Certificate number</th><td>PML-26-4471</td></tr>
+        <tr><th>Customer</th><td>Atlas Components, Riverton plant</td></tr>
+        <tr><th>Instrument</th><td>Air gauge, bore 32 mm, two-jet plug</td></tr>
+        <tr><th>Identification</th><td>AG-0147 (machining line, OP 30)</td></tr>
+        <tr><th>Date of calibration</th><td>2 December 2026</td></tr>
+        <tr><th>Next calibration due</th><td>2 December 2027 (12 months)</td></tr>
+        <tr><th>Reference standard</th><td>Setting rings SR-32-01 and SR-32-02</td></tr>
+      </table>
+      <h2>Results</h2>
+      <table class="results">
+        <tr><th>Point</th><th>Nominal</th><th>Measured</th><th>Error</th><th>Uncertainty (k=2)</th><th>Result</th></tr>
+        <tr><td>Min ring</td><td>31.990 mm</td><td>31.9918 mm</td><td>+1.8 µm</td><td>±0.9 µm</td><td>Pass</td></tr>
+        <tr><td>Max ring</td><td>32.010 mm</td><td>32.0106 mm</td><td>+0.6 µm</td><td>±0.9 µm</td><td>Pass</td></tr>
+      </table>
+      <p>The reference standards are traceable to national measurement standards. The gauge was adjusted at the minimum point during calibration. Ambient temperature 20.4 °C.</p>
+      <footer>
+        <div class="sign">R. Hollis, Calibration Engineer</div>
+        <div class="sign">Issued 3 December 2026</div>
+      </footer>
+    </div>
+  </body>
+</html>
