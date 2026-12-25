@@ -59,11 +59,12 @@ KOKORO_FILES = {
     "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
 }
 INTER_RELEASE = "https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip"
-#: The three weights used, with their SHA-256 (extracted from the v4.1 release).
+#: The four weights used, with their SHA-256 (extracted from the v4.1 release).
 INTER_FILES = {
     "Inter-Regular.ttf": "40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82",
     "Inter-Medium.ttf": "97ad806f526e41546d46365bb3a393145f75b7b1568913db74549ad8b8dba872",
     "Inter-SemiBold.ttf": "78a843fade9d4612a5567302fb595b56976eb5fcebf4fea5a5912d638bafcde3",
+    "Inter-Bold.ttf": "288316099b1e0a47a4716d159098005eef7c0066921f34e3200393dbdb01947f",
 }
 MONO_RELEASE = "https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip"
 #: Monospace labels of the architecture diagram (SIL Open Font License), with their SHA-256.
@@ -460,7 +461,7 @@ def card_bodies(m: dict[str, str]) -> dict[str, str]:
             f"<div class='card'><div class='mark'>{LOGO}QualityPilot</div>"
             "<h1 style='margin-top:60px'>Cited answers from your QMS documents, and PFMEAs with "
             "<em>Action Priority computed by code</em>.</h1>"
-            "<p class='lede'>A quality-engineering copilot for ISO 9001 and IATF 16949 plants, running on one laptop.</p>"
+            "<p class='lede'>A quality-engineering copilot for ISO 9001 and IATF 16949 plants.</p>"
             f"<div class='strip'>{strip}</div></div>"
         ),
         "problem": (
@@ -736,8 +737,8 @@ def encode_scene(t: Timed, work: Path) -> Path:
         chain = (
             f"[0:v]trim={ready}:{w0},setpts=PTS-STARTPTS[a];"
             f"[0:v]trim={w0}:{w1},setpts=(PTS-STARTPTS)/{factor:.4f},"
-            f"drawtext=fontfile=Inter-Medium.ttf:text='{label}':fontsize=30:fontcolor=white:"
-            f"box=1:boxcolor=black@0.72:boxborderw=18:x=(w-text_w)/2:y=48[b];"
+            f"drawtext=fontfile=Inter-Bold.ttf:text='{label}':fontsize=32:fontcolor=white:"
+            f"borderw=3:bordercolor=black:x=(w-text_w)/2:y=48[b];"
             f"[0:v]trim={w1}:{end},setpts=PTS-STARTPTS[c];[a][b][c]concat=n=3:v=1:a=0[j];"
         )
     else:
@@ -810,8 +811,8 @@ def token(name: str) -> str:
 
 
 def write_captions(cues: list[tuple[float, float, str]], work: Path) -> None:
-    """Burned-in captions (ASS, dark band in the bottom third) and the WebVTT file."""
-    text, band = ass_colour(token("qp-n0")), ass_colour(token("qp-n950"), 0x50)
+    """Burned-in captions (ASS, bold white text with a black outline, no band) and the WebVTT file."""
+    text, outline = ass_colour(token("qp-n0")), ass_colour(token("qp-n950"))
     ass = [
         "[Script Info]",
         "ScriptType: v4.00+",
@@ -824,7 +825,7 @@ def write_captions(cues: list[tuple[float, float, str]], work: Path) -> None:
             "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, "
             "MarginR, MarginV, Encoding"
         ),
-        f"Style: Caption,Inter Medium,40,{text},{text},{band},{band},0,0,0,0,100,100,0,0,3,14,0,2,200,200,86,1",
+        f"Style: Caption,Inter,44,{text},{text},{outline},{outline},-1,0,0,0,100,100,1.5,0,1,2.5,0,2,200,200,115,1",
         "",
         "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
