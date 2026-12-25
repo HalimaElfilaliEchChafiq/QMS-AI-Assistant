@@ -1,10 +1,10 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:answers --label smoke-r3 --model qualitypilot/gemma4-e4b-text --think off --subset smoke --no-pfmea --reranker http://127.0.0.1:8090",
-    "commit": "9b0e6be",
+    "commit": "4c5102b",
     "dirty": false,
     "diffHash": null,
-    "date": "2026-12-25T04:42:06.809Z",
+    "date": "2026-12-25T05:53:52.872Z",
     "node": "v24.17.0",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "memoryGb": 32,
@@ -25,22 +25,22 @@
       "abstentionAccuracy": 0.9,
       "answerRate": 0.9,
       "refusalRate": null,
-      "citationPrecisionPassage": 0.6666666666666666,
-      "citationPrecisionDocument": 0.7333333333333333,
+      "citationPrecisionPassage": 0.5882352941176471,
+      "citationPrecisionDocument": 0.7058823529411765,
       "citationCoverage": 1,
       "groundedHitRate": 0.9,
       "groundedHitRateGivenEvidence": 0.9,
       "invalidCitations": 0,
-      "supportedSentenceRate": 0.9629629629629629,
+      "supportedSentenceRate": 0.9642857142857143,
       "uncitedSentenceRate": 0,
       "latencyMs": {
-        "retrievalP50": 453.9641000000047,
-        "timeToFirstTokenP50": 158.92629999999917,
-        "timeToFirstTokenP95": 189.00680000000284,
-        "firstTokenP50": 612.8904000000039,
-        "firstTokenP95": 798.4978000000046,
-        "totalP50": 1210.0866000000024,
-        "totalP95": 1745.4881000000023
+        "retrievalP50": 391.03570000000036,
+        "timeToFirstTokenP50": 172.9959000000017,
+        "timeToFirstTokenP95": 208.29529999999795,
+        "firstTokenP50": 612.9578000000038,
+        "firstTokenP95": 679.8623999999982,
+        "totalP50": 1293.534599999999,
+        "totalP95": 1694.9969000000056
       }
     },
     "records": [
@@ -61,10 +61,10 @@
           "supported": 1,
           "uncited": 0
         },
-        "retrievalMs": 320.408500000005,
-        "timeToFirstTokenMs": 130.13999999999942,
-        "firstTokenMs": 450.5485000000044,
-        "totalMs": 676.7587000000058,
+        "retrievalMs": 281.5650999999998,
+        "timeToFirstTokenMs": 126.42509999999311,
+        "firstTokenMs": 407.9901999999929,
+        "totalMs": 637.7736999999979,
         "outputTokens": 31,
         "answer": "A gauge R&R study utilises three appraisers, ten parts covering the process range, and three trials per part and appraiser [S1]."
       },
@@ -85,10 +85,10 @@
           "supported": 0,
           "uncited": 0
         },
-        "retrievalMs": 278.1473000000042,
+        "retrievalMs": 262.7207000000053,
         "timeToFirstTokenMs": null,
-        "firstTokenMs": 278.1473000000042,
-        "totalMs": 278.414300000004,
+        "firstTokenMs": 262.7207000000053,
+        "totalMs": 262.8928999999989,
         "outputTokens": null,
         "answer": "Not found in your QMS documents. Rephrase the question, or ask an administrator if a document you expect should be visible to you."
       },
@@ -109,12 +109,12 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 350.0745999999999,
-        "timeToFirstTokenMs": 142.12420000000566,
-        "firstTokenMs": 492.1988000000056,
-        "totalMs": 1207.1290000000008,
-        "outputTokens": 105,
-        "answer": "The initial calibration interval for hand-held instruments such as micrometers and callipers is 12 months [S1].\n\n*   The initial interval for hand-held instruments, including micrometers and callipers, is set at 12 months [S1].\n*   The calibration interval may be shortened by half following an out-of-tolerance result [S1].\n*   An interval may be extended by up to 50 percent after three consecutive in-tolerance results [S1]."
+        "retrievalMs": 247.45379999999568,
+        "timeToFirstTokenMs": 130.57390000000305,
+        "firstTokenMs": 378.02769999999873,
+        "totalMs": 1066.9105999999956,
+        "outputTokens": 103,
+        "answer": "The initial calibration interval for hand-held instruments such as micrometers and callipers is 12 months [S1].\n\n*   The initial interval for hand-held instruments like micrometers and callipers is set at 12 months [S1].\n*   The calibration interval may be shortened by half following an out-of-tolerance result [S1].\n*   The interval may be extended by up to 50 percent after three consecutive in-tolerance results [S1]."
       },
       {
         "id": "Q013",
@@ -133,10 +133,10 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 494.8295999999973,
-        "timeToFirstTokenMs": 170.47340000000258,
-        "firstTokenMs": 665.3029999999999,
-        "totalMs": 1567.7716,
+        "retrievalMs": 273.2321000000011,
+        "timeToFirstTokenMs": 140.52019999999902,
+        "firstTokenMs": 413.7523000000001,
+        "totalMs": 1293.534599999999,
         "outputTokens": 124,
         "answer": "When an instrument is found out of tolerance, the metrology engineer must open a nonconformity report within one working day [S1].\n* The quality engineer is required to assess all product that was accepted using that instrument since its last successful calibration [S1].\n* If the shipped product may be affected, the customer must be notified within 24 hours, and suspect stock must be quarantined according to PR-QA-12 [S1].\n* The supplier shall maintain a documented process for calibration records that includes the evaluation of product when a gauge is found out of specification [S5]."
       },
@@ -148,21 +148,21 @@
         "gatePassed": true,
         "abstained": false,
         "evidenceInContext": true,
-        "cited": 1,
+        "cited": 2,
         "citedPassageHits": 1,
-        "citedDocumentHits": 1,
+        "citedDocumentHits": 2,
         "invalidCitations": 0,
         "support": {
-          "cited": 3,
-          "supported": 3,
+          "cited": 4,
+          "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 458.5668000000005,
-        "timeToFirstTokenMs": 152.38890000000538,
-        "firstTokenMs": 610.9557000000059,
-        "totalMs": 1210.0866000000024,
-        "outputTokens": 79,
-        "answer": "The material review board must review quarantined product within 48 hours [S1].\n\n*   The material review board, comprising a quality engineer, production supervisor, and process engineer, is responsible for this review [S1].\n*   The review determines one of four possible dispositions for the quarantined product: use as is, rework, scrap, or return to supplier [S1]."
+        "retrievalMs": 391.03570000000036,
+        "timeToFirstTokenMs": 184.66100000000006,
+        "firstTokenMs": 575.6967000000004,
+        "totalMs": 1554.851499999997,
+        "outputTokens": 121,
+        "answer": "The material review board must review quarantined product within 48 hours to decide on a disposition [S1].\n\n*   The material review board, which comprises a quality engineer, production supervisor, and process engineer, is responsible for this review [S1].\n*   The four possible dispositions that the board can decide upon are use as is, rework, scrap, or return to supplier [S1].\n*   If a product is suspect and already shipped, the quality manager must inform the customer within 24 hours and arrange containment at the customer site and in transit [S5]."
       },
       {
         "id": "Q021",
@@ -181,12 +181,12 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 451.45500000000175,
-        "timeToFirstTokenMs": 156.60589999999502,
-        "firstTokenMs": 608.0608999999968,
-        "totalMs": 1351.079700000002,
+        "retrievalMs": 442.49199999999837,
+        "timeToFirstTokenMs": 178.2609999999986,
+        "firstTokenMs": 620.752999999997,
+        "totalMs": 1424.8474999999962,
         "outputTokens": 104,
-        "answer": "If nonconforming product may have been shipped, the customer must be informed within 24 hours [S1].\n* The quality manager is responsible for informing the customer if nonconforming product may have been shipped [S1].\n* Containment must be organised at the customer site and in transit if suspect product has been shipped [S1].\n* If an instrument is found out of tolerance and shipped product may be affected, the customer must be notified within 24 hours [S2]."
+        "answer": "If nonconforming product may have been shipped, the customer must be informed within 24 hours [S1].\n* The quality manager is responsible for informing the customer if nonconforming product may have been shipped [S1].\n* Containment must be organised at the customer site and in transit when suspect product has been shipped [S1].\n* If an instrument is found out of tolerance and shipped product may be affected, the customer must be notified within 24 hours [S2]."
       },
       {
         "id": "Q025",
@@ -196,7 +196,7 @@
         "gatePassed": true,
         "abstained": false,
         "evidenceInContext": true,
-        "cited": 3,
+        "cited": 4,
         "citedPassageHits": 1,
         "citedDocumentHits": 1,
         "invalidCitations": 0,
@@ -205,12 +205,12 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 453.9641000000047,
-        "timeToFirstTokenMs": 158.92629999999917,
-        "firstTokenMs": 612.8904000000039,
-        "totalMs": 1745.4881000000023,
-        "outputTokens": 138,
-        "answer": "Permanent corrective actions are proven effective by verifying their effectiveness on at least three production lots or one month of production, whichever period is longer [S1].\n\n*   The verification of effectiveness for permanent corrective actions must be conducted on a minimum of three production lots or for a duration of one month of production, whichever is longer [S1].\n*   When an 8D is required, the process involves reviewing its effectiveness [S2].\n*   For supplier nonconformities, the supplier must close the 8D within 30 days [S8].\n*   The organisation must review the effectiveness of corrective actions when a nonconformity occurs [S2]."
+        "retrievalMs": 471.5671000000002,
+        "timeToFirstTokenMs": 208.29529999999795,
+        "firstTokenMs": 679.8623999999982,
+        "totalMs": 1694.9969000000056,
+        "outputTokens": 123,
+        "answer": "Permanent corrective actions are proven effective by verifying their impact over a specified production period [S1].\n\n*   Effectiveness verification must occur on a minimum of three production lots or for one month of production, whichever duration is longer [S1].\n*   The organisation must review the effectiveness of corrective actions after implementing them [S2].\n*   The effectiveness of training is evaluated using the defect rate of the trained operators and the outcomes of layered process audits [S12].\n*   The standard requires that the organisation checks that the action taken to close competence gaps has worked [S10]."
       },
       {
         "id": "Q029",
@@ -229,12 +229,12 @@
           "supported": 4,
           "uncited": 0
         },
-        "retrievalMs": 517.5923000000039,
-        "timeToFirstTokenMs": 173.86420000000362,
-        "firstTokenMs": 691.4565000000075,
-        "totalMs": 1329.4631000000008,
-        "outputTokens": 106,
-        "answer": "Each manufacturing process must be audited on every shift over the three-year cycle, including shift handover [S2].\n\n*   The audit checks to ensure that the process FMEA, control plan, and work instructions are being applied [S2].\n*   The internal audit programme covers manufacturing processes every year according to procedure PR-QA-15 [S3].\n*   The frequency of audits is increased for processes that experience customer complaints, internal nonconformities above target, or major changes [S1]."
+        "retrievalMs": 417.57160000000295,
+        "timeToFirstTokenMs": 199.21790000000328,
+        "firstTokenMs": 616.7895000000062,
+        "totalMs": 1364.1294000000053,
+        "outputTokens": 107,
+        "answer": "Each manufacturing process must be audited on every shift over the three-year cycle, including shift handover [S2].\n\n*   The audit checks to ensure that the process FMEA, control plan, and work instructions are being applied [S2].\n*   The internal audit programme covers manufacturing processes every year according to procedure PR-QA-15 [S3].\n*   The frequency of audits is increased for processes that experience customer complaints, internal nonconformities exceeding the target, or major changes [S1]."
       },
       {
         "id": "Q033",
@@ -253,10 +253,10 @@
           "supported": 1,
           "uncited": 0
         },
-        "retrievalMs": 585.7286999999997,
-        "timeToFirstTokenMs": 176.60550000000512,
-        "firstTokenMs": 762.3342000000048,
-        "totalMs": 920.726499999997,
+        "retrievalMs": 445.6287999999986,
+        "timeToFirstTokenMs": 170.97329999999783,
+        "firstTokenMs": 616.6020999999964,
+        "totalMs": 771.7215999999971,
         "outputTokens": 18,
         "answer": "The audit report shall be issued within five working days of the audit [S1]."
       },
@@ -277,12 +277,12 @@
           "supported": 1,
           "uncited": 0
         },
-        "retrievalMs": 609.4910000000018,
-        "timeToFirstTokenMs": 189.00680000000284,
-        "firstTokenMs": 798.4978000000046,
-        "totalMs": 998.0200000000041,
-        "outputTokens": 22,
-        "answer": "A high action priority requiring no action must have a documented justification approved by the plant manager [S1]."
+        "retrievalMs": 439.96190000000206,
+        "timeToFirstTokenMs": 172.9959000000017,
+        "firstTokenMs": 612.9578000000038,
+        "totalMs": 745.889900000002,
+        "outputTokens": 21,
+        "answer": "A high action priority requires an action or a documented justification approved by the plant manager [S1]."
       }
     ]
   }

@@ -47,7 +47,7 @@ The reranker matched or slightly exceeded every alternative; its interval overla
 
 | Setting | Hybrid search calls | Calls that returned a restricted chunk |
 |---|---|---|
-| Row-level security switched off (control) | 2,144 | 2,144 (34,707 restricted rows) |
+| Row-level security switched off (control) | 2,144 | 2,144 (every call) |
 | Row-level security enforced (used) | 2,144 | 0 |
 
 Across every search path, for low- and medium-clearance users, the enforced run made 16,061 calls and returned no restricted row.
