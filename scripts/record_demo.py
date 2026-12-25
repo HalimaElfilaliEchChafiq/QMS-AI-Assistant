@@ -354,16 +354,13 @@ def report(path: str) -> dict:
 def metrics() -> dict[str, str]:
     """The numbers shown on the proof and end cards, from the committed reports."""
     final = report("eval/retrieval-final.json")["run"]["modes"]
-    baseline = report("eval/retrieval-baseline.json")["run"]["modes"]["legacy"]["summary"]
     abstention = report("eval/abstention-final.json")
     leakage = report("eval/leakage.json")["run"]
     tests = report("tests.json")
     pgtap = tests["suites"]["pgtap"]
     return {
-        "recall_before": f"{baseline['recall']['@5']['mean']:.3f}",
         "recall_after": f"{final['rerank']['summary']['recall']['@5']['mean']:.3f}",
         "questions": str(final["rerank"]["summary"]["questions"]),
-        "abstention_before": f"{abstention['legacy']['accuracy']['mean']:.3f}",
         "abstention_after": f"{abstention['calibrated']['accuracy']['mean']:.3f}",
         "leak_calls": f"{leakage['totalCalls']:,}",
         "leaked_rows": str(leakage["totalLeakedRows"]),
@@ -416,8 +413,8 @@ h1 em {{ font-style: normal; color: {diagram.BLUE}; }}
 .panel {{ background: #FFFFFF; border: 1px solid #D4D4D8; border-radius: 20px; overflow: hidden;
   box-shadow: 0 1px 2px rgba(24,24,27,0.06), 0 8px 24px rgba(24,24,27,0.05); }}
 .panel h2 {{ font-size: 32px; font-weight: 600; padding: 26px 36px; display: flex; gap: 12px; align-items: center; }}
-.panel.before h2 {{ background: #FEF2F2; color: #B91C1C; }}
-.panel.after h2 {{ background: #EFF6FF; color: {diagram.BLUE}; }}
+.panel.today h2 {{ background: #FEF2F2; color: #B91C1C; }}
+.panel.ours h2 {{ background: #EFF6FF; color: {diagram.BLUE}; }}
 .panel ul {{ list-style: none; padding: 12px 36px 26px; margin: 0; }}
 .panel li {{ display: flex; gap: 16px; align-items: flex-start; font-size: 33px; line-height: 1.35; padding: 22px 0;
   border-bottom: 1px solid #F1F1F3; }}
@@ -428,8 +425,6 @@ h1 em {{ font-style: normal; color: {diagram.BLUE}; }}
   box-shadow: 0 1px 2px rgba(24,24,27,0.06), 0 8px 24px rgba(24,24,27,0.04); }}
 .metric .what {{ font-size: 27px; font-weight: 600; }}
 .metric .num {{ font-size: 80px; font-weight: 600; letter-spacing: -0.02em; margin-top: 12px; line-height: 1; }}
-.metric .was {{ margin-top: 14px; font-size: 24px; color: {diagram.MUTED}; }}
-.metric .was s {{ color: #A1A1AA; }}
 .metric .how {{ margin-top: 14px; font-family: 'JetBrains Mono', monospace; font-size: 18px; color: {diagram.MUTED}; line-height: 1.45; }}
 .foot {{ margin-top: 30px; font-family: 'JetBrains Mono', monospace; font-size: 21px; color: {diagram.MUTED}; }}
 .ap {{ display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 10px;
@@ -448,11 +443,11 @@ def _li(icon: str, colour: str, text: str) -> str:
     return f"<li>{diagram.icon_svg(icon, colour)}<span>{html.escape(text)}</span></li>"
 
 
-def _tile(colour: str, what: str, value: str, before: str, how: str) -> str:
+def _tile(colour: str, what: str, value: str, how: str) -> str:
     return (
         f"<div class='metric' style='border-top-color:{colour}'><div class='what'>{html.escape(what)}</div>"
         f"<div class='num' style='color:{colour}'>{html.escape(value)}</div>"
-        f"<div class='was'>before: <s>{html.escape(before)}</s></div><div class='how'>{html.escape(how)}</div></div>"
+        f"<div class='how'>{html.escape(how)}</div></div>"
     )
 
 
@@ -472,11 +467,11 @@ def card_bodies(m: dict[str, str]) -> dict[str, str]:
             "<div class='card'><span class='eyebrow'>the problem</span>"
             "<h1>Days of work per PFMEA, and chatbots that invent clauses.</h1>"
             "<div class='panels'>"
-            f"<div class='panel before'><h2>{diagram.icon_svg('lucide:clock', '#B91C1C')}Today</h2><ul>"
+            f"<div class='panel today'><h2>{diagram.icon_svg('lucide:clock', '#B91C1C')}Today</h2><ul>"
             + _li("lucide:circle-x", red, "A PFMEA takes days of workshop time")
             + _li("lucide:circle-x", red, "Audit programmes live in spreadsheets")
             + _li("lucide:circle-x", red, "Generic chatbots answer with invented clause numbers")
-            + f"</ul></div><div class='panel after'><h2>{diagram.icon_svg('lucide:shield-check', diagram.BLUE)}"
+            + f"</ul></div><div class='panel ours'><h2>{diagram.icon_svg('lucide:shield-check', diagram.BLUE)}"
             "With QualityPilot</h2><ul>"
             + _li("lucide:circle-check", green, "PFMEA rows drafted, validated, Action Priority by code")
             + _li("lucide:circle-check", green, "Audit programme with clause coverage and independence")
@@ -485,47 +480,41 @@ def card_bodies(m: dict[str, str]) -> dict[str, str]:
         ),
         "proof": (
             "<div class='card'><span class='eyebrow'>measured, not claimed</span>"
-            "<h1 style='font-size:68px'>Before and after, from saved reports</h1><div class='metrics'>"
+            "<h1 style='font-size:68px'>Measured on the demo corpus, from saved reports</h1><div class='metrics'>"
             + _tile(
                 diagram.BLUE,
                 "Retrieval recall at 5",
                 m["recall_after"],
-                m["recall_before"],
                 f"{m['questions']} gold questions, hybrid search + reranker",
             )
             + _tile(
                 diagram.TEAL,
                 "Abstention accuracy",
                 m["abstention_after"],
-                m["abstention_before"],
                 "calibrated answer-or-abstain decision",
             )
             + _tile(
                 diagram.GREEN,
                 "Restricted rows leaked",
                 m["leaked_rows"],
-                "not measured",
                 f"{m['leak_calls']} adversarial search calls",
             )
             + _tile(
                 diagram.ORANGE,
                 "Privilege escalation",
                 "blocked",
-                "possible",
                 f"{m['pgtap']} pgTAP database tests",
             )
             + _tile(
                 "#7C3AED",
                 "Action Priority",
                 "1,000/1,000",
-                "written by the model",
                 "every S, O, D combination tested",
             )
             + _tile(
                 diagram.INK,
                 "Unit tests",
                 m["unit_tests"],
-                "18",
                 "Vitest, node:test, unittest; 0 failing",
             )
             + "</div><p class='foot'>sources: reports/ in the repository, each with its commit and command</p></div>"
@@ -534,9 +523,9 @@ def card_bodies(m: dict[str, str]) -> dict[str, str]:
             f"<div class='card'><div class='mark' style='font-size:64px'>{LOGO}QualityPilot</div>"
             "<p class='lede' style='font-size:34px;color:#18181B'>Grounded answers, validated deliverables.</p>"
             "<div class='metrics' style='grid-template-columns:repeat(3, 540px)'>"
-            + _tile(diagram.BLUE, "Recall at 5", m["recall_after"], m["recall_before"], "gold set, with reranker")
-            + _tile(diagram.GREEN, "Leaked rows", m["leaked_rows"], "not measured", f"{m['leak_calls']} attacks")
-            + _tile("#7C3AED", "Action Priority", "1,000/1,000", "by the model", "all combinations tested")
+            + _tile(diagram.BLUE, "Recall at 5", m["recall_after"], "gold set, with reranker")
+            + _tile(diagram.GREEN, "Leaked rows", m["leaked_rows"], f"{m['leak_calls']} attacks")
+            + _tile("#7C3AED", "Action Priority", "1,000/1,000", "all combinations tested")
             + f"</div><p class='repo'>{REPO_URL}</p><p class='author'>{AUTHOR}</p></div>"
         ),
         "thumbnail": (
@@ -1009,7 +998,7 @@ def write_script(timed: list[Timed], cues: list[tuple[float, float, str]]) -> No
         "chat": "Chat: the question is typed, the answer streams with citations, the pointer opens a citation card",
         "pfmea": "New PFMEA for a four-step process; a long generation is sped up with a label giving the real time; occurrence of row 1 raised to 9, AP updates; saved; Excel export",
         "audit": "Audit programme: calendar, auditors, clause coverage",
-        "proof": "Proof card: before and after metrics with how each was measured",
+        "proof": "Proof card: measured metrics with how each was measured",
         "end": "End card: key metrics, repository URL, author",
     }
     for t in timed:
