@@ -12,16 +12,16 @@ A quality-engineering copilot for automotive suppliers. It answers questions fro
 
 Every number comes from a script in this repository; [docs/RESULTS.md](docs/RESULTS.md) lists each one with its report, command, commit and date. Intervals are 95 % bootstrap intervals.
 
-| Metric | Before (original project) | After | How it was measured |
-|---|---|---|---|
-| Retrieval recall@5 | 0.882 [0.830, 0.928] | 0.987 [0.967, 1.000] | 153 answerable questions of the 173-question gold set; original hybrid search against clause chunks, BGE-M3, BM25 and a cross-encoder reranker |
-| Abstention decision accuracy | 0.717 (always answers) | 0.863 [0.816, 0.906] | answer or abstain on 212 question and user pairs, logistic calibration on retrieval features |
-| Criticality leakage | not measured | 0 rows in 16,061 attack calls | adversarial queries by low and medium clearance users against every search path |
-| Privilege escalation through one's own account row | possible (reproduced) | blocked | 139 pgTAP database tests |
-| Cloud API key readable by any user | yes (reproduced) | no | key only in a server environment variable; pgTAP |
-| Answer latency p95, first token / full answer | not measured | 2.0 s / 2.8 s (budget 1.5 s / 6 s) | 68 questions with Gemma 4 E4B on the RTX 5060 laptop, retrieval included, other programs running |
-| Action Priority | written by the language model | computed by code | exhaustive test of all 1,000 severity, occurrence and detection combinations |
-| CI | red (lint failed in 3 packages) | lint, types, unit, database, eval subset, e2e roles, smoke | [.github/workflows/workflow.yml](.github/workflows/workflow.yml) |
+| Metric | Result | How it was measured |
+|---|---|---|
+| Retrieval recall@5 | 0.987 [0.967, 1.000] | 153 answerable questions of the 173-question gold set; hybrid search over clause chunks, BGE-M3, BM25 and a cross-encoder reranker |
+| Abstention decision accuracy | 0.863 [0.816, 0.906] | answer or abstain on 212 question and user pairs, logistic calibration on retrieval features |
+| Criticality leakage | 0 rows in 16,061 attack calls | adversarial queries by low and medium clearance users against every search path |
+| Privilege escalation through one's own account row | blocked | 139 pgTAP database tests |
+| Cloud API key readable by non-admin users | no | key only in a server environment variable; pgTAP |
+| Answer latency p95, first token / full answer | 2.0 s / 2.8 s (budget 1.5 s / 6 s) | 68 questions with Gemma 4 E4B on the RTX 5060 laptop, retrieval included, other programs running |
+| Action Priority | computed by code, 1,000 / 1,000 | exhaustive test of all severity, occurrence and detection combinations |
+| CI | lint, types, unit, database, eval subset, e2e roles, smoke | [.github/workflows/workflow.yml](.github/workflows/workflow.yml) |
 
 Targets that were not reached are reported as measured: see [Known limitations](#known-limitations).
 
