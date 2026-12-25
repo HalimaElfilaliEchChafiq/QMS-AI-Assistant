@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:retrieval --label final --chunker clause --reranker http://127.0.0.1:8090 --note Final pipeline: clause chunker, BGE-M3, BM25 hybrid, bge-reranker-v2-m3 over the top 30.",
-    "commit": "b395733",
+    "commit": "345ad4c",
     "dirty": false,
     "diffHash": null,
     "date": "2026-12-25T03:48:52.870Z",

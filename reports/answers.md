@@ -31,7 +31,7 @@ Brackets: 95 % percentile-bootstrap intervals over questions (2,000 resamples, f
 ### gemma4-e4b
 
 - Command: `pnpm --filter @kit/eval eval:answers --label gemma4-e4b --model gemma4:e4b --think off --reranker http://127.0.0.1:8090`
-- Commit: `06641cb` (with uncommitted changes, diff not recorded); date 2026-12-22T03:51:24.971Z
+- Commit: `8fd5d52` (with uncommitted changes, diff not recorded); date 2026-12-22T03:51:24.971Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
 - Model `gemma4:e4b` via ollama, thinking off; reranker `BAAI/bge-reranker-v2-m3`; subset full
 - 97 questions, 116 answers; answer rate 0.928, refusal rate 0.939, citation coverage 0.974, invalid citations 0
@@ -41,7 +41,7 @@ Brackets: 95 % percentile-bootstrap intervals over questions (2,000 resamples, f
 ### qwen3.5-9b-rerun
 
 - Command: `pnpm --filter @kit/eval eval:answers --label qwen3.5-9b-rerun --model qwen3.5:9b --think off --reranker http://127.0.0.1:8090`
-- Commit: `90d9d64` (with uncommitted changes, diff not recorded); date 2026-12-22T04:00:14.581Z
+- Commit: `b5b25f1` (with uncommitted changes, diff not recorded); date 2026-12-22T04:00:14.581Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
 - Model `qwen3.5:9b` via ollama, thinking off; reranker `BAAI/bge-reranker-v2-m3`; subset full
 - 97 questions, 116 answers; answer rate 0.928, refusal rate 0.939, citation coverage 1.000, invalid citations 0
@@ -51,7 +51,7 @@ Brackets: 95 % percentile-bootstrap intervals over questions (2,000 resamples, f
 ### gemma4-e4b-bge-m3
 
 - Command: `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-bge-m3 --model gemma4:e4b --think off --reranker http://127.0.0.1:8090`
-- Commit: `6135777`; date 2026-12-22T05:51:03.231Z
+- Commit: `878b96e`; date 2026-12-22T05:51:03.231Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0
 - Model `gemma4:e4b` via ollama, thinking off; reranker `BAAI/bge-reranker-v2-m3`; subset full
 - 97 questions, 116 answers; answer rate 0.940, refusal rate 0.909, citation coverage 0.987, invalid citations 0
@@ -61,7 +61,7 @@ Brackets: 95 % percentile-bootstrap intervals over questions (2,000 resamples, f
 ### gemma4-e4b-text
 
 - Command: `pnpm --filter @kit/eval eval:answers --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off --subset ci --reranker http://127.0.0.1:8090`
-- Commit: `1fd4b2b`; date 2026-12-24T13:33:29.521Z
+- Commit: `47b6397`; date 2026-12-24T13:33:29.521Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
 - Model `qualitypilot/gemma4-e4b-text` via ollama, thinking off; reranker `BAAI/bge-reranker-v2-m3`; subset ci
 - 58 questions, 68 answers; answer rate 0.895, refusal rate 0.867, citation coverage 1.000, invalid citations 0
@@ -71,7 +71,7 @@ Brackets: 95 % percentile-bootstrap intervals over questions (2,000 resamples, f
 ### qwen3.5-4b
 
 - Command: `pnpm --filter @kit/eval eval:answers --label qwen3.5-4b --model qwen3.5:4b --think off --subset ci --reranker http://127.0.0.1:8090`
-- Commit: `1fd4b2b`; date 2026-12-24T13:36:18.955Z
+- Commit: `47b6397`; date 2026-12-24T13:36:18.955Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
 - Model `qwen3.5:4b` via ollama, thinking off; reranker `BAAI/bge-reranker-v2-m3`; subset ci
 - 58 questions, 68 answers; answer rate 0.895, refusal rate 0.833, citation coverage 1.000, invalid citations 0
@@ -81,7 +81,7 @@ Brackets: 95 % percentile-bootstrap intervals over questions (2,000 resamples, f
 ### vram-before
 
 - Command: `pnpm --filter @kit/eval eval:answers --label vram-before --model gemma4:e4b --think off --subset ci --reranker http://127.0.0.1:8090 --no-pfmea`
-- Commit: `1fd4b2b`; date 2026-12-24T13:40:19.861Z
+- Commit: `47b6397`; date 2026-12-24T13:40:19.861Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
 - Model `gemma4:e4b` via ollama, thinking off; reranker `BAAI/bge-reranker-v2-m3`; subset ci
 - 58 questions, 68 answers; answer rate 0.895, refusal rate 0.867, citation coverage 1.000, invalid citations 0
@@ -91,7 +91,7 @@ Brackets: 95 % percentile-bootstrap intervals over questions (2,000 resamples, f
 ### vram-after
 
 - Command: `pnpm --filter @kit/eval eval:answers --label vram-after --model qualitypilot/gemma4-e4b-text --think off --subset ci --reranker http://127.0.0.1:8090 --no-pfmea`
-- Commit: `1fd4b2b`; date 2026-12-24T13:42:55.296Z
+- Commit: `47b6397`; date 2026-12-24T13:42:55.296Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
 - Model `qualitypilot/gemma4-e4b-text` via ollama, thinking off; reranker `BAAI/bge-reranker-v2-m3`; subset ci
 - 58 questions, 68 answers; answer rate 0.895, refusal rate 0.867, citation coverage 1.000, invalid citations 0
@@ -101,7 +101,7 @@ Brackets: 95 % percentile-bootstrap intervals over questions (2,000 resamples, f
 ### qwen3.5-9b
 
 - Command: `pnpm --filter @kit/eval eval:answers --label qwen3.5-9b --model qwen3.5:9b --think off --subset ci --reranker http://127.0.0.1:8090`
-- Commit: `1fd4b2b`; date 2026-12-24T13:45:15.269Z
+- Commit: `47b6397`; date 2026-12-24T13:45:15.269Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
 - Model `qwen3.5:9b` via ollama, thinking off; reranker `BAAI/bge-reranker-v2-m3`; subset ci
 - 58 questions, 68 answers; answer rate 0.895, refusal rate 0.900, citation coverage 1.000, invalid citations 0

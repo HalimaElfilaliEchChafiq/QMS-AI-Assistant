@@ -25,8 +25,8 @@ Gemma 4 E4B, served by Ollama as `gemma4:e4b` with thinking off (`OLLAMA_THINK=o
 - Thinking is off by default; turning it on changes latency and has not been evaluated.
 
 ## Amendment, 2026-12-22: text-only variant and the 173-question gold set
-- The default is now `qualitypilot/gemma4-e4b-text`. It is `gemma4:e4b` without its 946 MiB vision and audio projector, and `pnpm models:setup` derives it from the pulled model (commit `738c8bc`). BGE-M3 runs on the CPU. With every model loaded, 2,350 MiB of GPU memory stay free, against 549 MiB before (`reports/vram/stack-*.json`).
-- The bake-off was re-run on the 173-question gold set at one commit (`c757a6f`, 173 questions, 212 answers, `reports/answers.md`). The decision stands.
+- The default is now `qualitypilot/gemma4-e4b-text`. It is `gemma4:e4b` without its 946 MiB vision and audio projector, and `pnpm models:setup` derives it from the pulled model (commit `3b4b4ed`). BGE-M3 runs on the CPU. With every model loaded, 2,350 MiB of GPU memory stay free, against 549 MiB before (`reports/vram/stack-*.json`).
+- The bake-off was re-run on the 173-question gold set at one commit (`ecf9ce6`, 173 questions, 212 answers, `reports/answers.md`). The decision stands.
   - Qwen3.5-9B has more GPU memory in this run, but it still fails the budget: first token p95 2.27 s, total p95 6.63 s.
   - Gemma 4 E4B (text): first token p95 1.33 s, total p95 2.10 s, supported sentences 0.970, passage citation precision 0.620, grounded hits 0.876 [0.82, 0.93].
   - Qwen3.5-4B: first token p95 1.42 s, total p95 3.63 s, supported sentences 0.792, grounded hits 0.863.

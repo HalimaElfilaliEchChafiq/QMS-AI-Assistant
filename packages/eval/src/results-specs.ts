@@ -206,7 +206,7 @@ export const RESULT_SPECS: ResultSpec[] = [
     },
   ]),
 
-  // Grounded answers with the application's model (CI-subset re-run at 796965d).
+  // Grounded answers with the application's model (CI-subset re-run at f377bb0).
   ...[
     ['Abstention accuracy', 'abstentionAccuracy'],
     ['Answer rate on answerable questions', 'answerRate'],
@@ -608,14 +608,14 @@ export const EQUIVALENCE_CHECKS: EquivalenceCheck[] = [
     // Renames and rewording only; the 10-question smoke retrieval run gives
     // the same ranks as retrieval-final.json for every question and mode.
     source: /^reports\/eval\/(retrieval|abstention)-.+\.json$/,
-    commit: 'db2102a',
+    commit: '9b0e6be',
     evidence: 'reports/eval/smoke/retrieval-equivalence.json',
   },
   {
     // Same check for the answer runs: every deterministic field matches, and
     // the model fields differ less than two repeats at the same commit do.
     source: /^reports\/eval\/answers-.+\.json$/,
-    commit: 'db2102a',
+    commit: '9b0e6be',
     evidence: 'reports/eval/smoke/answers-equivalence.json',
   },
 ];

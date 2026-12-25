@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:retrieval --label rerank-bge-reranker-v2-m3 --chunker clause --reranker http://127.0.0.1:8091 --note Cross-encoder BAAI/bge-reranker-v2-m3 (revision 953dc6f6f85a, device auto) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model).",
-    "commit": "193b9a1",
+    "commit": "a9949ad",
     "dirty": false,
     "diffHash": null,
     "date": "2026-12-25T04:47:07.994Z",

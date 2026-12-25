@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:retrieval --label nomic-prefixes --note Dense branch: nomic-embed-text now receives the model card's task prefixes (search_query / search_document) via the registry model ollama/nomic-embed-text-v1.5-prefixed. BM25 unchanged.",
-    "commit": "4d1988b",
+    "commit": "a38890b",
     "dirty": true,
     "date": "2026-12-21T18:34:58.457Z",
     "node": "v24.17.0",

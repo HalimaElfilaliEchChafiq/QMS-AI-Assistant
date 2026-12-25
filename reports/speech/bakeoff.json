@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "python scripts/bench/speech_bakeoff.py --out reports/speech/bakeoff.json --kokoro %LOCALAPPDATA%/qualitypilot/kokoro",
-    "commit": "deca26e",
+    "commit": "8e477fc",
     "dirty": false,
     "date": "2026-12-24T08:56:02+00:00",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",

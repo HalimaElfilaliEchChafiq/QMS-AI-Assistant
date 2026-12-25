@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:verifier --label gemma4-e4b --model gemma4:e4b --think off",
-    "commit": "c2e725b",
+    "commit": "07b4462",
     "dirty": false,
     "diffHash": null,
     "date": "2026-12-22T05:13:23.449Z",

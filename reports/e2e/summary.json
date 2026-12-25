@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "python scripts/e2e_summary.py",
-    "commit": "62a099f",
+    "commit": "36f9416",
     "dirty": true,
     "date": "2026-12-24T01:12:53+00:00",
     "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"

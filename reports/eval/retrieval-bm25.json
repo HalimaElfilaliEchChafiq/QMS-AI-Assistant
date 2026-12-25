@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:retrieval --label bm25 --note Hybrid lexical branch switched from ts_rank_cd (AND semantics) to Okapi BM25 (OR semantics); chunker and embedder unchanged.",
-    "commit": "5c26137",
+    "commit": "9b84447",
     "dirty": true,
     "date": "2026-12-21T18:29:41.371Z",
     "node": "v24.17.0",

@@ -19,7 +19,7 @@
   "date": "2026-12-24T01:34:35+0000",
   "context": {
     "command": "python scripts/rerank_latency.py --url http://127.0.0.1:8090 --passages 50 --out reports/rerank/latency-rerank-qwen3-reranker-0.6b-50.json",
-    "commit": "3fe2703",
+    "commit": "53e1d62",
     "dirty": false,
     "date": "2026-12-24T01:34:36+00:00",
     "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"

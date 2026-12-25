@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "python scripts/compare_smoke.py --kind retrieval --smoke reports/eval/smoke/retrieval-smoke.json --saved reports/eval/retrieval-final.json --out reports/eval/smoke/retrieval-equivalence.json",
-    "commit": "b14f34d",
+    "commit": "5423389",
     "dirty": true,
     "date": "2026-12-25T04:43:55+00:00",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
@@ -16,11 +16,11 @@
   "kind": "retrieval",
   "smoke": {
     "file": "reports/eval/smoke/retrieval-smoke.json",
-    "commit": "db2102a"
+    "commit": "9b0e6be"
   },
   "saved": {
     "file": "reports/eval/retrieval-final.json",
-    "commit": "b395733"
+    "commit": "345ad4c"
   },
   "compared": 60,
   "missing": [],

@@ -14,7 +14,7 @@ Limitations: 27 cases (11 addressed, 3 partial, 13 missing) written by the autho
 ## gemma4-e4b
 
 - Command: `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b --model gemma4:e4b --think off`
-- Commit: `c2e725b`; date 2026-12-22T05:13:23.449Z
+- Commit: `07b4462`; date 2026-12-22T05:13:23.449Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; thinking off
 
 | Expected \ reported | met | partial | missing | needs review |
@@ -28,7 +28,7 @@ Errors: V24 (10.2.4, PR-ENG-03-process-fmea-control-plan.md: partial, expected m
 ## gemma4-e4b-text
 
 - Command: `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off`
-- Commit: `193b9a1`; date 2026-12-25T05:24:09.464Z
+- Commit: `a9949ad`; date 2026-12-25T05:24:09.464Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; thinking off
 
 | Expected \ reported | met | partial | missing | needs review |

@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:retrieval --label clause-chunking --chunker clause --note Clause-aware chunking (one chunk per numbered clause, breadcrumb first line, tables whole) instead of paragraph packing; prefixed nomic embedder and BM25 unchanged.",
-    "commit": "bf9a1b2",
+    "commit": "0a34f31",
     "dirty": true,
     "date": "2026-12-21T18:38:07.836Z",
     "node": "v24.17.0",

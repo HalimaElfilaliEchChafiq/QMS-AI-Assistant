@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "python scripts/bench/llamacpp_vs_ollama.py --llama-server llama-server --gguf ~/.ollama/models/blobs/sha256-370c2879f17648d337b0ab4e208fdce348e24d1060064e93d7645daafd56d39c --out reports/perf/llamacpp-vs-ollama.json",
-    "commit": "f9b0319",
+    "commit": "6ef15c4",
     "dirty": false,
     "date": "2026-12-24T10:27:22+00:00",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",

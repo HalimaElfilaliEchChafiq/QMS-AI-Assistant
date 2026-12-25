@@ -12,7 +12,7 @@ The local LLM can be served by llama.cpp (`llama-server`) or Ollama; both were c
 Rule written before the run: llama.cpp replaces Ollama only if it is more than 10 % better on both first-token p95 and median tokens per second.
 
 ## Decision
-Ollama stays. On 10 grounded prompts with every layer on the GPU (`reports/perf/llamacpp-vs-ollama.json`, commit `f9b0319`), llama.cpp reached the first token sooner (p95 94 ms against 169 ms) but generated 59.5 tokens per second against 148.4, so its full answers took longer (p95 872 ms against 452 ms). It passes one half of the rule and fails the other.
+Ollama stays. On 10 grounded prompts with every layer on the GPU (`reports/perf/llamacpp-vs-ollama.json`, commit `6ef15c4`), llama.cpp reached the first token sooner (p95 94 ms against 169 ms) but generated 59.5 tokens per second against 148.4, so its full answers took longer (p95 872 ms against 452 ms). It passes one half of the rule and fails the other.
 
 ## Consequences
 - The provider layer still accepts any OpenAI-compatible endpoint (ADR 0002), so llama-server can be configured as the cloud or local endpoint without code changes.

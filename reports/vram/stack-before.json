@@ -42,7 +42,7 @@
   "date": "2026-12-24T02:52:00+00:00",
   "context": {
     "command": "python scripts/vram_stack.py --llm gemma4:e4b --embed-device gpu --out reports/vram/stack-before.json",
-    "commit": "7668c6b",
+    "commit": "dc65a38",
     "dirty": false,
     "date": "2026-12-24T02:52:00+00:00",
     "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel"

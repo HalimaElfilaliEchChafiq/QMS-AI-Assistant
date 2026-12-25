@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:answers --label qwen3.5-9b --model qwen3.5:9b --think off --subset ci --reranker http://127.0.0.1:8090",
-    "commit": "1fd4b2b",
+    "commit": "47b6397",
     "dirty": false,
     "diffHash": null,
     "date": "2026-12-24T13:45:15.269Z",

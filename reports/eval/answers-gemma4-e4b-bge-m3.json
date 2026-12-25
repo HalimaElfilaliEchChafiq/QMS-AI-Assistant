@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:answers --label gemma4-e4b-bge-m3 --model gemma4:e4b --think off --reranker http://127.0.0.1:8090",
-    "commit": "6135777",
+    "commit": "878b96e",
     "dirty": false,
     "diffHash": null,
     "date": "2026-12-22T05:51:03.231Z",

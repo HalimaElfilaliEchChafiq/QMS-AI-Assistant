@@ -129,7 +129,7 @@ Round 1 cross-cutting findings, in the order they are fixed: admin screens moved
 
 Round 2 cross-cutting findings: one primary button size; one date formatter ("Sep", never native placeholders); British spelling in all UI copy; accent blue used for status and the heat map (to be separated from the link hue); amber reused for confidence; monospace on emails and placeholders; filter bars placed differently; explicit Save versus autosave; nested scroll containers; people versus roles as owners; no top bar or breadcrumb pattern. No automatic-fail pattern found.
 
-Round 3 fixes (commits from c73340c to df50457), screen by screen:
+Round 3 fixes (commits from 3d25ef4 to fd55bdb), screen by screen:
 - Cockpit: unrated actions show a dash in the AP column, and the AP scale holds High, Medium and Low only, with the 8D and audit actions on a line below it; rows end level; "New 8D report" is the header action.
 - Chat: answers render real lists; locators read "§7.1.5" in tabular sans; session titles are kept to 120 characters.
 - PFMEA list: an "AP mix" header with a tooltip; counts in tabular sans; sort icons always trail the label; the review column shows only when a PFMEA needs review.
@@ -151,7 +151,7 @@ Round 3 cross-cutting fixes:
 - Mono only for code.
 - Screens are captured by `apps/e2e/recording/screens.record.ts` from one build.
 
-Round 4 fixes (commits df985da to 34b2cd0), screen by screen:
+Round 4 fixes (commits 2d38dc2 to 0155d94), screen by screen:
 - PFMEA and 8D lists, Documents, Users and Audit trail share `components/quality/filter-bar.tsx`: search, segments, a right-aligned summary.
 - PFMEA list: an AP High filter, sortable AP counts, open actions, and High rows without an action called out.
 - 8D list: an Owner column from D1, progress shown once, neutral marks for closed reports, "Open 4 d" or "Closed in 42 d".
@@ -193,7 +193,7 @@ Declined in round 4, with the reason:
 | 2026-12-22 | SharePoint | Independent (round 4) | 7 | Not in the navigation; missing settings not named one by one | Round 5 |
 | 2026-12-22 | Model settings | Independent (round 4) | 7 | "7.5B" parameter count in the model label; disabled buttons styled differently | Round 5 |
 
-Round 5 fixes (commits 4757b1f to fd1dc70), screen by screen:
+Round 5 fixes (commits 723335c to dc69f3c), screen by screen:
 - PFMEA grid: a step-view control (All steps, Failure analysis, Risk analysis, Optimisation) hides the other AIAG-VDA groups, so the optimisation view fits 1920 px with no sideways scroll; the action result columns (action taken, completion date, revised S, O, D and the revised AP computed by the same function as the AP) are added to the grid and to the Excel export; overdue target dates are marked. AP is the letter H, M or L in a pill again, with "Action Priority High" for screen readers, as the brief requires. The page title sits under the sidebar trigger, aligned with the content.
 - Action status in the grid uses the five AIAG-VDA values as they are (open, decision pending, implementation pending, completed, not implemented); open and not implemented are neutral, so colour marks only what needs a decision, what is under way and what is done.
 - Cockpit: an "Actions by owner" table (open, overdue, oldest overdue) replaces the AP bars, and the heat-map moves into the first screen.
@@ -208,9 +208,9 @@ Round 5 fixes (commits 4757b1f to fd1dc70), screen by screen:
 - SharePoint: in the admin navigation; step 2 lists each setting as set or missing.
 - Model settings: labels without parameter counts. Buttons: one disabled style (50 % opacity) for every variant.
 
-Round 6 independent review (fresh sub-agent, screenshots from the production build, commit dc05163). No forbidden pattern found. Scores: cockpit 8, chat 7, PFMEA list 7, PFMEA grid 8, PFMEA optimisation 7, document check 8, 8D list 7, 8D root cause 8, Ishikawa 7, audit programme 8, documents 8, users 7, audit trail 7, insights 6, SharePoint 7, model settings 7.
+Round 6 independent review (fresh sub-agent, screenshots from the production build, commit af4b409). No forbidden pattern found. Scores: cockpit 8, chat 7, PFMEA list 7, PFMEA grid 8, PFMEA optimisation 7, document check 8, 8D list 7, 8D root cause 8, Ishikawa 7, audit programme 8, documents 8, users 7, audit trail 7, insights 6, SharePoint 7, model settings 7.
 
-Round 6 fixes (acb4213, a88f6ff):
+Round 6 fixes (0ddada0, dec021f):
 - Insights: a cited record must match the theme headline; generic words no longer count as a match; wider recommendation column with a line-length limit.
 - PFMEA list and grid: AP counts as the AP pill and a number; the optimisation view drops the failure cause column; overdue dates read "6 d overdue".
 - Audit programme: planned cells carry the fill and empty cells are dashed (the emphasis was inverted); re-plan is a secondary action that says it adds a revision and keeps the current one; the auditor tile reads "Audits with an auditor 17 / 17" instead of "Without an auditor 0".
@@ -228,9 +228,9 @@ Declined in round 6, with the reason:
 - Diffs in the audit trail: the trail stores what happened, not before and after values; storing them is a schema change (README, Roadmap).
 - Containment and customer-response due columns on the 8D list: the schema has no due date for those steps; the closure target from the procedure is shown instead.
 
-Round 7 independent review (fresh sub-agent, production build, commit a88f6ff). No forbidden pattern found. Scores: cockpit 8, chat 8, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 7, document check 8, 8D list 8, 8D root cause 8, Ishikawa 7, audit programme 8, documents 8, users 7, audit trail 8, insights 7, SharePoint 7, model settings 8.
+Round 7 independent review (fresh sub-agent, production build, commit dec021f). No forbidden pattern found. Scores: cockpit 8, chat 8, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 7, document check 8, 8D list 8, 8D root cause 8, Ishikawa 7, audit programme 8, documents 8, users 7, audit trail 8, insights 7, SharePoint 7, model settings 8.
 
-Round 7 fixes (a76b9e1, 9ee2b13):
+Round 7 fixes (bb8c2a2, a4df466):
 - Accessibility: the first axe-core scan (`apps/e2e/recording/a11y.record.ts`, WCAG 2.2 A and AA tags, 15 screens) found 546 elements in violation, all in the shared shell: an empty, nameless action button under every sidebar item, a wrapper between the sidebar `<ul>` and its `<li>`s, and a profile trigger whose label did not contain its visible text. All fixed; `reports/a11y.md` now records 0 violations.
 - Buttons: a disabled button loses its fill and takes a dashed border, so it reads neither as primary nor as the grey secondary (SharePoint, Model settings).
 - PFMEA optimisation: every empty cell shows one en dash (dates, ratings, status and revised AP included); a group narrowed to one rating column shows its initials ("FA") with the name in the title.
@@ -244,9 +244,9 @@ Declined in round 7, with the reason:
 - Split "Open for" into Age and Due columns on the 8D list: the column sorts by age, and the due line is derived from it (30 days minus age); two sortable columns would sort identically.
 - Renumber chat sources per document: the S numbers are the citation markers in the answer text; renumbering would break the link between a marker and its passage.
 
-Round 8 independent review (fresh sub-agent, production build, commit 9ee2b13). No forbidden pattern found. Scores: cockpit 8, chat 5, PFMEA list 8, PFMEA grid 7, PFMEA optimisation 6.5, document check 8, 8D list 8, 8D root cause 8, Ishikawa 8, audit programme 8, documents 8, users 7.5, audit trail 8, insights 7, SharePoint 7.5, model settings 8.
+Round 8 independent review (fresh sub-agent, production build, commit a4df466). No forbidden pattern found. Scores: cockpit 8, chat 5, PFMEA list 8, PFMEA grid 7, PFMEA optimisation 6.5, document check 8, 8D list 8, 8D root cause 8, Ishikawa 8, audit programme 8, documents 8, users 7.5, audit trail 8, insights 7, SharePoint 7.5, model settings 8.
 
-Round 8 fixes (7410ff0 and the next commit):
+Round 8 fixes (aa9c4d9 and the next commit):
 - Chat: the low score came from a real defect, not styling. The system prompt carried two citation formats; once the reranker was on, the model cited document titles in brackets, so no citation could be linked to a passage and the answer still showed High confidence. The prompt now has one format (test in `packages/llm`), and an answer that cites no retrieved passage shows a warning instead of a confidence level.
 - PFMEA optimisation: step-6 cells stay blank on rows with no planned action and show a dash only for a gap in a planned action (round 7 asked for dashes everywhere, round 8 called that a wall of dashes; the rule now follows what the cell means). A group narrowed to one rating column has no visible label (the leaf header carries it) instead of the unexplained "FA".
 - PFMEA grid: a wider fade on the right edge and a footer hint, "More columns to the right", while the grid scrolls sideways.
@@ -260,25 +260,25 @@ Declined in round 8, with the reason:
 - Re-plan as primary on the audit programme: as in round 7.
 - Remove "Account > Profile" from the sidebar: it is the only keyboard path to the profile page that does not open a menu.
 
-Round 9 independent review (fresh sub-agent, production build, commit c056937). No forbidden pattern found. Scores: cockpit 8, chat 7, PFMEA list 8, PFMEA grid 6.5, PFMEA optimisation 8, document check 7.5, 8D list 8, 8D root cause 7.5, Ishikawa 7.5, audit programme 7.5, documents 8, users 7, audit trail 8.5, insights 6.5, SharePoint 8, model settings 8.
+Round 9 independent review (fresh sub-agent, production build, commit c228cfe). No forbidden pattern found. Scores: cockpit 8, chat 7, PFMEA list 8, PFMEA grid 6.5, PFMEA optimisation 8, document check 7.5, 8D list 8, 8D root cause 7.5, Ishikawa 7.5, audit programme 7.5, documents 8, users 7, audit trail 8.5, insights 6.5, SharePoint 8, model settings 8.
 
-Round 9 fixes, with the phase 6 code review (9b206b1, 5de5a4b):
+Round 9 fixes, with the phase 6 code review (1bd38a4, 57b6adc):
 - PFMEA grid: an AP High row without a planned action marks its step-6 gap with a dash (AIAG-VDA requires an action); due dates use the server's today; the risk view includes severity.
 - Chat: an abstention no longer shows the "no passage cited" warning.
 - One en dash for every empty cell; the cockpit lists three reviews due and counts the rest; Users shows roles as plain text; Document check shows zero counts as muted text.
 - The profile menu's accessible name contains its visible text (axe, WCAG 2.5.3).
 
-Round 10 independent review (commit 5de5a4b). Scores: cockpit 8, chat 7.5, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 7.5, document check 8, 8D list 8, 8D root cause 8, Ishikawa 8, audit programme 7.5, documents 8, users 8, audit trail 8, insights 7, SharePoint 7.5, model settings 8.
+Round 10 independent review (commit 57b6adc). Scores: cockpit 8, chat 7.5, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 7.5, document check 8, 8D list 8, 8D root cause 8, Ishikawa 8, audit programme 7.5, documents 8, users 8, audit trail 8, insights 7, SharePoint 7.5, model settings 8.
 
-Round 10 fixes (f0113d7, 46c944d):
+Round 10 fixes (ca37d6e, b236004):
 - Audit programme: two regressions against this log reverted (round 9 had made re-plan primary again, and the risk column used the bar glyph reserved for criticality and clearance).
 - Insights: the reviewer found a theme whose cited 8D did not support it (an under-torque finding citing a missing-screw report). Word overlap cannot judge cause, so a second model pass now checks each theme's records against its finding, and a theme left with fewer than two confirmed records is dropped. The check exposed the real problem: the demo seed had no true recurrences, so three seed PFMEA rows were made to anticipate what the 8D reports later found, as a real PFMEA would.
 - PFMEA optimisation: result cells stay blank until the action is completed; the row-actions header spans both header rows.
 - Chat: answers open with one direct sentence followed by at most four bullets; the header names the page instead of repeating the question; the citation chip fits its label (the gap before the full stop was the chip's minimum width).
 
-Round 11 independent review (commit 9ca7d2d). Scores: cockpit 8, chat 8, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 8, document check 7.5, 8D list 8.5, 8D root cause 8, Ishikawa 8, audit programme 8, documents 8, users 8, audit trail 8, insights 7, SharePoint 7.5, model settings 8.
+Round 11 independent review (commit deea6fe). Scores: cockpit 8, chat 8, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 8, document check 7.5, 8D list 8.5, 8D root cause 8, Ishikawa 8, audit programme 8, documents 8, users 8, audit trail 8, insights 7, SharePoint 7.5, model settings 8.
 
-Round 11 fixes (471f3a4 to 06f3313):
+Round 11 fixes (26e9eb5 to 095bcad):
 - Insights: 8D evidence carries its corrective actions and closure, and a recommendation that repeats a planned action is sent back once; record identifiers in the text become record labels; the page describes themes as shared by two records.
 - Document check: finding cells are top-aligned; assessments lead with the gap.
 - SharePoint: setup steps beside a one-column settings list in `.env` order.
@@ -289,9 +289,9 @@ Declined in rounds 9 to 11, with the reason:
 - An "Action needed" flag moved out of the AP cell of the grid: the flag is the AP High rule itself and must stay next to the AP it explains; the row height it adds is the cost of not hiding a required action.
 - More PFMEA register columns (revision, team, last edited): the stored report has no revision or team fields; adding them is a data-model change, logged under open issues.
 
-Round 12 independent review (commit 7724f70). Scores: cockpit 8, chat 8, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 8, document check 7.5, 8D list 8.5, 8D root cause 8, Ishikawa 8, audit programme 8, documents 8, users 8, audit trail 7.5, insights 6.5, SharePoint 8, model settings 8.
+Round 12 independent review (commit e6f4219). Scores: cockpit 8, chat 8, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 8, document check 7.5, 8D list 8.5, 8D root cause 8, Ishikawa 8, audit programme 8, documents 8, users 8, audit trail 7.5, insights 6.5, SharePoint 8, model settings 8.
 
-Round 12 fixes (b54104e to 5ba4323):
+Round 12 fixes (836138d to a47927a):
 - Audit trail: model-settings changes and re-index jobs are now recorded (they changed the system without a trace) and grouped under "Administration"; seeded dates follow the order the records were created in, guarded by a test.
 - Insights: the lesson from 8D-2026-017 is a PFMEA action, so the O-ring theme has a planned answer; a recommendation that still repeats a planned action after the repair is replaced by what the theme's own records plan, or the theme is dropped; 8D references never break across lines.
 - Document check: PR-QA-08 states traceability and sealed adjustments, the capture checks 7.1.5, 8.7 and 7.5, and requirements longer than three lines fold behind a "More" toggle.
@@ -303,9 +303,9 @@ Declined in round 12, with the reason:
 - Done and overdue states on the audit calendar: the programme stores planned audits only, with no execution record; showing "done" would invent data. Logged under open issues.
 - Tighter Auditors table: numbers sit right-aligned at the table edge as in every other table; the gap is the full-width layout, not missing content.
 
-Round 13 independent review (commit e2391aa). No forbidden pattern found. The reviewer checked every HSG-100 AP letter against the AIAG-VDA table by hand and found them correct. Scores: cockpit 8.5, chat 8, PFMEA list 8, PFMEA grid 7.5, PFMEA optimisation 8, document check 7.5, 8D list 8.5, 8D root cause 7, Ishikawa 8, audit programme 7.5, documents 8, users 8, audit trail 7, insights 6.5, SharePoint 8, model settings 8.
+Round 13 independent review (commit 8cfed4c). No forbidden pattern found. The reviewer checked every HSG-100 AP letter against the AIAG-VDA table by hand and found them correct. Scores: cockpit 8.5, chat 8, PFMEA list 8, PFMEA grid 7.5, PFMEA optimisation 8, document check 7.5, 8D list 8.5, 8D root cause 7, Ishikawa 8, audit programme 7.5, documents 8, users 8, audit trail 7, insights 6.5, SharePoint 8, model settings 8.
 
-Most round 13 findings were about content, not layout. The fixes (dc34f5e, f40fee9):
+Most round 13 findings were about content, not layout. The fixes (db5dd03, 311170d):
 - PFMEA grid: the HSG-100 ratings were inconsistent. Every row that ends in a leak at the customer is now S8. Manual gauging, sampled or first part, is D7, and visual-only detection is D8. Row 3 keeps AP High with no action, because a gauge sample of 1 in 50 cannot catch a thermal drift at shift start. A test now checks that each seeded action carries the AP of the row it cites.
 - 8D root cause: the escape chain blamed the weekly master check. That explains late detection, not why the defect escaped. The chain now reads: the copied limit was released without a reject-master check, because leak-test program changes have no change-control step. The Ishikawa cause and the D5 action match it. The verification gives both halves: with a worn tool, 6 of 20 rings pinched; with a new tool, none did. Each 5-Why answer grows to show its whole text, and a redraft asks before it replaces the analysis.
 - Audit programme: IAR-2026-03 is a Machining audit, so its finding is a Machining one, owned by the Machining owner. The "Leak test" process is folded into Assembly. QA's scope includes 8.7.
@@ -314,7 +314,7 @@ Most round 13 findings were about content, not layout. The fixes (dc34f5e, f40fe
 - Document check: PR-QA-08 now hands its records to PR-DOC-01, as a real calibration procedure would. Assessments name each missing element, and the Status column is narrower.
 - Chat: when the question asks about "our procedure", the opening sentence rests on the company procedure, not on a summary of the standard.
 - PFMEA list: the AP High gap is red, as in the grid's own notice. Model settings explains why the switch button is disabled.
-- Prompt rules alone did not hold on the local model, so two checks now back them (47ed77c). A verifier explanation that hedges ("explicitly", a trailing "etc.") is sent back once, and a recommendation that only says to update the PFMEA is sent back to name the action. A wording repair never costs a quote that was already verified.
+- Prompt rules alone did not hold on the local model, so two checks now back them (fb96e67). A verifier explanation that hedges ("explicitly", a trailing "etc.") is sent back once, and a recommendation that only says to update the PFMEA is sent back to name the action. A wording repair never costs a quote that was already verified.
 
 Declined in round 13, with the reason:
 - Capture-time entries at 02:17 on the trail, in Last active and in the chat: they are real events from the capture run, recorded when it ran. The demo video will be recorded in working hours. Faking the timestamps would contradict the audit trail's purpose.
@@ -323,9 +323,9 @@ Declined in round 13, with the reason:
 - An "AP High without action" tile on the cockpit: the tiles count actions. The gap is a property of PFMEA rows and is shown on the PFMEA list and in the grid.
 - Customer-impact signal on the 8D list, approval and effective dates on Documents, a source chip on the optimisation view: these need fields the records do not have yet. Logged under open issues.
 
-Round 14 independent review (commit 3a9d30c). No forbidden pattern found. The reviewer re-checked every AP letter and every count across screens, and all agreed. Scores: cockpit 8.5, chat 7.5, PFMEA list 8, PFMEA grid 7.5, PFMEA optimisation 7.5, document check 7.5, 8D list 8.5, 8D root cause 7.5, Ishikawa 7, audit programme 8, documents 8, users 8, audit trail 7.5, insights 6, SharePoint 8, model settings 8.
+Round 14 independent review (commit dc61bc1). No forbidden pattern found. The reviewer re-checked every AP letter and every count across screens, and all agreed. Scores: cockpit 8.5, chat 7.5, PFMEA list 8, PFMEA grid 7.5, PFMEA optimisation 7.5, document check 7.5, 8D list 8.5, 8D root cause 7.5, Ishikawa 7, audit programme 8, documents 8, users 8, audit trail 7.5, insights 6, SharePoint 8, model settings 8.
 
-Round 14 fixes (9ac6b47, 56c6f12, verifier re-run 8aa7334):
+Round 14 fixes (6fb4acd, 3e146cd, verifier re-run 5115390):
 - Timeline. The HSG-100 and ASM-210 PFMEAs were dated after the complaints their rows "anticipated". They now predate them, which also puts row 10's completed action after the PFMEA's creation. The 8D-2026-017 D4 draft sits on the 8D's own timeline, by its leader, before the PFMEA lesson was saved.
 - PFMEA. Detection texts now state what the 100 % leak test catches. A missing O-ring is a gross leak (D4, so AP L), and small cuts can pass at 3 bar (D7). The 8D-2026-017 escape cause, a copied limit with no change control, is a new row 11 with its change-control action. 8D-2026-014 was closed with "PFMEA reviewed", and its row now carries the part-tracking action that review produced.
 - Insights. Each PFMEA record label names its failure mode, so two rows of station 30 cannot be confused. The screw theme no longer contradicts the cockpit.
@@ -338,7 +338,7 @@ Declined in round 14, with the reason:
 - Audit types (system, process, product) and shifts on the calendar, a department column on Users, and an overdue-review flag on chat citations: these need fields or joins the records do not have. Logged under open issues.
 - One field style for the 5-Why starting points: the bordered field marks where each chain starts.
 
-Round 15 independent review (captures at cc18007). No forbidden pattern found. Scores: cockpit 8.5, PFMEA list 8, 8D list 8, audit programme 8, documents 8, users 8, audit trail 8, SharePoint 8, model settings 8, chat 7.5, PFMEA grid 7.5, PFMEA optimisation 7.5, 8D root cause 7.5, Ishikawa 7.5, document check 7, insights 6.5. Nine of 16 screens reach 8.
+Round 15 independent review (captures at 93ad4d7). No forbidden pattern found. Scores: cockpit 8.5, PFMEA list 8, 8D list 8, audit programme 8, documents 8, users 8, audit trail 8, SharePoint 8, model settings 8, chat 7.5, PFMEA grid 7.5, PFMEA optimisation 7.5, 8D root cause 7.5, Ishikawa 7.5, document check 7, insights 6.5. Nine of 16 screens reach 8.
 
 Round 15 fixes:
 - PFMEA. Row 11 has no prevention control, so its occurrence is now 8 instead of 4; its AP stays High. The prevention controls of three rows cited work instructions that are not in the library; they now name the station's instruction without an invented ID.
@@ -353,9 +353,9 @@ Declined in round 15, with the reason:
 - More insight themes: the seeded records contain one event per theme; more themes would be invented.
 - A "Revised" label above the optimisation result columns, an open-8D column on the PFMEA list and a citation hover-card capture: deferred, as they need new layout or capture steps beyond this round.
 
-Round 16 independent review (captures at aa40509). No forbidden pattern found; every AP letter and cross-screen count re-checked and consistent. Scores: cockpit 8.5, 8D list 8.5, PFMEA list 8, PFMEA optimisation 8, 8D root cause 8, Ishikawa 8, documents 8, users 8, audit trail 8, SharePoint 8, model settings 8, chat 7.5, PFMEA grid 7.5, document check 7.5, audit programme 7.5, insights 7. Eleven of 16 screens reach 8.
+Round 16 independent review (captures at f2123a9). No forbidden pattern found; every AP letter and cross-screen count re-checked and consistent. Scores: cockpit 8.5, 8D list 8.5, PFMEA list 8, PFMEA optimisation 8, 8D root cause 8, Ishikawa 8, documents 8, users 8, audit trail 8, SharePoint 8, model settings 8, chat 7.5, PFMEA grid 7.5, document check 7.5, audit programme 7.5, insights 7. Eleven of 16 screens reach 8.
 
-Round 16 fixes (867919b, e765a82):
+Round 16 fixes (11e8d1e, 0da7955):
 - Audit programme. The clause coverage matrix had lost the calendar's risk order; the calendar, the matrix and the cockpit heat-map now share one order (`processesByRisk`, tested). The processes tile says how many auditors are qualified for the standard.
 - Document check. A partial or missing finding whose quoted evidence names another company document says that the point is handed over and should be checked there. Gap lists keep one "Missing:". The verifier writes British English.
 - Insights. A theme whose records all come from one 8D is marked as a lesson to read across rather than a recurring trend. Each insight lists the actions its 8D reports and PFMEA rows already plan, with one source each. A PFMEA-edit recommendation for a row that already has an action is replaced by that action. Quotes are typographic.
@@ -369,9 +369,9 @@ Declined or left open in round 16, with the reason:
 - Night-time timestamps: the screenshots were captured at night; the video and README captures will be made in working hours.
 - One process-step numbering scheme across PFMEAs (OP 40 against Station 30): the ASM-210 line names its stations; renaming would contradict the 8D reports that cite them.
 
-Round 17 independent review (captures at d6c3b5d). No forbidden pattern found; counts and AP letters consistent across screens. Thirteen of 16 screens reach 8; below 8: chat 7.5, document check 7.5, insights 7. The rubric now states that a content flaw in text the model wrote, where the page labels it as model output and the flaw is logged as an open issue, costs at most half a point.
+Round 17 independent review (captures at 0ce42ea). No forbidden pattern found; counts and AP letters consistent across screens. Thirteen of 16 screens reach 8; below 8: chat 7.5, document check 7.5, insights 7. The rubric now states that a content flaw in text the model wrote, where the page labels it as model output and the flaw is logged as an open issue, costs at most half a point.
 
-Round 17 fixes (fca237a, ed9aed6):
+Round 17 fixes (5d2c703, 48c5609):
 - Document check. A partial or missing finding whose evidence names another company document is shown as "Referred", a neutral status with the document it is referred to under the pill; the assessment says what to confirm there. The summary counts come from the shown statuses.
 - Insights. The notice leads with the run's verdict ("No recurring theme across 5 8D reports; 2 lessons to read across.").
 - Chat. A cited document whose review is overdue says so next to its title ("review 5 d overdue").
@@ -386,9 +386,9 @@ Declined or left open in round 17, with the reason:
 - Optimisation columns empty for rows without an action: an empty cell is the honest state.
 - SharePoint "Not set" on each missing setting and unequal settings card heights: kept; each line is a separate setting and the cards hold different content.
 
-Round 18 independent review (captures at ed9aed6). No forbidden pattern found; every cross-screen count and AP letter consistent. Scores: cockpit 8.5, 8D list 8.5, documents 8.5, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 8, 8D root cause 8, Ishikawa 8, audit programme 8, users 8, SharePoint 8, model settings 8, chat 7.5, document check 7.5, audit trail 7.5, insights 7.5. Twelve of 16 screens reach 8.
+Round 18 independent review (captures at 48c5609). No forbidden pattern found; every cross-screen count and AP letter consistent. Scores: cockpit 8.5, 8D list 8.5, documents 8.5, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 8, 8D root cause 8, Ishikawa 8, audit programme 8, users 8, SharePoint 8, model settings 8, chat 7.5, document check 7.5, audit trail 7.5, insights 7.5. Twelve of 16 screens reach 8.
 
-Round 18 fixes (931c1ba, e0f3fa6):
+Round 18 fixes (3c031fe, 762de6e):
 - Chat. Citations are renumbered S1, S2, ... in reading order; the passage behind each label is unchanged (`renumberCitations`, tested). The source list has a "Sources" caption; the footer says the model wrote the answer and reads "Answered at"; the header no longer counts questions.
 - Document check. The referred-to document id stays on one line; clause titles wrap instead of being cut; a referred finding says "Not stated in this document" rather than "Missing", which contradicted the status.
 - Insights. Counts below ten are words ("one 8D report", not "1 8D report"), with sentences capitalised; an action already shown among the supporting records is not repeated under "Already planned"; PFMEA sources read "PFMEA, <step>"; the recommendation uses a wider measure.
@@ -400,9 +400,9 @@ Declined or left open in round 18, with the reason:
 - Audit trail filters as selects: the action list has 26 values in 10 groups, too many for segments.
 - The model's insight recommendation (a presence check for a pinched O-ring) and its chat source order are model output, labelled as such.
 
-Round 19 independent review (captures at 0e49bbc). No forbidden pattern found; every cross-screen count and AP letter consistent. The rubric now also states that clock times of live actions in the captures are real and not a defect. Scores: cockpit 8.5, 8D list 8.5, audit programme 8.5, documents 8.5, chat 8, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 8, 8D root cause 8, Ishikawa 8, users 8, SharePoint 8, model settings 8, document check 7.5, audit trail 7.5, insights 7.5. Thirteen of 16 screens reach 8.
+Round 19 independent review (captures at 21ab675). No forbidden pattern found; every cross-screen count and AP letter consistent. The rubric now also states that clock times of live actions in the captures are real and not a defect. Scores: cockpit 8.5, 8D list 8.5, audit programme 8.5, documents 8.5, chat 8, PFMEA list 8, PFMEA grid 8, PFMEA optimisation 8, 8D root cause 8, Ishikawa 8, users 8, SharePoint 8, model settings 8, document check 7.5, audit trail 7.5, insights 7.5. Thirteen of 16 screens reach 8.
 
-Round 19 fixes (ae327d2, 2b2cbf1):
+Round 19 fixes (3b3227e, c9217cb):
 - Document check. Findings follow clause order, as in the selection; the summary lists only the statuses that occur, worst first; requirement summaries are shown in full; the column reads "Assessment (model)". `compareClauses` moves to a dependency-free `@kit/quality/clauses` module, so the page does not load the catalogue.
 - Audit trail. Captured last again, so it lists the run's own questions, check and insights draft as the other screens show them. The demo reseed clears insights (each cites removed demo records), so the capture no longer deletes drafts and leaves "Insight deleted" entries.
 - Insights. Record chips cap long names, with the full name on hover.
@@ -414,9 +414,9 @@ Declined or left open in round 19, with the reason:
 - Audit-trail links for PFMEA names and document ids: the stored entries hold text, not record ids; linking by name could open the wrong record.
 - The insight's "Already planned" action and the cockpit action word the same change differently: they are two records (the 8D's action and the PFMEA row's action), each shown with its source.
 
-Round 20 independent review (captures at 491e547). No forbidden pattern found; every cross-screen count and AP letter consistent. Scores: thirteen screens at 8; below 8: PFMEA optimisation 7, users 7, insights 7 (the first two had scored 8 in round 19 with the same layout, so part of the change is reviewer variance; their defects were fixed regardless).
+Round 20 independent review (captures at aa1ecc8). No forbidden pattern found; every cross-screen count and AP letter consistent. Scores: thirteen screens at 8; below 8: PFMEA optimisation 7, users 7, insights 7 (the first two had scored 8 in round 19 with the same layout, so part of the change is reviewer variance; their defects were fixed regardless).
 
-Round 20 fixes (7d82394):
+Round 20 fixes (226c7ce):
 - PFMEA grid. One empty-cell rule: blank means nothing is due; a dash marks a field missing from a planned action, and once one action text is written the other stays blank; an AP High row with no action says "Action needed" once, in its prevention-action cell, instead of five dashes. The delete button moves into the row-number cell (shown on hover or focus), which removes the unlabelled trailing column. Result ratings are muted beside the current ones.
 - Users. A clearance filter with counts, as on Documents; "Change clearance" shows on row hover or keyboard focus; both roles use one weight.
 - Insights. Record chips wrap to show the whole name, failure mode included; each recommendation is labelled "written by the model"; the run banner puts the verdict on its own line; the planned list reads "Other actions already planned for these records".
@@ -427,9 +427,9 @@ Declined or left open in round 20, with the reason:
 - Moving "Check N requirements" to the page header: the button belongs to the selection it checks and stays pinned under it.
 - Row height of 32 px on Documents and Users: not changed in this round; both use the shared table row.
 
-Round 21 independent review (captures at 53a6e52). No forbidden pattern found; every cross-screen count and AP letter consistent. Scores: cockpit 8.5, PFMEA grid 8.5, 8D list 8.5, 8D root cause 8.5, documents 8.5, audit trail 8.5, chat 8, PFMEA list 8, PFMEA optimisation 8, document check 8, Ishikawa 8, audit programme 8, users 8, SharePoint 8, model settings 8, insights 7.5. Fifteen of 16 screens reach 8.
+Round 21 independent review (captures at e5203c4). No forbidden pattern found; every cross-screen count and AP letter consistent. Scores: cockpit 8.5, PFMEA grid 8.5, 8D list 8.5, 8D root cause 8.5, documents 8.5, audit trail 8.5, chat 8, PFMEA list 8, PFMEA optimisation 8, document check 8, Ishikawa 8, audit programme 8, users 8, SharePoint 8, model settings 8, insights 7.5. Fifteen of 16 screens reach 8.
 
-Round 21 fixes (e558f81):
+Round 21 fixes (a4e4059):
 - Insights. Theme titles use the primary text colour; the evidence line is set at caption weight; supporting records are listed one per line so their type labels align; the record behind each planned action is a link, like its chip.
 - PFMEA grid. The AP filters read "AP High 6", as on the PFMEA list.
 - SharePoint. The criticality mapping lists High first, the order Users and Documents use.
@@ -438,9 +438,9 @@ Declined or left open in round 21, with the reason:
 - Chat citation chips in monospace: checked, they use the sans font (only inline code and code blocks are monospace), so nothing to change. The chat header is unchanged from round 18.
 - Process risk pills on the audit programme: logged for the next design pass; they carry a "Risk" column header.
 
-Round 22 independent review (captures at c208cca). No forbidden pattern found. Thirteen of 16 screens reach 8; below 8: PFMEA grid 7.5, document check 7.5, insights 7.5. Several of its requests reversed earlier rounds' requests (numerals versus words, inline versus listed chips, clamped versus full requirement text), so the settled choices are now written down in "Settled conventions" above and given to the reviewer with the brief.
+Round 22 independent review (captures at 9deceeb). No forbidden pattern found. Thirteen of 16 screens reach 8; below 8: PFMEA grid 7.5, document check 7.5, insights 7.5. Several of its requests reversed earlier rounds' requests (numerals versus words, inline versus listed chips, clamped versus full requirement text), so the settled choices are now written down in "Settled conventions" above and given to the reviewer with the brief.
 
-Round 22 fixes (b80457f, 7203277, 79695b8):
+Round 22 fixes (cd0b84b, 68c5945, 7b1e525):
 - PFMEA grid. The column groups follow the AIAG-VDA steps: "Structure analysis" holds the process step and "Function analysis" the function; the full view is labelled "All columns". The process step column is wider so step names fit on one or two lines, and the frozen column's group header stays in place when the grid scrolls sideways.
 - Document check. When the checked file names a library document by its code (for example PR-QA-07), the header shows that document's title, with the file name beneath.
 - Insights. The button reads "Redraft insights" once insights exist.
@@ -451,9 +451,9 @@ Declined in round 22, with the reason (see "Settled conventions"):
 - Dropping the warning triangle on row 3: it marks the one AP High row without an action, the count the footer gives.
 - A right-edge fade on the grid: the scroll container already fades its right edge while more columns are hidden.
 
-Round 23 independent review (captures at c3bab06). No forbidden pattern found; cross-screen counts consistent except the points below. Scores: PFMEA grid 8.5, 8D root cause 8.5, documents 8.5, SharePoint 8.5, cockpit 8, chat 8, 8D list 8, Ishikawa 8, users 8, audit trail 8, insights 8, model settings 8, PFMEA list 7.5, PFMEA optimisation 7.5, document check 7.5, audit programme 7.5. Twelve of 16 screens reach 8.
+Round 23 independent review (captures at de5919c). No forbidden pattern found; cross-screen counts consistent except the points below. Scores: PFMEA grid 8.5, 8D root cause 8.5, documents 8.5, SharePoint 8.5, cockpit 8, chat 8, 8D list 8, Ishikawa 8, users 8, audit trail 8, insights 8, model settings 8, PFMEA list 7.5, PFMEA optimisation 7.5, document check 7.5, audit programme 7.5. Twelve of 16 screens reach 8.
 
-Round 23 fixes (f6ecf13, 7056452, e4f8d76):
+Round 23 fixes (6dc269d, 3b9164e, c5530e3):
 - PFMEA list. "Last revised" replaces "Created" and is the default sort; it comes from a new `updated_at` column that a trigger moves on every content change and that clients cannot write (pgTAP). The PFMEA page names both dates. The uncovered AP High count carries the grid's warning icon.
 - PFMEA optimisation. The failure mode stays beside the process step, so the four OP 20 rows can be told apart. Row 8's detection control now states first why D stays 7 (small cuts pass at 3 bar), before the 8D note.
 - Document check. The catalogue adds the IATF clauses a calibration procedure is checked against: 7.1.5.2.1 calibration and verification records, 7.1.5.3.1 internal laboratory, 7.1.5.3.2 external laboratory (35 requirements). The result header says when the check ran; Requirement and Evidence are wider than the model's assessment.
@@ -464,17 +464,17 @@ Declined or left open in round 23, with the reason:
 - Manufacturing-process and product audits (IATF 9.2.2.3, 9.2.2.4) in the planner: a feature, not a layout fix (README, Roadmap).
 - Status of current-month audits on the calendar: audits have no done/overdue record yet; logged with the above.
 
-Round 24 independent review (captures at 96caae0). No forbidden pattern found; counts, AP letters and dates consistent across screens. Scores: cockpit 8.5, 8D list 8.5, documents 8.5, chat 8, PFMEA list 8, PFMEA grid 8, document check 8, 8D root cause 8, Ishikawa 8, audit programme 8, users 8, audit trail 8, insights 8, SharePoint 8, model settings 8, PFMEA optimisation 7.5. Fifteen of 16 screens reach 8.
+Round 24 independent review (captures at 28bdcf2). No forbidden pattern found; counts, AP letters and dates consistent across screens. Scores: cockpit 8.5, 8D list 8.5, documents 8.5, chat 8, PFMEA list 8, PFMEA grid 8, document check 8, 8D root cause 8, Ishikawa 8, audit programme 8, users 8, audit trail 8, insights 8, SharePoint 8, model settings 8, PFMEA optimisation 7.5. Fifteen of 16 screens reach 8.
 
-Round 24 fix (2978ef6): the optimisation view had pushed the result's O, D and AP off screen when the failure mode was added. It now leaves out the current S (the current AP carries it and the result shows the revised S) and narrows the AP, action and failure-mode columns: the table is 1,620 px wide in the 1,630 px viewport, and row 10 shows its AP lowered from H to M.
+Round 24 fix (32a80dd): the optimisation view had pushed the result's O, D and AP off screen when the failure mode was added. It now leaves out the current S (the current AP carries it and the result shows the revised S) and narrows the AP, action and failure-mode columns: the table is 1,620 px wide in the 1,630 px viewport, and row 10 shows its AP lowered from H to M.
 
 Declined in round 24, with the reason:
 - "Action needed" as a status pill: it is the placeholder of the empty action cell, styled as a prompt, so it sits where the action is written (round 20); the Status column stays empty because there is no action to have a status.
 - Primary button on the audit programme: settled in round 23 (re-planning is never primary).
 
-Round 25 independent review (captures at 9b0175e). No forbidden pattern found; counts and AP letters consistent, including row 10's result (8/3/7, M). Scores: PFMEA list 8.5, 8D list 8.5, documents 8.5, SharePoint 8.5, model settings 8.5, cockpit 8, chat 8, PFMEA optimisation 8, 8D root cause 8, audit programme 8, audit trail 8, insights 8, PFMEA grid 7.5, Ishikawa 7.5, users 7.5, document check 7.5. Twelve of 16 screens reach 8; three of the four below had reached 8 in round 24 with the same layout.
+Round 25 independent review (captures at 04c702a). No forbidden pattern found; counts and AP letters consistent, including row 10's result (8/3/7, M). Scores: PFMEA list 8.5, 8D list 8.5, documents 8.5, SharePoint 8.5, model settings 8.5, cockpit 8, chat 8, PFMEA optimisation 8, 8D root cause 8, audit programme 8, audit trail 8, insights 8, PFMEA grid 7.5, Ishikawa 7.5, users 7.5, document check 7.5. Twelve of 16 screens reach 8; three of the four below had reached 8 in round 24 with the same layout.
 
-Round 25 fixes (0313d8c), each a finding raised in more than one round:
+Round 25 fixes (e8d57c1), each a finding raised in more than one round:
 - Ishikawa. A cause marked "(root cause ...)" is set in semibold, as the 5-Why's last step, beside the "(ruled out: ...)" italics; a note under the diagram explains both. The demo 8D marks its two verified root causes.
 - Document check. The IATF tag has its own column; a fade above the pinned footer shows that rows scroll on under it.
 - PFMEA grid. The right-edge fade is 6rem, so the cut column reads as more to the right.
@@ -485,13 +485,13 @@ Declined or left open in round 25, with the reason:
 - A combined "Action" column in the full PFMEA view: the AIAG-VDA form keeps prevention and detection actions apart.
 - The referred document's review status on the document check: a useful link between screens, logged for the next pass.
 
-Round 26 independent review (captures at 1e9eb29). No forbidden pattern found; every count, AP letter and date checked across screens agrees. The reviewer brief gained one rubric note this round: a wide AIAG-VDA table that scrolls sideways, with a fade at its right edge and a footer hint, is expected, and a column under the fade is not a rendering defect. Scores: cockpit 8.5, PFMEA optimisation 8.5, 8D list 8.5, 8D root cause 8.5, documents 8.5, audit trail 8.5, chat 8, PFMEA list 8, PFMEA grid 8, document check 8, Ishikawa 8, audit programme 8, users 8, insights 8, SharePoint 8, model settings 8. All 16 key screens reach 8: the Q6 design-review gate is met.
+Round 26 independent review (captures at 5181249). No forbidden pattern found; every count, AP letter and date checked across screens agrees. The reviewer brief gained one rubric note this round: a wide AIAG-VDA table that scrolls sideways, with a fade at its right edge and a footer hint, is expected, and a column under the fade is not a rendering defect. Scores: cockpit 8.5, PFMEA optimisation 8.5, 8D list 8.5, 8D root cause 8.5, documents 8.5, audit trail 8.5, chat 8, PFMEA list 8, PFMEA grid 8, document check 8, Ishikawa 8, audit programme 8, users 8, insights 8, SharePoint 8, model settings 8. All 16 key screens reach 8: the Q6 design-review gate is met.
 
 Suggestions from round 26 kept for the next pass (none below 8): a work-element (4M) column in the PFMEA grid; the referred document's review status on the document check; an auditor own-work warning beside the department independence rule; one step-naming convention across PFMEAs ("OP" versus "Station"); cross-references between a complaint record and its 8D.
 
 ### Round 27: unguided review
 
-The reviewer received only the screenshots, the brief above "Settled conventions" and the forbidden-pattern list, with no note on what is or is not a defect. First-pass captures at `89375d6`; final captures in the commit that adds this entry.
+The reviewer received only the screenshots, the brief above "Settled conventions" and the forbidden-pattern list, with no note on what is or is not a defect. First-pass captures at `9b3354d`; final captures in the commit that adds this entry.
 
 - First pass, 16 screens: no forbidden pattern; 15 screens at 8 to 8.5; the PFMEA grid at 7.5. The right-edge fade over cut text "reads as a rendering bug", and rows of three lines plus an ellipsis made the grid less dense than the brief.
 - Fixes: the fade is gone. The table ends at the visible edge, a shadow drawn over the cells marks that it scrolls on, and a "N more columns" button scrolls to the next columns. Text cells clamp to two lines, and "Wrap text" shows them in full. The row filters and actions stay above the table, and the column views sit in a labelled strip with the table ("Rows", "Columns"). The extra warning triangle next to the AP pill and the red "Action needed" text are gone: the row bar and the pill carry the signal. The footer no longer repeats the scrolling hint.

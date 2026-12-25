@@ -2,13 +2,13 @@
   "context": {
     "command": "docker run aquasec/trivy:0.69.1 image --scanners vuln --severity HIGH,CRITICAL --format json <image>",
     "date": "2026-12-24T06:27:41+00:00",
-    "before": "images built from 05bc936 (Next.js 15.5.9, node:24.17.0-bookworm-slim runtime)",
-    "after": "images built from d9f2104 (Next.js 15.5.31 with patched postcss, nanoid, source-map-js and sharp; distroless nodejs24-debian13 runtime)",
+    "before": "images built from 909f1ae (Next.js 15.5.9, node:24.17.0-bookworm-slim runtime)",
+    "after": "images built from 178d046 (Next.js 15.5.31 with patched postcss, nanoid, source-map-js and sharp; distroless nodejs24-debian13 runtime)",
     "note": "Counts are findings (one package can carry several advisories). The scanner downloads its vulnerability database at run time, so a later scan can report more.",
     "secondRun": {
       "command": "docker run aquasec/trivy:0.69.1 image --timeout 30m --scanners vuln --severity HIGH,CRITICAL --format json <image>",
       "date": "2026-12-24T10:31:30+00:00",
-      "images": "built 2026-12-24 10:22 UTC from 5906520 (application and Dockerfiles unchanged since, apart from the base images) with the Debian 13 bases of this commit: node:24.24.0-trixie-slim for the build and seed stages, python:3.12.16-slim-trixie for the reranker"
+      "images": "built 2026-12-24 10:22 UTC from d54d047 (application and Dockerfiles unchanged since, apart from the base images) with the Debian 13 bases of this commit: node:24.24.0-trixie-slim for the build and seed stages, python:3.12.16-slim-trixie for the reranker"
     }
   },
   "images": {

@@ -1,6 +1,6 @@
 # Whole-stack VRAM: LLM, embedder and reranker loaded at once
 date: 2026-12-22T06:00:15Z
-commit: 2635e96 (with the uncommitted review fixes; no model code changed)
+commit: 75ba2ff (with the uncommitted review fixes; no model code changed)
 hardware: NVIDIA GeForce RTX 5060 Laptop GPU, 621.47
 command: nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader; Ollama /api/ps; reranker service (services/reranker, BAAI/bge-reranker-v2-m3, fp16) running on port 8090
 

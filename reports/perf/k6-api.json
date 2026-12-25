@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "python scripts/bench/k6_report.py reports/perf/k6-summary.json reports/perf/k6-api.json",
-    "commit": "559e791",
+    "commit": "b891c3c",
     "dirty": false,
     "date": "2026-12-24T08:27:31+00:00",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",

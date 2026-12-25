@@ -5,7 +5,7 @@
   "date": "2026-12-23",
   "findings": [
     {
-      "commit": "1ac657c56b5a16b3394bd84a3ebe1dc166726bc4",
+      "commit": "4fe266379574fb6a74752bd32d16c5422641d547",
       "file": "packages/llm/src/__tests__/url-allowlist.test.ts",
       "line": 22,
       "detector": "URI",

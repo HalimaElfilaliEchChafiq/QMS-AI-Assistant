@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:retrieval --label bge-m3 --chunker clause --reranker http://127.0.0.1:8090 --note Clause chunker, BGE-M3 embedder (ollama/bge-m3, 1,024-d), cross-encoder BAAI/bge-reranker-v2-m3 over the top 30 hybrid candidates.",
-    "commit": "7941e7b",
+    "commit": "827bd1e",
     "dirty": false,
     "diffHash": null,
     "date": "2026-12-22T05:26:24.543Z",

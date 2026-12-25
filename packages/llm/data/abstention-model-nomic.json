@@ -30,7 +30,7 @@
   "embeddingModelId": "ollama/nomic-embed-text-v1.5-prefixed",
   "provenance": {
     "command": "pnpm --filter @kit/eval eval:abstention --run rerank-bge-reranker-v2-m3 --out packages/llm/data/abstention-model-nomic.json --report reports/abstention-nomic.md",
-    "commit": "2635e96",
+    "commit": "75ba2ff",
     "date": "2026-12-22T05:57:56.869Z",
     "samples": 116,
     "run": "rerank-bge-reranker-v2-m3"

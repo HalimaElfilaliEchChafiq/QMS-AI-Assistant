@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:retrieval --label ci-subset --subset ci --chunker clause --gate",
-    "commit": "b395733",
+    "commit": "345ad4c",
     "dirty": false,
     "diffHash": null,
     "date": "2026-12-25T03:54:20.151Z",

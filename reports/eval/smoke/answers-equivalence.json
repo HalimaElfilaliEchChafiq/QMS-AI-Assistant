@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "python scripts/compare_smoke.py --smoke reports/eval/smoke/answers-smoke.json --saved reports/eval/answers-gemma4-e4b-text.json --out reports/eval/smoke/answers-equivalence.json --repeat reports/eval/smoke/answers-smoke-r2.json --repeat reports/eval/smoke/answers-smoke-r3.json",
-    "commit": "b14f34d",
+    "commit": "5423389",
     "dirty": true,
     "date": "2026-12-25T04:43:54+00:00",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
@@ -16,11 +16,11 @@
   "kind": "answers",
   "smoke": {
     "file": "reports/eval/smoke/answers-smoke.json",
-    "commit": "db2102a"
+    "commit": "9b0e6be"
   },
   "saved": {
     "file": "reports/eval/answers-gemma4-e4b-text.json",
-    "commit": "1fd4b2b"
+    "commit": "47b6397"
   },
   "compared": 10,
   "missing": [],
@@ -38,11 +38,11 @@
   "repeats": [
     {
       "file": "reports/eval/smoke/answers-smoke-r2.json",
-      "commit": "db2102a"
+      "commit": "9b0e6be"
     },
     {
       "file": "reports/eval/smoke/answers-smoke-r3.json",
-      "commit": "db2102a"
+      "commit": "9b0e6be"
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:leakage",
-    "commit": "db2102a",
+    "commit": "9b0e6be",
     "dirty": false,
     "diffHash": null,
     "date": "2026-12-25T04:23:27.766Z",

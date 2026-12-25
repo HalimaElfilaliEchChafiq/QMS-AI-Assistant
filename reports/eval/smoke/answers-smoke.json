@@ -1,7 +1,7 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:answers --label smoke --model qualitypilot/gemma4-e4b-text --think off --subset smoke --no-pfmea --reranker http://127.0.0.1:8090",
-    "commit": "db2102a",
+    "commit": "9b0e6be",
     "dirty": false,
     "diffHash": null,
     "date": "2026-12-25T04:36:39.948Z",
