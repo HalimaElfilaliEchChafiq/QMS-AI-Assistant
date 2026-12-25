@@ -43,7 +43,13 @@ def compare(smoke: list[dict], saved: list[dict]) -> dict:
         for field in (*DETERMINISTIC, *MODEL):
             if record.get(field) != reference.get(field):
                 differences.append(
-                    {"question": key[0], "asker": key[1], "field": field, "smoke": record.get(field), "saved": reference.get(field)}
+                    {
+                        "question": key[0],
+                        "asker": key[1],
+                        "field": field,
+                        "smoke": record.get(field),
+                        "saved": reference.get(field),
+                    }
                 )
     return {
         "compared": len(smoke) - len(missing),
