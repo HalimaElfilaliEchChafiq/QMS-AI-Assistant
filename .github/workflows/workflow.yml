@@ -130,7 +130,8 @@ jobs:
   e2e:
     name: End-to-end role scenarios (Playwright)
     timeout-minutes: 30
-    runs-on: ubuntu-latest
+    # Playwright supports Chromium on Ubuntu 24.04, not yet on 26.04 (ubuntu-latest).
+    runs-on: ubuntu-24.04
     env:
       OLLAMA_VERSION: 0.40.21
       E2E_BASE_URL: http://localhost:3101
