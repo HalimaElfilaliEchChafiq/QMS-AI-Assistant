@@ -1,8 +1,7 @@
 # WI-MCH-022 Air Gauge Handling on the Machining Line (draft for review)
 
-Fictional work instruction of the fictional supplier Atlas Components, used in
-the demo video to show the document check. It meets some requirements of
-clauses 7.1.5.1, 7.1.5.2 and 7.1.5.2.1 and deliberately leaves others out.
+Atlas Components, machining line. Owner: Production Engineer, Machining.
+Status: draft, submitted for quality review.
 
 ## 1 Purpose
 
