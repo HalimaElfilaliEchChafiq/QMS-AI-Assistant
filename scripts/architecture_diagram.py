@@ -170,34 +170,32 @@ STEPS: list[tuple[list[str], list[str], str]] = [
     (
         ["engineer", "web", "supabase"],
         ["system", "makerkit"],
-        "It is built on MakerKit's open-source Next.js and Supabase starter,"
-        " with React 19, Tailwind and shadcn components.",
+        "It is built on MakerKit's open-source Next.js and Supabase starter.",
     ),
     (
         ["packages", "validation"],
         [],
-        "TypeScript packages hold the logic: model providers, chunking and search,"
-        " and the PFMEA, audit and 8D rules, checked with Zod.",
+        "TypeScript packages hold the logic, every rule checked by Zod.",
     ),
     (
         ["postgres"],
         ["rls"],
-        "Supabase Postgres fuses pgvector and BM25 search, and row-level security filters every query by clearance.",
+        "Postgres fuses vector and BM25 search, behind row-level security.",
     ),
     (
         ["ollama", "reranker", "hf"],
         ["gpu"],
-        "Ollama runs Gemma 4 and BGE-M3 on the local GPU, and a FastAPI cross-encoder reranks the passages.",
+        "Ollama runs Gemma 4 and BGE-M3 on the GPU, with a reranker.",
     ),
     (
         ["parser", "sharepoint", "cloud"],
         [],
-        "Docling reads PDFs with their tables; SharePoint import and a cloud model are optional.",
+        "Docling reads PDF tables; SharePoint and cloud models are optional.",
     ),
     (
         ["tests", "eval", "docker", "ci"],
         [],
-        "Docker Compose starts everything with one command, and GitHub Actions runs the tests on every push.",
+        "Docker runs it all; CI tests every push.",
     ),
 ]
 

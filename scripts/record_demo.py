@@ -33,7 +33,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import architecture_diagram as diagram
@@ -75,14 +75,14 @@ MONO_FILES = {
 
 FPS = 30
 #: A model wait is shown for this long, sped up, with a label giving the real time.
-WAIT_SHOWN_S = 3.0
+WAIT_SHOWN_S = 2.0
 # Smallest speed-up worth labelling; shorter waits play in real time.
 MIN_SPEEDUP = 1.25
 #: Silence before the first sentence of a scene and between sentences.
 LEAD_S = 0.5
 GAP_S = 0.35
 #: Hold after the last sentence before the cut.
-TAIL_S = 0.8
+TAIL_S = 0.5
 MAX_CAPTION_WORDS = 12
 MAX_DURATION_S = 180
 MAX_SIZE_MB = 60
@@ -99,22 +99,33 @@ class Scene:
     live: bool = False
     #: Minimum on-screen time for card scenes.
     min_s: float = 0.0
+    #: What the model does during each sped-up wait of a live scene, in order.
+    wait_labels: tuple[str, ...] = ()
+    #: Two live recordings shown side by side over the card of the same name.
+    split: tuple[str, str] | None = None
 
+
+#: The question spoken into the fake microphone in the chat-voice scene.
+VOICE_QUESTION = "What is the reaction plan when a bore on my housing line is out of tolerance?"
+#: A different Kokoro voice from the narrator: the engineer asking.
+VOICE_ASKER = "bf_emma"
+
+ANSWERING = "Local model answering"
+#: Asked by a high- and a low-clearance user in the split scene (same text in demo.record.ts).
+PRICE_QUESTION = "What price per piece did we agree for the HSG-100 castings in 2026?"
 
 STORYBOARD = [
     Scene(
         "title",
-        ["QualityPilot is a quality-engineering copilot for automotive suppliers."],
+        [f"QualityPilot, a quality copilot for automotive suppliers, built by {AUTHOR}."],
         cards=["title"],
         min_s=4.0,
     ),
     Scene(
         "problem",
-        [
-            "Quality engineers spend days on PFMEAs and audit preparation.",
-            "Generic chatbots answer confidently and invent clause numbers.",
-        ],
+        ["PFMEAs take days of workshops, and generic chatbots invent clause numbers."],
         cards=["problem"],
+        min_s=4.0,
     ),
     Scene(
         "architecture",
@@ -124,53 +135,97 @@ STORYBOARD = [
     Scene(
         "cockpit",
         [
-            "The quality cockpit opens on what needs attention.",
-            "Open actions by Action Priority, audit coverage by clause and process, and documents due for review.",
+            "The day starts in the cockpit: actions by Action Priority, audit coverage, reviews due. Control K jumps anywhere."
         ],
         live=True,
     ),
     Scene(
-        "chat",
+        "chat-voice",
         [
-            "Ask a question in plain words.",
-            "Retrieval finds the clauses in the plant's own procedures, and the answer streams in.",
-            "Every statement cites its source, and hovering a citation shows the exact passage.",
-            "When the documents do not hold the answer, it says so instead of guessing.",
+            "The assistant keeps weeks of history, and remembers what it learned about each engineer.",
+            "She asks by voice, transcribed locally by Whisper.",
+            "My housing line? It already knows that means the HSG-100.",
         ],
         live=True,
+        wait_labels=(ANSWERING,),
+    ),
+    Scene(
+        "chat-followup",
+        ["Follow-ups keep the thread, and every citation opens the exact passage."],
+        live=True,
+        wait_labels=(ANSWERING,),
+    ),
+    Scene(
+        "chat-image",
+        ["A screenshot of a supplier certificate: a local vision model reads it and checks it against the procedure."],
+        live=True,
+        wait_labels=("Local vision model reading the image", ANSWERING),
+    ),
+    Scene(
+        "access-rule",
+        [
+            "Every document has a criticality, every person a clearance.",
+            "You read a document only if your clearance is at least its criticality.",
+        ],
+        cards=["access-rule"],
+    ),
+    Scene(
+        "access-admin",
+        ["Accounts start at low clearance; only an admin raises it, and sets each document's level on upload."],
+        live=True,
+    ),
+    Scene(
+        "access-split",
+        [
+            "Same question. Maya, high clearance, gets the confidential price and its source.",
+            "Lena, low clearance, gets nothing. The database never returns those passages: zero leaks in sixteen thousand attacks.",
+        ],
+        live=True,
+        split=("access-high", "access-low"),
+        wait_labels=(ANSWERING,),
     ),
     Scene(
         "pfmea",
         [
-            "For a PFMEA, describe the process steps and the concerns.",
-            "The local model drafts failure modes, causes, controls and ratings, and every row is validated.",
-            "The Action Priority is never left to the model.",
-            "Code computes it from severity, occurrence and detection, following the AIAG-VDA 2019 logic.",
-            "Change a rating, and the priority follows. Export gives the PFMEA layout in Excel.",
+            "For a PFMEA, list the process steps and concerns; the local model drafts validated rows.",
+            "Action Priority is computed by code, following AIAG-VDA 2019, never by the model.",
+            "Change a rating and the priority follows, then export to Excel.",
         ],
+        live=True,
+        wait_labels=("Local model drafting the rows",),
+    ),
+    Scene(
+        "eightd",
+        ["8D reports carry two 5-Why chains, why it happened and why it escaped, and an Ishikawa diagram."],
         live=True,
     ),
     Scene(
+        "verify",
+        ["The document check grades a draft against chosen clauses: met, partial or missing, with evidence quoted."],
+        live=True,
+        wait_labels=("Local model checking the requirements",),
+    ),
+    Scene(
         "audit",
-        [
-            "The audit planner builds a twelve-month programme.",
-            "Every clause is covered, and no auditor audits their own department.",
-        ],
+        ["The audit planner builds an independent twelve-month programme and drafts checklists from the procedures."],
+        live=True,
+    ),
+    Scene(
+        "admin",
+        ["Admins switch local or cloud models, and every action lands in the audit trail."],
         live=True,
     ),
     Scene(
         "proof",
-        [
-            "Every number here comes from a script in the repository.",
-            "Retrieval, abstention, leakage attacks, and Action Priority checked on all one thousand rating combinations.",
-        ],
+        ["Every number here comes from a script in the repository."],
         cards=["proof"],
+        min_s=5.0,
     ),
     Scene(
         "end",
-        ["QualityPilot. Grounded answers, validated deliverables."],
+        [f"Thank you for watching. QualityPilot, by {AUTHOR}."],
         cards=["end"],
-        min_s=4.0,
+        min_s=5.0,
     ),
 ]
 
@@ -274,14 +329,165 @@ def stage_warm() -> None:
     )
 
 
+# --- stage: history --------------------------------------------------------
+
+#: Earlier use is spread over working hours: day d ago starts at this hour plus d mod 7.
+HISTORY_FIRST_HOUR = 8
+#: Seconds between two messages of one earlier conversation.
+HISTORY_MESSAGE_GAP_S = 95
+
+
+def stage_history() -> None:
+    """Fresh demo seed, then weeks of earlier use made by the real API and moved back to past days."""
+    run([pnpm(), "--filter", "@kit/eval", "seed:demo"], cwd=ROOT)
+    OUT.mkdir(parents=True, exist_ok=True)
+    started = datetime.now(UTC).isoformat()
+    env = {**os.environ, "DEMO_OUT": str(OUT), "RECORD_BASE_URL": BASE_URL}
+    run(
+        [pnpm(), "--filter", "web-e2e", "exec", "playwright", "test", "-c", "recording", "demo-history.record.ts"],
+        env=env,
+    )
+    backdate_history(json.loads((OUT / "history.json").read_text(encoding="utf-8")), started)
+
+
+def history_time(days_ago: int, step: int = 0) -> str:
+    """A working-hours timestamp `days_ago` days back, `step` messages into the conversation."""
+    now = datetime.now(UTC).astimezone()
+    day = now - timedelta(days=days_ago)
+    start = day.replace(hour=HISTORY_FIRST_HOUR + days_ago % 7, minute=12 + 7 * (days_ago % 5), second=0, microsecond=0)
+    return (start + timedelta(seconds=HISTORY_MESSAGE_GAP_S * step)).isoformat()
+
+
+def local_rest(method: str, path: str, body: object | None = None) -> list[dict]:
+    """A PostgREST call on the local stack with the service role; refuses any other host."""
+    env = read_env(ROOT / "apps" / "web" / ".env.local")
+    url = env.get("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321")
+    if not re.match(r"^http://(127\.0\.0\.1|localhost):\d+$", url):
+        sys.exit(f"Refusing to change records on a non-local Supabase ({url}).")
+    key = env["SUPABASE_SERVICE_ROLE_KEY"]
+    request = urllib.request.Request(  # noqa: S310 - local Supabase only, checked above
+        f"{url}/rest/v1/{path}",
+        method=method,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={
+            "apikey": key,
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - local Supabase only
+        text = response.read().decode()
+    return json.loads(text) if text else []
+
+
+def local_sql(sql: str, params: dict[str, str]) -> None:
+    """Run SQL as postgres in this project's local database container (demo tooling only).
+
+    Values are passed as psql variables and quoted by psql (`:'name'` in the SQL).
+    """
+    project = re.search(
+        r'^project_id\s*=\s*"([^"]+)"', (ROOT / "supabase" / "config.toml").read_text(encoding="utf-8"), re.M
+    )
+    if not project:
+        sys.exit("supabase/config.toml has no project_id.")
+    variables = [arg for name, value in params.items() for arg in ("-v", f"{name}={value}")]
+    # psql substitutes -v variables in commands read from stdin, not in -c.
+    result = subprocess.run(
+        [
+            *("docker", "exec", "-i", f"supabase_db_{project.group(1)}"),
+            *("psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-q"),
+            *variables,
+        ],
+        input=sql,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        sys.exit(f"SQL on the local database failed ({result.returncode}).")
+
+
+def backdate_history(history: dict, since: str) -> None:
+    """Move the records the history run made to the days it lists."""
+    since_q = urllib.parse.quote(since)
+    first_day = max(s["daysAgo"] for s in history["sessions"])
+    for session in history["sessions"]:
+        messages = local_rest("GET", f"chat_messages?session_id=eq.{session['id']}&select=id&order=created_at")
+        for step, message in enumerate(messages):
+            local_rest(
+                "PATCH", f"chat_messages?id=eq.{message['id']}", {"created_at": history_time(session["daysAgo"], step)}
+            )
+        last = history_time(session["daysAgo"], max(len(messages) - 1, 0))
+        local_rest(
+            "PATCH",
+            f"chat_sessions?id=eq.{session['id']}",
+            {"created_at": history_time(session["daysAgo"]), "updated_at": last},
+        )
+    by_question = {q["question"][:500]: q["daysAgo"] for q in history["questions"]}
+    by_scope = {c["processScope"]: c["daysAgo"] for c in history["checklists"]}
+    for row in local_rest("GET", f"audit_trail?created_at=gte.{since_q}&select=id,action,query"):
+        query = row.get("query") or ""
+        days = by_question.get(query)
+        if days is None and row["action"] == "checklist_generation":
+            days = next((d for scope, d in by_scope.items() if scope in query), None)
+        if days is None and row["action"] == "insights_generation":
+            days = history["insightsDaysAgo"]
+        if days is not None:
+            local_rest("PATCH", f"audit_trail?id=eq.{row['id']}", {"created_at": history_time(days, 2)})
+    # Checklists and insights are not updatable through the API (deliberately),
+    # so their dates move in the local database container directly.
+    params = {"since": since, "insights_at": history_time(history["insightsDaysAgo"], 3)}
+    statements = [
+        "update public.continuous_improvement_insights set created_at = :'insights_at' where created_at >= :'since';"
+    ]
+    for i, (scope, days) in enumerate(by_scope.items()):
+        params[f"scope{i}"], params[f"at{i}"] = scope, history_time(days, 3)
+        statements.append(
+            # Only the loop index is formatted in; every value is a psql variable.
+            f"update public.audit_checklists set created_at = :'at{i}' "  # noqa: S608
+            f"where created_at >= :'since' and process_scope = :'scope{i}';"
+        )
+    local_sql(" ".join(statements), params)
+    facts = local_rest("GET", f"memory_semantic?created_at=gte.{since_q}&select=id,fact")
+    for row in facts:
+        local_rest("PATCH", f"memory_semantic?id=eq.{row['id']}", {"created_at": history_time(first_day, 1)})
+    print(
+        f"Moved {len(history['sessions'])} conversations, the checklists and insights back; {len(facts)} memory facts:"
+    )
+    for row in facts:
+        print(f"  - {row['fact']}")
+
+
 # --- stage: record ---------------------------------------------------------
+
+
+MIC_WAV = OUT / "mic" / "question-00.wav"
+
+
+def stage_mic() -> None:
+    """The spoken question for the fake microphone, in a different voice from the narrator."""
+    mic = MIC_WAV.parent
+    mic.mkdir(parents=True, exist_ok=True)
+    (mic / "scenes.json").write_text(
+        json.dumps([{"scene": "question", "sentences": [VOICE_QUESTION], "voice": VOICE_ASKER}]), encoding="utf-8"
+    )
+    run(
+        [
+            *("uv", "run", "--no-project", "--python", "3.12"),
+            *("--with", "kokoro-onnx==0.6.1", "--with", "soundfile==0.13.1"),
+            *("python", "-I", str(ROOT / "scripts" / "demo" / "tts.py")),
+            *(str(mic / "scenes.json"), str(mic), str(KOKORO)),
+        ]
+    )
 
 
 def stage_record() -> None:
     """Drive the app through the live scenes, sampling GPU memory for the VRAM budget check."""
     OUT.mkdir(parents=True, exist_ok=True)
     started = datetime.now(UTC).isoformat()
-    env = {**os.environ, "DEMO_OUT": str(OUT), "RECORD_BASE_URL": BASE_URL}
+    env = {**os.environ, "DEMO_OUT": str(OUT), "RECORD_BASE_URL": BASE_URL, "DEMO_MIC_WAV": str(MIC_WAV)}
+    if not MIC_WAV.exists():
+        sys.exit(f"{MIC_WAV} is missing; run the mic stage first.")
     try:
         run(
             [
@@ -322,7 +528,8 @@ def remove_recorded_records(since: str) -> None:
     since_q = urllib.parse.quote(since)
     targets = [
         f"pfmea_reports?process=eq.{urllib.parse.quote('Bracket machining: saw, drill, deburr, inspect')}",
-        f"chat_sessions?title=like.{urllib.parse.quote('What does our procedure require*')}",
+        # Every conversation since the start of the recording: the history stage ran before it.
+        "chat_sessions?id=not.is.null",
     ]
     for target in targets:
         request = urllib.request.Request(  # noqa: S310 - fixed local or pinned release URL
@@ -433,6 +640,31 @@ h1 em {{ font-style: normal; color: {diagram.BLUE}; }}
 .ap.h {{ background: #FEE2E2; color: #B91C1C; }} .ap.m {{ background: #FEF3C7; color: #B45309; }} .ap.l {{ background: #DCFCE7; color: #15803D; }}
 .repo {{ font-family: 'JetBrains Mono', monospace; font-size: 34px; margin-top: 60px; }}
 .author {{ font-size: 30px; color: {diagram.MUTED}; margin-top: 12px; }}
+.byline {{ display: flex; align-items: center; gap: 16px; margin-top: 34px; font-size: 30px; color: {diagram.MUTED}; }}
+.byline b {{ color: {diagram.INK}; font-weight: 600; }}
+.byline .bar {{ width: 6px; height: 40px; border-radius: 3px; background: {diagram.BLUE}; }}
+.matrix {{ border-collapse: separate; border-spacing: 14px; margin-top: 30px; margin-left: -14px; }}
+.matrix th {{ font-size: 26px; font-weight: 600; text-align: left; padding: 0 10px; }}
+.matrix th small {{ display: block; font-size: 19px; font-weight: 500; color: {diagram.MUTED}; margin-top: 4px; }}
+.matrix td {{ width: 250px; height: 96px; border-radius: 16px; font-size: 27px; font-weight: 600; text-align: center; }}
+.matrix td svg {{ width: 30px; height: 30px; vertical-align: -6px; margin-right: 10px; }}
+.matrix td.yes {{ background: #DCFCE7; color: #15803D; border: 1px solid #BBF7D0; }}
+.matrix td.no {{ background: #F4F4F5; color: #71717A; border: 1px dashed #D4D4D8; }}
+.lvl {{ display: inline-block; border-radius: 8px; padding: 4px 12px; font-size: 22px; font-weight: 600; }}
+.lvl.low {{ background: #DCFCE7; color: #15803D; }} .lvl.medium {{ background: #FEF3C7; color: #B45309; }}
+.lvl.high {{ background: #FEE2E2; color: #B91C1C; }}
+.rule {{ display: grid; grid-template-columns: auto 1fr; gap: 70px; align-items: center; width: 100%; margin-top: 10px; }}
+.notes {{ display: grid; gap: 22px; }}
+.note {{ background: #FFFFFF; border: 1px solid #D4D4D8; border-radius: 18px; padding: 24px 28px; font-size: 25px; line-height: 1.4;
+  display: flex; gap: 16px; box-shadow: 0 1px 2px rgba(24,24,27,0.06); }}
+.note svg {{ width: 32px; height: 32px; flex: none; margin-top: 2px; }}
+.note b {{ font-weight: 600; }}
+.split {{ position: absolute; inset: 0; padding: 70px 32px 0; }}
+.split h1 {{ font-size: 46px; margin-top: 18px; max-width: none; }}
+.who {{ position: absolute; top: 236px; display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 600; }}
+.frame {{ position: absolute; top: 294px; width: 924px; height: 525px; border-radius: 14px; background: #FFFFFF;
+  border: 1px solid #D4D4D8; box-shadow: 0 8px 30px rgba(24,24,27,0.10); }}
+.facts {{ position: absolute; left: 32px; right: 32px; top: 846px; display: flex; gap: 18px; }}
 """
 
 
@@ -452,6 +684,86 @@ def _tile(colour: str, what: str, value: str, how: str) -> str:
     )
 
 
+LEVELS = ("low", "medium", "high")
+
+
+def access_rule_card(m: dict[str, str]) -> str:
+    """Who reads what: clearance against criticality, and where the rule is enforced."""
+    yes = f"{diagram.icon_svg('lucide:circle-check', '#15803D')}Reads"
+    no = f"{diagram.icon_svg('lucide:lock', '#71717A')}Hidden"
+    head = "".join(
+        f"<th><span class='lvl {lvl}'>{lvl.title()}</span><small>document criticality</small></th>" for lvl in LEVELS
+    )
+    rows = "".join(
+        f"<tr><th><span class='lvl {person}'>{person.title()}</span><small>person clearance</small></th>"
+        + "".join(
+            f"<td class='{'yes' if LEVELS.index(doc) <= LEVELS.index(person) else 'no'}'>"
+            f"{yes if LEVELS.index(doc) <= LEVELS.index(person) else no}</td>"
+            for doc in LEVELS
+        )
+        + "</tr>"
+        for person in LEVELS
+    )
+    note = "<div class='note'>{icon}<span>{text}</span></div>"
+    notes = "".join(
+        note.format(icon=diagram.icon_svg(icon, diagram.BLUE), text=text)
+        for icon, text in (
+            (
+                "lucide:database",
+                "<b>Enforced in PostgreSQL</b> by row-level security on documents and on every passage.",
+            ),
+            (
+                "lucide:message-square",
+                "<b>The assistant searches as the user</b>, so a hidden passage never reaches the model.",
+            ),
+            ("lucide:user-lock", "<b>No self-promotion:</b> only an audited admin function changes a clearance."),
+            (
+                "lucide:shield-check",
+                f"<b>{m['leaked_rows']} rows leaked</b> in {m['leak_calls']} attack calls; {m['pgtap']} pgTAP tests.",
+            ),
+        )
+    )
+    return (
+        "<div class='card'><span class='eyebrow'>access control</span>"
+        "<h1 style='font-size:64px'>You read a document only if your clearance is at least its criticality.</h1>"
+        f"<div class='rule'><table class='matrix'><tr><th></th>{head}</tr>{rows}</table>"
+        f"<div class='notes'>{notes}</div></div></div>"
+    )
+
+
+def access_split_card(m: dict[str, str]) -> str:
+    """Background of the split scene: the question, who asks it, and the frames the recordings sit in."""
+    who = "<div class='who' style='left:{x}px'>{icon}{name} <span class='lvl {lvl}'>{lvl_name} clearance</span></div>"
+    frames = "".join(f"<div class='frame' style='left:{x - 6}px'></div>" for x in SPLIT_X)
+    facts = "".join(
+        _chip(spec, text)
+        for spec, text in (
+            ("lucide:database", "PostgreSQL row-level security"),
+            ("lucide:shield-check", f"{m['leaked_rows']} leaks in {m['leak_calls']} attack calls"),
+            ("lucide:flask-conical", f"{m['pgtap']} pgTAP tests"),
+        )
+    )
+    return (
+        "<div class='card'><div class='split'><span class='eyebrow'>same question, two clearances</span>"
+        f"<h1>&ldquo;{html.escape(PRICE_QUESTION)}&rdquo;</h1>"
+        + who.format(
+            x=SPLIT_X[0],
+            icon=diagram.icon_svg("lucide:user", diagram.INK),
+            name="Maya Okafor",
+            lvl="high",
+            lvl_name="High",
+        )
+        + who.format(
+            x=SPLIT_X[1],
+            icon=diagram.icon_svg("lucide:user", diagram.INK),
+            name="Lena Brandt",
+            lvl="low",
+            lvl_name="Low",
+        )
+        + f"{frames}<div class='facts'>{facts}</div></div></div>"
+    )
+
+
 def card_bodies(m: dict[str, str]) -> dict[str, str]:
     """HTML body of every card, keyed by card name."""
     strip = "".join(_chip(spec, name) for spec, name in STACK)
@@ -462,7 +774,8 @@ def card_bodies(m: dict[str, str]) -> dict[str, str]:
             "<h1 style='margin-top:60px'>Cited answers from your QMS documents, and PFMEAs with "
             "<em>Action Priority computed by code</em>.</h1>"
             "<p class='lede'>A quality-engineering copilot for ISO 9001 and IATF 16949 plants.</p>"
-            f"<div class='strip'>{strip}</div></div>"
+            f"<div class='byline'><span class='bar'></span>Designed and built by <b>{AUTHOR}</b></div>"
+            f"<div class='strip' style='margin-top:56px'>{strip}</div></div>"
         ),
         "problem": (
             "<div class='card'><span class='eyebrow'>the problem</span>"
@@ -521,13 +834,14 @@ def card_bodies(m: dict[str, str]) -> dict[str, str]:
             + "</div><p class='foot'>sources: reports/ in the repository, each with its commit and command</p></div>"
         ),
         "end": (
-            f"<div class='card'><div class='mark' style='font-size:64px'>{LOGO}QualityPilot</div>"
-            "<p class='lede' style='font-size:34px;color:#18181B'>Grounded answers, validated deliverables.</p>"
+            f"<div class='card'><div class='mark'>{LOGO}QualityPilot</div>"
+            "<h1 style='margin-top:40px'>Thank you for watching.</h1>"
+            f"<div class='byline'><span class='bar'></span>Designed and built by <b>{AUTHOR}</b></div>"
             "<div class='metrics' style='grid-template-columns:repeat(3, 540px)'>"
             + _tile(diagram.BLUE, "Recall at 5", m["recall_after"], "gold set, with reranker")
             + _tile(diagram.GREEN, "Leaked rows", m["leaked_rows"], f"{m['leak_calls']} attacks")
             + _tile("#7C3AED", "Action Priority", "1,000/1,000", "all combinations tested")
-            + f"</div><p class='repo'>{REPO_URL}</p><p class='author'>{AUTHOR}</p></div>"
+            + f"</div><p class='repo'>{REPO_URL}</p></div>"
         ),
         "thumbnail": (
             f"<div class='card' style='padding-bottom:0'><div class='mark'>{LOGO}QualityPilot</div>"
@@ -538,6 +852,8 @@ def card_bodies(m: dict[str, str]) -> dict[str, str]:
             f"<div class='strip' style='margin:0 0 0 30px'>{''.join(_chip(s, n) for s, n in STACK[:6])}</div></div></div>"
         ),
     }
+    bodies["access-rule"] = access_rule_card(m)
+    bodies["access-split"] = access_split_card(m)
     for step in range(1, len(diagram.STEPS) + 1):
         bodies[f"arch-{step}"] = diagram.diagram_body(step)
     return bodies
@@ -620,7 +936,6 @@ class Timed:
     duration: float
     sentence_starts: list[float]
     durations: list[float]
-    wait: tuple[float, float] | None = None
 
 
 def ffmpeg(*args: str, cwd: Path) -> None:
@@ -634,17 +949,45 @@ def marks(name: str) -> dict[str, float]:
     return {m["name"]: m["ms"] / 1000 for m in data["marks"]}
 
 
-def live_length(name: str) -> tuple[float, tuple[float, float] | None]:
-    """On-screen length of a live scene after the model wait is compressed, and the wait itself."""
-    m = marks(name)
-    length = m["end"] - m["ready"]
-    wait = None
-    # The wait is compressed only when it is clearly longer than the time
-    # shown; a shorter wait plays in real time and is not returned.
-    if "wait-start" in m and "wait-end" in m and m["wait-end"] - m["wait-start"] > WAIT_SHOWN_S * MIN_SPEEDUP:
-        wait = (m["wait-start"], m["wait-end"])
-        length -= (wait[1] - wait[0]) - WAIT_SHOWN_S
-    return length, wait
+WAIT_SUFFIXES = ("", "-2", "-3")
+
+
+def compressed_waits(name: str) -> list[tuple[float, float]]:
+    """The model waits of a live scene that are sped up in the edit, in order."""
+    return waits_from_marks(marks(name))
+
+
+def waits_from_marks(m: dict[str, float]) -> list[tuple[float, float]]:
+    """The wait-start/wait-end pairs (suffixes "", "-2", "-3") worth speeding up, in time order.
+
+    A wait is compressed only when it is clearly longer than the time shown; a
+    shorter one plays in real time.
+    """
+    waits = []
+    for suffix in WAIT_SUFFIXES:
+        w0, w1 = m.get(f"wait-start{suffix}"), m.get(f"wait-end{suffix}")
+        if w0 is not None and w1 is not None and w1 - w0 > WAIT_SHOWN_S * MIN_SPEEDUP:
+            waits.append((w0, w1))
+    return sorted(waits)
+
+
+def live_length(name: str) -> float:
+    """On-screen length of a live recording after its model waits are compressed."""
+    return length_from_marks(marks(name))
+
+
+def length_from_marks(m: dict[str, float]) -> float:
+    """From "ready" to "end", with every compressed wait shown for WAIT_SHOWN_S."""
+    return m["end"] - m["ready"] - sum((w1 - w0) - WAIT_SHOWN_S for w0, w1 in waits_from_marks(m))
+
+
+def scene_visual_length(scene: Scene) -> float:
+    """How long the pictures of a scene last before any hold for the narration."""
+    if scene.split:
+        return max(live_length(n) for n in scene.split)
+    if scene.live:
+        return live_length(scene.name)
+    return scene.min_s
 
 
 def schedule() -> list[Timed]:
@@ -659,12 +1002,8 @@ def schedule() -> list[Timed]:
             starts.append(t)
             t += d + GAP_S
         voice_length = t - GAP_S + TAIL_S
-        wait = None
-        visual = scene.min_s
-        if scene.live:
-            visual, wait = live_length(scene.name)
-        duration = round(max(voice_length, visual), 3)
-        timed.append(Timed(scene, clock, duration, starts, spoken, wait))
+        duration = round(max(voice_length, scene_visual_length(scene)), 3)
+        timed.append(Timed(scene, clock, duration, starts, spoken))
         clock += duration
     return timed
 
@@ -724,31 +1063,30 @@ def encode_scene(t: Timed, work: Path) -> Path:
             cwd=work,
         )
         return out
-    m = marks(t.scene.name)
-    source = str(OUT / f"{t.scene.name}.webm")
-    ready, end = m["ready"], m["end"]
-    label = ""
-    # The label states the real duration and speed-up. No colon in the text:
-    # ffmpeg would read it as an option separator.
-    if t.wait:
-        w0, w1 = t.wait
-        factor = (w1 - w0) / WAIT_SHOWN_S
-        label = f"Local model generating rows, {w1 - w0:.0f} s shown {factor:.1f}x faster"
-        chain = (
-            f"[0:v]trim={ready}:{w0},setpts=PTS-STARTPTS[a];"
-            f"[0:v]trim={w0}:{w1},setpts=(PTS-STARTPTS)/{factor:.4f},"
-            f"drawtext=fontfile=Inter-Bold.ttf:text='{label}':fontsize=32:fontcolor=white:"
-            f"borderw=3:bordercolor=black:x=(w-text_w)/2:y=48[b];"
-            f"[0:v]trim={w1}:{end},setpts=PTS-STARTPTS[c];[a][b][c]concat=n=3:v=1:a=0[j];"
+    if t.scene.split:
+        left, right = t.scene.split
+        chain = clip_chain(left, 0, t.scene, "l", label_size=44)
+        chain += clip_chain(right, 1, t.scene, "r", label_size=44)
+        longest = scene_visual_length(t.scene)
+        for tag, name in (("l", left), ("r", right)):
+            pad = longest - live_length(name) + max(0.0, t.duration - longest)
+            chain += f"[{tag}]tpad=stop_mode=clone:stop_duration={pad:.3f},scale={SPLIT_W}:{SPLIT_H}[{tag}s];"
+        chain += (
+            f"[2:v]scale=1920:1080,fps={FPS},setsar=1[bg];"
+            f"[bg][ls]overlay={SPLIT_X[0]}:{SPLIT_Y}[b1];[b1][rs]overlay={SPLIT_X[1]}:{SPLIT_Y}[out]"
         )
-    else:
-        chain = f"[0:v]trim={ready}:{end},setpts=PTS-STARTPTS[j];"
-    length, _ = live_length(t.scene.name)
-    hold = max(0.0, t.duration - length)
-    chain += f"[j]fps={FPS},scale=1920:1080,setsar=1,tpad=stop_mode=clone:stop_duration={hold:.3f}[out]"
+        ffmpeg(
+            "-i", str(OUT / f"{left}.webm"), "-i", str(OUT / f"{right}.webm"),
+            "-loop", "1", "-t", f"{t.duration:.3f}", "-i", str(OUT / "cards" / f"{t.scene.name}.png"),
+            "-filter_complex", chain, "-map", "[out]", "-t", f"{t.duration:.3f}", *common, out.name, cwd=work,
+        )  # fmt: skip
+        return out
+    chain = clip_chain(t.scene.name, 0, t.scene, "j")
+    hold = max(0.0, t.duration - live_length(t.scene.name))
+    chain += f"[j]tpad=stop_mode=clone:stop_duration={hold:.3f}[out]"
     ffmpeg(
         "-i",
-        source,
+        str(OUT / f"{t.scene.name}.webm"),
         "-filter_complex",
         chain,
         "-map",
@@ -760,6 +1098,40 @@ def encode_scene(t: Timed, work: Path) -> Path:
         cwd=work,
     )
     return out
+
+
+#: Size and placement of the two recordings of a split scene, over its card.
+SPLIT_W, SPLIT_H = 912, 513
+SPLIT_X = (32, 976)
+SPLIT_Y = 300
+
+
+def clip_chain(name: str, index: int, scene: Scene, out: str, label_size: int = 32) -> str:
+    """Filter chain cutting one recording from "ready" to "end", each model wait sped up and labelled.
+
+    The label states the real duration and the speed-up. No colon in the text:
+    ffmpeg would read it as an option separator.
+    """
+    m = marks(name)
+    waits = compressed_waits(name)
+    parts, cursor, chain = [], m["ready"], ""
+    for i, (w0, w1) in enumerate(waits):
+        what = scene.wait_labels[min(i, len(scene.wait_labels) - 1)] if scene.wait_labels else "Local model working"
+        factor = (w1 - w0) / WAIT_SHOWN_S
+        label = f"{what}, {w1 - w0:.0f} s shown {factor:.1f}x faster"
+        chain += f"[{index}:v]trim={cursor}:{w0},setpts=PTS-STARTPTS[{out}{len(parts)}];"
+        parts.append(f"[{out}{len(parts)}]")
+        chain += (
+            f"[{index}:v]trim={w0}:{w1},setpts=(PTS-STARTPTS)/{factor:.4f},"
+            f"drawtext=fontfile=Inter-Bold.ttf:text='{label}':fontsize={label_size}:fontcolor=white:"
+            f"borderw=3:bordercolor=black:x=(w-text_w)/2:y=48[{out}{len(parts)}];"
+        )
+        parts.append(f"[{out}{len(parts)}]")
+        cursor = w1
+    chain += f"[{index}:v]trim={cursor}:{m['end']},setpts=PTS-STARTPTS[{out}{len(parts)}];"
+    parts.append(f"[{out}{len(parts)}]")
+    chain += f"{''.join(parts)}concat=n={len(parts)}:v=1:a=0,fps={FPS},scale=1920:1080,setsar=1[{out}];"
+    return chain
 
 
 def caption_chunks(sentence: str, start: float, duration: float) -> list[tuple[float, float, str]]:
@@ -961,7 +1333,7 @@ def stage_assemble() -> None:
     shutil.copy2(OUT / "cards" / "thumbnail.png", DOCS / "demo-thumbnail.png")
     pfmea = next(t for t in timed if t.scene.name == "pfmea")
     m = marks("pfmea")
-    edited = m["edited"] - m["ready"] - ((pfmea.wait[1] - pfmea.wait[0]) - WAIT_SHOWN_S if pfmea.wait else 0)
+    edited = m["edited"] - m["ready"] - sum((w1 - w0) - WAIT_SHOWN_S for w0, w1 in compressed_waits("pfmea"))
     preview_start = max(pfmea.start, pfmea.start + edited - 3)
     ffmpeg(
         "-ss", f"{preview_start:.2f}", "-t", str(PREVIEW_S), "-i", str(final), "-an",
@@ -1093,6 +1465,8 @@ def stage_verify() -> None:
 STAGES = {
     "models": stage_models,
     "warm": stage_warm,
+    "history": stage_history,
+    "mic": stage_mic,
     "record": stage_record,
     "cards": stage_cards,
     "tts": stage_tts,
