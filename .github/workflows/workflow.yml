@@ -102,8 +102,19 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Install Ollama and the embedding model (CPU)
+        # The install script can return before the service answers, and some
+        # runners have no systemd, so start the server when it is not up and
+        # wait for it before pulling.
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
+          if ! curl -sf http://127.0.0.1:11434/api/version > /dev/null; then
+            nohup ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          fi
+          for _ in $(seq 1 60); do
+            curl -sf http://127.0.0.1:11434/api/version > /dev/null && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:11434/api/version
           ollama pull bge-m3
       - name: Start Supabase (database, auth and REST only)
         run: supabase start -x studio,imgproxy,logflare,vector,edge-runtime,supavisor,mailpit,realtime,storage-api
@@ -136,8 +147,19 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Install Ollama and the embedding model (CPU)
+        # The install script can return before the service answers, and some
+        # runners have no systemd, so start the server when it is not up and
+        # wait for it before pulling.
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
+          if ! curl -sf http://127.0.0.1:11434/api/version > /dev/null; then
+            nohup ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          fi
+          for _ in $(seq 1 60); do
+            curl -sf http://127.0.0.1:11434/api/version > /dev/null && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:11434/api/version
           ollama pull bge-m3
       - name: Start Supabase (database, auth, REST and storage)
         run: supabase start -x studio,imgproxy,logflare,vector,edge-runtime,supavisor,mailpit,realtime
@@ -147,8 +169,9 @@ jobs:
       - name: Configure the app for the local stack
         run: |
           supabase status -o env | sed -n 's/^API_URL=/SUPABASE_URL=/p; s/^ANON_KEY=/SUPABASE_ANON_KEY=/p; s/^SERVICE_ROLE_KEY=/SUPABASE_SERVICE_ROLE_KEY=/p' | tr -d '"' > stack.env
-          sed -n 's/^SUPABASE_URL=/NEXT_PUBLIC_SUPABASE_URL=/p' stack.env >> stack.env
-          sed -n 's/^SUPABASE_ANON_KEY=/NEXT_PUBLIC_SUPABASE_ANON_KEY=/p' stack.env >> stack.env
+          sed -n 's/^SUPABASE_URL=/NEXT_PUBLIC_SUPABASE_URL=/p; s/^SUPABASE_ANON_KEY=/NEXT_PUBLIC_SUPABASE_ANON_KEY=/p' stack.env > public.env
+          cat public.env >> stack.env
+          rm public.env
           cat stack.env >> "$GITHUB_ENV"
           grep -vE '^(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_ANON_KEY|SUPABASE_SERVICE_ROLE_KEY)=' .env.example > apps/web/.env.local
           grep -E '^(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_ANON_KEY|SUPABASE_SERVICE_ROLE_KEY)=' stack.env >> apps/web/.env.local
