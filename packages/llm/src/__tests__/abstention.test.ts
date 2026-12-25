@@ -6,8 +6,8 @@ import {
   abstentionModelSchema,
   answerProbability,
   decideAbstention,
-  similarityRuleGuard,
   retrievalFeatures,
+  similarityRuleGuard,
 } from '../abstention';
 import { DEFAULT_ABSTENTION_MODEL } from '../abstention-loader';
 
@@ -138,8 +138,12 @@ describe('answerProbability and decideAbstention', () => {
   });
 
   it('keeps the similarity rule threshold at 0.35', () => {
-    expect(similarityRuleGuard([{ similarity: 0.35, fulltextRank: 0 }])).toBe(true);
-    expect(similarityRuleGuard([{ similarity: 0.349, fulltextRank: 0 }])).toBe(false);
+    expect(similarityRuleGuard([{ similarity: 0.35, fulltextRank: 0 }])).toBe(
+      true,
+    );
+    expect(similarityRuleGuard([{ similarity: 0.349, fulltextRank: 0 }])).toBe(
+      false,
+    );
   });
 });
 
