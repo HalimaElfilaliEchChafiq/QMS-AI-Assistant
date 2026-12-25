@@ -43,24 +43,24 @@ Limitations: the corpus is small (21 documents; 52 paragraph chunks or 169 claus
 | ci-subset (ci) | bm25 | 38 | 0.711 [0.55, 0.84] | 0.868 [0.76, 0.97] | 0.921 [0.82, 1.00] | 0.947 [0.87, 1.00] | 0.797 [0.69, 0.90] | 0.834 [0.74, 0.92] | 1.000 [1.00, 1.00] | 16 / 24 | 0 / 58 |
 | ci-subset (ci) | tsrank | 38 | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 0.184 [0.08, 0.32] | 16 / 30 | 0 / 58 |
 | ci-subset (ci) | tsrank-hybrid | 38 | 0.737 [0.58, 0.87] | 0.947 [0.87, 1.00] | 0.974 [0.92, 1.00] | 0.974 [0.92, 1.00] | 0.849 [0.75, 0.92] | 0.881 [0.80, 0.94] | 1.000 [1.00, 1.00] | 105 / 205 | 0 / 58 |
-| rerank-bge-reranker-v2-m3 | rerank | 153 | 0.843 [0.78, 0.90] | 0.948 [0.91, 0.98] | 0.987 [0.97, 1.00] | 0.993 [0.98, 1.00] | 0.904 [0.87, 0.94] | 0.927 [0.90, 0.95] | 0.987 [0.97, 1.00] | 420 / 609 | 0 / 173 |
-| rerank-bge-reranker-v2-m3 | hybrid | 153 | 0.778 [0.71, 0.84] | 0.902 [0.86, 0.95] | 0.935 [0.90, 0.97] | 0.980 [0.95, 1.00] | 0.847 [0.80, 0.89] | 0.879 [0.84, 0.92] | 0.961 [0.93, 0.99] | 111 / 189 | 0 / 173 |
-| rerank-bge-reranker-v2-m3 | dense | 153 | 0.778 [0.71, 0.84] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.867 [0.83, 0.91] | 0.897 [0.86, 0.93] | 0.993 [0.98, 1.00] | 94 / 181 | 0 / 173 |
-| rerank-bge-reranker-v2-m3 | bm25 | 153 | 0.699 [0.63, 0.77] | 0.824 [0.76, 0.88] | 0.869 [0.82, 0.92] | 0.902 [0.86, 0.95] | 0.770 [0.71, 0.82] | 0.802 [0.75, 0.85] | 0.941 [0.90, 0.97] | 15 / 23 | 0 / 173 |
-| rerank-bge-reranker-v2-m3 | tsrank | 153 | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 15 / 19 | 0 / 173 |
-| rerank-bge-reranker-v2-m3 | tsrank-hybrid | 153 | 0.810 [0.75, 0.87] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.884 [0.85, 0.92] | 0.910 [0.88, 0.94] | 0.993 [0.98, 1.00] | 92 / 226 | 0 / 173 |
-| rerank-qwen3-reranker-0.6b | rerank | 153 | 0.843 [0.79, 0.90] | 0.980 [0.95, 1.00] | 0.987 [0.97, 1.00] | 1.000 [1.00, 1.00] | 0.910 [0.88, 0.94] | 0.933 [0.91, 0.96] | 0.993 [0.98, 1.00] | 730 / 1029 | 0 / 173 |
-| rerank-qwen3-reranker-0.6b | hybrid | 153 | 0.778 [0.71, 0.84] | 0.902 [0.86, 0.95] | 0.935 [0.90, 0.97] | 0.980 [0.95, 1.00] | 0.847 [0.80, 0.89] | 0.879 [0.84, 0.92] | 0.961 [0.93, 0.99] | 112 / 217 | 0 / 173 |
-| rerank-qwen3-reranker-0.6b | dense | 153 | 0.778 [0.71, 0.84] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.867 [0.83, 0.91] | 0.897 [0.86, 0.93] | 0.993 [0.98, 1.00] | 93 / 174 | 0 / 173 |
-| rerank-qwen3-reranker-0.6b | bm25 | 153 | 0.699 [0.63, 0.77] | 0.824 [0.76, 0.88] | 0.869 [0.82, 0.92] | 0.902 [0.86, 0.95] | 0.770 [0.71, 0.82] | 0.802 [0.75, 0.85] | 0.941 [0.90, 0.97] | 16 / 21 | 0 / 173 |
-| rerank-qwen3-reranker-0.6b | tsrank | 153 | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 15 / 17 | 0 / 173 |
-| rerank-qwen3-reranker-0.6b | tsrank-hybrid | 153 | 0.810 [0.75, 0.87] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.884 [0.85, 0.92] | 0.910 [0.88, 0.94] | 0.993 [0.98, 1.00] | 91 / 194 | 0 / 173 |
-| rerank-mxbai-rerank-large-v2 | rerank | 153 | 0.843 [0.78, 0.90] | 0.948 [0.91, 0.98] | 0.980 [0.95, 1.00] | 1.000 [1.00, 1.00] | 0.901 [0.86, 0.94] | 0.925 [0.90, 0.95] | 0.987 [0.97, 1.00] | 1029 / 1401 | 0 / 173 |
-| rerank-mxbai-rerank-large-v2 | hybrid | 153 | 0.771 [0.71, 0.84] | 0.902 [0.86, 0.95] | 0.935 [0.90, 0.97] | 0.980 [0.95, 1.00] | 0.843 [0.80, 0.89] | 0.877 [0.84, 0.91] | 0.961 [0.93, 0.99] | 112 / 157 | 0 / 173 |
-| rerank-mxbai-rerank-large-v2 | dense | 153 | 0.778 [0.71, 0.84] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.867 [0.83, 0.91] | 0.897 [0.86, 0.93] | 0.993 [0.98, 1.00] | 83 / 124 | 0 / 173 |
-| rerank-mxbai-rerank-large-v2 | bm25 | 153 | 0.699 [0.63, 0.77] | 0.824 [0.76, 0.88] | 0.869 [0.82, 0.92] | 0.902 [0.86, 0.95] | 0.770 [0.71, 0.82] | 0.802 [0.75, 0.85] | 0.941 [0.90, 0.97] | 16 / 24 | 0 / 173 |
-| rerank-mxbai-rerank-large-v2 | tsrank | 153 | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 16 / 27 | 0 / 173 |
-| rerank-mxbai-rerank-large-v2 | tsrank-hybrid | 153 | 0.810 [0.75, 0.87] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.884 [0.85, 0.92] | 0.910 [0.88, 0.94] | 0.993 [0.98, 1.00] | 97 / 147 | 0 / 173 |
+| rerank-bge-reranker-v2-m3 | rerank | 153 | 0.843 [0.78, 0.90] | 0.948 [0.91, 0.98] | 0.987 [0.97, 1.00] | 0.993 [0.98, 1.00] | 0.904 [0.87, 0.94] | 0.927 [0.90, 0.95] | 0.987 [0.97, 1.00] | 466 / 891 | 0 / 173 |
+| rerank-bge-reranker-v2-m3 | hybrid | 153 | 0.771 [0.71, 0.84] | 0.902 [0.86, 0.95] | 0.935 [0.90, 0.97] | 0.980 [0.95, 1.00] | 0.843 [0.80, 0.89] | 0.877 [0.84, 0.91] | 0.961 [0.93, 0.99] | 136 / 212 | 0 / 173 |
+| rerank-bge-reranker-v2-m3 | dense | 153 | 0.778 [0.71, 0.84] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.867 [0.83, 0.91] | 0.897 [0.86, 0.93] | 0.993 [0.98, 1.00] | 117 / 179 | 0 / 173 |
+| rerank-bge-reranker-v2-m3 | bm25 | 153 | 0.699 [0.63, 0.77] | 0.824 [0.76, 0.88] | 0.869 [0.82, 0.92] | 0.902 [0.86, 0.95] | 0.770 [0.71, 0.82] | 0.802 [0.75, 0.85] | 0.941 [0.90, 0.97] | 16 / 31 | 0 / 173 |
+| rerank-bge-reranker-v2-m3 | tsrank | 153 | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 21 / 37 | 0 / 173 |
+| rerank-bge-reranker-v2-m3 | tsrank-hybrid | 153 | 0.810 [0.75, 0.87] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.884 [0.85, 0.92] | 0.910 [0.88, 0.94] | 0.993 [0.98, 1.00] | 124 / 189 | 0 / 173 |
+| rerank-qwen3-reranker-0.6b | rerank | 153 | 0.843 [0.79, 0.90] | 0.980 [0.95, 1.00] | 0.987 [0.97, 1.00] | 1.000 [1.00, 1.00] | 0.910 [0.88, 0.94] | 0.933 [0.91, 0.96] | 0.993 [0.98, 1.00] | 1176 / 3433 | 0 / 173 |
+| rerank-qwen3-reranker-0.6b | hybrid | 153 | 0.778 [0.71, 0.84] | 0.902 [0.86, 0.95] | 0.935 [0.90, 0.97] | 0.980 [0.95, 1.00] | 0.847 [0.80, 0.89] | 0.879 [0.84, 0.92] | 0.961 [0.93, 0.99] | 116 / 191 | 0 / 173 |
+| rerank-qwen3-reranker-0.6b | dense | 153 | 0.778 [0.71, 0.84] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.867 [0.83, 0.91] | 0.897 [0.86, 0.93] | 0.993 [0.98, 1.00] | 87 / 145 | 0 / 173 |
+| rerank-qwen3-reranker-0.6b | bm25 | 153 | 0.699 [0.63, 0.77] | 0.824 [0.76, 0.88] | 0.869 [0.82, 0.92] | 0.902 [0.86, 0.95] | 0.770 [0.71, 0.82] | 0.802 [0.75, 0.85] | 0.941 [0.90, 0.97] | 16 / 26 | 0 / 173 |
+| rerank-qwen3-reranker-0.6b | tsrank | 153 | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 17 / 33 | 0 / 173 |
+| rerank-qwen3-reranker-0.6b | tsrank-hybrid | 153 | 0.810 [0.75, 0.87] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.884 [0.85, 0.92] | 0.910 [0.88, 0.94] | 0.993 [0.98, 1.00] | 92 / 167 | 0 / 173 |
+| rerank-mxbai-rerank-large-v2 | rerank | 153 | 0.843 [0.78, 0.90] | 0.948 [0.91, 0.98] | 0.980 [0.95, 1.00] | 1.000 [1.00, 1.00] | 0.901 [0.86, 0.94] | 0.925 [0.90, 0.95] | 0.987 [0.97, 1.00] | 1039 / 1365 | 0 / 173 |
+| rerank-mxbai-rerank-large-v2 | hybrid | 153 | 0.771 [0.71, 0.84] | 0.902 [0.86, 0.95] | 0.935 [0.90, 0.97] | 0.980 [0.95, 1.00] | 0.843 [0.80, 0.89] | 0.877 [0.84, 0.91] | 0.961 [0.93, 0.99] | 109 / 142 | 0 / 173 |
+| rerank-mxbai-rerank-large-v2 | dense | 153 | 0.778 [0.71, 0.84] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.867 [0.83, 0.91] | 0.897 [0.86, 0.93] | 0.993 [0.98, 1.00] | 80 / 109 | 0 / 173 |
+| rerank-mxbai-rerank-large-v2 | bm25 | 153 | 0.699 [0.63, 0.77] | 0.824 [0.76, 0.88] | 0.869 [0.82, 0.92] | 0.902 [0.86, 0.95] | 0.770 [0.71, 0.82] | 0.802 [0.75, 0.85] | 0.941 [0.90, 0.97] | 16 / 25 | 0 / 173 |
+| rerank-mxbai-rerank-large-v2 | tsrank | 153 | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 0.235 [0.17, 0.31] | 16 / 26 | 0 / 173 |
+| rerank-mxbai-rerank-large-v2 | tsrank-hybrid | 153 | 0.810 [0.75, 0.87] | 0.954 [0.92, 0.98] | 0.974 [0.95, 0.99] | 0.987 [0.97, 1.00] | 0.884 [0.85, 0.92] | 0.910 [0.88, 0.94] | 0.993 [0.98, 1.00] | 94 / 131 | 0 / 173 |
 
 ## Runs
 
@@ -240,10 +240,10 @@ Final pipeline: clause chunker, BGE-M3, BM25 hybrid, bge-reranker-v2-m3 over the
 Cross-encoder BAAI/bge-reranker-v2-m3 (revision 953dc6f6f85a, device auto) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model).
 
 - Command: `pnpm --filter @kit/eval eval:retrieval --label rerank-bge-reranker-v2-m3 --chunker clause --reranker http://127.0.0.1:8091 --note Cross-encoder BAAI/bge-reranker-v2-m3 (revision 953dc6f6f85a, device auto) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model).`
-- Commit: `b395733` (with uncommitted changes, diff b6dc0be8eb8a); date 2026-12-25T03:56:36.146Z
+- Commit: `193b9a1`; date 2026-12-25T04:47:07.994Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
 - Subset: full; chunker `clause`; embedding model `ollama/bge-m3`; reranker `BAAI/bge-reranker-v2-m3`
-- Corpus: 22 documents, 199 chunks, ingested in 41.9 s
+- Corpus: 22 documents, 199 chunks, ingested in 38.1 s
 - Questions scored: 153; unanswerable: 20; evidence split across chunks (unreachable): none
 
 | Mode | Subset | Recall@5 | MRR@10 |
@@ -253,7 +253,7 @@ Cross-encoder BAAI/bge-reranker-v2-m3 (revision 953dc6f6f85a, device auto) over 
 | rerank | paraphrase (27) | 0.963 [0.89, 1.00] | 0.843 [0.72, 0.94] |
 | rerank | multi-doc (12) | 0.917 [0.75, 1.00] | 0.417 [0.35, 0.48] |
 | rerank | near-duplicate (18) | 1.000 [1.00, 1.00] | 1.000 [1.00, 1.00] |
-| hybrid | answerable (132) | 0.932 [0.89, 0.97] | 0.848 [0.80, 0.90] |
+| hybrid | answerable (132) | 0.932 [0.89, 0.97] | 0.844 [0.79, 0.89] |
 | hybrid | restricted (21) | 0.952 [0.86, 1.00] | 0.837 [0.69, 0.95] |
 | hybrid | paraphrase (27) | 0.778 [0.63, 0.93] | 0.645 [0.49, 0.79] |
 | hybrid | multi-doc (12) | 0.750 [0.50, 1.00] | 0.340 [0.22, 0.45] |
@@ -284,10 +284,10 @@ Cross-encoder BAAI/bge-reranker-v2-m3 (revision 953dc6f6f85a, device auto) over 
 Cross-encoder Qwen/Qwen3-Reranker-0.6B (revision e61197ed4502, device auto) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model).
 
 - Command: `pnpm --filter @kit/eval eval:retrieval --label rerank-qwen3-reranker-0.6b --chunker clause --reranker http://127.0.0.1:8091 --note Cross-encoder Qwen/Qwen3-Reranker-0.6B (revision e61197ed4502, device auto) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model).`
-- Commit: `b395733` (with uncommitted changes, diff b6dc0be8eb8a); date 2026-12-25T04:02:42.317Z
+- Commit: `193b9a1`; date 2026-12-25T04:54:57.527Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
 - Subset: full; chunker `clause`; embedding model `ollama/bge-m3`; reranker `Qwen/Qwen3-Reranker-0.6B`
-- Corpus: 22 documents, 199 chunks, ingested in 42.3 s
+- Corpus: 22 documents, 199 chunks, ingested in 34.2 s
 - Questions scored: 153; unanswerable: 20; evidence split across chunks (unreachable): none
 
 | Mode | Subset | Recall@5 | MRR@10 |
@@ -328,10 +328,10 @@ Cross-encoder Qwen/Qwen3-Reranker-0.6B (revision e61197ed4502, device auto) over
 Cross-encoder mixedbread-ai/mxbai-rerank-large-v2 (revision ca7e1ee484c3, device auto) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model).
 
 - Command: `pnpm --filter @kit/eval eval:retrieval --label rerank-mxbai-rerank-large-v2 --chunker clause --reranker http://127.0.0.1:8091 --note Cross-encoder mixedbread-ai/mxbai-rerank-large-v2 (revision ca7e1ee484c3, device auto) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model).`
-- Commit: `b395733` (with uncommitted changes, diff b6dc0be8eb8a); date 2026-12-25T04:11:04.601Z
+- Commit: `193b9a1`; date 2026-12-25T05:13:28.558Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, 32 GB RAM, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; Node v24.17.0; embeddings on cpu
 - Subset: full; chunker `clause`; embedding model `ollama/bge-m3`; reranker `mixedbread-ai/mxbai-rerank-large-v2`
-- Corpus: 22 documents, 199 chunks, ingested in 33.9 s
+- Corpus: 22 documents, 199 chunks, ingested in 34.6 s
 - Questions scored: 153; unanswerable: 20; evidence split across chunks (unreachable): none
 
 | Mode | Subset | Recall@5 | MRR@10 |

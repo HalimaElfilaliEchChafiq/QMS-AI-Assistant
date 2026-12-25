@@ -1,10 +1,10 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:retrieval --label rerank-mxbai-rerank-large-v2 --chunker clause --reranker http://127.0.0.1:8091 --note Cross-encoder mixedbread-ai/mxbai-rerank-large-v2 (revision ca7e1ee484c3, device auto) over the top 30 hybrid candidates; clause chunker, BGE-M3 embedder (the active model).",
-    "commit": "b395733",
-    "dirty": true,
-    "diffHash": "b6dc0be8eb8a",
-    "date": "2026-12-25T04:11:04.601Z",
+    "commit": "193b9a1",
+    "dirty": false,
+    "diffHash": null,
+    "date": "2026-12-25T05:13:28.558Z",
     "node": "v24.17.0",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "memoryGb": 32,
@@ -21,7 +21,7 @@
     "corpus": {
       "documents": 22,
       "chunks": 199,
-      "ingestSeconds": 33.9040861
+      "ingestSeconds": 34.6372324
     },
     "questions": {
       "scored": 153,
@@ -273,8 +273,8 @@
           }
         },
         "latencyMs": {
-          "p50": 1029.10609999999,
-          "p95": 1400.9951
+          "p50": 1039.4977999999974,
+          "p95": 1364.6420000000217
         },
         "leakage": {
           "queries": 173,
@@ -4434,7 +4434,7 @@
               {
                 "similarity": 0.487273782491739,
                 "fulltextRank": 8.21916762486613,
-                "rerankScore": 0.9992792010307312
+                "rerankScore": 0.999276340007782
               },
               {
                 "similarity": 0.443439735546288,
@@ -4444,7 +4444,7 @@
               {
                 "similarity": 0.389316722865426,
                 "fulltextRank": 8.00026625714206,
-                "rerankScore": 0.9852713346481323
+                "rerankScore": 0.9853842854499817
               },
               {
                 "similarity": 0.36953819315239,
@@ -5241,7 +5241,7 @@
               {
                 "similarity": 0.419798054791436,
                 "fulltextRank": 4.84918012786903,
-                "rerankScore": 0.9473810195922852
+                "rerankScore": 0.9469902515411377
               },
               {
                 "similarity": 0.568329317968054,
@@ -6843,7 +6843,7 @@
               {
                 "similarity": 0.526522994041443,
                 "fulltextRank": 11.6205407900728,
-                "rerankScore": 0.999987006187439
+                "rerankScore": 0.9999867677688599
               },
               {
                 "similarity": 0.586435655013183,
@@ -6853,12 +6853,12 @@
               {
                 "similarity": 0.486677354966527,
                 "fulltextRank": 9.77960082743901,
-                "rerankScore": 0.9998623132705688
+                "rerankScore": 0.9998612403869629
               },
               {
                 "similarity": 0.458626064144012,
                 "fulltextRank": 3.44203067267621,
-                "rerankScore": 0.9996302127838135
+                "rerankScore": 0.9996287822723389
               },
               {
                 "similarity": 0.497847809169026,
@@ -8466,8 +8466,8 @@
           }
         },
         "latencyMs": {
-          "p50": 111.65799999999581,
-          "p95": 157.461500000034
+          "p50": 109.3405999999959,
+          "p95": 141.62910000002012
         },
         "leakage": {
           "queries": 173,
@@ -12296,8 +12296,8 @@
                 "fulltextRank": 4.45221754352363
               },
               {
-                "similarity": 0.48981065835584,
-                "fulltextRank": 3.76040928293523
+                "similarity": 0.458459913730634,
+                "fulltextRank": 3.87230768647785
               }
             ]
           },
@@ -12456,12 +12456,12 @@
                 "fulltextRank": 4.30213554787654
               },
               {
-                "similarity": 0.393711587804991,
-                "fulltextRank": 2.42043527027982
-              },
-              {
                 "similarity": 0.408232215083048,
                 "fulltextRank": 2.13216410764011
+              },
+              {
+                "similarity": 0.393711587804991,
+                "fulltextRank": 2.42043527027982
               },
               {
                 "similarity": 0.361938829075323,
@@ -12480,12 +12480,12 @@
                 "fulltextRank": 4.14669299933095
               },
               {
-                "similarity": 0.436095586172174,
-                "fulltextRank": 3.5906056986099
-              },
-              {
                 "similarity": 0.446196443295931,
                 "fulltextRank": 3.13697712089849
+              },
+              {
+                "similarity": 0.436095586172174,
+                "fulltextRank": 3.5906056986099
               },
               {
                 "similarity": 0.452288231662889,
@@ -15599,8 +15599,8 @@
           }
         },
         "latencyMs": {
-          "p50": 83.46400000003632,
-          "p95": 123.85500000003958
+          "p50": 80.16100000002189,
+          "p95": 109.4322000000393
         },
         "leakage": {
           "queries": 173,
@@ -16794,8 +16794,8 @@
           }
         },
         "latencyMs": {
-          "p50": 15.534899999969639,
-          "p95": 24.363899999996647
+          "p50": 15.54550000000745,
+          "p95": 24.823399999993853
         },
         "leakage": {
           "queries": 173,
@@ -17989,8 +17989,8 @@
           }
         },
         "latencyMs": {
-          "p50": 15.835399999981746,
-          "p95": 27.208099999988917
+          "p50": 15.632600000011735,
+          "p95": 26.40450000000419
         },
         "leakage": {
           "queries": 173,
@@ -19184,8 +19184,8 @@
           }
         },
         "latencyMs": {
-          "p50": 97.2670999999973,
-          "p95": 146.96229999995558
+          "p50": 93.52509999996983,
+          "p95": 131.00579999992624
         },
         "leakage": {
           "queries": 173,

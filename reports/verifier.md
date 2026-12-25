@@ -9,7 +9,7 @@ Limitations: 27 cases (11 addressed, 3 partial, 13 missing) written by the autho
 | Run | Model | Cases | Accuracy | Model accuracy | Partial recall / precision | Gap recall | Gap precision | Needs review | Repairs | Decided without model | p50 / p95 / max ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | gemma4-e4b | `gemma4:e4b` | 27 | 0.963 [0.89, 1.00] | 0.958 | 1.000 / 0.231 | 0.923 | 1.000 | 0.000 | 0.000 | 3 | 906 / 1176 / 1272 |
-| gemma4-e4b-text | `qualitypilot/gemma4-e4b-text` | 27 | 0.963 [0.89, 1.00] | 0.960 | 1.000 / 0.231 | 0.923 | 1.000 | 0.000 | 0.440 | 2 | 1195 / 2148 / 2273 |
+| gemma4-e4b-text | `qualitypilot/gemma4-e4b-text` | 27 | 0.963 [0.89, 1.00] | 0.960 | 1.000 / 0.231 | 0.923 | 1.000 | 0.000 | 0.440 | 2 | 1096 / 2152 / 2451 |
 
 ## gemma4-e4b
 
@@ -28,7 +28,7 @@ Errors: V24 (10.2.4, PR-ENG-03-process-fmea-control-plan.md: partial, expected m
 ## gemma4-e4b-text
 
 - Command: `pnpm --filter @kit/eval eval:verifier --label gemma4-e4b-text --model qualitypilot/gemma4-e4b-text --think off`
-- Commit: `3fe2703`; date 2026-12-24T01:21:05.436Z
+- Commit: `193b9a1`; date 2026-12-25T05:24:09.464Z
 - Hardware: 13th Gen Intel(R) Core(TM) i7-13620H, GPU NVIDIA GeForce RTX 5060 Laptop GPU, 621.47; thinking off
 
 | Expected \ reported | met | partial | missing | needs review |
