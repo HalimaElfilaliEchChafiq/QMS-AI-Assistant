@@ -10,7 +10,7 @@ First release of QualityPilot, built on MakerKit's open-source Next.js Supabase 
 - Role and clearance change only through an audited admin function; column grants and a guard trigger block direct updates of one's own account row (pgTAP tests).
 - The cloud LLM key lives only in the server environment (`LLM_API_KEY`), never in the database; the settings table is admin-only.
 - The model server address an admin can set is checked against an allow-list, so it cannot be used for server-side request forgery.
-- Adversarial leakage test: 16,061 search calls by low-clearance users, 0 restricted rows returned.
+- Adversarial leakage test: 16,061 search calls by low- and medium-clearance users, 0 restricted rows returned.
 - Next.js 15.5.31; the web image runs on a distroless Node base, and the Docker stack publishes its ports on 127.0.0.1 only.
 
 ### Retrieval and answers
