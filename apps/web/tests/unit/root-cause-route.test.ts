@@ -149,7 +149,7 @@ describe('POST /api/qms/8d/root-cause', () => {
     expect(state.writes.filter((w) => w.op === 'update')).toEqual([]);
   });
 
-  it('gives a stale editor no new version, so its next save is refused', async () => {
+  it('gives a stale editor nothing to adopt, so its next save is refused', async () => {
     calls.references = [passage('low')];
     const stale = (await (
       await post({ ...body, expectedUpdatedAt: '2026-11-30T00:00:00Z' })

@@ -3,7 +3,7 @@
 Date: 2026-12-21. Status: accepted.
 
 ## Context
-The original chunker packed paragraphs into 1,000-character chunks with 12 % overlap. In QMS documents the unit of meaning is the numbered clause ("4.2 Acceptance criteria", "8.5.1.1 Control plan"): answers and citations refer to it, and a packed chunk often mixes the end of one clause with the start of another, without saying which clause either part belongs to.
+A generic chunker packs paragraphs into fixed-size chunks (for example 1,000 characters with 12 % overlap). In QMS documents the unit of meaning is the numbered clause ("4.2 Acceptance criteria", "8.5.1.1 Control plan"): answers and citations refer to it, and a packed chunk often mixes the end of one clause with the start of another, without saying which clause either part belongs to.
 
 ## Options considered
 1. Keep paragraph packing, tune size and overlap. Does not give a clause number to cite.

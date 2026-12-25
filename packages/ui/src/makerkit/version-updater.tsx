@@ -22,13 +22,13 @@ import { Trans } from './trans';
 let version: string | null = null;
 
 /**
- * Default interval time in seconds to check for new version
+ * Default interval time in seconds to check for an update
  * By default, it is set to 120 seconds
  */
 const DEFAULT_REFETCH_INTERVAL = 120;
 
 /**
- * Default interval time in seconds to check for new version
+ * Default interval time in seconds to check for an update
  */
 const VERSION_UPDATER_REFETCH_INTERVAL_SECONDS =
   process.env.NEXT_PUBLIC_VERSION_UPDATER_REFETCH_INTERVAL_SECONDS;
@@ -89,7 +89,7 @@ function useVersionUpdater(props: { intervalTimeInSecond?: number } = {}) {
 
   const refetchInterval = (props.intervalTimeInSecond ?? interval) * 1000;
 
-  // start fetching new version after half of the interval time
+  // start checking for an update after half of the interval time
   const staleTime = refetchInterval / 2;
 
   return useQuery({

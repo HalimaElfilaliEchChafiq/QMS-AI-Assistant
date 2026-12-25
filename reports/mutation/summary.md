@@ -17,4 +17,4 @@ Score: killed and timed-out mutants over all valid mutants. Threshold 70 % per f
 
 Search fusion in SQL (`search_chunks_hybrid`, `search_chunks_bm25`) is not mutated by StrykerJS, which mutates TypeScript only; it is covered by the pgTAP tests in `supabase/tests/` and the retrieval evaluation.
 
-Known equivalent mutant: in `packages/ingestion/src/chunking.ts` the `cleanOverlap.length > 0` check cannot be false (chunks are trimmed), so the mutant that removes it survives without a behaviour change (`docs/AUDIT.md`, decisions).
+Known equivalent mutant: in `packages/ingestion/src/chunking.ts` the `cleanOverlap.length > 0` check cannot be false (chunks are trimmed), so the mutant that removes it survives without a behaviour change.

@@ -8,7 +8,7 @@
 --   * write any Action Priority into quality_actions, although AP must come from
 --     @kit/quality and never from a person or the model,
 --   * store an 8D report body that skips the application schema.
--- Independent review of phase 6, findings 2, 3 and 10 (docs/AUDIT.md).
+-- From an independent review of the quality write paths.
 
 drop policy if exists quality_actions_insert on public.quality_actions;
 drop policy if exists quality_actions_update on public.quality_actions;

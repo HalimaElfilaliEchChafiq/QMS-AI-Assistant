@@ -39,7 +39,7 @@ class PortableCommandTest(unittest.TestCase):
     def test_a_sibling_folder_is_not_the_repository(self) -> None:
         self.assertEqual(posix(["/work/repo2/x.py"]), "python x.py")
 
-    def test_option_values_are_rewritten(self) -> None:
+    def test_option_values_are_quoted(self) -> None:
         argv = ["x.py", "--out=/work/repo/reports/a.json", "--model=/home/someone/models/m.gguf"]
         self.assertEqual(posix(argv), "python x.py --out=reports/a.json --model=m.gguf")
 

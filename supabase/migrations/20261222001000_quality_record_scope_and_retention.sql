@@ -1,8 +1,7 @@
 -- Quality records: clearance scope for 8D reports, retention when a user is
 -- deleted, Action Priority read from the cited PFMEA row, and an audit trail
 -- that only the server writes.
--- Independent review of phase 6, server side, findings 1, 2, 3 and 8
--- (docs/AUDIT.md).
+-- From an independent review of the server side.
 
 -- 1. 8D reports can quote passages drafted from documents of any criticality
 --    (the D4 root-cause draft searches with the author's clearance). A report
@@ -80,7 +79,7 @@ alter table public.quality_actions drop column if exists action_priority;
 alter table public.quality_actions add constraint quality_actions_pfmea_link
     check ((pfmea_report_id is null and pfmea_row is null) or (source = 'pfmea' and pfmea_row is not null));
 comment on table public.quality_actions is
-    'Corrective and preventive actions. Written by the demo seed and the service role only; there is no user-facing write path yet (docs/AUDIT.md, open issues).';
+    'Corrective and preventive actions. Written by the demo seed and the service role only; there is no user-facing write path yet.';
 
 -- Open actions with the Action Priority of the row they cite. Security
 -- definer because a user may not read a PFMEA someone else created; only the

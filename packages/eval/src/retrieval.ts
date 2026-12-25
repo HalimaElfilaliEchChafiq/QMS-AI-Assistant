@@ -21,12 +21,6 @@ import { type CorpusDocument, type Criticality, canRead } from './corpus';
 import { withEvalFixture } from './fixture';
 import { GOLD_CATEGORIES, type GoldQuestion, type GoldSet } from './gold';
 import {
-  TSRANK_HYBRID_BRANCH_FACTOR,
-  TSRANK_HYBRID_SIMILARITY_THRESHOLD,
-  type TsrankHybridRow,
-  tsrankHybridFuse,
-} from './tsrank-hybrid';
-import {
   type QuestionOutcome,
   type RetrievalSummary,
   type RetrievedChunk,
@@ -35,6 +29,12 @@ import {
   summarize,
 } from './metrics';
 import { type Connection } from './supabase';
+import {
+  TSRANK_HYBRID_BRANCH_FACTOR,
+  TSRANK_HYBRID_SIMILARITY_THRESHOLD,
+  type TsrankHybridRow,
+  tsrankHybridFuse,
+} from './tsrank-hybrid';
 
 export const MODES = [
   'rerank',
@@ -365,7 +365,7 @@ export async function runRetrievalEval(
           bySubset: {
             answerable: byKind('answerable'),
             restricted: byKind('restricted'),
-            // Category subsets appear only when the gold set has them (version 2 and later).
+            // Category subsets appear only when the gold set has them (the 173-question set has them).
             ...Object.fromEntries(
               GOLD_CATEGORIES.filter((c) => c !== 'direct').flatMap((c) => {
                 const ids = new Set(

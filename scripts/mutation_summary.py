@@ -6,7 +6,7 @@ computes it: killed and timed-out mutants over all valid mutants (survived and
 no-coverage count against the score; compile errors and ignored mutants are
 excluded). Run it right after the package runs, at the same commit: the
 summary's provenance is the commit of every score. StrykerJS writes absolute
-paths into its reports; they are rewritten relative to the repository so the
+paths into its reports; they are made relative to the repository so the
 committed reports hold no local folder names.
 
     python scripts/mutation_summary.py
@@ -100,8 +100,7 @@ def main() -> None:
         "mutates TypeScript only; it is covered by the pgTAP tests in `supabase/tests/` and the retrieval evaluation.",
         "",
         "Known equivalent mutant: in `packages/ingestion/src/chunking.ts` the `cleanOverlap.length > 0` check "
-        "cannot be false (chunks are trimmed), so the mutant that removes it survives without a behaviour change "
-        "(`docs/AUDIT.md`, decisions).",
+        "cannot be false (chunks are trimmed), so the mutant that removes it survives without a behaviour change.",
         "",
     ]
     (OUT / "summary.md").write_text("\n".join(lines), encoding="utf-8")

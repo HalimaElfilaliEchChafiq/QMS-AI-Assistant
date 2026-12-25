@@ -6,13 +6,13 @@ Hardware for every number below unless stated otherwise: Intel Core i7-13620H (1
 
 Command: `docker exec -i supabase_db_qms-ai-assistant psql -qU postgres -v n=<chunks> < scripts/bench_bm25.sql` (synthetic chunks in a rolled-back transaction; every chunk matches every query term, which is the worst case; the query runs as an authenticated low-clearance user, so row-level security is included). Date 2026-12-21, base commit `5c26137` plus the BM25 migration.
 
-|  Chunks |   First BM25 implementation | Final BM25 (cold / warm) | Legacy ts_rank_cd |
+|  Chunks |   Naive BM25 query (rejected) | BM25 as shipped (cold / warm) | ts_rank_cd (keyword baseline) |
 | ------: | --------------------------: | -----------------------: | ----------------: |
 |   2,000 | more than 120 s (cancelled) |            27 ms / 32 ms |              3 ms |
 |  20,000 |                     not run |          212 ms / 163 ms |              6 ms |
 | 100,000 |                     not run |          905 ms / 897 ms |             26 ms |
 
-The first implementation was quadratic in two places (see ADR 0006). `ts_rank_cd` is faster because AND semantics return almost nothing for natural-language questions (recall@5 = 0.289 on the gold set); it is not a usable alternative.
+The naive query was quadratic in two places (see ADR 0006). `ts_rank_cd` is faster because AND semantics return almost nothing for natural-language questions (recall@5 = 0.289 on the gold set); it is not a usable alternative.
 
 ## Retrieval latency in the evaluation
 
@@ -27,14 +27,14 @@ Current configuration (run `bge-m3`, commit `7941e7b`: 169 clause chunks, BGE-M3
 | dense only                                 |     74 |    106 |
 | BM25 only                                  |     16 |     25 |
 
-Historical baseline (run `baseline`, 52 paragraph chunks, Ollama `nomic-embed-text` without task prefixes, before BM25):
+Ablation with paragraph chunks and `nomic-embed-text` (run `bm25`, 52 paragraph chunks):
 
 | Mode                  | p50 ms | p95 ms |
 | --------------------- | -----: | -----: |
 | hybrid (dense + BM25) |     85 |    115 |
 | dense only            |     60 |     76 |
 | BM25 only             |     16 |     32 |
-| ts_rank_cd (legacy)   |     15 |     24 |
+| ts_rank_cd            |     15 |     24 |
 
 Answer latency with the selected model (`qualitypilot/gemma4-e4b-text`), CI subset of the gold set (68 question and user pairs), commit `1fd4b2b`, with the desktop, a browser and the production web server running: time to first token p95 2,020 ms (retrieval plus model, as the user waits) and full answer p95 2,824 ms (`reports/eval/answers-gemma4-e4b-text.json`, listed in `docs/RESULTS.md`). The model's own time to first token was 1,137 ms p95; the rest is retrieval, where the embedder runs on the CPU to leave GPU memory free. The full-answer budget (6 s) is met; the first-token budget (1.5 s) is not met in this measurement. A second run with the same model on the same commit (`vram-after`) measured 1,896 ms and 2,654 ms. Reranker latency per candidate count: `reports/model_selection.md`. Embedding throughput per model on the GPU: `reports/embeddings.md`.
 
@@ -106,7 +106,7 @@ Measured on this laptop on 2026-12-24 with Docker Desktop (WSL 2), `docker compo
 | `qualitypilot-seed` (one-shot demo seed, full workspace) | 4.81 GB | `node:24.24.0-trixie-slim`                                  |
 | `qualitypilot-reranker` (GPU profile only)               | 11.9 GB | `python:3.12.16-slim-trixie`, non-root, PyTorch CUDA 12.8   |
 
-Sizes are unpacked sizes as `docker image ls` shows them with the containerd image store; the compressed web image is 86 MB. The web image was 456 MB on the Debian slim runtime before the distroless switch. The seed image was 2.53 GB until it switched to `pnpm fetch` from the lockfile and an offline install (review fix in `e006a9a`), which brings in every package of the lockfile; it runs once and is not needed afterwards. The reranker image is almost entirely the CUDA build of PyTorch; its first build took 136 min on this connection, nearly all of it downloading the CUDA wheels. Build times for both images together: 16 min 35 s for the first build (dependency and base-image downloads on a slow connection, about 0.5 MB/s), 18 min 1 s after the Next.js upgrade invalidated the dependency layer, and 2 min 49 s for a rebuild with the dependency layer cached. Moving every base image to Debian 13 rebuilt all three images in 8 min 5 s, with the package caches already filled. Starting the stack from built images and seeded volumes takes 41 s to the end of `docker compose up -d` (`scripts/smoke.sh` then passes).
+Sizes are unpacked sizes as `docker image ls` shows them with the containerd image store; the compressed web image is 86 MB. The seed image installs offline with `pnpm fetch` from the lockfile, which brings in every package of the lockfile; it runs once and is not needed afterwards. The reranker image is almost entirely the CUDA build of PyTorch; its first build took 136 min on this connection, nearly all of it downloading the CUDA wheels. Build times for both images together: 16 min 35 s for the first build (dependency and base-image downloads on a slow connection, about 0.5 MB/s), and 2 min 49 s for a rebuild with the dependency layer cached. Starting the stack from built images and seeded volumes takes 41 s to the end of `docker compose up -d` (`scripts/smoke.sh` then passes).
 
 ## GPU profile in Docker
 

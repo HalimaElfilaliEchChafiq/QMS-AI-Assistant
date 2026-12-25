@@ -3,7 +3,7 @@
 Date: 2026-12-22. Status: accepted.
 
 ## Context
-The original audit planner, document verifier and checklist generator returned free-form model output (Markdown or loosely parsed JSON). Nothing checked that an auditor was independent of the audited process, that every clause in scope was covered, or that a verifier finding pointed to text that exists in the document. The brief asks for a clause-coverage matrix with an independence check, a verifier that returns a gap list with citations, an 8D assistant with 5-Why and Ishikawa data, and a PFMEA export in the standard layout.
+Free-form model output (Markdown or loosely parsed JSON) for an audit plan, a document check or a checklist cannot be trusted as is: nothing checks that an auditor was independent of the audited process, that every clause in scope was covered, or that a verifier finding pointed to text that exists in the document. The requirements are a clause-coverage matrix with an independence check, a verifier that returns a gap list with citations, an 8D assistant with 5-Why and Ishikawa data, and a PFMEA export in the standard layout.
 
 The requirements also cannot reproduce ISO 9001 or IATF 16949 text, which is copyrighted.
 
@@ -13,7 +13,7 @@ Audit programme:
 2. Plan deterministically and leave the model out of the planner. Chosen: the rules (frequency by risk, independence, qualification, monthly capacity, coverage) are fully specified, so a deterministic planner is exact, instant and testable. `validateProgram` re-checks every rule separately, so a planner bug cannot pass silently. The route refuses to return a programme that fails validation.
 
 Verifier evidence:
-1. Trust the model's verdict and citation. This is how the original verifier worked; it can cite text that does not exist.
+1. Trust the model's verdict and citation. A model can cite text that does not exist.
 2. Require a quote and check it word for word against the passage the model names. Chosen: the check is cheap and deterministic. A verdict that fails the check is sent back once, and then reported as `needs-review`, not counted as met. Candidate passages are chosen by a lexical score over the catalogue keywords and summary words. A requirement with no related passage is reported missing without a model call.
 
 8D:

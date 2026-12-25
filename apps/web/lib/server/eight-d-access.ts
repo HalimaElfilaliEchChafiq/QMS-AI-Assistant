@@ -48,7 +48,7 @@ export async function canEditEightD(
  * Returns the level now stored and, when the caller's copy was current
  * (`expectedUpdatedAt` matched), the report's new `updated_at` for the
  * editor's next save. When someone saved in between, `updatedAt` is null: the
- * editor keeps its old version, so its next save is refused as stale instead
+ * editor keeps its stale copy, so its next save is refused as stale instead
  * of overwriting the other save. The raise itself always happens, so drafted
  * text never sits in a report below its clearance. Null when the report is
  * not editable by the caller.

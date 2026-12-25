@@ -18,13 +18,13 @@ function client(rows: Array<{ id: string; user_id: string }>) {
     from: () => ({
       select: () => ({
         eq: (c1: string, v1: string) => ({
-          eq: (c2: string, v2: string) => ({
+          eq: (c2: string, val2: string) => ({
             maybeSingle: async () => {
-              calls.push([c1, v1], [c2, v2]);
+              calls.push([c1, v1], [c2, val2]);
               const row = rows.find(
                 (r) =>
                   r[c1 as keyof typeof r] === v1 &&
-                  r[c2 as keyof typeof r] === v2,
+                  r[c2 as keyof typeof r] === val2,
               );
               return { data: row ? { id: row.id } : null, error: null };
             },

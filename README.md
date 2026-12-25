@@ -227,12 +227,19 @@ reports             machine-generated evaluation, benchmark and test reports
 
 ## Known limitations
 
-- Clause-citation precision and abstention accuracy are below the 0.9 targets; the measured values and the reasons are in [docs/AUDIT.md](docs/AUDIT.md).
+- Clause-citation precision and abstention accuracy are below the 0.9 targets; the measured values are in [docs/RESULTS.md](docs/RESULTS.md) and [reports/answers.md](reports/answers.md).
 - The demo corpus is plain text, so citations give the document and clause but no page number.
 - The speech-recognition comparison uses synthetic speech with added machine noise, not recordings from a plant floor.
-- A rare React hydration warning appears in production builds (AUDIT N12); the e2e suite retries once and reports it.
+- A rare React hydration warning appears in production builds; the e2e suite retries once and reports it.
 - The corpus and the full-text search configuration are English only.
 - The first token arrives within 2.0 s at p95, over the 1.5 s target: the embedder runs on the CPU to leave GPU memory for the model ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)).
+
+## Roadmap
+
+- A verified flag on Ishikawa causes, so confirmed root causes can be marked on the diagram.
+- Before and after values in the audit trail.
+- Manufacturing-process and product audits (IATF 16949 9.2.2.3 and 9.2.2.4) in the audit planner.
+- Retrieval of acceptance-criteria sections, which the chat still ranks below the quality manual for some questions.
 
 ## Credits and license
 

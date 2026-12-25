@@ -1,7 +1,7 @@
 # Quality gate run
 
 - Date: 2026-12-22
-- Code state: commit `8ae9426` (branch `revamp/v2`); no tracked file was modified during the run.
+- Code state: commit `8ae9426` (the working branch); no tracked file was modified during the run.
 - Machine: Windows 11 Home, Intel Core i7-13620H, 32 GB RAM, NVIDIA GeForce RTX 5060 Laptop GPU 8 GB.
 - Toolchain: Node 24.17.0, pnpm 10.18.2, Supabase CLI 2.107.0 (PostgreSQL 17, pgvector 0.8.2), Ollama 0.40.21, gitleaks 8.28.0 (Docker image).
 

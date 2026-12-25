@@ -1,5 +1,7 @@
 /*
- * Security hardening (docs/AUDIT.md findings A.1b.9, A.1b.12, A.1b.13).
+ * Security hardening: role and clearance changes only through an audited admin
+ * function, provider keys out of the database, and an allow-list for the local
+ * model URL (docs/SECURITY.md).
  *
  * 1. Privilege escalation: a signed-in user could run
  *    UPDATE public.accounts SET role = 'admin', criticality_level = 'high'

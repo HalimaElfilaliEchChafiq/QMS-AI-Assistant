@@ -2,23 +2,23 @@
 
 All notable changes. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## 2.0.0 (2026-12-24)
+## 1.0.0 (2026-12-25)
 
-The rewrite of the QMS assistant into QualityPilot. Measured results for every claim below are in [docs/RESULTS.md](docs/RESULTS.md).
+First release of QualityPilot, built on MakerKit's open-source Next.js Supabase Lite starter (MIT). Measured results for every claim below are in [docs/RESULTS.md](docs/RESULTS.md).
 
 ### Security
-- A user could raise their own role and clearance by updating their account row, then read restricted documents. Role and clearance now change only through an audited admin function; column grants and a guard trigger block direct updates (pgTAP tests).
-- The cloud LLM key was stored in a table every signed-in user could read. It now lives only in the server environment (`LLM_API_KEY`), and the settings table is admin-only.
-- The model server address an admin can set is checked against an allow-list, which closes a server-side request forgery path.
+- Role and clearance change only through an audited admin function; column grants and a guard trigger block direct updates of one's own account row (pgTAP tests).
+- The cloud LLM key lives only in the server environment (`LLM_API_KEY`), never in the database; the settings table is admin-only.
+- The model server address an admin can set is checked against an allow-list, so it cannot be used for server-side request forgery.
 - Adversarial leakage test: 16,061 search calls by low-clearance users, 0 restricted rows returned.
-- Next.js upgraded from 15.5.9 to 15.5.31, which fixes the critical advisories a container scan (trivy) reported. The web image runs on a distroless Node base, and the Docker stack publishes its ports on 127.0.0.1 only.
+- Next.js 15.5.31; the web image runs on a distroless Node base, and the Docker stack publishes its ports on 127.0.0.1 only.
 
 ### Retrieval and answers
 - Embedding registry: every chunk records the model that produced it, and queries always use the index's model. Switching models re-indexes in the background.
-- BM25 in SQL replaces the cover-density ranking that was described as BM25. Hybrid search fuses BM25 and dense results by reciprocal rank fusion.
+- Okapi BM25 in SQL. Hybrid search fuses BM25 and dense results by reciprocal rank fusion.
 - Clause-aware chunking keeps each clause with its number, title and parent path.
 - BGE-M3 embeddings, a bge-reranker-v2-m3 cross-encoder, and Gemma 4 E4B as the local model, each chosen by a bake-off on the project's gold set.
-- Abstention by a calibrated logistic model instead of hand-weighted thresholds.
+- Abstention by a calibrated logistic model over retrieval features.
 - Citations name the document, clause and title, with a hover card showing the passage. Their numbers stay fixed while an answer streams.
 
 ### Quality deliverables
@@ -38,8 +38,8 @@ The rewrite of the QMS assistant into QualityPilot. Measured results for every c
 - Mutation testing (StrykerJS) of Action Priority, chunking, abstention and calibration: every file between 72.97 and 95.30 %, above the 70 % threshold ([reports/mutation/summary.md](reports/mutation/summary.md)).
 - English throughout, design tokens, and guards against hard-coded colours, emoji, marketing copy and local folder paths.
 
-### Removed
-- The starter's demo dashboard, Google sign-in, unused starter components and their dependencies.
+### Not included from the starter
+- The demo dashboard, Google sign-in and unused starter components.
 
 ## 0.2.0 (2025-02-24)
 

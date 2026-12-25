@@ -2,7 +2,7 @@
 
 These are the model bake-offs. Each section gives the selection rule, which was written before the measurements, then the candidates, the measured results and the decision. Licences, pinned revisions and sizes are in `docs/MODELS.md`.
 
-Every number below comes from the clean measurement run on gold set v2: 173 questions (`packages/eval/gold/questions.json`, commit `d11ce9a`), of which 153 have a gold passage and 20 are unanswerable. The runs were made at commit `c757a6f` on 2026-12-22, and their reports were committed in `b505ff4`. An earlier version of this file used the 97-question gold set v1; those numbers are superseded and are no longer quoted here.
+Every number below comes from the clean measurement run on the gold set: 173 questions (`packages/eval/gold/questions.json`, commit `d11ce9a`), of which 153 have a gold passage and 20 are unanswerable. The runs were made at commit `c757a6f` on 2026-12-22, and their reports were committed in `b505ff4`. An earlier version of this file used the 97-question gold set v1; those numbers are superseded and are no longer quoted here.
 
 Hardware for every measurement:
 - Intel Core i7-13620H, 32 GB RAM, NVIDIA GeForce RTX 5060 Laptop GPU (8 GB, driver 621.47).
@@ -80,7 +80,7 @@ Rule, written before the runs: choose Qwen3.5-9B unless it fails the latency bud
 
 ### Current re-run (commit `1fd4b2b`, CI subset)
 
-The full-set runs below predate prompt and retrieval changes, so the three candidates were re-run with a clean tree on 2026-12-24 at commit `1fd4b2b`, after the zod 4 upgrade, with the commands listed in `reports/answers.md`. The runs used the CI subset: 58 questions and 68 answers, plus 6 PFMEA scenarios. The full set would have taken several hours with Qwen3.5-9B, which is over the 45-minute cap (`docs/AUDIT.md`, "Decisions and scope"). During the runs the desktop, a browser and the production web server were running, and the embedder runs on the CPU, so these latencies rank the models but are higher than on an idle machine.
+The full-set runs below predate prompt and retrieval changes, so the three candidates were re-run with a clean tree on 2026-12-24 at commit `1fd4b2b`, after the zod 4 upgrade, with the commands listed in `reports/answers.md`. The runs used the CI subset: 58 questions and 68 answers, plus 6 PFMEA scenarios. The full set would have taken several hours with Qwen3.5-9B, which is over the 45-minute cap set for one benchmark. During the runs the desktop, a browser and the production web server were running, and the embedder runs on the CPU, so these latencies rank the models but are higher than on an idle machine.
 
 | Model | Abstention accuracy | Grounded hits | Supported sentences | Citation precision (passage / document) | Uncited sentences | PFMEA valid first / after repair | First token p50 / p95 ms | Total p50 / p95 ms | PFMEA p95 ms |
 |---|---|---|---|---|---|---|---|---|---|
@@ -140,7 +140,7 @@ Rule, written before the run: highest share of table rows intact (shares rounded
 
 Winner: **Docling**, the best eligible parser. MinerU and PaddleOCR-VL kept every row, but MinerU's model bundle carries no licence and PaddleOCR-VL needs over four minutes per page on this CPU. pdf-parse finds every heading and almost every word but breaks every table row into loose cells, which is why the control-plan and PFMEA tables were unusable for retrieval.
 
-Docling's first measurement, through its command line, loaded the models for every document and took 11.17 to 11.39 s per page; the figures above load them once per process, as the service does (`docs/AUDIT.md`, decisions). Sample: 6 pages, so the rows-intact shares are coarse (one row is 0.0625); the gap between pdf-parse and the three layout-aware parsers is not.
+Docling's first measurement, through its command line, loaded the models for every document and took 11.17 to 11.39 s per page; the figures above load them once per process, as the service does. Sample: 6 pages, so the rows-intact shares are coarse (one row is 0.0625); the gap between pdf-parse and the three layout-aware parsers is not.
 
 Integration: `services/parser` (ADR 0016), optional through `PARSER_URL`, with pdf-parse as the fallback. The retrieval results in this file and in `docs/RESULTS.md` were measured on the Markdown sources of the corpus, not on PDFs, so they do not depend on the parser.
 

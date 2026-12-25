@@ -17,8 +17,8 @@ import {
   FEATURE_NAMES,
   type FeatureName,
   abstentionModelSchema,
-  similarityRuleGuard,
   retrievalFeatures,
+  similarityRuleGuard,
 } from '@kit/llm/abstention';
 
 import { loadGoldSet } from '../gold';

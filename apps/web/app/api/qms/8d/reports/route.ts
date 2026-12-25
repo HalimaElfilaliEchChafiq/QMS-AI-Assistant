@@ -66,7 +66,8 @@ export async function POST(request: NextRequest) {
     .single();
   if (error) {
     // 8D numbers are unique plant-wide, so a taken number is refused; the
-    // answer says nothing about the report that holds it (docs/AUDIT.md).
+    // answer says nothing about the report that holds it, which the user may
+    // not be cleared to read.
     const duplicate = error.code === '23505';
     return NextResponse.json(
       {

@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main, 'revamp/**']
+    branches: [main, develop]
   pull_request:
     branches: [main]
 
@@ -167,7 +167,7 @@ jobs:
       - name: Run the role scenarios
         run: pnpm --filter web-e2e exec playwright test --grep-invert @model
       # A test that failed once and passed on its retry is flaky: shown as a
-      # warning on the run, never hidden (docs/AUDIT.md N12).
+      # warning on the run, never hidden (see Known limitations in README.md).
       - name: Summarise the results
         if: always()
         run: python3 scripts/e2e_summary.py --github

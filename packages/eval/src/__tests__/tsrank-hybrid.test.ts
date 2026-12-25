@@ -23,7 +23,10 @@ describe('tsrankHybridFuse', () => {
       12,
     );
     const a = fused.find((r) => r.chunk_id === 'a')!;
-    expect(a.score).toBeCloseTo(TSRANK_HYBRID_VECTOR_WEIGHT / (TSRANK_HYBRID_RRF_K + 1), 12);
+    expect(a.score).toBeCloseTo(
+      TSRANK_HYBRID_VECTOR_WEIGHT / (TSRANK_HYBRID_RRF_K + 1),
+      12,
+    );
   });
 
   it('ranks a chunk found by both branches above one found by a single branch', () => {

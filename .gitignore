@@ -74,8 +74,6 @@ CLAUDE.md
 AGENTS.md
 .claude/
 skills-lock.json
-docs/COMPLIANCE.md
-docs/PLAN.md
 
 # Playwright MCP browser session output (screenshots, snapshots, console logs)
 .playwright-mcp/
@@ -87,3 +85,6 @@ reports/e2e/results.json
 
 # StrykerJS sandboxes
 .stryker-tmp/
+
+# Working notes of the build (audit, plan, compliance matrix), kept local
+.mission/

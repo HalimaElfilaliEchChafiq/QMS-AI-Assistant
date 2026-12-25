@@ -123,7 +123,7 @@ export function PlanProgramDialog({
             monthly limits and builds a checklist per clause. The same input
             always gives the same programme.
             {replan
-              ? ' Saving adds a new version; the current programme stays in the history.'
+              ? ' Saving adds a revision; the current programme stays in the history.'
               : ''}
           </DialogDescription>
         </DialogHeader>

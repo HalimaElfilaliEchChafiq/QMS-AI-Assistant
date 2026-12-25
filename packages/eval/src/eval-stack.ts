@@ -7,7 +7,7 @@
  * another project id (so other containers and volumes), every port shifted by
  * EVAL_PORT_OFFSET, and the services an evaluation does not use turned off.
  * The generated folder (.eval-stack/) is not committed; `eval:db start`
- * rewrites it from supabase/ each time, so it always follows the schema.
+ * regenerates it from supabase/ each time, so it always follows the schema.
  */
 import { resolve } from 'node:path';
 

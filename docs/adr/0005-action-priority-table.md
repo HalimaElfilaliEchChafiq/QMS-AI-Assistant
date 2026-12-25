@@ -26,7 +26,7 @@ The AIAG & VDA FMEA Handbook (2019) defines Action Priority (High, Medium, Low) 
   - the compiled table matches the file for all 1,000 S/O/D combinations;
   - AP never decreases when S, O or D increases.
 - Replaceable without code changes: `AP_TABLE_PATH` points to a JSON file in the same format. `compileApTable` validates it (bands cover 1-10 exactly once, every row complete, only H/M/L) and the server fails at start-up with a clear error if it is invalid. Each PFMEA report stores the `ap_table_id` used.
-- Wording, used in the UI, the README and `docs/AUDIT.md`: "Action Priority follows the AIAG-VDA 2019 logic, reconstructed from public sources." The project never calls the table official or certified.
+- Wording, used in the UI and the README: "Action Priority follows the AIAG-VDA 2019 logic, reconstructed from public sources." The project never calls the table official or certified.
 
 ## Consequences
 - AP is deterministic and its provenance is auditable cell by cell. The language model never computes AP.

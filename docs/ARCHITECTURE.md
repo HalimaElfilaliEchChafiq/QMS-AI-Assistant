@@ -55,7 +55,7 @@ In development the Supabase CLI runs Auth, PostgREST, Storage and Postgres. In D
 1. The chat route embeds the question with the active embedding model of the registry. A query never uses vectors from another model ([ADR 0003](adr/0003-embedding-registry.md), [ADR 0013](adr/0013-embeddings-bge-m3.md)).
 2. `search_chunks_hybrid` runs as the user (`security invoker`). It fuses dense search (HNSW) and BM25 by reciprocal rank fusion ([ADR 0006](adr/0006-bm25-in-sql.md)). Row-level security drops every chunk above the user's clearance before ranking ([ADR 0001](adr/0001-access-control-and-secrets.md)).
 3. The reranker scores the top 30 candidates. A calibrated logistic model decides whether the evidence is good enough to answer or whether to abstain ([ADR 0008](adr/0008-reranker-and-calibrated-abstention.md)).
-4. The model answers from the numbered passages only. Citations are rebuilt from the user's own results, so a citation cannot name a document the user may not read.
+4. The model answers from the numbered passages only. Citations are built from the user's own results, so a citation cannot name a document the user may not read.
 
 ## How a PFMEA is generated
 

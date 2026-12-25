@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "description": "Gold questions over the Atlas Components demo corpus. A retrieved chunk is relevant when it comes from an evidence document and contains the evidence text (whitespace-normalised). Version 2 adds paraphrased, two-document (match all) and near-duplicate-clause questions, and more questions from users without clearance.",
+  "description": "Gold questions over the Atlas Components demo corpus. A retrieved chunk is relevant when it comes from an evidence document and contains the evidence text (whitespace-normalised). It includes paraphrased, two-document (match all) and near-duplicate-clause questions, and questions from users without clearance.",
   "questions": [
     {
       "id": "Q001",

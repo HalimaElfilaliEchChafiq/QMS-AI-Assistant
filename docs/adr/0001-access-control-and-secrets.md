@@ -3,7 +3,7 @@
 Date: 2026-12-21. Status: accepted.
 
 ## Context
-Document access depends on `accounts.role` and `accounts.criticality_level`. MakerKit lets every user update their own row, and the table granted UPDATE on all columns, so a user could make themselves admin (reproduced, `reports/baseline/escalation_repro.txt`). The cloud LLM key was stored in plain text in `llm_config` behind a `USING (true)` read policy.
+Document access depends on `accounts.role` and `accounts.criticality_level`. MakerKit lets every user update their own row, and the table granted UPDATE on all columns, so without further controls a user could make themselves admin. The cloud LLM key was stored in plain text in `llm_config` behind a `USING (true)` read policy.
 
 ## Options considered
 1. Application-level checks only (API routes). Rejected: anyone with the anon key can call PostgREST directly.

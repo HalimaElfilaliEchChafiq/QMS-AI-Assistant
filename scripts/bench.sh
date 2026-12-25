@@ -20,7 +20,7 @@ if [[ "$what" == "all" || "$what" == "k6" ]]; then
   ANON_KEY=$(key ANON_KEY)
   SERVICE_ROLE_KEY=$(key SERVICE_ROLE_KEY)
   [[ -n "$ANON_KEY" && -n "$SERVICE_ROLE_KEY" ]] || { echo "supabase status gave no keys: is the local stack running?" >&2; exit 1; }
-  # Git Bash on Windows: a Windows path for the mounts, and no rewriting of the container paths.
+  # Git Bash on Windows: a Windows path for the mounts, and no conversion of the container paths.
   here=$(pwd -W 2> /dev/null || pwd)
   MSYS_NO_PATHCONV=1 docker run --rm --add-host=host.docker.internal:host-gateway \
     -v "$here/scripts/bench:/scripts:ro" -v "$here/reports/perf:/out" \

@@ -225,17 +225,17 @@ describe('verifier report', () => {
       think: 'off',
       summary: summarizeVerifier([
         record({}),
-        record({ id: 'V2', status: 'missing', correct: false }),
+        record({ id: 'R2', status: 'missing', correct: false }),
       ]),
       records: [
         record({}),
-        record({ id: 'V2', status: 'missing', correct: false }),
+        record({ id: 'R2', status: 'missing', correct: false }),
       ],
     };
     const md = renderVerifierMarkdown([run]);
     expect(md).toContain('| fake | `m` | 2 | 0.500');
     expect(md).toContain(
-      'Errors: V2 (7.2, d.md: missing, expected addressed).',
+      'Errors: R2 (7.2, d.md: missing, expected addressed).',
     );
     expect(
       renderVerifierMarkdown([{ ...run, records: [record({})] }]),

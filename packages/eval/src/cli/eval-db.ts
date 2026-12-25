@@ -2,7 +2,7 @@
  * pnpm eval:db <start|stop|reset|status>
  *
  * Manages the evaluation database, a second local Supabase stack generated
- * from supabase/ (see ../eval-stack.ts). start and reset rewrite
+ * from supabase/ (see ../eval-stack.ts). start and reset regenerate
  * .eval-stack/supabase/ from the root config and migrations first, so the
  * eval schema always matches the app's.
  */

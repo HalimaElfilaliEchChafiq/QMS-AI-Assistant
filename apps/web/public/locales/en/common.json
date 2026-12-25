@@ -48,8 +48,8 @@
   "notifications": "Notifications",
   "noNotifications": "No notifications",
   "justNow": "Just now",
-  "newVersionAvailable": "New version available",
-  "newVersionAvailableDescription": "A new version of the app is available. It is recommended to refresh the page to get the latest updates and avoid any issues.",
+  "newVersionAvailable": "Update available",
+  "newVersionAvailableDescription": "An update of the app is available. Refresh the page to load it.",
   "newVersionSubmitButton": "Reload and Update",
   "back": "Back",
   "routes": {

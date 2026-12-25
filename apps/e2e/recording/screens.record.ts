@@ -6,7 +6,7 @@ import { signIn } from './sign-in';
 /**
  * Captures the key screens at 1920x1080 into docs/screenshots for the design
  * review. Needs the demo seed and a production build, which
- * logs no dev-only hydration warnings (docs/AUDIT.md, open issues):
+ * logs no dev-only hydration warnings:
  *   NEXT_DIST_DIR=.next-prod pnpm --filter web exec next build
  *   NEXT_DIST_DIR=.next-prod pnpm --filter web exec next start -p 3101
  *   RECORD_BASE_URL=http://localhost:3101 pnpm --filter web-e2e exec playwright test -c recording screens

@@ -1,4 +1,4 @@
--- Fixes from the second independent review (docs/AUDIT.md, "Independent reviews").
+-- Fixes from an independent security review.
 -- Earlier migrations on this branch are left unchanged from here on; every
 -- change ships as a new migration.
 

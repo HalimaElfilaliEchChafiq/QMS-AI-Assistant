@@ -74,7 +74,7 @@ const hybridRow = {
   doc_type: 'procedure',
   doc_language: 'en',
   doc_site: 'Plant 1',
-  doc_version: 'v2',
+  doc_version: '2',
 };
 
 describe('assertQueryModelMatchesIndex', () => {

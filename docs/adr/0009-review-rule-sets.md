@@ -28,4 +28,4 @@ Not used: the view-transition rules (the app has no page transitions) and the de
 ## Consequences
 
 - The rule sets are a reviewer's tool, not part of the product: they are not vendored into the repository.
-- Findings from each review, and how they were fixed, are in `docs/DESIGN.md` ("Review log") and `docs/AUDIT.md`.
+- Findings from each review, and how they were fixed, are in `docs/DESIGN.md` ("Review log").

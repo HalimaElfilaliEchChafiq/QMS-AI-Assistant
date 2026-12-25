@@ -13,7 +13,7 @@ export interface EvalGate {
 }
 
 /**
- * Measured on the CI subset of gold set v2 (run `ci-subset`, 38 scored questions, commit f4f0fe4,
+ * Measured on the CI subset of the 173-question gold set (run `ci-subset`, 38 scored questions, commit f4f0fe4,
  * 2026-12-22): hybrid recall@5 0.947, MRR@10 0.838. One more question falling out of the top 5
  * costs 0.026, so the floors allow one such miss or a few one-rank slips, but not a broad regression.
  */

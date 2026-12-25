@@ -115,7 +115,7 @@ def portable_command(argv: list[str], root: PurePath = ROOT, windows: bool | Non
 def portable_line(argv: list[str], root: PurePath = ROOT, windows: bool | None = None) -> str:
     """A command line with repository paths made relative and other absolute paths cut to their name.
 
-    `--option=value` arguments are rewritten on their value; the result is quoted so it can be pasted
+    `--option=value` arguments are quoted on their value; the result is quoted so it can be pasted
     back into a shell. Paths compare case-insensitively on Windows only.
     """
     windows = sys.platform == "win32" if windows is None else windows

@@ -14,7 +14,7 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   // One retry, reported as "flaky" in the JSON results rather than hidden: a
-  // rare production-only hydration error is still open (docs/AUDIT.md N12).
+  // rare production-only hydration error is still open (README.md, Known limitations).
   retries: 1,
   workers: 1,
   reporter: [

@@ -45,7 +45,7 @@ function check(step: string, error: { message: string } | null) {
  * whose title starts with the E2E prefix and their stored files, PFMEA
  * reports whose process starts with it, and the demo users' chat sessions in
  * which they asked an "E2E check:" question. Audit-trail rows are kept: the
- * trail is not rewritten.
+ * trail is kept as written.
  */
 export default async function globalTeardown() {
   // E2E_KEEP_RECORDS=1 leaves them in place to inspect a failure.
