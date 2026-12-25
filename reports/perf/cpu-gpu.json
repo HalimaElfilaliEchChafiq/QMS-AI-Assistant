@@ -1,9 +1,9 @@
 {
   "context": {
     "command": "python scripts/bench/ollama_cpu_gpu.py --out reports/perf/cpu-gpu.json",
-    "commit": "0a29155",
+    "commit": "db2102a",
     "dirty": false,
-    "date": "2026-12-24T08:32:46+00:00",
+    "date": "2026-12-25T04:33:30+00:00",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "cpuCount": 16,
     "ramGb": 31.6,
@@ -19,16 +19,16 @@
     "cpu": {
       "chunks": 167,
       "ollamaVramBytes": 0,
-      "vramMiB": 6,
-      "seconds": 23.94,
-      "chunks_per_s": 7.0
+      "vramMiB": 0,
+      "seconds": 30.04,
+      "chunks_per_s": 5.6
     },
     "gpu": {
       "chunks": 167,
       "ollamaVramBytes": 689187061,
       "vramMiB": 811,
-      "seconds": 5.26,
-      "chunks_per_s": 31.8
+      "seconds": 3.37,
+      "chunks_per_s": 49.6
     }
   },
   "answers": {
@@ -37,28 +37,28 @@
       "ollamaVramBytes": 0,
       "vramMiB": 0,
       "ttft_ms": {
-        "p50": 1307,
-        "p95": 2915
+        "p50": 1289,
+        "p95": 2466
       },
       "total_ms": {
-        "p50": 2391,
-        "p95": 5057
+        "p50": 2447,
+        "p95": 4266
       },
-      "tokens_per_s_median": 22.0
+      "tokens_per_s_median": 23.5
     },
     "gpu": {
       "answers": 10,
       "ollamaVramBytes": 243384974,
       "vramMiB": 3499,
       "ttft_ms": {
-        "p50": 107,
-        "p95": 169
+        "p50": 90,
+        "p95": 177
       },
       "total_ms": {
-        "p50": 320,
-        "p95": 448
+        "p50": 298,
+        "p95": 442
       },
-      "tokens_per_s_median": 153.75
+      "tokens_per_s_median": 154.3
     }
   }
 }

@@ -1,10 +1,10 @@
 {
   "context": {
     "command": "pnpm --filter @kit/eval eval:embeddings",
-    "commit": "3fe2703",
+    "commit": "db2102a",
     "dirty": false,
     "diffHash": null,
-    "date": "2026-12-24T01:16:41.637Z",
+    "date": "2026-12-25T04:29:41.066Z",
     "node": "v24.17.0",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "memoryGb": 32,
@@ -12,16 +12,16 @@
     "embeddingDevice": "cpu"
   },
   "vramLog": [
-    "nomic-embed-text-v1.5: base 2460 MiB, loaded 2929 MiB",
-    "qwen3-embedding-0.6b: base 2458 MiB, loaded 3740 MiB",
-    "bge-m3: base 2462 MiB, loaded 3276 MiB",
-    "embeddinggemma-300m: base 2465 MiB, loaded 3259 MiB"
+    "nomic-embed-text-v1.5: base 2533 MiB, loaded 3017 MiB",
+    "qwen3-embedding-0.6b: base 2543 MiB, loaded 3826 MiB",
+    "bge-m3: base 2543 MiB, loaded 3354 MiB",
+    "embeddinggemma-300m: base 2543 MiB, loaded 3358 MiB"
   ],
   "vram": {
-    "nomic-embed-text-v1.5": 469,
-    "qwen3-embedding-0.6b": 1282,
-    "bge-m3": 814,
-    "embeddinggemma-300m": 794
+    "nomic-embed-text-v1.5": 484,
+    "qwen3-embedding-0.6b": 1283,
+    "bge-m3": 811,
+    "embeddinggemma-300m": 815
   },
   "winner": "bge-m3",
   "comparisons": {
@@ -1074,10 +1074,10 @@
           "docRank": 1
         }
       ],
-      "indexSeconds": 5.002212599999999,
-      "chunksPerSecond": 39.78239549434585,
-      "queryMsP50": 45.59990000000107,
-      "queryMsP95": 71.36070000000109
+      "indexSeconds": 2.7809155000000008,
+      "chunksPerSecond": 71.55916819479052,
+      "queryMsP50": 42.03299999999945,
+      "queryMsP95": 66.48549999999886
     },
     {
       "label": "qwen3-embedding-0.6b",
@@ -2054,10 +2054,10 @@
           "docRank": 1
         }
       ],
-      "indexSeconds": 4.126858100000005,
-      "chunksPerSecond": 48.22070329968451,
-      "queryMsP50": 49.8127999999997,
-      "queryMsP95": 63.01799999999639
+      "indexSeconds": 3.685910699999997,
+      "chunksPerSecond": 53.98937093077165,
+      "queryMsP50": 47.192699999999604,
+      "queryMsP95": 61.26890000000276
     },
     {
       "label": "bge-m3",
@@ -3034,10 +3034,10 @@
           "docRank": 1
         }
       ],
-      "indexSeconds": 4.2568436999999975,
-      "chunksPerSecond": 46.748251527299466,
-      "queryMsP50": 53.980100000000675,
-      "queryMsP95": 76.69830000000366
+      "indexSeconds": 4.2719423999999995,
+      "chunksPerSecond": 46.58302508947687,
+      "queryMsP50": 48.472200000003795,
+      "queryMsP95": 65.8640000000014
     },
     {
       "label": "embeddinggemma-300m",
@@ -4014,10 +4014,10 @@
           "docRank": 1
         }
       ],
-      "indexSeconds": 5.030891099999994,
-      "chunksPerSecond": 39.555616697805334,
-      "queryMsP50": 64.45330000000831,
-      "queryMsP95": 124.83680000000459
+      "indexSeconds": 3.1447582999999866,
+      "chunksPerSecond": 63.279902941984716,
+      "queryMsP50": 45.27529999999388,
+      "queryMsP95": 57.216500000009546
     }
   ]
 }
