@@ -4,18 +4,20 @@
  * Extracts text from a file attached to a chat message. The text is used as
  * context for that conversation only; it is not added to the document index.
  *   - PDF, DOCX, TXT, MD: local text extraction
- *   - Images: an OpenAI-compatible vision model in cloud mode
- *     (VISION_BASE_URL, VISION_MODEL, VISION_API_KEY); in local mode a short
- *     note explains that image analysis needs a vision model.
+ *   - Images (screenshots, photos of labels or drawings): a vision model, in
+ *     cloud mode an OpenAI-compatible endpoint (VISION_API_KEY), in local mode
+ *     VISION_LOCAL_MODEL on Ollama (see ~/lib/server/vision-target). Without
+ *     one, a short note explains that image analysis needs a vision model.
  */
 import { NextRequest, NextResponse } from 'next/server';
 
 import { UNREADABLE_FILE_MESSAGE } from '@kit/ingestion/text-extractor';
-import { getDeploymentMode } from '@kit/llm/client';
+import { getDeploymentMode, readLlmConfig } from '@kit/llm/client';
 import { getLogger } from '@kit/shared/logger';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
 import { extractDocumentText } from '~/lib/server/extract-text';
+import { resolveVisionTarget } from '~/lib/server/vision-target';
 
 const IMAGE_TYPES: Record<string, string> = {
   '.png': 'image/png',
@@ -27,13 +29,11 @@ const DOCUMENT_EXTENSIONS = new Set(['.pdf', '.docx', '.txt', '.md']);
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const VISION_TIMEOUT_MS = 90_000;
 const VISION_MAX_TOKENS = 4096;
-const DEFAULT_VISION_BASE_URL = 'https://api.openai.com/v1';
-const DEFAULT_VISION_MODEL = 'gpt-4o-mini';
 const VISION_PROMPT =
   'Extract all text from this image. If it is a diagram, also describe its structure and relationships.';
 const LOCAL_IMAGE_NOTE =
-  '[Image attached. Image analysis needs a vision model, which is not configured in local mode. ' +
-  'If the image contains text, upload it as a PDF or DOCX instead.]';
+  '[Image attached. Image analysis needs a vision model, which is not configured. ' +
+  'Set VISION_LOCAL_MODEL (local mode) or VISION_API_KEY (cloud mode), or upload the text as a PDF or DOCX.]';
 
 class ExtractionError extends Error {
   constructor(
@@ -124,19 +124,21 @@ async function describeImage(
   mimeType: string,
   logger: Awaited<ReturnType<typeof getLogger>>,
 ): Promise<string> {
-  const apiKey = process.env.VISION_API_KEY;
-  if ((await getDeploymentMode()) !== 'cloud' || !apiKey)
-    return LOCAL_IMAGE_NOTE;
+  const target = resolveVisionTarget(
+    await getDeploymentMode(),
+    await readLlmConfig(),
+    process.env,
+  );
+  if (!target) return LOCAL_IMAGE_NOTE;
 
-  const url = `${(process.env.VISION_BASE_URL || DEFAULT_VISION_BASE_URL).replace(/\/+$/, '')}/chat/completions`;
-  const response = await fetch(url, {
+  const response = await fetch(target.url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
+      ...(target.apiKey ? { Authorization: `Bearer ${target.apiKey}` } : {}),
     },
     body: JSON.stringify({
-      model: process.env.VISION_MODEL || DEFAULT_VISION_MODEL,
+      model: target.model,
       max_tokens: VISION_MAX_TOKENS,
       messages: [
         {
