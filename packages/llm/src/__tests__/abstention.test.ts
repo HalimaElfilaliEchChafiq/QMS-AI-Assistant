@@ -6,7 +6,7 @@ import {
   abstentionModelSchema,
   answerProbability,
   decideAbstention,
-  legacyGuard,
+  similarityRuleGuard,
   retrievalFeatures,
 } from '../abstention';
 import { DEFAULT_ABSTENTION_MODEL } from '../abstention-loader';
@@ -80,15 +80,15 @@ describe('answerProbability and decideAbstention', () => {
     expect(decideAbstention(null, [], false)).toEqual({
       answer: false,
       probability: null,
-      method: 'legacy',
+      method: 'similarity-rule',
     });
   });
 
-  it('falls back to the legacy rule when the model needs a reranker that did not run, or there is no model', () => {
+  it('falls back to the similarity rule when the model needs a reranker that did not run, or there is no model', () => {
     expect(decideAbstention(model, weak, false)).toEqual({
       answer: true,
       probability: null,
-      method: 'legacy',
+      method: 'similarity-rule',
       fallback: 'no-reranker',
     });
     expect(
@@ -101,7 +101,7 @@ describe('answerProbability and decideAbstention', () => {
     expect(decideAbstention(fitted, weak, true, 'ollama/bge-m3')).toMatchObject(
       { answer: false, method: 'calibrated' },
     );
-    // Another embedder's similarity scale: the legacy rule decides (weak has similarity 0.4 >= 0.35).
+    // Another embedder's similarity scale: the similarity rule decides (weak has similarity 0.4 >= 0.35).
     expect(
       decideAbstention(
         fitted,
@@ -112,12 +112,12 @@ describe('answerProbability and decideAbstention', () => {
     ).toEqual({
       answer: true,
       probability: null,
-      method: 'legacy',
+      method: 'similarity-rule',
       fallback: 'other-embedder',
     });
     // Lexical-only search (no query embedding).
     expect(decideAbstention(fitted, weak, true, null)).toMatchObject({
-      method: 'legacy',
+      method: 'similarity-rule',
     });
     // Callers that cannot know the embedder, and models fitted before the field existed, keep the calibrated path.
     expect(decideAbstention(fitted, weak, true)).toMatchObject({
@@ -137,9 +137,9 @@ describe('answerProbability and decideAbstention', () => {
     expect(DEFAULT_ABSTENTION_MODEL.embeddingModelId).toBe('ollama/bge-m3');
   });
 
-  it('keeps the legacy threshold at 0.35', () => {
-    expect(legacyGuard([{ similarity: 0.35, fulltextRank: 0 }])).toBe(true);
-    expect(legacyGuard([{ similarity: 0.349, fulltextRank: 0 }])).toBe(false);
+  it('keeps the similarity rule threshold at 0.35', () => {
+    expect(similarityRuleGuard([{ similarity: 0.35, fulltextRank: 0 }])).toBe(true);
+    expect(similarityRuleGuard([{ similarity: 0.349, fulltextRank: 0 }])).toBe(false);
   });
 });
 

@@ -3,8 +3,8 @@
  * database through the production pipeline, ask every gold question as a
  * user whose clearance matches the question, and score the ranked chunks of
  * each mode: hybrid (dense + BM25, the application path), dense-only,
- * BM25-only, the ts_rank_cd full-text ranking, and the original hybrid search
- * (dense + ts_rank_cd, legacy-hybrid.ts) as the baseline. Every gold question is also
+ * BM25-only, the ts_rank_cd full-text ranking, and a threshold hybrid of
+ * dense and ts_rank_cd (tsrank-hybrid.ts) as baselines. Every gold question is also
  * asked by a low-clearance user to measure criticality leakage. All rows and
  * users created here are removed at the end, even on failure.
  */
@@ -21,11 +21,11 @@ import { type CorpusDocument, type Criticality, canRead } from './corpus';
 import { withEvalFixture } from './fixture';
 import { GOLD_CATEGORIES, type GoldQuestion, type GoldSet } from './gold';
 import {
-  LEGACY_BRANCH_FACTOR,
-  LEGACY_SIMILARITY_THRESHOLD,
-  type LegacyRow,
-  legacyHybridFuse,
-} from './legacy-hybrid';
+  TSRANK_HYBRID_BRANCH_FACTOR,
+  TSRANK_HYBRID_SIMILARITY_THRESHOLD,
+  type TsrankHybridRow,
+  tsrankHybridFuse,
+} from './tsrank-hybrid';
 import {
   type QuestionOutcome,
   type RetrievalSummary,
@@ -42,7 +42,7 @@ export const MODES = [
   'dense',
   'bm25',
   'tsrank',
-  'legacy',
+  'tsrank-hybrid',
 ] as const;
 export type Mode = (typeof MODES)[number];
 
@@ -198,27 +198,27 @@ async function retrieve(
       content: string;
       score: number;
     }>;
-  } else if (mode === 'legacy') {
+  } else if (mode === 'tsrank-hybrid') {
     const vector = await provider.embedQuery(query);
     const [dense, fulltext] = await Promise.all([
       client.rpc('search_chunks_vector', {
         query_embedding: `[${vector.join(',')}]`,
         query_model_id: provider.modelId,
-        match_count: TOP_K * LEGACY_BRANCH_FACTOR,
-        similarity_threshold: LEGACY_SIMILARITY_THRESHOLD,
+        match_count: TOP_K * TSRANK_HYBRID_BRANCH_FACTOR,
+        similarity_threshold: TSRANK_HYBRID_SIMILARITY_THRESHOLD,
       }),
       client.rpc('search_chunks_fulltext', {
         search_query: query,
-        match_count: TOP_K * LEGACY_BRANCH_FACTOR,
+        match_count: TOP_K * TSRANK_HYBRID_BRANCH_FACTOR,
       }),
     ]);
     if (dense.error)
       throw new Error(`Dense search failed: ${dense.error.message}`);
     if (fulltext.error)
       throw new Error(`Full-text search failed: ${fulltext.error.message}`);
-    rows = legacyHybridFuse(
-      (dense.data ?? []) as LegacyRow[],
-      (fulltext.data ?? []) as LegacyRow[],
+    rows = tsrankHybridFuse(
+      (dense.data ?? []) as TsrankHybridRow[],
+      (fulltext.data ?? []) as TsrankHybridRow[],
       TOP_K,
     );
   } else {

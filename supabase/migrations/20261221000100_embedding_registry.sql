@@ -18,7 +18,7 @@
 
 create table if not exists public.embedding_models (
     id          text primary key,                 -- e.g. 'ollama/nomic-embed-text'
-    provider    text not null,                    -- 'ollama' | 'openai' | 'legacy'
+    provider    text not null,                    -- 'ollama' | 'openai' | 'unregistered'
     model       text not null,
     dimension   integer not null check (dimension between 1 and 16000),
     is_active   boolean not null default false,
@@ -35,18 +35,18 @@ grant all on table public.embedding_models to service_role;
 create policy embedding_models_read on public.embedding_models for select to authenticated using (true);
 
 -- The default local model is active. Vectors that existed before this
--- migration have an unknown producer: they are registered as legacy and
+-- migration have an unknown producer: they are registered as unregistered and
 -- queued for re-embedding instead of being trusted.
 insert into public.embedding_models (id, provider, model, dimension, is_active) values
     ('ollama/nomic-embed-text', 'ollama', 'nomic-embed-text', 768, true),
-    ('legacy/unknown-768', 'legacy', 'unknown', 768, false)
+    ('unregistered/unknown-768', 'unregistered', 'unknown', 768, false)
 on conflict (id) do nothing;
 
 alter table public.document_chunks
     add column if not exists embedding_model_id text references public.embedding_models(id);
 
 update public.document_chunks
-   set embedding_model_id = 'legacy/unknown-768'
+   set embedding_model_id = 'unregistered/unknown-768'
  where embedding is not null and embedding_model_id is null;
 
 alter table public.document_chunks drop constraint if exists document_chunks_embedding_has_model;
@@ -122,11 +122,11 @@ grant all on table public.reindex_jobs to service_role;
 create policy reindex_jobs_admin_read on public.reindex_jobs
     for select to authenticated using (public.current_user_role() = 'admin');
 
--- Legacy vectors found above are queued for re-embedding with the default model.
+-- Vectors of unknown origin found above are queued for re-embedding with the default model.
 insert into public.reindex_jobs (target_model_id, total_chunks)
 select 'ollama/nomic-embed-text', count(*)
   from public.document_chunks
- where embedding_model_id = 'legacy/unknown-768'
+ where embedding_model_id = 'unregistered/unknown-768'
 having count(*) > 0;
 
 /** Admin-only: queue a switch to another registered model. Activation happens when the job completes. */
@@ -141,7 +141,7 @@ begin
     if auth.role() is distinct from 'service_role' and public.current_user_role() is distinct from 'admin' then
         raise exception 'only administrators can change the embedding model' using errcode = '42501';
     end if;
-    if not exists (select 1 from public.embedding_models m where m.id = target_model_id and m.provider <> 'legacy') then
+    if not exists (select 1 from public.embedding_models m where m.id = target_model_id and m.provider <> 'unregistered') then
         raise exception 'unknown or non-embeddable model %', target_model_id using errcode = 'P0002';
     end if;
     if exists (select 1 from public.reindex_jobs where status in ('queued', 'running')) then

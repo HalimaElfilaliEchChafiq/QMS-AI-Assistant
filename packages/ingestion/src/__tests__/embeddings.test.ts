@@ -247,12 +247,12 @@ describe('createEmbeddingProviderForModel', () => {
     ).toThrow(/EMBEDDING_API_KEY/);
   });
 
-  it('refuses rows that cannot embed queries, such as legacy vectors', () => {
+  it('refuses rows that cannot embed queries, such as vectors of unknown origin', () => {
     expect(() =>
       createEmbeddingProviderForModel(
         {
-          id: 'legacy/unknown-768',
-          provider: 'legacy',
+          id: 'unregistered/unknown-768',
+          provider: 'unregistered',
           model: 'unknown',
           dimension: 768,
         },

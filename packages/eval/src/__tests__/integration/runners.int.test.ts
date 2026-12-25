@@ -141,7 +141,7 @@ describe.skipIf(!conn || !embedder)(
         );
         // No reranker given: the rerank mode is skipped, the five others run.
         expect(Object.keys(run.modes).sort()).toEqual(
-          ['bm25', 'dense', 'hybrid', 'legacy', 'tsrank'].sort(),
+          ['bm25', 'dense', 'hybrid', 'tsrank', 'tsrank-hybrid'].sort(),
         );
         const hybrid = run.modes.hybrid!;
         expect(hybrid.summary.recall['@5']!.mean).toBeGreaterThan(0.5);

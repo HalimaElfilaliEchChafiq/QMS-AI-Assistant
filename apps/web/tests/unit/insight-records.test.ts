@@ -132,7 +132,7 @@ describe('eventsBehind', () => {
 });
 
 describe('linkedRecords', () => {
-  it('reads arrays and legacy JSON strings, and ignores anything else', () => {
+  it('reads arrays and JSON stored as strings, and ignores anything else', () => {
     expect(linkedRecords(['a', 1, 'b'])).toEqual(['a', 'b']);
     expect(linkedRecords('["a","b"]')).toEqual(['a', 'b']);
     expect(linkedRecords('not json')).toEqual([]);

@@ -3,7 +3,7 @@
  *
  * Fits the abstention model on the samples saved by a retrieval run
  * (reports/eval/retrieval-<label>.json), reports cross-validated metrics
- * against the legacy similarity rule in reports/abstention.md, and writes the
+ * against the fixed similarity rule in reports/abstention.md, and writes the
  * model fitted on all samples to packages/llm/data/abstention-model.json.
  * --out and --report (paths relative to the repository root) write elsewhere,
  * for the model of another embedding model.
@@ -17,7 +17,7 @@ import {
   FEATURE_NAMES,
   type FeatureName,
   abstentionModelSchema,
-  legacyGuard,
+  similarityRuleGuard,
   retrievalFeatures,
 } from '@kit/llm/abstention';
 
@@ -95,7 +95,7 @@ const y = samples.map((s) => s.label);
 
 const cv = crossValidatedProbabilities(x, y, CV_FOLDS, CV_SEED);
 const calibrated = cv.map((p) => p >= DECISION_THRESHOLD);
-const legacy = samples.map((s) => legacyGuard(s.signals));
+const ruleDecisions = samples.map((s) => similarityRuleGuard(s.signals));
 
 interface DecisionMetrics {
   accuracy: ReturnType<typeof bootstrapMean>;
@@ -145,7 +145,7 @@ const context = runContext(
   `pnpm --filter @kit/eval eval:abstention ${argv.join(' ')}`,
 );
 const calibratedMetrics = decisionMetrics(calibrated);
-const legacyMetrics = decisionMetrics(legacy);
+const similarityRuleMetrics = decisionMetrics(ruleDecisions);
 const bins = reliabilityBins(cv, y);
 
 const fit = fitLogistic(x, y, DEFAULT_L2);
@@ -185,14 +185,14 @@ const report = [
   `- Embedding model of the retrieval run: \`${saved.run.embeddingModel}\` (the model applies only to searches embedded by it)`,
   `- Samples: ${samples.length} queries (${positives} answerable with the evidence in the top 5, ${samples.length - positives} that must be refused: unanswerable questions, questions whose evidence was not retrieved, and questions asked by a user without clearance for the evidence; for the last group retrieval correctly returned nothing from the restricted document, so refusing is the only grounded reply)`,
   `- Model: logistic regression on ${featureNames.map((n) => `\`${n}\``).join(', ')}; standardised features, L2 = ${DEFAULT_L2}; answer when p >= ${DECISION_THRESHOLD}`,
-  `- Metrics are out-of-fold (${CV_FOLDS}-fold stratified cross-validation, seed ${CV_SEED}); brackets are 95 % bootstrap intervals. The legacy rule is the original "answer when any dense similarity >= 0.35".`,
+  `- Metrics are out-of-fold (${CV_FOLDS}-fold stratified cross-validation, seed ${CV_SEED}); brackets are 95 % bootstrap intervals. The similarity rule is the fixed baseline "answer when any dense similarity >= 0.35".`,
   '',
   '| Method | Accuracy | Abstention accuracy | Answer rate (answerable) | Unanswerable refused | Evidence not retrieved, refused | No clearance, refused |',
   '|---|---|---|---|---|---|---|',
   ...(
     [
       ['Calibrated (' + mode + ')', calibratedMetrics],
-      ['Legacy similarity >= 0.35', legacyMetrics],
+      ['Similarity rule >= 0.35', similarityRuleMetrics],
     ] as const
   ).map(
     ([name, m]) =>
@@ -227,7 +227,7 @@ const jsonPath = join(
 );
 writeFileSync(
   jsonPath,
-  `${JSON.stringify({ context, run: values.run, mode, embeddingModel: saved.run.embeddingModel, samples: samples.length, calibrated: calibratedMetrics, legacy: legacyMetrics, brier: brierScore(cv, y), ece: expectedCalibrationError(cv, y) }, null, 2)}\n`,
+  `${JSON.stringify({ context, run: values.run, mode, embeddingModel: saved.run.embeddingModel, samples: samples.length, calibrated: calibratedMetrics, similarityRule: similarityRuleMetrics, brier: brierScore(cv, y), ece: expectedCalibrationError(cv, y) }, null, 2)}\n`,
 );
 process.stdout.write(
   `${report.slice(11, 15).join('\n')}\nWrote ${values.report} and ${values.out}\n`,

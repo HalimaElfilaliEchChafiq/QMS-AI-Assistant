@@ -18,7 +18,7 @@ describe('confidenceFromDecision', () => {
       confidenceFromDecision({
         answer: false,
         probability: null,
-        method: 'legacy',
+        method: 'similarity-rule',
       }),
     ).toBe('low');
   });
@@ -40,12 +40,12 @@ describe('confidenceFromDecision', () => {
     ).toBe('medium');
   });
 
-  it('never claims high confidence for the uncalibrated legacy rule', () => {
+  it('never claims high confidence for the uncalibrated similarity rule', () => {
     expect(
       confidenceFromDecision({
         answer: true,
         probability: null,
-        method: 'legacy',
+        method: 'similarity-rule',
       }),
     ).toBe('medium');
   });

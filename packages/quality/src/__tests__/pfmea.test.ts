@@ -298,13 +298,13 @@ describe('step 6 dates', () => {
   });
 
   it('reads stored rows saved before the cross-field and calendar rules', () => {
-    const legacy = {
+    const earlyRow = {
       ...valid,
       actionStatus: 'completed',
       targetDate: '2026-02-31',
     };
-    expect(validatePfmeaRows([legacy]).invalid).toHaveLength(1);
-    const stored = validatePfmeaRows([legacy], undefined, 'stored');
+    expect(validatePfmeaRows([earlyRow]).invalid).toHaveLength(1);
+    const stored = validatePfmeaRows([earlyRow], undefined, 'stored');
     expect(stored.invalid).toEqual([]);
     expect(stored.rows[0]?.actionPriority).toBeDefined();
     expect(

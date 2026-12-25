@@ -21,7 +21,7 @@ reset role;
 select is((select updated_at from public.pfmea_reports where id = '71000000-0000-0000-0000-000000000001'),
   '2026-02-10 09:00+00'::timestamptz, 'an insert keeps the revision time it is given');
 
-update public.pfmea_reports set generated_content = 'legacy text'
+update public.pfmea_reports set generated_content = 'free-form text'
 where id = '71000000-0000-0000-0000-000000000001';
 select is((select updated_at from public.pfmea_reports where id = '71000000-0000-0000-0000-000000000001'),
   '2026-02-10 09:00+00'::timestamptz, 'a change outside the content leaves the revision time');

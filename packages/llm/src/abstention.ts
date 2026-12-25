@@ -8,7 +8,7 @@
  * runtime and the evaluation use exactly the same features.
  *
  * The previous rule (answer when any dense similarity >= 0.35) is kept as
- * `legacyGuard` for comparison and as the fallback when the stored model does
+ * `similarityRuleGuard` for comparison and as the fallback when the stored model does
  * not apply (for example a reranker-based model while the reranker is down).
  */
 import { z } from 'zod';
@@ -33,8 +33,8 @@ export const FEATURE_NAMES = [
 export const FEATURE_TOP_K = 5;
 export type FeatureName = (typeof FEATURE_NAMES)[number];
 
-/** Legacy rule from the original project, kept for comparison. */
-export const LEGACY_SIMILARITY_THRESHOLD = 0.35;
+/** Fixed similarity rule: answer when any dense similarity reaches the threshold. */
+export const SIMILARITY_RULE_THRESHOLD = 0.35;
 
 /**
  * Feature vector in FEATURE_NAMES order, over the first FEATURE_TOP_K passages:
@@ -57,8 +57,8 @@ export function retrievalFeatures(ranked: RetrievalSignal[]): number[] {
   return [topRerank, margin, topSimilarity, topBm25];
 }
 
-export function legacyGuard(results: RetrievalSignal[]): boolean {
-  return results.some((r) => r.similarity >= LEGACY_SIMILARITY_THRESHOLD);
+export function similarityRuleGuard(results: RetrievalSignal[]): boolean {
+  return results.some((r) => r.similarity >= SIMILARITY_RULE_THRESHOLD);
 }
 
 export const abstentionModelSchema = z
@@ -117,17 +117,17 @@ export function answerProbability(
 
 export interface AbstentionDecision {
   answer: boolean;
-  /** Calibrated probability, or null when the legacy rule decided. */
+  /** Calibrated probability, or null when the similarity rule decided. */
   probability: number | null;
-  method: 'calibrated' | 'legacy';
-  /** Why the legacy rule decided, so callers can log a degraded guard. */
+  method: 'calibrated' | 'similarity-rule';
+  /** Why the similarity rule decided, so callers can log a degraded guard. */
   fallback?: 'no-model' | 'no-reranker' | 'other-embedder';
 }
 
 /**
  * Answer or abstain. Uses the calibrated model when it applies to these
  * results (reranked if it needs the reranker, embedded by the model it was
- * fitted on); otherwise the legacy similarity rule, and says so.
+ * fitted on); otherwise the fixed similarity rule, and says so.
  *
  * @param embeddingModelId registry id of the model that embedded the query,
  *   null for a lexical-only search; undefined skips the check (callers that
@@ -143,24 +143,24 @@ export function decideAbstention(
     return {
       answer: false,
       probability: model ? 0 : null,
-      method: model ? 'calibrated' : 'legacy',
+      method: model ? 'calibrated' : 'similarity-rule',
     };
-  const legacy = (
+  const ruleDecision = (
     fallback: NonNullable<AbstentionDecision['fallback']>,
   ): AbstentionDecision => ({
-    answer: legacyGuard(results),
+    answer: similarityRuleGuard(results),
     probability: null,
-    method: 'legacy',
+    method: 'similarity-rule',
     fallback,
   });
-  if (!model) return legacy('no-model');
-  if (model.requiresReranker && !reranked) return legacy('no-reranker');
+  if (!model) return ruleDecision('no-model');
+  if (model.requiresReranker && !reranked) return ruleDecision('no-reranker');
   if (
     model.embeddingModelId !== undefined &&
     embeddingModelId !== undefined &&
     embeddingModelId !== model.embeddingModelId
   )
-    return legacy('other-embedder');
+    return ruleDecision('other-embedder');
   const probability = answerProbability(model, results);
   return {
     answer: probability >= model.threshold,

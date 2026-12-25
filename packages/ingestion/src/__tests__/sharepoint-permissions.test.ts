@@ -81,7 +81,7 @@ describe('mapPermissionsToCriticality', () => {
     expect(map(owners, link('users'))).toBe('high');
     expect(
       map({
-        id: 'legacy',
+        id: 'perm-direct',
         roles: ['read'],
         grantedTo: { user: { displayName: 'A. Moreau' } },
       }),

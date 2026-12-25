@@ -118,7 +118,7 @@ revoke execute on function public.search_chunks_bm25(text, integer, float, float
 grant execute on function public.search_chunks_bm25(text, integer, float, float) to authenticated, service_role;
 
 comment on function public.search_chunks_fulltext(text, integer)
-    is 'Legacy cover-density ranking (ts_rank_cd, AND semantics). Kept for the evaluation baseline; the application uses search_chunks_bm25.';
+    is 'Cover-density ranking (ts_rank_cd, AND semantics). Kept as an evaluation baseline; the application uses search_chunks_bm25.';
 
 -- Hybrid search: dense (HNSW) + BM25, fused with weighted Reciprocal Rank Fusion (k = 60).
 create or replace function public.search_chunks_hybrid(

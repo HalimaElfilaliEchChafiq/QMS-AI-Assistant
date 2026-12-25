@@ -185,7 +185,7 @@ export function computeActionPriority(
   return table.cells[severity - 1]![occurrence - 1]![detection - 1]!;
 }
 
-/** Legacy Risk Priority Number, kept only for display next to AP. */
+/** Risk Priority Number (S x O x D, the method AP replaced), kept only for display next to AP. */
 export function computeRpn(
   severity: number,
   occurrence: number,

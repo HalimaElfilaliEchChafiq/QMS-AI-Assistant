@@ -14,7 +14,7 @@ export const HIGH_CONFIDENCE_PROBABILITY = 0.8;
 /**
  * - abstained: low;
  * - answered with a calibrated probability >= 0.8: high;
- * - otherwise (including the legacy rule, which carries no probability): medium.
+ * - otherwise (including the similarity rule, which carries no probability): medium.
  */
 export function confidenceFromDecision(
   decision: AbstentionDecision,

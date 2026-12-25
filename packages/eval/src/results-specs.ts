@@ -40,7 +40,6 @@ const retrieval = (
   ];
 };
 
-const RETRIEVAL_BASELINE = 'reports/eval/retrieval-baseline.json';
 const RETRIEVAL_FINAL = 'reports/eval/retrieval-final.json';
 const BAKEOFF = 'reports/eval/embeddings-bakeoff.json';
 const ANSWERS_FINAL = 'reports/eval/answers-gemma4-e4b-text.json';
@@ -73,12 +72,25 @@ export const SECTION_NOTES: Readonly<Record<string, string>> = {
 const LLMS = ['gemma4-e4b-text', 'qwen3.5-4b', 'qwen3.5-9b'];
 
 export const RESULT_SPECS: ResultSpec[] = [
-  // Retrieval: the original pipeline replayed on the current gold set, then the final pipeline.
+  // Retrieval: baselines (keyword only, dense only, threshold hybrid) and the
+  // application path, all from one run on the same index.
   ...retrieval(
     'Retrieval (173-question gold set)',
-    'Baseline (original hybrid, paragraph chunks, nomic)',
-    RETRIEVAL_BASELINE,
-    'legacy',
+    'Keyword only (BM25)',
+    RETRIEVAL_FINAL,
+    'bm25',
+  ),
+  ...retrieval(
+    'Retrieval (173-question gold set)',
+    'Dense only (BGE-M3)',
+    RETRIEVAL_FINAL,
+    'dense',
+  ),
+  ...retrieval(
+    'Retrieval (173-question gold set)',
+    'Threshold hybrid with ts_rank_cd (baseline)',
+    RETRIEVAL_FINAL,
+    'tsrank-hybrid',
   ),
   ...retrieval(
     'Retrieval (173-question gold set)',
@@ -288,10 +300,10 @@ export const RESULT_SPECS: ResultSpec[] = [
   },
   {
     section: 'Calibrated abstention',
-    metric: 'Decision accuracy, original similarity rule',
+    metric: 'Decision accuracy, fixed similarity rule (baseline)',
     source: 'reports/eval/abstention-final.json',
     format: 'ratio',
-    ...withInterval(['legacy', 'accuracy']),
+    ...withInterval(['similarityRule', 'accuracy']),
   },
   {
     section: 'Calibrated abstention',

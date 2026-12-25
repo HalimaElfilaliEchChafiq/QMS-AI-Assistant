@@ -12,7 +12,7 @@ export interface ChatStreamMeta {
   sessionId: string;
   sources: unknown[];
   confidenceLevel: string;
-  /** Calibrated probability of a grounded answer; null when the legacy guard decided. */
+  /** Calibrated probability of a grounded answer; null when the similarity rule decided. */
   confidenceScore: number | null;
   abstentionMethod: string;
 }
