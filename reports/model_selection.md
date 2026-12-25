@@ -117,7 +117,7 @@ Decision: **qualitypilot/gemma4-e4b-text** (ADR 0012).
 - **Qwen3.5-4B** stays the fallback for machines with less free VRAM. Its supported-sentence rate (0.792) and its uncited-sentence rate (0.177, against 0.027 for Gemma 4) are clearly worse.
 - **Abstention accuracy** is 0.868 for all three models, with the same answer rate (0.895) in each run. On this set the calibrated retrieval gate in `packages/llm/src/chat-stream.ts`, which runs before the model, made every abstention decision, so abstention does not rank the models.
 
-These three runs come from one commit without uncommitted changes. The Gemma report file was later replaced by the final run of the selected model with the current prompts (commit `d6c3b5d`, idle machine): abstention accuracy 0.877, citation precision 0.571 per passage and 0.765 per document, supported sentences 0.940, first token p95 1,122 ms, full answer p95 2,283 ms. The bake-off version is kept in git: `git show b505ff4:reports/eval/answers-gemma4-e4b-text.json`. The cross-commit provenance limit of the v1 runs no longer applies.
+These three runs come from one commit without uncommitted changes. The Gemma report file was later replaced by the final run of the selected model with the current prompts (commit `d6c3b5d`, idle machine): abstention accuracy 0.877, citation precision 0.571 per passage and 0.765 per document, supported sentences 0.940, first token p95 1,122 ms, full answer p95 2,283 ms. The bake-off version is kept in git: `git show b505ff4:reports/eval/answers-gemma4-e4b-text.json`.
 
 ### Serving: llama.cpp against Ollama
 

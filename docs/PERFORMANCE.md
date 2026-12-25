@@ -40,16 +40,16 @@ Answer latency with the selected model (`qualitypilot/gemma4-e4b-text`), CI subs
 
 ## CPU against GPU (main workload)
 
-Command: `scripts/bench.sh cpu-gpu` (Windows: `scripts/bench.ps1 cpu-gpu`), which runs `python scripts/bench/ollama_cpu_gpu.py --out reports/perf/cpu-gpu.json`. Commit `0a29155`, clean tree, 2026-12-24 08:32 UTC. Ollama 0.40.21; CPU runs pass `num_gpu: 0`, GPU runs let Ollama offload every layer; each mode is warmed up first. The script fails unless Ollama reports the model in VRAM in the GPU mode and out of it in the CPU mode; the VRAM column is the `nvidia-smi` difference across the warm-up, because Ollama's own figure is wrong for Gemma 4 (243 MB reported).
+Command: `scripts/bench.sh cpu-gpu` (Windows: `scripts/bench.ps1 cpu-gpu`), which runs `python scripts/bench/ollama_cpu_gpu.py --out reports/perf/cpu-gpu.json`. Commit `db2102a`, clean tree, 2026-12-25 04:33 UTC. Ollama 0.40.21; CPU runs pass `num_gpu: 0`, GPU runs let Ollama offload every layer; each mode is warmed up first. The script fails unless Ollama reports the model in VRAM in the GPU mode and out of it in the CPU mode; the VRAM column is the `nvidia-smi` difference across the warm-up, because Ollama's own figure is wrong for Gemma 4 (243 MB reported).
 
-| Workload                                                                                 |        CPU (i7-13620H) |  GPU (RTX 5060 Laptop) |   Speed-up | GPU memory added |
-| ---------------------------------------------------------------------------------------- | ---------------------: | ---------------------: | ---------: | ---------------: |
-| Embedding, bge-m3, 167 paragraph chunks in batches of 16                                 | 7.0 chunks/s (23.94 s) | 31.8 chunks/s (5.26 s) |       4.5x |          811 MiB |
-| Answer, `qualitypilot/gemma4-e4b-text`, 10 short grounded prompts: first token p50 / p95 |       1,307 / 2,915 ms |           107 / 169 ms |  12x / 17x |        3,499 MiB |
-| Same answers: full answer p50 / p95                                                      |       2,391 / 5,057 ms |           320 / 448 ms | 7.5x / 11x |                  |
-| Same answers: generated tokens per second (median)                                       |                   22.0 |                  153.8 |       7.0x |                  |
+| Workload | CPU (i7-13620H) | GPU (RTX 5060 Laptop) | Speed-up | GPU memory added |
+| --- | ---: | ---: | ---: | ---: |
+| Embedding, bge-m3, 167 paragraph chunks in batches of 16 | 5.6 chunks/s (30.04 s) | 49.6 chunks/s (3.37 s) | 8.9x | 811 MiB |
+| Answer, `qualitypilot/gemma4-e4b-text`, 10 short grounded prompts: first token p50 / p95 | 1,289 / 2,466 ms | 90 / 177 ms | 14x / 14x | 3,499 MiB |
+| Same answers: full answer p50 / p95 | 2,447 / 4,266 ms | 298 / 442 ms | 8.2x / 9.7x | |
+| Same answers: generated tokens per second (median) | 23.5 | 154.3 | 6.6x | |
 
-The GPU embedding pass lasts about 5 s, so it varies between runs: a run ten minutes earlier on the same code (`781a338`, before the VRAM fix in the script) measured 45.1 chunks/s. Read the embedding speed-up as 4.5x to 6.5x.
+The GPU embedding pass lasts about 3 to 5 s, so its speed varies between runs: an earlier run of the same benchmark (`0a29155`) measured 31.8 chunks/s on the GPU and 7.0 on the CPU. Read the embedding speed-up as 4.5x to 9x.
 
 These numbers time the model alone (Ollama API), without retrieval. In the application the embedder runs on the CPU by choice: a query is one short text, and keeping it off the GPU leaves about 1.5 GB of VRAM free (`reports/model_selection.md`, GPU memory), while the reranker and the chat model stay on the GPU. Re-indexing the demo corpus on the CPU takes about 30 s (`ingestSeconds` in `reports/eval/retrieval-final.json`).
 

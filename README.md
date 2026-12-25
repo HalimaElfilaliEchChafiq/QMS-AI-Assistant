@@ -47,7 +47,7 @@ The reranker matched or slightly exceeded every alternative; its interval overla
 
 | Setting | Hybrid search calls | Calls that returned a restricted chunk |
 |---|---|---|
-| Row-level security switched off (control) | 2,144 | 2,144 (34,745 restricted rows) |
+| Row-level security switched off (control) | 2,144 | 2,144 (34,707 restricted rows) |
 | Row-level security enforced (used) | 2,144 | 0 |
 
 Across every search path, for low- and medium-clearance users, the enforced run made 16,061 calls and returned no restricted row.
@@ -56,10 +56,10 @@ Across every search path, for low- and medium-clearance users, the enforced run 
 
 | Workload | CPU only | GPU |
 |---|---|---|
-| Embedding throughput | 7.0 chunks/s | 31.8 chunks/s |
-| Time to first token p95 | 2,915 ms | 169 ms |
-| Full answer p95 | 5,057 ms | 448 ms |
-| Generation speed, median | 22.0 tokens/s | 153.8 tokens/s |
+| Embedding throughput | 5.6 chunks/s | 49.6 chunks/s |
+| Time to first token p95 | 2,466 ms | 177 ms |
+| Full answer p95 | 4,266 ms | 442 ms |
+| Generation speed, median | 23.5 tokens/s | 154.3 tokens/s |
 
 The CPU and GPU rows time the model alone; the latency in the table above also includes retrieval and reranking.
 
