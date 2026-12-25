@@ -44,6 +44,11 @@ class WaitsTest(unittest.TestCase):
         expected = 40.0 - (15.0 - demo.WAIT_SHOWN_S) - (10.0 - demo.WAIT_SHOWN_S)
         self.assertAlmostEqual(demo.length_from_marks(marks), expected)
 
+    def test_pace_shortens_only_the_interaction(self) -> None:
+        marks = {"ready": 0.0, "wait-start": 4.0, "wait-end": 24.0, "end": 30.0}
+        interaction = 30.0 - 20.0
+        self.assertAlmostEqual(demo.length_from_marks(marks, 2.0), interaction / 2.0 + demo.WAIT_SHOWN_S)
+
 
 class HistoryTimeTest(unittest.TestCase):
     def test_messages_of_one_day_are_spaced_and_in_working_hours(self) -> None:
@@ -78,3 +83,8 @@ def demo_metrics() -> dict[str, str]:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OnScreenTest(unittest.TestCase):
+    def test_every_scene_has_a_storyboard_description(self) -> None:
+        self.assertEqual(set(demo.ON_SCREEN), {scene.name for scene in demo.STORYBOARD})

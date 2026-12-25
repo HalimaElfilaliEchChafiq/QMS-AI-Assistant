@@ -76,8 +76,8 @@ MONO_FILES = {
 FPS = 30
 #: A model wait is shown for this long, sped up, with a label giving the real time.
 WAIT_SHOWN_S = 2.0
-# Smallest speed-up worth labelling; shorter waits play in real time.
-MIN_SPEEDUP = 1.25
+#: Smallest speed-up worth labelling; a shorter wait plays with the rest of the interaction.
+MIN_SPEEDUP = 3.0
 #: Silence before the first sentence of a scene and between sentences.
 LEAD_S = 0.5
 GAP_S = 0.35
@@ -103,7 +103,30 @@ class Scene:
     wait_labels: tuple[str, ...] = ()
     #: Two live recordings shown side by side over the card of the same name.
     split: tuple[str, str] | None = None
+    #: Playback speed of the interaction between model waits (typing, pointing, reading).
+    pace: float = 1.0
 
+
+#: What each scene shows, for the storyboard in script.md.
+ON_SCREEN = {
+    "title": "Title card: product name, value proposition, author, stack",
+    "problem": "Problem statement card",
+    "architecture": "Architecture diagram built up in six steps, one per layer of the stack",
+    "cockpit": "Quality cockpit; the command palette opens the chat",
+    "chat-voice": "Dated conversation history; a question asked by voice is transcribed and answered with citations",
+    "chat-followup": "A follow-up in an earlier conversation; the pointer opens a citation card",
+    "chat-image": "A supplier certificate image is attached, read by the vision model and checked against PR-QA-08",
+    "access-rule": "Card: clearance of the person against criticality of the document",
+    "access-admin": "Admin pages: changing a user's clearance and choosing a document's criticality on upload",
+    "access-split": "The same price question from a high-clearance and a low-clearance user, side by side",
+    "pfmea": "New PFMEA for a four-step process; generation sped up with a label; occurrence raised, AP updates; Excel export",
+    "eightd": "8D report: containment, 5-Why and Ishikawa root cause",
+    "verify": "Document check of a draft work instruction against three clauses, with gaps and evidence",
+    "audit": "Audit programme: clause coverage and procedure checklists",
+    "admin": "Model settings: local or cloud provider; audit trail",
+    "proof": "Proof card: measured metrics with how each was measured",
+    "end": "End card: thank you, author, repository",
+}
 
 #: The question spoken into the fake microphone in the chat-voice scene.
 VOICE_QUESTION = "What is the reaction plan when a bore on my housing line is out of tolerance?"
@@ -148,18 +171,21 @@ STORYBOARD = [
         ],
         live=True,
         wait_labels=(ANSWERING,),
+        pace=1.6,
     ),
     Scene(
         "chat-followup",
         ["Follow-ups keep the thread, and every citation opens the exact passage."],
         live=True,
         wait_labels=(ANSWERING,),
+        pace=1.3,
     ),
     Scene(
         "chat-image",
         ["A screenshot of a supplier certificate: a local vision model reads it and checks it against the procedure."],
         live=True,
         wait_labels=("Local vision model reading the image", ANSWERING),
+        pace=1.5,
     ),
     Scene(
         "access-rule",
@@ -173,6 +199,7 @@ STORYBOARD = [
         "access-admin",
         ["Accounts start at low clearance; only an admin raises it, and sets each document's level on upload."],
         live=True,
+        pace=1.2,
     ),
     Scene(
         "access-split",
@@ -204,6 +231,7 @@ STORYBOARD = [
         ["The document check grades a draft against chosen clauses: met, partial or missing, with evidence quoted."],
         live=True,
         wait_labels=("Local model checking the requirements",),
+        pace=1.4,
     ),
     Scene(
         "audit",
@@ -664,7 +692,6 @@ h1 em {{ font-style: normal; color: {diagram.BLUE}; }}
 .who {{ position: absolute; top: 236px; display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 600; }}
 .frame {{ position: absolute; top: 294px; width: 924px; height: 525px; border-radius: 14px; background: #FFFFFF;
   border: 1px solid #D4D4D8; box-shadow: 0 8px 30px rgba(24,24,27,0.10); }}
-.facts {{ position: absolute; left: 32px; right: 32px; top: 846px; display: flex; gap: 18px; }}
 """
 
 
@@ -731,18 +758,13 @@ def access_rule_card(m: dict[str, str]) -> str:
     )
 
 
-def access_split_card(m: dict[str, str]) -> str:
-    """Background of the split scene: the question, who asks it, and the frames the recordings sit in."""
+def access_split_card() -> str:
+    """Background of the split scene: the question, who asks it, and the frames the recordings sit in.
+
+    The facts behind it are on the access-rule card just before; the bottom stays free for the captions.
+    """
     who = "<div class='who' style='left:{x}px'>{icon}{name} <span class='lvl {lvl}'>{lvl_name} clearance</span></div>"
     frames = "".join(f"<div class='frame' style='left:{x - 6}px'></div>" for x in SPLIT_X)
-    facts = "".join(
-        _chip(spec, text)
-        for spec, text in (
-            ("lucide:database", "PostgreSQL row-level security"),
-            ("lucide:shield-check", f"{m['leaked_rows']} leaks in {m['leak_calls']} attack calls"),
-            ("lucide:flask-conical", f"{m['pgtap']} pgTAP tests"),
-        )
-    )
     return (
         "<div class='card'><div class='split'><span class='eyebrow'>same question, two clearances</span>"
         f"<h1>&ldquo;{html.escape(PRICE_QUESTION)}&rdquo;</h1>"
@@ -760,7 +782,7 @@ def access_split_card(m: dict[str, str]) -> str:
             lvl="low",
             lvl_name="Low",
         )
-        + f"{frames}<div class='facts'>{facts}</div></div></div>"
+        + f"{frames}</div></div>"
     )
 
 
@@ -853,7 +875,7 @@ def card_bodies(m: dict[str, str]) -> dict[str, str]:
         ),
     }
     bodies["access-rule"] = access_rule_card(m)
-    bodies["access-split"] = access_split_card(m)
+    bodies["access-split"] = access_split_card()
     for step in range(1, len(diagram.STEPS) + 1):
         bodies[f"arch-{step}"] = diagram.diagram_body(step)
     return bodies
@@ -971,22 +993,24 @@ def waits_from_marks(m: dict[str, float]) -> list[tuple[float, float]]:
     return sorted(waits)
 
 
-def live_length(name: str) -> float:
+def live_length(name: str, pace: float = 1.0) -> float:
     """On-screen length of a live recording after its model waits are compressed."""
-    return length_from_marks(marks(name))
+    return length_from_marks(marks(name), pace)
 
 
-def length_from_marks(m: dict[str, float]) -> float:
-    """From "ready" to "end", with every compressed wait shown for WAIT_SHOWN_S."""
-    return m["end"] - m["ready"] - sum((w1 - w0) - WAIT_SHOWN_S for w0, w1 in waits_from_marks(m))
+def length_from_marks(m: dict[str, float], pace: float = 1.0) -> float:
+    """From "ready" to "end", the interaction played at `pace` and every compressed wait shown for WAIT_SHOWN_S."""
+    waits = waits_from_marks(m)
+    interaction = m["end"] - m["ready"] - sum(w1 - w0 for w0, w1 in waits)
+    return interaction / pace + WAIT_SHOWN_S * len(waits)
 
 
 def scene_visual_length(scene: Scene) -> float:
     """How long the pictures of a scene last before any hold for the narration."""
     if scene.split:
-        return max(live_length(n) for n in scene.split)
+        return max(live_length(n, scene.pace) for n in scene.split)
     if scene.live:
-        return live_length(scene.name)
+        return live_length(scene.name, scene.pace)
     return scene.min_s
 
 
@@ -1069,7 +1093,7 @@ def encode_scene(t: Timed, work: Path) -> Path:
         chain += clip_chain(right, 1, t.scene, "r", label_size=44)
         longest = scene_visual_length(t.scene)
         for tag, name in (("l", left), ("r", right)):
-            pad = longest - live_length(name) + max(0.0, t.duration - longest)
+            pad = longest - live_length(name, t.scene.pace) + max(0.0, t.duration - longest)
             chain += f"[{tag}]tpad=stop_mode=clone:stop_duration={pad:.3f},scale={SPLIT_W}:{SPLIT_H}[{tag}s];"
         chain += (
             f"[2:v]scale=1920:1080,fps={FPS},setsar=1[bg];"
@@ -1082,7 +1106,7 @@ def encode_scene(t: Timed, work: Path) -> Path:
         )  # fmt: skip
         return out
     chain = clip_chain(t.scene.name, 0, t.scene, "j")
-    hold = max(0.0, t.duration - live_length(t.scene.name))
+    hold = max(0.0, t.duration - live_length(t.scene.name, t.scene.pace))
     chain += f"[j]tpad=stop_mode=clone:stop_duration={hold:.3f}[out]"
     ffmpeg(
         "-i",
@@ -1119,7 +1143,7 @@ def clip_chain(name: str, index: int, scene: Scene, out: str, label_size: int = 
         what = scene.wait_labels[min(i, len(scene.wait_labels) - 1)] if scene.wait_labels else "Local model working"
         factor = (w1 - w0) / WAIT_SHOWN_S
         label = f"{what}, {w1 - w0:.0f} s shown {factor:.1f}x faster"
-        chain += f"[{index}:v]trim={cursor}:{w0},setpts=PTS-STARTPTS[{out}{len(parts)}];"
+        chain += f"[{index}:v]trim={cursor}:{w0},setpts=(PTS-STARTPTS)/{scene.pace}[{out}{len(parts)}];"
         parts.append(f"[{out}{len(parts)}]")
         chain += (
             f"[{index}:v]trim={w0}:{w1},setpts=(PTS-STARTPTS)/{factor:.4f},"
@@ -1128,7 +1152,7 @@ def clip_chain(name: str, index: int, scene: Scene, out: str, label_size: int = 
         )
         parts.append(f"[{out}{len(parts)}]")
         cursor = w1
-    chain += f"[{index}:v]trim={cursor}:{m['end']},setpts=PTS-STARTPTS[{out}{len(parts)}];"
+    chain += f"[{index}:v]trim={cursor}:{m['end']},setpts=(PTS-STARTPTS)/{scene.pace}[{out}{len(parts)}];"
     parts.append(f"[{out}{len(parts)}]")
     chain += f"{''.join(parts)}concat=n={len(parts)}:v=1:a=0,fps={FPS},scale=1920:1080,setsar=1[{out}];"
     return chain
@@ -1363,21 +1387,10 @@ def write_script(timed: list[Timed], cues: list[tuple[float, float, str]]) -> No
         "| Time | Scene | On screen | Narration |",
         "|---|---|---|---|",
     ]
-    on_screen = {
-        "title": "Title card: product name, value proposition, stack",
-        "problem": "Problem statement card",
-        "architecture": "Architecture: browser, Next.js API, Supabase Postgres, local models, built up box by box",
-        "cockpit": "Quality cockpit; pointer on audit coverage, then open actions",
-        "chat": "Chat: the question is typed, the answer streams with citations, the pointer opens a citation card",
-        "pfmea": "New PFMEA for a four-step process; a long generation is sped up with a label giving the real time; occurrence of row 1 raised to 9, AP updates; saved; Excel export",
-        "audit": "Audit programme: calendar, auditors, clause coverage",
-        "proof": "Proof card: measured metrics with how each was measured",
-        "end": "End card: key metrics, repository URL, author",
-    }
     for t in timed:
         lines.append(
             f"| {timestamp(t.start)[3:8]}-{timestamp(t.start + t.duration)[3:8]} | {t.scene.name} | "
-            f"{on_screen[t.scene.name]} | {' '.join(t.scene.sentences)} |"
+            f"{ON_SCREEN[t.scene.name]} | {' '.join(t.scene.sentences)} |"
         )
     lines += ["", f"{len(cues)} captions, each at most {MAX_CAPTION_WORDS} words.", ""]
     (DOCS / "script.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
