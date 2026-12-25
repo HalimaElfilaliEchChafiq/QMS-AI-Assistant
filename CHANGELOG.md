@@ -35,7 +35,7 @@ First release of QualityPilot, built on MakerKit's open-source Next.js Supabase 
 - One-command Docker stack, CPU only by default, with a GPU override and a smoke test that CI runs.
 - Optional layout-aware PDF parser service (Docling), chosen by a bake-off against pdf-parse, MinerU and PaddleOCR-VL; pdf-parse remains the fallback.
 - Provider abstraction for Ollama, OpenAI-compatible endpoints and Anthropic, selected by configuration.
-- Mutation testing (StrykerJS) of Action Priority, chunking, abstention and calibration: every file between 72.97 and 95.30 %, above the 70 % threshold ([reports/mutation/summary.md](reports/mutation/summary.md)).
+- Mutation testing (StrykerJS) of Action Priority, chunking, abstention and calibration: every file between 73.87 and 95.30 %, above the 70 % threshold ([reports/mutation/summary.md](reports/mutation/summary.md)).
 - English throughout, design tokens, and guards against hard-coded colours, emoji, marketing copy and local folder paths.
 
 ### Not included from the starter

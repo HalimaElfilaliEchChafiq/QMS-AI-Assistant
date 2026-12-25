@@ -1,9 +1,9 @@
 {
   "context": {
     "command": "python scripts/mutation_summary.py",
-    "commit": "5ade5a4",
+    "commit": "193b9a1",
     "dirty": false,
-    "date": "2026-12-24T14:46:53+00:00",
+    "date": "2026-12-25T05:01:08+00:00",
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "cpuCount": 16,
     "ramGb": 31.6,
@@ -18,12 +18,12 @@
     {
       "package": "quality",
       "file": "src/action-priority.ts",
-      "score": 82.76,
+      "score": 83.56,
       "killed": 119,
-      "timeout": 1,
-      "survived": 25,
+      "timeout": 3,
+      "survived": 24,
       "noCoverage": 0,
-      "compileErrors": 50
+      "compileErrors": 49
     },
     {
       "package": "ingestion",
@@ -68,10 +68,10 @@
     {
       "package": "eval",
       "file": "src/logistic.ts",
-      "score": 72.97,
-      "killed": 157,
-      "timeout": 5,
-      "survived": 60,
+      "score": 73.87,
+      "killed": 138,
+      "timeout": 26,
+      "survived": 58,
       "noCoverage": 0,
       "compileErrors": 0
     }
